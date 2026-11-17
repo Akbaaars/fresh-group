@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScanBarcode, X, Plus, Check } from 'lucide-react';
 import { CatalogProduct } from '../types/freshgroup';
 import { formatRupiah } from '../utils/commerce';
@@ -20,6 +20,15 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 }) => {
   const [barcodeInput, setBarcodeInput] = useState('');
   const [addedId, setAddedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -44,6 +53,9 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="barcode-scanner-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
     >
       <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 space-y-5">

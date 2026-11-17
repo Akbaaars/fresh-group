@@ -161,12 +161,12 @@ export const CustomerOrdersView: React.FC<CustomerOrdersViewProps> = ({
                 </div>
 
                 {/* Item Summary & WhatsApp Bridge */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-3 border-t border-slate-100">
                   <div className="space-y-2">
                     <h3 className="text-xs font-semibold text-slate-500">
                       Rincian Item ({order.items.reduce((a, b) => a + b.qty, 0)} barang)
                     </h3>
-                    <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl px-3.5">
+                    <div className="divide-y divide-slate-100 bg-slate-50/70 rounded-xl px-3.5">
                       {order.items.map((item) => (
                         <div
                           key={`${order.id}-${item.productId}`}
@@ -192,7 +192,7 @@ export const CustomerOrdersView: React.FC<CustomerOrdersViewProps> = ({
                   </div>
 
                   {/* WhatsApp Automated Notification Bridge */}
-                  <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-4 space-y-3">
+                  <div className="bg-emerald-50/55 rounded-xl p-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
                         <MessageCircle className="w-4 h-4 text-emerald-600" aria-hidden="true" />
@@ -201,15 +201,15 @@ export const CustomerOrdersView: React.FC<CustomerOrdersViewProps> = ({
                       <span className="text-xs text-emerald-700 font-medium">Terkirim</span>
                     </div>
 
-                    <div className="space-y-2 max-h-44 overflow-y-auto">
+                    <div className="divide-y divide-emerald-100 max-h-44 overflow-y-auto">
                       {order.whatsappLogs.map((log) => (
                         <div
                           key={log.id}
-                          className="bg-white border border-emerald-100 rounded-lg p-2.5 text-xs"
+                          className="py-2.5 first:pt-1 last:pb-0 text-xs"
                         >
-                          <div className="flex items-center justify-between text-slate-400 mb-1">
-                            <span className="font-semibold text-emerald-700">
-                              Fresh Group Bot WA
+                          <div className="flex items-center justify-between text-slate-500 mb-0.5">
+                            <span className="font-semibold text-emerald-800">
+                              Fresh Group WhatsApp
                             </span>
                             <span className="tabular-nums">{log.timestamp}</span>
                           </div>

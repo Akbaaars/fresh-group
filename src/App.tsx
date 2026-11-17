@@ -878,6 +878,11 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <TopBar
         mode={mode}
+        onToggleMode={() => {
+          setMode((prev) => (prev === 'customer' ? 'owner' : 'customer'));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        pendingOrdersCount={pendingOrdersCount}
         customerTab={customerTab}
         onSelectCustomerTab={handleSelectCustomerTab}
         ownerTab={ownerTab}

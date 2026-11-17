@@ -297,7 +297,7 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
               {vouchers.map((v) => (
                 <div
                   key={v.code}
-                  className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50"
+                  className="p-3.5 rounded-xl bg-slate-50"
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-mono-code font-bold text-emerald-700">{v.code}</span>

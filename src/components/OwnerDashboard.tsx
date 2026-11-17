@@ -191,7 +191,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       <section className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-emerald-700">
-            Executive Control Center · Kantor Pusat Jambi
+            Pusat Kendali Operasional · Jambi (HQ)
           </p>
           <h1 className="text-xl md:text-2xl font-extrabold text-slate-900 mt-0.5">
             Operasional Cabang &amp; Analitik Lintas Kota
@@ -453,7 +453,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-slate-900">
-                Antrean Pesanan Masuk Kasir (Live Queue)
+                Antrean Pesanan Masuk Kasir
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Klik tombol aksi 1-klik untuk memproses pesanan. Status pembeli &amp; pesan WhatsApp otomatis diperbarui.
@@ -842,7 +842,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 {vouchers.map((v) => (
                   <div
                     key={v.code}
-                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70"
+                    className="p-3.5 rounded-xl bg-slate-50"
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-mono-code font-bold text-emerald-700">{v.code}</span>
@@ -937,17 +937,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-emerald-600" aria-hidden="true" />
               <h2 className="text-base font-bold text-slate-900">
-                Log Keamanan &amp; Audit Transaksi (Immutable)
+                Log Keamanan &amp; Audit Transaksi
               </h2>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               Mencatat verifikasi harga Zero-Trust, penguncian saldo poin, pembaruan kasir, dan perubahan stok cabang secara berurutan.
             </p>
-            <div className="space-y-2.5 max-h-[420px] overflow-y-auto">
+            <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
               {auditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1"
+                  className="py-3 first:pt-1 last:pb-1 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono-code font-bold text-slate-900">

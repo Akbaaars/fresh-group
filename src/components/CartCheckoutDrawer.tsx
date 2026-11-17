@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Plus,
@@ -94,6 +94,15 @@ export const CartCheckoutDrawer: React.FC<CartCheckoutDrawerProps> = ({
 }) => {
   const [step, setStep] = useState<'cart' | 'checkout'>('cart');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const tebusStatus = isTebusMurahUnlocked(
@@ -110,6 +119,9 @@ export const CartCheckoutDrawer: React.FC<CartCheckoutDrawerProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-cart-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/55 backdrop-blur-sm"
     >
       <div className="w-full max-w-lg bg-white h-full flex flex-col border-l border-slate-200">
@@ -223,12 +235,12 @@ export const CartCheckoutDrawer: React.FC<CartCheckoutDrawerProps> = ({
                             type="button"
                             onClick={() => onUpdateQty(item.productId, -1)}
                             aria-label={`Kurangi ${prod.name}`}
-                            className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 cursor-pointer"
+                            className="w-10 h-10 rounded-lg border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 cursor-pointer"
                           >
                             {item.qty === 1 ? (
-                              <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                              <Trash2 className="w-4 h-4 text-rose-600" />
                             ) : (
-                              <Minus className="w-3.5 h-3.5" />
+                              <Minus className="w-4 h-4" />
                             )}
                           </button>
                           <span className="w-6 text-center text-sm font-bold tabular-nums">
@@ -239,9 +251,9 @@ export const CartCheckoutDrawer: React.FC<CartCheckoutDrawerProps> = ({
                             disabled={prod.isTebusMurah && item.qty >= 1}
                             onClick={() => onUpdateQty(item.productId, 1)}
                             aria-label={`Tambah ${prod.name}`}
-                            className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                            className="w-10 h-10 rounded-lg border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
                           >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="w-4 h-4" />
                           </button>
                         </div>
                       </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   MapPin,
   ChevronDown,
@@ -77,9 +77,13 @@ const ProductImage: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
     <img
       src={src}
       alt={alt}
+      width={600}
+      height={450}
+      loading="lazy"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
     />
   );
 };
@@ -110,18 +114,6 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [heroFailed, setHeroFailed] = useState(false);
   const [heroSlide, setHeroSlide] = useState(0);
-  const [promoSecondsLeft, setPromoSecondsLeft] = useState(2 * 3600 + 14 * 60 + 35);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setPromoSecondsLeft((prev) => (prev > 0 ? prev - 1 : 2 * 3600 + 14 * 60 + 35));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const hh = String(Math.floor(promoSecondsLeft / 3600)).padStart(2, '0');
-  const mm = String(Math.floor((promoSecondsLeft % 3600) / 60)).padStart(2, '0');
-  const ss = String(promoSecondsLeft % 60).padStart(2, '0');
 
   const heroSlides = [
     {
@@ -220,18 +212,26 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
       {/* Hero Split: Editorial Promo Focal Anchor + Omnichannel Loyalty Wallet */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Hero Banner Carousel (8 cols) */}
-        <div className="lg:col-span-8 relative rounded-2xl overflow-hidden bg-emerald-950 min-h-[220px] md:min-h-[260px] flex items-end">
+        <div
+          aria-roledescription="carousel"
+          aria-label="Sorotan Promo Fresh Group"
+          className="lg:col-span-8 relative rounded-2xl overflow-hidden bg-emerald-950 min-h-[240px] md:min-h-[320px] flex items-end"
+        >
           {!heroFailed && (
             <img
               src={HERO_BANNER_IMAGE}
               alt="Suasana rak buah dan sayuran segar di Fresh Group Swalayan"
+              width={1200}
+              height={675}
+              fetchPriority="high"
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setHeroFailed(true)}
               className="absolute inset-0 w-full h-full object-cover"
             />
           )}
           <div
-            className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-slate-900/40"
+            className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/75 to-slate-950/55"
             aria-hidden="true"
           />
           <div className="relative z-10 p-6 md:p-8 w-full flex flex-col justify-end text-white">
@@ -241,26 +241,29 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight mt-1.5 text-balance leading-tight max-w-2xl">
               {activeSlide.title}
             </h1>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => onTogglePromoJsm(!onlyPromoJsm)}
-                  className="px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors cursor-pointer whitespace-nowrap min-h-[42px]"
+                  className="px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors cursor-pointer whitespace-nowrap min-h-[44px]"
                 >
                   {onlyPromoJsm ? 'Tampilkan Semua Produk' : 'Lihat Promo JSM'}
                 </button>
                 <span className="text-xs text-slate-200 tabular-nums">{activeSlide.note}</span>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono-code tabular-nums text-slate-200">
+                  {(heroSlide % heroSlides.length) + 1}/{heroSlides.length}
+                </span>
                 <button
                   type="button"
                   aria-label="Slide promo sebelumnya"
                   onClick={() =>
                     setHeroSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)
                   }
-                  className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                  className="w-10 h-10 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -268,7 +271,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
                   type="button"
                   aria-label="Slide promo berikutnya"
                   onClick={() => setHeroSlide((s) => (s + 1) % heroSlides.length)}
-                  className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                  className="w-10 h-10 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -278,7 +281,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
         </div>
 
         {/* Omnichannel Loyalty Wallet Card (4 cols) */}
-        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between">
+        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 md:p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-emerald-700">
@@ -288,7 +291,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
             </div>
             <h2 className="text-lg font-bold text-slate-900 mt-1">{member.name}</h2>
 
-            <div className="mt-5 grid grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+            <div className="mt-4 md:mt-5 grid grid-cols-2 gap-4 pt-3.5 md:pt-4 border-t border-slate-100">
               <div>
                 <div className="flex items-center gap-1.5 text-xs text-slate-500">
                   <Coins className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
@@ -323,7 +326,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
           <button
             type="button"
             onClick={onOpenQrModal}
-            className="mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors cursor-pointer min-h-[44px]"
+            className="mt-4 md:mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors cursor-pointer min-h-[44px]"
           >
             <QrCode className="w-4 h-4" aria-hidden="true" />
             <span>Tampilkan QR Member Kasir</span>
@@ -333,15 +336,13 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
 
       {/* Search, Barcode Scan & Category Filter Toolbar */}
       <section aria-label="Pencarian dan Filter Katalog" className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base md:text-lg font-extrabold text-slate-900">
             {onlyPromoJsm ? 'Promo JSM Hari Ini' : `Katalog Cabang ${activeRegion.name}`}
           </h2>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-700 tabular-nums">
-            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>
-              Promo berakhir {hh}:{mm}:{ss}
-            </span>
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 tabular-nums">
+            <Clock className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+            <span>Promo JSM Akhir Pekan · Buka {activeBranch.hours}</span>
           </div>
         </div>
 
@@ -424,7 +425,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
               return (
                 <article
                   key={product.id}
-                  className="group bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between transition-shadow hover:shadow-md"
+                  className="group bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md"
                 >
                   <div>
                     <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
@@ -493,7 +494,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
                             type="button"
                             onClick={() => onUpdateQty(product.id, -1)}
                             aria-label={`Kurangi jumlah ${product.name}`}
-                            className="w-9 h-9 rounded-lg bg-white text-emerald-700 hover:bg-emerald-100 flex items-center justify-center cursor-pointer"
+                            className="w-10 h-10 rounded-lg bg-white text-emerald-700 hover:bg-emerald-100 flex items-center justify-center cursor-pointer"
                           >
                             <Minus className="w-4 h-4" />
                           </button>
@@ -504,7 +505,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
                             type="button"
                             onClick={() => onUpdateQty(product.id, 1)}
                             aria-label={`Tambah jumlah ${product.name}`}
-                            className="w-9 h-9 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center cursor-pointer"
+                            className="w-10 h-10 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center cursor-pointer"
                           >
                             <Plus className="w-4 h-4" />
                           </button>

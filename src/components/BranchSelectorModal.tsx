@@ -26,11 +26,15 @@ export const BranchSelectorModal: React.FC<BranchSelectorModalProps> = ({
   const [hoveredBranchId, setHoveredBranchId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setSelectedCity(currentBranch.regionCode);
-      setHoveredBranchId(null);
-    }
-  }, [isOpen, currentBranch.regionCode]);
+    if (!isOpen) return;
+    setSelectedCity(currentBranch.regionCode);
+    setHoveredBranchId(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, currentBranch.regionCode, onClose]);
 
   if (!isOpen) return null;
 
@@ -43,6 +47,9 @@ export const BranchSelectorModal: React.FC<BranchSelectorModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="branch-selector-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-5 bg-slate-950/55 backdrop-blur-sm"
     >
       <div className="w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl border border-slate-200 flex flex-col overflow-hidden shadow-xl">

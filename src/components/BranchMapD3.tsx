@@ -316,7 +316,7 @@ export const BranchMapD3: React.FC<BranchMapD3Props> = ({
             type="button"
             onClick={() => handleManualZoom(1.8)}
             aria-label="Perbesar peta cabang"
-            className="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 cursor-pointer"
+            className="w-10 h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 cursor-pointer"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -324,7 +324,7 @@ export const BranchMapD3: React.FC<BranchMapD3Props> = ({
             type="button"
             onClick={() => handleManualZoom(0.55)}
             aria-label="Perkecil peta cabang"
-            className="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 cursor-pointer"
+            className="w-10 h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 cursor-pointer"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -332,9 +332,9 @@ export const BranchMapD3: React.FC<BranchMapD3Props> = ({
             type="button"
             onClick={handleResetNational}
             aria-label="Reset tampilan peta nasional"
-            className="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 cursor-pointer"
+            className="w-10 h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </button>
         </div>
       </div>

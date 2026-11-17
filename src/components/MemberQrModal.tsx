@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Sun, X, Check } from 'lucide-react';
 import { MemberProfile } from '../types/freshgroup';
 import { formatRupiah } from '../utils/commerce';
@@ -79,6 +79,15 @@ export const MemberQrModal: React.FC<MemberQrModalProps> = ({
   const matrix = useMemo(() => buildQrMatrix(member.memberCode), [member.memberCode]);
   const barcodeWidths = useMemo(() => buildBarcodeBars(member.memberCode), [member.memberCode]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   let barX = 0;
@@ -89,6 +98,9 @@ export const MemberQrModal: React.FC<MemberQrModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="qr-member-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
     >
       <div

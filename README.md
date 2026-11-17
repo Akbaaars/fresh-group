@@ -34,6 +34,7 @@ Aplikasi ini menggabungkan etalase belanja pelanggan dengan sistem loyalitas lin
 - **Backend**: Express.js (`server.ts`) dengan persistensi state lokal JSON (`.data/freshgroup-db.json`)
 - **Build & PWA**: Vite 8, `vite-plugin-pwa` (Workbox)
 - **Testing**: Node.js built-in test runner (`node:test`) dijalankan via `tsx`
+- **Panduan Desain & Anti-Slop**: Lihat [`docs/DESIGN_SYSTEM_AND_ANTI_SLOP.md`](docs/DESIGN_SYSTEM_AND_ANTI_SLOP.md)
 
 ---
 
