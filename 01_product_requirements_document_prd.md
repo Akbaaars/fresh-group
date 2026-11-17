@@ -1,5 +1,5 @@
 # Product Requirements Document (PRD)
-**Nama Proyek:** Aplikasi Omnichannel Ordering & Loyalty — Fresh Group Jambi  
+**Nama Proyek:** Aplikasi Omnichannel Ordering & Loyalty — Fresh Group  
 **Target Platform:** Android, iOS (Cross-Platform), dan Web Dashboard (Admin & Owner)  
 **Status Dokumen:** Draft v1.0 (Pre-Pitching)
 
@@ -7,7 +7,7 @@
 
 ## 1. Latar Belakang & Tujuan Bisnis
 ### Masalah Saat Ini
-Proses pemesanan *online* Fresh Group Jambi yang masih mengandalkan chat WhatsApp manual menimbulkan beberapa hambatan operasional:
+Proses pemesanan *online* Fresh Group yang masih mengandalkan chat WhatsApp manual menimbulkan beberapa hambatan operasional:
 * **Bottleneck Layanan:** Admin kewalahan membalas pesan saat jam sibuk, meningkatkan risiko pelanggan membatalkan pesanan.
 * **Risiko Kesalahan Manusia (Human Error):** Salah hitung total belanja, salah input alamat pengiriman, hingga selisih stok fisik dengan stok yang ditawarkan ke pembeli.
 * **Ketiadaan Data Retensi:** Riwayat transaksi pelanggan tidak tercatat secara terstruktur sehingga sulit menjalankan program loyalitas (*membership*), promo personal, maupun pengingat *repeat order*.
@@ -20,9 +20,9 @@ Proses pemesanan *online* Fresh Group Jambi yang masih mengandalkan chat WhatsAp
 ---
 
 ## 2. Persona Pengguna
-1. **Pelanggan Ritel (End-User):** Ibu rumah tangga, pekerja, dan pelanggan harian di Jambi yang menginginkan belanja produk segar/harian dengan cepat, promo jelas, serta opsi antar ke rumah atau ambil di toko tanpa antre.
+1. **Pelanggan Ritel (End-User):** Ibu rumah tangga, pekerja, dan pelanggan harian yang menginginkan belanja produk segar/harian dengan cepat, promo jelas, serta opsi antar ke rumah atau ambil di toko tanpa antre.
 2. **Kasir / Admin Cabang:** Staf toko yang bertugas menerima notifikasi pesanan masuk, menyiapkan barang, memperbarui status order, dan memindai barcode member saat pelanggan belanja *offline*.
-3. **Owner / Manajemen Eksekutif:** Pemilik Fresh Group Jambi yang membutuhkan ringkasan omzet harian, perbandingan performa antar cabang, dan laporan produk terlaris langsung dari ponselnya.
+3. **Owner / Manajemen Eksekutif:** Pemilik Fresh Group yang membutuhkan ringkasan omzet harian, perbandingan performa antar cabang, dan laporan produk terlaris langsung dari ponselnya.
 
 ---
 
