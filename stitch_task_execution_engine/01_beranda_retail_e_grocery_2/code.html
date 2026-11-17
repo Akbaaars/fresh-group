@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_tab" name="shell-type"/>
+<title>Fresh Group - Beranda Retail E-Grocery</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#059669",
+            "primary-dark": "#047857",
+            "primary-light": "#10B981",
+            "primary-tint": "#ECFDF5",
+            "primary-subtle": "#E6F4EA",
+            "secondary-amber": "#F59E0B",
+            "secondary-tint": "#FFFBEB",
+            "surface": "#F8FAFC",
+            "surface-card": "#FFFFFF",
+            "text-primary": "#0F172A",
+            "text-secondary": "#475569",
+            "text-muted": "#94A3B8",
+            "border-subtle": "#E2E8F0",
+            "urgency-red": "#EF4444",
+            "urgency-tint": "#FEE2E2"
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    .pt-safe {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-text-primary antialiased min-h-screen flex flex-col justify-between selection:bg-emerald-100 selection:text-emerald-800">
+<!-- TOP HEADER SECTION -->
+<header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] pt-safe transition-all">
+<div class="px-4 pt-3 pb-3">
+<!-- Top Row: Logo, Store Selector, Notification, Avatar -->
+<div class="flex items-center justify-between gap-3">
+<!-- Logo & Location -->
+<div class="flex items-center gap-2.5 min-w-0 flex-1">
+<img alt="Fresh Group Logo" class="h-9 w-auto object-contain shrink-0 rounded" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXz7dktZtP-NbRXkrfje6zTFiKrwdI_-io6AKcNGA3oAB4v4Fx1gA9RCcY7wx2bmEsd0rliDiUfcN6YpFN8Ix1fythHfq47yYa7Vbd7UUCkjpHBSlg4MotJQEDojCWQUjWKy3DPyXbHIJuJycAswDlX2kFK1qxFyCT4O0fu0YLXTavFToKteQfIByRT9bee7u71FWUUlamqFcigYeNntaEbUgJ___mlNazhzDzvguu"/>
+<div class="flex flex-col min-w-0">
+<span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider leading-none">Toko Belanja</span>
+<button class="flex items-center gap-1 mt-0.5 text-left group">
+<span class="text-xs text-rose-500 font-bold shrink-0">📍</span>
+<span class="text-[13px] font-bold text-slate-800 truncate tracking-tight">Fresh Swalayan - Sentot Ali ...</span>
+<span class="material-symbols-outlined text-[18px] text-slate-400 group-hover:text-emerald-600 transition-colors shrink-0">expand_more</span>
+</button>
+</div>
+</div>
+<!-- Notification & User Profile -->
+<div class="flex items-center gap-2 shrink-0">
+<button aria-label="Notifikasi" class="w-10 h-10 flex items-center justify-center relative text-slate-700 hover:text-emerald-600 rounded-full hover:bg-slate-100 transition-colors">
+<span class="material-symbols-outlined text-[24px]">notifications</span>
+<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span>
+</button>
+<div class="relative">
+<img alt="User Avatar" class="w-9 h-9 rounded-full object-cover ring-2 ring-emerald-500/20 shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCse0jdG-R3w1XedYB5lLUQuNcRe0uTdu6GwTav_iWvmQ_CUhD3BhLoH4810NR950s65ezgJEH3HRfzSQORUMTyk5scaTriKDmug0qJb3UhQaAmcKxsFIZMEEURyVC8iFnZOC_TTViUPaWWJwbvDa34-fl0cA6DBlDxdlI5NcLMQ5l0Nrxu--7reK5p6VD5rCIuw74SmbBfMImBG6GE9h4AzJKa1LUNj70mwf9T9Qfc"/>
+</div>
+</div>
+</div>
+<!-- Fulfilment Toggle Switch: Antar ke Alamat vs Ambil di Toko -->
+<div class="mt-3 p-1 bg-slate-100/90 rounded-xl flex items-center gap-1 border border-slate-200/60">
+<button class="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-white text-emerald-700 shadow-sm font-bold text-xs transition-all border border-emerald-500/10">
+<span class="material-symbols-outlined text-[18px] text-emerald-600">two_wheeler</span>
+<span>Antar ke Alamat</span>
+</button>
+<button class="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-slate-600 hover:text-slate-900 font-semibold text-xs transition-all">
+<span class="material-symbols-outlined text-[18px] text-slate-500">storefront</span>
+<span>Ambil di Toko</span>
+</button>
+</div>
+<!-- Search Input Bar & Barcode Scanner -->
+<div class="mt-3 flex items-center gap-2.5">
+<div class="flex-1 flex items-center bg-white rounded-xl px-3.5 py-2.5 shadow-sm border border-slate-200 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/10 transition-all">
+<span class="material-symbols-outlined text-slate-400 text-[20px] mr-2 shrink-0">search</span>
+<input class="bg-transparent border-none outline-none text-xs text-slate-800 placeholder:text-slate-400 w-full min-w-0 font-medium" placeholder="Cari beras, minyak, buah segar..." type="text"/>
+</div>
+<button aria-label="Scan Barcode Produk" class="h-11 w-11 flex items-center justify-center bg-white text-emerald-700 rounded-xl shadow-sm border border-slate-200 active:scale-95 transition-transform shrink-0 hover:bg-emerald-50">
+<span class="material-symbols-outlined text-[24px]">qr_code_scanner</span>
+</button>
+</div>
+</div>
+</header>
+<!-- MAIN SCROLLABLE BODY -->
+<main class="flex-1 flex flex-col px-4 pt-3 pb-36 gap-4">
+<!-- ELEVATED LOYALTY WALLET CARD -->
+<div class="w-full bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
+<!-- Fresh Poin -->
+<div class="flex items-center gap-2.5 min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1">
+<span class="text-sm font-bold text-slate-900 tabular-nums">12.500</span>
+<span class="text-xs font-bold text-amber-600">Poin</span>
+</div>
+<span class="text-[11px] font-medium text-slate-400 truncate">Silver Member</span>
+</div>
+</div>
+<div class="h-8 w-px bg-slate-200 shrink-0"></div>
+<!-- Voucher -->
+<div class="flex items-center gap-2.5 min-w-0 flex-1 pl-1">
+<div class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+<span class="material-symbols-outlined text-[20px]">confirmation_number</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-xs font-bold text-slate-900 truncate">3 Voucher</span>
+<span class="text-[11px] font-bold text-rose-500 whitespace-nowrap">Siap Pakai</span>
+</div>
+</div>
+<!-- QR Kasir Button -->
+<button class="flex flex-col items-center justify-center bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3.5 py-1.5 rounded-xl border border-emerald-200/60 active:scale-95 transition-all shrink-0" id="open-qr-member-btn">
+<span class="material-symbols-outlined text-[22px]">qr_code_2</span>
+<span class="text-[11px] font-bold mt-0.5 whitespace-nowrap">QR Kasir</span>
+</button>
+</div>
+<!-- HERO PROMO BANNER (16:6 / 16:9 Aspect Ratio) -->
+<div class="relative w-full rounded-2xl overflow-hidden shadow-sm aspect-[16/7] bg-slate-900 group">
+<img alt="Panen Segar Akhir Pekan Banner" class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1YfxH4WmrapvDqNyoQCGDk_XUj58WckiPVBHupSWPUoxDO6o8YGunFB5bIr3JoDaTFTvW1GYDWqhJiytHbIm9gJ8sH2raNGAbBEoG6DpNRMmrnoGy7dj976EQEO4GZcTVgCSJhVkNSzv8CLAA2USqLIhYYJyn2D8TCRNevtyTdY7QXOkV0ZQ3qsqvpPLwILH_qtRdMqFtici9ZRJCFtPFkV1YsSGJwdxVQroEzSyB"/>
+<!-- Overlay Gradient -->
+<div class="absolute inset-0 bg-gradient-to-r from-emerald-950/85 via-emerald-900/60 to-transparent flex flex-col justify-center px-4 text-white">
+<span class="inline-block bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full w-fit mb-1.5 shadow-sm uppercase tracking-wide">
+          Panen Segar Akhir Pekan
+        </span>
+<h2 class="text-xl font-extrabold tracking-tight text-white leading-tight drop-shadow-sm">
+          Diskon s.d. 35%
+        </h2>
+<p class="text-[11px] font-medium text-emerald-200 mt-1 max-w-[200px] leading-snug">
+          Khusus Cabang Sentot Ali Basya
+        </p>
+</div>
+<!-- Carousel Dots Indicator -->
+<div class="absolute bottom-2.5 right-3 flex items-center gap-1.5">
+<span class="w-4 h-1.5 rounded-full bg-white"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white/60"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white/60"></span>
+</div>
+</div>
+<!-- KATEGORI PILIHAN (8 GRID ITEMS) -->
+<section class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<h3 class="text-sm font-bold text-slate-900 tracking-tight">Kategori Pilihan</h3>
+<a class="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline" href="#">Semua</a>
+</div>
+<div class="grid grid-cols-4 gap-y-3.5 gap-x-2.5 pt-0.5">
+<!-- 1: Sayur & Buah -->
+<a class="flex flex-col items-center gap-1.5 text-center group" href="#">
+<div class="w-13 h-13 p-3 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-active:scale-90 transition-transform shadow-xs border border-emerald-100">
+<span class="material-symbols-outlined text-[26px]">eco</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-700 leading-tight">Sayur &amp; Buah</span>
+</a>
+<!-- 2: Sembako -->
+<a class="flex flex-col items-center gap-1.5 text-center group" href="#">
+<div class="w-13 h-13 p-3 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-active:scale-90 transition-transform shadow-xs border border-amber-100">
+<span class="material-symbols-outlined text-[26px]">grain</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-700 leading-tight">Sembako</span>
+</a>
+<!-- 3: Daging & Ikan -->
+<a class="flex flex-col items-center gap-1.5 text-center group" href="#">
+<div class="w-13 h-13 p-3 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center group-active:scale-90 transition-transform shadow-xs border border-orange-100">
+<span class="material-symbols-outlined text-[26px]">set_meal</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-700 leading-tight">Daging &amp; Ikan</span>
+</a>
+<!-- 4: Susu & Olahan -->
+<a class="flex flex-col items-center gap-1.5 text-center group" href="#">
+<div class="w-13 h-13 p-3 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center group-active:scale-90 transition-transform shadow-xs border border-sky-100">
+<span class="material-symbols-outlined text-[26px]">water_bottle</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-700 leading-tight">Susu &amp; Olahan</span>
+</a>
+<!-- 5: Promo JSM -->
+<a class="flex flex-col items-center gap-1.5 text-center group" href="#">
+<div class="w-13 h-13 p-3 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center group-active:scale-90 transition-transform shadow-xs border border-rose-100">
+<span class="material-symbols-outlined text-[26px]">sell</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-700 leading-tight">Promo JSM</span>
+</a>
+<!-- 6: Tebus Murah -->
+<a class="flex flex-col items-center gap-1.5 text-center group" href="#">
+<div class="w-13 h-13 p-3 rounded-2xl bg-yellow-50 text-yellow-600 flex items-center justify-center group-active:scale-90 transition-transform shadow-xs border border-yellow-100">
+<span class="material-symbols-outlined text-[26px]">bolt</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-700 leading-tight">Tebus Murah</span>
+</a>
+<!-- 7: Kebutuhan Harian -->
+<a class="flex flex-col items-center gap-1.5 text-center group" href="#">
+<div class="w-13 h-13 p-3 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center group-active:scale-90 transition-transform shadow-xs border border-purple-100">
+<span class="material-symbols-outlined text-[26px]">cleaning_services</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-700 leading-tight">Kebutuhan Harian</span>
+</a>
+<!-- 8: Semua Kategori -->
+<a class="flex flex-col items-center gap-1.5 group text-center" href="#">
+<div class="w-13 h-13 p-3 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center group-active:scale-90 transition-transform shadow-xs border border-teal-100">
+<span class="material-symbols-outlined text-[26px]">apps</span>
+</div>
+<span class="text-[11px] font-semibold text-slate-700 leading-tight">Semua Kategori</span>
+</a>
+</div>
+</section>
+<!-- PROMO HARI INI / FLASH SALE SECTION -->
+<section class="flex flex-col gap-3 pt-1">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-rose-500 text-[20px] animate-bounce">bolt</span>
+<h3 class="text-sm font-bold text-slate-900 tracking-tight">Promo Hari Ini</h3>
+</div>
+<div class="flex items-center bg-rose-50 text-rose-600 border border-rose-200/80 px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums">
+<span class="material-symbols-outlined text-[13px] mr-1">schedule</span>
+<span id="flash-timer">02:14:32</span>
+</div>
+</div>
+<a class="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline shrink-0" href="#">Lihat Semua</a>
+</div>
+<!-- Horizontal Product Scroll Shelf -->
+<div class="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1 snap-x">
+<!-- CARD 1: Apel Fuji Premium -->
+<div class="w-[155px] shrink-0 bg-white rounded-2xl p-2.5 shadow-sm border border-slate-100 flex flex-col justify-between snap-start">
+<div>
+<div class="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-50 mb-2">
+<img alt="Apel Fuji Premium" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAUH6nYeEUvdtKkL8Xpn4ZryfRAqJagwps9X-GsPRJyZGF7QOj6w_RO8peEb0Cn8cJAE5eUHO0OIZ-AswDtgm8X3fUwX7KquGVENnQFBzBYU8X1BWpYo3O2d450ejcOea_3aOFYCtPYH2YMVVHCd7vD4y6L3v2f4o8kTcj4XXJC8kQCYzrYQDXbmWsi9eZDd2Yglg02Lf8fiWUVJtHGs3WCtGbugwlJZv0xvEujzc0k"/>
+<span class="absolute top-1.5 left-1.5 bg-rose-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-md shadow-xs">
+                -22%
+              </span>
+<span class="absolute bottom-1.5 left-1.5 bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-xs">
+                Segar
+              </span>
+</div>
+<h4 class="text-xs font-bold text-slate-800 line-clamp-2 leading-tight">Apel Fuji Premium</h4>
+<span class="text-[11px] font-medium text-slate-400 mt-0.5 block">1 Kg</span>
+<div class="mt-1 flex flex-col">
+<span class="text-[11px] text-slate-400 line-through tabular-nums">Rp 45.000</span>
+<span class="text-sm font-extrabold text-rose-600 tabular-nums">Rp 35.000</span>
+</div>
+<div class="flex items-center gap-1 mt-1 mb-2.5">
+<span class="material-symbols-outlined text-amber-500 text-[13px]" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+<span class="text-[11px] font-bold text-amber-700 tabular-nums">+35 Poin</span>
+</div>
+</div>
+<button class="w-full py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all border border-emerald-200/50" onclick="handleAddToCart(this, 'Apel Fuji Premium', 35000)">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Tambah</span>
+</button>
+</div>
+<!-- CARD 2: Minyak Goreng Sawit (Active Stepper state) -->
+<div class="w-[155px] shrink-0 bg-white rounded-2xl p-2.5 shadow-sm border border-slate-100 flex flex-col justify-between snap-start">
+<div>
+<div class="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-50 mb-2">
+<img alt="Minyak Goreng Sawit" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAB_M39g6LC1NErs4B7ifK0cbTOdup0uriHvdZd4HDTWnlMY1_EgwbJsy86Sfpq1fsGk_lnTo9TBb73MiZF1g22fjM0fHqSrVR2Ky9g28nbH0S0XSVs8si8TFsHtl8xqBcLdHYwqV9WCgGMxKdy_nxheG1Ze7g7SOhUAVN9s78cIi5i38zDqAPBT6KUWwCSpF7DPfmKi5cw2rvKNIPCwwvLrV_9pW5lDnr6w3SDWmiA"/>
+<span class="absolute top-1.5 left-1.5 bg-rose-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-md shadow-xs">
+                -15%
+              </span>
+</div>
+<h4 class="text-xs font-bold text-slate-800 line-clamp-2 leading-tight">Minyak Goreng Sawit</h4>
+<span class="text-[11px] font-medium text-slate-400 mt-0.5 block">Pouch 2 Liter</span>
+<div class="mt-1 flex flex-col">
+<span class="text-[11px] text-slate-400 line-through tabular-nums">Rp 38.000</span>
+<span class="text-sm font-extrabold text-rose-600 tabular-nums">Rp 32.500</span>
+</div>
+<div class="flex items-center gap-1 mt-1 mb-2.5">
+<span class="material-symbols-outlined text-amber-500 text-[13px]" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+<span class="text-[11px] font-bold text-amber-700 tabular-nums">+32 Poin</span>
+</div>
+</div>
+<!-- Quantity Stepper Active -->
+<div class="w-full flex items-center justify-between bg-emerald-50 text-emerald-800 rounded-lg p-1 border border-emerald-200/50">
+<button class="w-6 h-6 flex items-center justify-center rounded-md bg-white text-emerald-700 shadow-xs active:scale-90 transition-transform" onclick="updateQty(this, -1)">
+<span class="material-symbols-outlined text-[15px]">remove</span>
+</button>
+<span class="text-xs font-bold tabular-nums text-slate-800 px-1">2</span>
+<button class="w-6 h-6 flex items-center justify-center rounded-md bg-emerald-600 text-white shadow-xs active:scale-90 transition-transform" onclick="updateQty(this, 1)">
+<span class="material-symbols-outlined text-[15px]">add</span>
+</button>
+</div>
+</div>
+<!-- CARD 3: Beras Pandan Wangi Premium -->
+<div class="w-[155px] shrink-0 bg-white rounded-2xl p-2.5 shadow-sm border border-slate-100 flex flex-col justify-between snap-start">
+<div>
+<div class="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-50 mb-2">
+<img alt="Beras Premium 5 Kg" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAL7aoCSOLfqVS682BTiLnA6EQG6GjxuttvunovS7F1ZLxed9TR6GVqEADE6my7nyz5jJDBveyEJiVm8QhAU0_u8isjoYlX6r2N1BWVK1wqQ2umzR0-d4afnPKnjKuaVoPCkqb0jJzaC8X2RLu_dyl-KEjpgHdoTwp3q5DbzmneilR7ao7VH6D3tncIRCGAPRjDtx0YNWHoyKs1CXFDlgjnLmzCrNCPy0y1-gskZXtw"/>
+<span class="absolute top-1.5 left-1.5 bg-rose-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-md shadow-xs">
+                -10%
+              </span>
+</div>
+<h4 class="text-xs font-bold text-slate-800 line-clamp-2 leading-tight">Beras Premium</h4>
+<span class="text-[11px] font-medium text-slate-400 mt-0.5 block">Karung 5 Kg</span>
+<div class="mt-1 flex flex-col">
+<span class="text-[11px] text-slate-400 line-through tabular-nums">Rp 75.000</span>
+<span class="text-sm font-extrabold text-rose-600 tabular-nums">Rp 68.000</span>
+</div>
+<div class="flex items-center gap-1 mt-1 mb-2.5">
+<span class="material-symbols-outlined text-amber-500 text-[13px]" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+<span class="text-[11px] font-bold text-amber-700 tabular-nums">+68 Poin</span>
+</div>
+</div>
+<button class="w-full py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all border border-emerald-200/50" onclick="handleAddToCart(this, 'Beras Premium 5 Kg', 68000)">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Tambah</span>
+</button>
+</div>
+</div>
+</section>
+<!-- TRUST GUARANTEE BANNER -->
+<div class="w-full bg-emerald-50/90 border border-emerald-200/70 rounded-2xl p-3.5 flex items-start gap-3 shadow-xs">
+<div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[22px]">verified_user</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-xs font-bold text-emerald-950">Jaminan Pasti Segar &amp; Asli</span>
+<span class="text-[11px] font-medium text-emerald-800 leading-snug mt-0.5">
+          Sayur layu atau produk cacat? Toko ganti 100% tanpa ribet saat pesanan tiba.
+        </span>
+</div>
+</div>
+</main>
+<!-- FLOATING CART SUMMARY & ROLE SWITCHER BAR -->
+<aside class="fixed bottom-20 left-4 right-4 z-40 max-w-md mx-auto">
+<div class="w-full bg-slate-900/95 backdrop-blur-md text-white rounded-2xl p-2.5 px-3.5 shadow-2xl flex items-center justify-between gap-3 border border-slate-800">
+<!-- Left Cart Info -->
+<div class="flex items-center gap-3 min-w-0">
+<div class="relative w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-emerald-400 shrink-0 border border-slate-700">
+<span class="material-symbols-outlined text-[20px]">shopping_cart</span>
+<span class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] leading-tight px-1.5 py-0.5 rounded-full font-bold tabular-nums shadow-sm" id="cart-item-count">
+            3
+          </span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-[10px] text-slate-400 font-medium">Subtotal Belanja</span>
+<div class="flex items-center gap-1.5">
+<span class="text-xs font-extrabold text-white tabular-nums" id="cart-total-price">
+              Rp 100.000
+            </span>
+<span class="text-[10px] font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-800/80 px-1.5 py-0.2 rounded">
+              +100 Poin
+            </span>
+</div>
+</div>
+</div>
+<!-- Right: Role Switcher Pill -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700/80 text-amber-400 rounded-full border border-amber-400/30 active:scale-95 transition-transform shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[15px] animate-spin" style="animation-duration: 4s;">sync_alt</span>
+<span class="text-[11px] font-bold text-amber-200 tracking-tight">Mode: Pembeli</span>
+<span class="w-2 h-2 rounded-full bg-emerald-400 shadow-sm animate-pulse"></span>
+</button>
+</div>
+</aside>
+<!-- FIXED BOTTOM NAVIGATION BAR -->
+<nav class="fixed bottom-0 w-full z-50 bg-white/95 backdrop-blur-xl border-t border-slate-200/80 pb-safe">
+<div class="flex justify-around items-center h-16 px-1">
+<!-- 1: Beranda (Active) -->
+<a aria-current="page" class="flex flex-col items-center justify-center w-16 h-full transition-colors text-emerald-600 font-bold" href="#">
+<span class="material-symbols-outlined text-[24px]">store</span>
+<span class="text-[11px] font-bold mt-0.5">Beranda</span>
+</a>
+<!-- 2: Kategori -->
+<a class="flex flex-col items-center justify-center w-16 h-full text-slate-500 hover:text-slate-800 transition-colors" href="#">
+<span class="material-symbols-outlined text-[24px]">grid_view</span>
+<span class="text-[11px] font-medium mt-0.5">Kategori</span>
+</a>
+<!-- 3: Promo -->
+<a class="flex flex-col items-center justify-center w-16 h-full text-slate-500 hover:text-slate-800 transition-colors" href="#">
+<span class="material-symbols-outlined text-[24px]">local_offer</span>
+<span class="text-[11px] font-medium mt-0.5">Promo</span>
+</a>
+<!-- 4: Pesanan (with badge 2) -->
+<a class="flex flex-col items-center justify-center w-16 h-full text-slate-500 hover:text-slate-800 transition-colors relative" href="#">
+<div class="relative flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px]">receipt_long</span>
+<span class="absolute -top-1 -right-2 bg-rose-500 text-white text-[10px] leading-tight px-1.5 py-0.2 rounded-full font-bold">2</span>
+</div>
+<span class="text-[11px] font-medium mt-0.5">Pesanan</span>
+</a>
+<!-- 5: Akun -->
+<a class="flex flex-col items-center justify-center w-16 h-full text-slate-500 hover:text-slate-800 transition-colors" href="#">
+<span class="material-symbols-outlined text-[24px]">person</span>
+<span class="text-[11px] font-medium mt-0.5">Akun</span>
+</a>
+</div>
+</nav>
+<!-- QR KASIR MODAL -->
+<div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4" id="qr-member-modal">
+<div class="bg-white rounded-3xl p-6 w-full max-w-sm flex flex-col items-center text-center shadow-2xl relative">
+<button class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1.5 rounded-full active:scale-95" id="close-qr-modal">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+<div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2 border border-emerald-100">
+<span class="material-symbols-outlined text-[32px]">badge</span>
+</div>
+<h3 class="text-base font-bold text-slate-900">Kartu Member Fresh Group</h3>
+<p class="text-xs text-slate-500 mt-1 max-w-[240px]">Tunjukkan barcode ini ke kasir sebelum proses pembayaran</p>
+<!-- Barcode simulation container -->
+<div class="w-full bg-slate-50 border border-slate-200/80 p-4 rounded-2xl mt-4 mb-2 flex flex-col items-center">
+<!-- SVG Barcode Graphic -->
+<svg class="w-full h-16 text-black" preserveaspectratio="none" viewbox="0 0 200 60">
+<rect fill="currentColor" height="60" width="3" x="5" y="0"></rect>
+<rect fill="currentColor" height="60" width="6" x="12" y="0"></rect>
+<rect fill="currentColor" height="60" width="2" x="22" y="0"></rect>
+<rect fill="currentColor" height="60" width="8" x="28" y="0"></rect>
+<rect fill="currentColor" height="60" width="4" x="40" y="0"></rect>
+<rect fill="currentColor" height="60" width="2" x="48" y="0"></rect>
+<rect fill="currentColor" height="60" width="6" x="54" y="0"></rect>
+<rect fill="currentColor" height="60" width="3" x="64" y="0"></rect>
+<rect fill="currentColor" height="60" width="8" x="72" y="0"></rect>
+<rect fill="currentColor" height="60" width="4" x="84" y="0"></rect>
+<rect fill="currentColor" height="60" width="2" x="92" y="0"></rect>
+<rect fill="currentColor" height="60" width="6" x="98" y="0"></rect>
+<rect fill="currentColor" height="60" width="4" x="108" y="0"></rect>
+<rect fill="currentColor" height="60" width="2" x="116" y="0"></rect>
+<rect fill="currentColor" height="60" width="8" x="122" y="0"></rect>
+<rect fill="currentColor" height="60" width="3" x="134" y="0"></rect>
+<rect fill="currentColor" height="60" width="6" x="142" y="0"></rect>
+<rect fill="currentColor" height="60" width="2" x="152" y="0"></rect>
+<rect fill="currentColor" height="60" width="8" x="158" y="0"></rect>
+<rect fill="currentColor" height="60" width="4" x="170" y="0"></rect>
+<rect fill="currentColor" height="60" width="2" x="178" y="0"></rect>
+<rect fill="currentColor" height="60" width="6" x="184" y="0"></rect>
+</svg>
+<span class="text-xs font-mono font-bold tracking-widest text-slate-800 mt-2.5">
+          8801 2948 1039 001
+        </span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-400 mt-2">
+<span class="material-symbols-outlined text-[16px] text-amber-500">brightness_high</span>
+<span class="text-[11px] font-medium">Kecerahan layar otomatis ditingkatkan</span>
+</div>
+</div>
+</div>
+<!-- INTERACTIVITY JAVASCRIPT -->
+<script>
+    // 1. Countdown Timer Logic
+    (function initFlashTimer() {
+      let secondsLeft = 2 * 3600 + 14 * 60 + 32;
+      const timerEl = document.getElementById('flash-timer');
+      if (!timerEl) return;
+
+      setInterval(() => {
+        if (secondsLeft > 0) {
+          secondsLeft--;
+          const h = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
+          const m = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
+          const s = String(secondsLeft % 60).padStart(2, '0');
+          timerEl.textContent = `${h}:${m}:${s}`;
+        }
+      }, 1000);
+    })();
+
+    // 2. QR Kasir Modal Handler
+    const qrBtn = document.getElementById('open-qr-member-btn');
+    const qrModal = document.getElementById('qr-member-modal');
+    const closeQr = document.getElementById('close-qr-modal');
+
+    if (qrBtn && qrModal && closeQr) {
+      qrBtn.addEventListener('click', () => {
+        qrModal.classList.remove('hidden');
+        qrModal.classList.add('flex');
+      });
+
+      closeQr.addEventListener('click', () => {
+        qrModal.classList.add('hidden');
+        qrModal.classList.remove('flex');
+      });
+
+      qrModal.addEventListener('click', (e) => {
+        if (e.target === qrModal) {
+          qrModal.classList.add('hidden');
+          qrModal.classList.remove('flex');
+        }
+      });
+    }
+
+    // 3. Cart & Quantity Counter Simulation
+    let totalItems = 3;
+    let subtotal = 100000;
+
+    function updateQty(btn, delta) {
+      const parent = btn.parentElement;
+      const qtySpan = parent.querySelector('span:not(.material-symbols-outlined)');
+      let currentQty = parseInt(qtySpan.textContent, 10);
+      currentQty += delta;
+      
+      if (currentQty <= 0) {
+        parent.outerHTML = `
+          <button 
+            onclick="handleAddToCart(this, 'Minyak Goreng Sawit', 32500)" 
+            class="w-full py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all border border-emerald-200/50"
+          >
+            <span class="material-symbols-outlined text-[16px]">add</span>
+            <span>Tambah</span>
+          </button>
+        `;
+        totalItems = Math.max(0, totalItems - 1);
+        subtotal = Math.max(0, subtotal - 32500);
+      } else {
+        qtySpan.textContent = currentQty;
+        totalItems += delta;
+        subtotal += delta * 32500;
+      }
+      refreshCart();
+    }
+
+    function handleAddToCart(btn, itemName, price) {
+      totalItems += 1;
+      subtotal += price;
+      btn.outerHTML = `
+        <div class="w-full flex items-center justify-between bg-emerald-50 text-emerald-800 rounded-lg p-1 border border-emerald-200/50">
+          <button 
+            onclick="updateQty(this, -1)" 
+            class="w-6 h-6 flex items-center justify-center rounded-md bg-white text-emerald-700 shadow-xs active:scale-90 transition-transform"
+          >
+            <span class="material-symbols-outlined text-[15px]">remove</span>
+          </button>
+          <span class="text-xs font-bold tabular-nums text-slate-800 px-1">1</span>
+          <button 
+            onclick="updateQty(this, 1)" 
+            class="w-6 h-6 flex items-center justify-center rounded-md bg-emerald-600 text-white shadow-xs active:scale-90 transition-transform"
+          >
+            <span class="material-symbols-outlined text-[15px]">add</span>
+          </button>
+        </div>
+      `;
+      refreshCart();
+    }
+
+    function refreshCart() {
+      const countBadge = document.getElementById('cart-item-count');
+      const totalDisplay = document.getElementById('cart-total-price');
+      if (countBadge) countBadge.textContent = totalItems;
+      if (totalDisplay) {
+        totalDisplay.textContent = 'Rp ' + subtotal.toLocaleString('id-ID');
+      }
+    }
+  </script>
+</body></html>

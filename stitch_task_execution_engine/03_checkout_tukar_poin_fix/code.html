@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_stack" name="shell-type"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#006948",
+            "primary-active": "#047857",
+            "primary-container": "#00855d",
+            "primary-tint": "#ECFDF5",
+            "primary-fixed": "#85f8c4",
+            "secondary": "#855300",
+            "secondary-container": "#fea619",
+            "loyalty-tint": "#FFFBEB",
+            "surface": "#f6fafe",
+            "surface-card": "#FFFFFF",
+            "surface-container": "#eaeef2",
+            "surface-container-low": "#f0f4f8",
+            "surface-container-high": "#e4e9ed",
+            "surface-container-lowest": "#ffffff",
+            "text-primary": "#0F172A",
+            "text-secondary": "#475569",
+            "text-muted": "#94A3B8",
+            "urgency-red": "#DC2626",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "0.75rem",
+            "space-lg": "1rem",
+            "space-xl": "1.5rem",
+            "margin": "1rem",
+            "gutter": "0.75rem"
+          },
+          fontFamily: {
+            sans: ["'Plus Jakarta Sans'", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }
+      body {
+        overscroll-behavior: none;
+      }
+      .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 16px);
+      }
+      .pt-safe {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-[#f6fafe] text-[#0F172A] antialiased min-h-screen flex flex-col font-sans select-none">
+<!-- Fixed Top Header -->
+<header class="fixed top-0 w-full z-40 pt-safe bg-[#f6fafe]/95 backdrop-blur-md border-b border-[#E2E8F0]">
+<div class="h-14 px-4 flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0 flex-1">
+<button aria-label="Kembali" class="w-10 h-10 -ml-2 flex items-center justify-center text-[#0F172A] hover:text-[#006948] transition-colors rounded-full" onclick="history.back()">
+<span class="material-symbols-outlined text-[24px]">arrow_back</span>
+</button>
+<img alt="Fresh Group Logo" class="h-7 w-auto object-contain shrink-0" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXz7dktZtP-NbRXkrfje6zTFiKrwdI_-io6AKcNGA3oAB4v4Fx1gA9RCcY7wx2bmEsd0rliDiUfcN6YpFN8Ix1fythHfq47yYa7Vbd7UUCkjpHBSlg4MotJQEDojCWQUjWKy3DPyXbHIJuJycAswDlX2kFK1qxFyCT4O0fu0YLXTavFToKteQfIByRT9bee7u71FWUUlamqFcigYeNntaEbUgJ___mlNazhzDzvguu"/>
+<h1 class="text-[17px] font-bold text-[#0F172A] truncate tracking-tight">Keranjang Checkout</h1>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Bantuan" class="w-9 h-9 flex items-center justify-center text-[#475569] hover:text-[#0F172A] transition-colors">
+<span class="material-symbols-outlined text-[22px]">support_agent</span>
+</button>
+<img alt="Profile" class="w-8 h-8 rounded-full object-cover shrink-0 ring-2 ring-[#006948]/20" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCse0jdG-R3w1XedYB5lLUQuNcRe0uTdu6GwTav_iWvmQ_CUhD3BhLoH4810NR950s65ezgJEH3HRfzSQORUMTyk5scaTriKDmug0qJb3UhQaAmcKxsFIZMEEURyVC8iFnZOC_TTViUPaWWJwbvDa34-fl0cA6DBlDxdlI5NcLMQ5l0Nrxu--7reK5p6VD5rCIuw74SmbBfMImBG6GE9h4AzJKa1LUNj70mwf9T9Qfc"/>
+</div>
+</div>
+</header>
+<!-- Main Scrollable Area -->
+<main class="flex flex-col relative w-full px-4 pt-16 pb-40 min-h-screen max-w-[480px] mx-auto"><div class="flex flex-col w-full gap-space-md">
+<!-- 2. Store Status Banner -->
+<div class="bg-primary-tint rounded-xl p-space-md shadow-sm flex items-center justify-between">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">storefront</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-title-sm text-title-sm text-text-primary truncate">Fresh Sentot Ali Basya</span>
+<span class="bg-primary text-on-primary text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">Buka</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary truncate">1.2 km dari lokasimu • Siap kirim cepat</span>
+</div>
+</div>
+<div class="flex items-center text-primary shrink-0 pl-1">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+<!-- 3. Delivery Address -->
+<div class="bg-surface-card rounded-xl p-space-md shadow-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1 text-primary">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">location_on</span>
+<span class="font-title-sm text-title-sm uppercase tracking-wide">Alamat Pengiriman</span>
+</div>
+<button class="font-label-md text-label-md text-primary font-bold hover:underline" onclick="alert('Buka dialog pemilih alamat tersimpan')" type="button">
+        Ubah
+      </button>
+</div>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-title-md text-title-md text-text-primary">Rumah - Budi Santoso</span>
+<span class="bg-surface-container-high text-text-secondary font-label-sm text-label-sm px-1.5 py-0.5 rounded">Utama</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary">0812-7412-XXXX</span>
+<p class="font-body-sm text-body-sm text-text-secondary mt-0.5 leading-snug">
+      Jl. Sentot Ali Basya No. 45, RT 08, Payo Selincah, Kec. Jambi Timur, Kota Jambi 36148
+    </p>
+</div>
+<!-- 4. Delivery Slot Selection -->
+<div class="bg-surface-card rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center gap-1.5 text-text-primary">
+<span class="material-symbols-outlined text-primary text-[20px]">schedule</span>
+<span class="font-title-sm text-title-sm">Pilihan Waktu Pengiriman</span>
+</div>
+<div class="grid grid-cols-2 gap-space-xs">
+<!-- Option 1: Express (Selected) -->
+<button class="slot-btn text-left p-space-sm rounded-lg bg-primary-tint flex flex-col justify-between transition-all relative overflow-hidden" onclick="selectSlot(this)" type="button">
+<div class="flex items-center justify-between w-full mb-1">
+<span class="bg-primary text-on-primary font-label-sm text-[10px] px-1.5 py-0.5 rounded-full font-bold">Rekomendasi</span>
+<span class="check-icon material-symbols-outlined text-primary text-[18px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div>
+<span class="font-title-sm text-title-sm text-text-primary block">Secepatnya</span>
+<span class="font-label-sm text-label-sm text-primary font-bold">30 - 45 Menit</span>
+<span class="font-label-sm text-[10px] text-text-secondary block mt-0.5">Kurir Toko Jambi</span>
+</div>
+</button>
+<!-- Option 2: Schedule -->
+<button class="slot-btn text-left p-space-sm rounded-lg bg-surface-container-low flex flex-col justify-between transition-all relative overflow-hidden" onclick="selectSlot(this)" type="button">
+<div class="flex items-center justify-between w-full mb-1">
+<span class="bg-surface-container-high text-text-secondary font-label-sm text-[10px] px-1.5 py-0.5 rounded-full font-bold">Terjadwal</span>
+<span class="check-icon hidden material-symbols-outlined text-primary text-[18px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div>
+<span class="font-title-sm text-title-sm text-text-primary block">Pilih Jam Antar</span>
+<span class="font-label-sm text-label-sm text-text-secondary font-medium">Slot Sore / Besok</span>
+<span class="font-label-sm text-[10px] text-text-muted block mt-0.5">Sesuai kebutuhan</span>
+</div>
+</button>
+</div>
+</div>
+<!-- 5. Cart Items Summary -->
+<div class="bg-surface-card rounded-xl p-space-md shadow-sm flex flex-col">
+<div class="flex items-center justify-between pb-space-xs cursor-pointer select-none" onclick="toggleCartList()">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[20px]">shopping_bag</span>
+<span class="font-title-sm text-title-sm text-text-primary">Daftar Barang (3 Produk)</span>
+</div>
+<div class="flex items-center gap-1 text-text-secondary">
+<span class="font-label-sm text-label-sm">Detail</span>
+<span class="material-symbols-outlined text-[18px] transition-transform duration-200" id="cart-chevron">expand_more</span>
+</div>
+</div>
+<!-- Items List collapsible -->
+<div class="flex flex-col gap-space-sm pt-space-xs mt-space-xs" id="cart-items-wrapper">
+<!-- Item 1 -->
+<div class="flex items-center gap-space-sm bg-surface-container-low p-2 rounded-lg">
+<img class="w-14 h-14 rounded-lg object-cover shrink-0" data-alt="Close up fresh crisp red Fuji apples arranged neatly in a natural morning grocery lighting setup with soft dewy reflection" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCkNYnwlnARIgYIUuKtiGV9ZM1garmm8a9XWUwcl9SGtfMcaNOAvOylHN97utWNKfJ2LSmvs_Gmd_rXt7M1rHB5UdiSkakCnGydm5p4pP-XvCOR-NUptVYeJ9Hd7wTKN7AdF9wBu_PMsNWqds-48Rc2LxU1P3kPAfNJdF9Ma4Yq-vejYBJG9BM8I6lEHdIywmEfKG1FHo7JiMX9dPrE_bLwpe1mHtVsNJdylYXmljiY"/>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-title-sm text-title-sm text-text-primary truncate">Apel Fuji Super Manis</span>
+<span class="font-label-sm text-label-sm text-text-secondary">1 kg • Segar Baru Masuk</span>
+<div class="flex items-center justify-between mt-1">
+<span class="font-label-md text-label-md text-text-primary font-bold">1 × Rp 35.000</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">+120 Poin</span>
+</div>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="flex items-center gap-space-sm bg-surface-container-low p-2 rounded-lg">
+<img class="w-14 h-14 rounded-lg object-cover shrink-0" data-alt="Refined golden palm cooking oil pouch pouch packaging with rich golden liquid visible in supermarket presentation" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsUtWnkZyHYVM-HMs_W4MXyPXzcZsIc3sR_S4Fd26vrpqRhELtoThzdyjnGO5WK75C7JmZVyX_KRqMmOiXAH_GreBgXvRXx-7UzVZVHRhb4Po4XgoBXKpK-7bA7Vlke2BP8KtSpInCGwqfNZSd9DjR6TxI3WSTfQWo_alx6baQPbWP_JTNDERhrcYZH93wgh8B6QY4q5-75pfZJKLA_gMNT36UTH0dY9S4hknrkSeF"/>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-title-sm text-title-sm text-text-primary truncate">Minyak Goreng Sawit Pouch 2L</span>
+<span class="font-label-sm text-label-sm text-text-secondary">1 pouch • Kemasan 2 Liter</span>
+<div class="flex items-center justify-between mt-1">
+<span class="font-label-md text-label-md text-text-primary font-bold">1 × Rp 65.000</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">+230 Poin</span>
+</div>
+</div>
+</div>
+<!-- Bonus Packaging Item -->
+<div class="flex items-center gap-space-sm bg-surface-container-low p-2 rounded-lg">
+<div class="w-14 h-14 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[26px]">eco</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<div class="flex items-center gap-1">
+<span class="font-title-sm text-title-sm text-text-primary truncate">Tas Ramah Lingkungan Fresh</span>
+<span class="bg-primary-tint text-primary font-label-sm text-[10px] px-1 rounded font-bold">Gratis</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary">Standar Higienis Toko Sentot Ali Basya</span>
+<span class="font-label-md text-label-md text-text-primary font-bold mt-1">1 × Rp 0</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 6. Loyalty & Vouchers (Fresh Poin System) -->
+<div class="bg-surface-card rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-text-primary">
+<span class="material-symbols-outlined text-secondary-container text-[20px]" style="font-variation-settings: 'FILL' 1;">stars</span>
+<span class="font-title-sm text-title-sm">Promo Hemat &amp; Koin Fresh</span>
+</div>
+<span class="bg-loyalty-tint text-secondary font-label-sm text-label-sm font-bold px-2 py-0.5 rounded-full">Member Gold</span>
+</div>
+<!-- Voucher Active Badge -->
+<div class="flex items-center justify-between bg-primary-tint p-space-sm rounded-lg">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-primary text-[20px]">local_activity</span>
+<div class="flex flex-col min-w-0">
+<span class="font-title-sm text-title-sm text-text-primary truncate">Voucher Belanja Fresh Sentot</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Potongan Langsung Rp 10.000 terpasang</span>
+</div>
+</div>
+<button class="text-text-secondary hover:text-text-primary text-[11px] font-bold underline px-1 shrink-0" onclick="alert('Lihat voucher belanja Fresh Group lainnya')" type="button">
+        Ganti
+      </button>
+</div>
+<!-- Alfagift-style Poin Exchange Toggle -->
+<div class="flex items-center justify-between bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-full bg-secondary-container/20 flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-title-sm text-title-sm text-text-primary">Tukar 12.500 Fresh Poin</span>
+<span class="bg-secondary-container text-on-secondary font-label-sm text-[10px] px-1.5 py-0.2 rounded font-bold">Maksimal</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary">Hemat instan <span class="text-primary font-bold">Rp 12.500</span> pada pesanan ini</span>
+</div>
+</div>
+<!-- Toggle Button -->
+<button aria-checked="true" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-primary p-0.5 transition-colors duration-200 ease-in-out focus:outline-none" id="poin-toggle" onclick="togglePoints()" role="switch" type="button">
+<span aria-hidden="true" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out translate-x-5" id="poin-slider"></span>
+</button>
+</div>
+</div>
+<!-- 7. Payment Methods -->
+<div class="bg-surface-card rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-text-primary">
+<span class="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
+<span class="font-title-sm text-title-sm">Metode Pembayaran</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[15px]">bolt</span>
+        Verifikasi Otomatis
+      </span>
+</div>
+<!-- Radio Options -->
+<div class="flex flex-col gap-space-xs" id="payment-methods">
+<!-- Option 1: QRIS Instan (Active) -->
+<label class="flex items-center justify-between p- space-sm p-2.5 rounded-lg bg-primary-tint cursor-pointer transition-all">
+<div class="flex items-center gap-2.5 min-w-0">
+<input checked="" class="w-4 h-4 text-primary focus:ring-primary focus:ring-offset-0" name="payment_method" onchange="handlePaymentChange(this)" type="radio" value="qris"/>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-title-sm text-title-sm text-text-primary">QRIS Instan Serentak</span>
+<span class="bg-primary text-on-primary font-label-sm text-[10px] px-1 rounded font-bold">Bebas Admin</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary">Scan via BCA, GoPay, OVO, ShopeePay &amp; Livin</span>
+</div>
+</div>
+<div class="flex items-center gap-1 text-text-muted shrink-0">
+<span class="material-symbols-outlined text-[22px] text-text-primary">qr_code_scanner</span>
+</div>
+</label>
+<!-- Option 2: Virtual Account -->
+<label class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-low cursor-pointer transition-all">
+<div class="flex items-center gap-2.5 min-w-0">
+<input class="w-4 h-4 text-primary focus:ring-primary focus:ring-offset-0" name="payment_method" onchange="handlePaymentChange(this)" type="radio" value="va"/>
+<div class="flex flex-col min-w-0">
+<span class="font-title-sm text-title-sm text-text-primary">Virtual Account Bank</span>
+<span class="font-label-sm text-label-sm text-text-secondary">BCA, Mandiri, BRI, BNI (Konfirmasi Cepat)</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[20px] text-text-secondary">account_balance</span>
+</label>
+<!-- Option 3: COD Toko -->
+<label class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-low cursor-pointer transition-all">
+<div class="flex items-center gap-2.5 min-w-0">
+<input class="w-4 h-4 text-primary focus:ring-primary focus:ring-offset-0" name="payment_method" onchange="handlePaymentChange(this)" type="radio" value="cod"/>
+<div class="flex flex-col min-w-0">
+<span class="font-title-sm text-title-sm text-text-primary">COD (Bayar Tunai di Tempat)</span>
+<span class="font-label-sm text-label-sm text-text-secondary">Bayar langsung saat kurir Fresh tiba di lokasi</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[20px] text-text-secondary">payments</span>
+</label>
+</div>
+</div>
+<!-- 8. Payment Breakdown Details -->
+<div class="bg-surface-card rounded-xl p-space-md shadow-sm flex flex-col gap-space-xs">
+<div class="flex items-center gap-1.5 pb-1">
+<span class="material-symbols-outlined text-text-secondary text-[18px]">receipt_long</span>
+<span class="font-title-sm text-title-sm text-text-primary">Rincian Pembayaran</span>
+</div>
+<div class="flex items-center justify-between text-body-sm text-body-sm text-text-secondary">
+<span>Subtotal Produk (2 jenis)</span>
+<span class="text-text-primary font-semibold tabular-nums">Rp 100.000</span>
+</div>
+<div class="flex items-center justify-between text-body-sm text-body-sm text-text-secondary">
+<div class="flex items-center gap-1">
+<span>Biaya Pengiriman</span>
+<span class="bg-primary-tint text-primary font-label-sm text-[10px] px-1 rounded font-semibold">Toko Sentot</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="line-through text-text-muted font-label-sm">Rp 12.000</span>
+<span class="text-primary font-bold tabular-nums">Rp 0</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-body-sm text-body-sm text-primary">
+<span>Diskon Voucher Belanja</span>
+<span class="font-semibold tabular-nums">-Rp 10.000</span>
+</div>
+<div class="flex items-center justify-between text-body-sm text-body-sm text-secondary transition-all" id="row-poin">
+<span>Potongan Fresh Poin</span>
+<span class="font-semibold tabular-nums">-Rp 12.500</span>
+</div>
+<div class="pt-2 mt-1 bg-surface-container-low/40 p-2 rounded-lg flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-title-sm text-title-sm text-text-primary">Total Pembayaran</span>
+<span class="font-label-sm text-label-sm text-text-secondary">Termasuk PPN jika berlaku</span>
+</div>
+<span class="font-headline-md text-headline-md text-primary font-extrabold tabular-nums" id="grand-total">Rp 77.500</span>
+</div>
+</div>
+<!-- 9. Reward Notification Banner -->
+<div class="bg-loyalty-tint rounded-xl p-space-sm shadow-sm flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1">
+<span class="font-title-sm text-title-sm text-secondary font-bold">+775 Fresh Poin</span>
+<span class="font-label-sm text-label-sm text-text-secondary">akan langsung diperoleh!</span>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary leading-tight">Poin bertambah otomatis setelah transaksi diverifikasi sistem kasir Fresh Jambi.</span>
+</div>
+</div>
+<!-- Additional Safety & Guarantee Micro-Banner -->
+<div class="bg-surface-container-low rounded-xl p-space-sm flex items-center justify-between text-text-secondary">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">verified</span>
+<span class="font-label-sm text-label-sm">Jaminan Sayur Segar 100% atau Uang Kembali</span>
+</div>
+<span class="font-label-sm text-label-sm font-semibold text-text-primary">S&amp;K</span>
+</div>
+</div></main>
+<!-- Floating Role Switcher Pill -->
+<div class="fixed bottom-24 right-4 z-40">
+<button class="flex items-center gap-2 bg-[#0F172A] text-white px-3.5 py-2.5 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all border border-slate-700" onclick="toggleExecutiveRole()" type="button">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#fea619] opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#fea619]"></span>
+</span>
+<span class="text-[12px] font-bold text-white tracking-wide">Switch ke Mode Kasir/Owner</span>
+<span class="material-symbols-outlined text-[16px] text-[#fea619]">sync_alt</span>
+</button>
+</div>
+<!-- 9. Sticky Bottom Bar -->
+<div class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md px-4 py-3 border-t border-[#E2E8F0] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-safe">
+<div class="max-w-[480px] mx-auto flex flex-col gap-2.5">
+<!-- Total and Security guarantee -->
+<div class="flex items-center justify-between px-1">
+<div class="flex items-baseline gap-1.5">
+<span class="text-[12px] text-[#475569] font-medium">Total Tagihan:</span>
+<span class="text-[17px] text-[#0F172A] font-extrabold tabular-nums" id="bottom-total">Rp 77.500</span>
+</div>
+<div class="flex items-center gap-1 text-[#475569] text-[11px] font-medium">
+<span class="material-symbols-outlined text-[#006948] text-[15px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<span>Transaksi Aman SSL</span>
+</div>
+</div>
+<!-- Emerald CTA button -->
+<button class="w-full h-12 bg-[#006948] hover:bg-[#047857] active:scale-[0.99] text-white rounded-xl text-[15px] font-bold flex items-center justify-center gap-2 shadow-lg shadow-[#006948]/25 transition-all" id="pay-button" onclick="handlePayOrder()" type="button">
+<span>Bayar Sekarang</span>
+<span class="tabular-nums" id="button-price-label">Rp 77.500</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Executive Owner Drawer Simulation (Modal View) -->
+<div class="hidden fixed inset-0 z-50 bg-[#0F172A]/70 backdrop-blur-sm flex items-end justify-center p-0 transition-opacity" id="executive-drawer">
+<div class="bg-white w-full max-w-[480px] rounded-t-3xl p-5 flex flex-col max-h-[751px] overflow-y-auto shadow-2xl border-t border-slate-200">
+<div class="flex items-center justify-between pb-3 border-b border-[#f0f4f8]">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[#006948] text-[24px]">monitoring</span>
+<span class="text-[16px] font-bold text-[#0F172A]">Executive Live Cockpit</span>
+</div>
+<button class="w-8 h-8 rounded-full bg-[#f0f4f8] flex items-center justify-center text-[#475569] hover:text-[#0F172A]" onclick="toggleExecutiveRole()" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<p class="text-[13px] text-[#475569] my-3 leading-relaxed">
+        Tampilan real-time monitoring pesanan Fresh Group Jambi (Cabang Sentot Ali Basya).
+      </p>
+<!-- KPI Bento -->
+<div class="grid grid-cols-2 gap-2.5 mb-3.5">
+<div class="p-3 bg-[#ECFDF5] rounded-xl border border-[#006948]/20">
+<span class="text-[11px] text-[#006948] font-bold uppercase tracking-wider">Omzet Hari Ini</span>
+<p class="text-[17px] text-[#006948] font-bold tabular-nums mt-0.5">Rp 14.850.000</p>
+<span class="text-[11px] text-[#475569]">+18% vs kemarin</span>
+</div>
+<div class="p-3 bg-[#f0f4f8] rounded-xl border border-slate-200">
+<span class="text-[11px] text-[#475569] font-bold uppercase tracking-wider">Pesanan Masuk</span>
+<p class="text-[17px] text-[#0F172A] font-bold tabular-nums mt-0.5">142 Order</p>
+<span class="text-[11px] text-[#006948] font-semibold">12 Menunggu Kurir</span>
+</div>
+</div>
+<!-- Live Order Simulated -->
+<div class="p-3.5 bg-[#f0f4f8] rounded-2xl mb-4 border border-slate-200">
+<div class="flex items-center justify-between mb-2">
+<span class="bg-[#fea619] text-white text-[11px] font-bold px-2 py-0.5 rounded-full">Pesanan Demo Bos</span>
+<span class="text-[11px] text-[#475569]">Baru Saja</span>
+</div>
+<p class="text-[14px] text-[#0F172A] font-bold">Budi Santoso (Sentot Ali Basya)</p>
+<p class="text-[13px] text-[#475569] mt-0.5">3 Produk • Nilai: <span class="font-bold text-[#0F172A] tabular-nums">Rp 77.500</span> (QRIS)</p>
+<div class="grid grid-cols-2 gap-2 mt-3">
+<button class="py-2.5 bg-[#006948] text-white rounded-xl text-[12px] font-bold shadow-sm" onclick="alert('Pesanan diteruskan ke Bagian Packing Toko Sentot Ali Basya')" type="button">
+            Terima Order
+          </button>
+<button class="py-2.5 bg-white text-[#0F172A] border border-slate-300 rounded-xl text-[12px] font-bold shadow-sm" onclick="alert('Panggilan dikirim ke armada Kurir Fresh Jambi')" type="button">
+            Panggil Kurir
+          </button>
+</div>
+</div>
+<button class="w-full py-3 bg-[#0F172A] text-white rounded-xl text-[13px] font-bold hover:bg-slate-800 transition-colors" onclick="toggleExecutiveRole()" type="button">
+        Kembali ke Belanja (Customer App)
+      </button>
+</div>
+</div>
+<!-- Interactive State Scripts -->
+<script>
+    let pointsApplied = true;
+    const baseSubtotal = 100000;
+    const voucherDiscount = 10000;
+    const pointValue = 12500;
+
+    function togglePoints() {
+      pointsApplied = !pointsApplied;
+      const toggleBtn = document.getElementById('poin-toggle');
+      const slider = document.getElementById('poin-slider');
+      const poinRow = document.getElementById('row-poin');
+
+      if (pointsApplied) {
+        toggleBtn.setAttribute('aria-checked', 'true');
+        toggleBtn.classList.remove('bg-[#dfe3e7]');
+        toggleBtn.classList.add('bg-[#006948]');
+        slider.classList.add('translate-x-5');
+        slider.classList.remove('translate-x-0');
+        poinRow.classList.remove('opacity-30', 'line-through');
+        
+        const newTotal = baseSubtotal - voucherDiscount - pointValue;
+        updateTotals(newTotal);
+      } else {
+        toggleBtn.setAttribute('aria-checked', 'false');
+        toggleBtn.classList.remove('bg-[#006948]');
+        toggleBtn.classList.add('bg-[#dfe3e7]');
+        slider.classList.remove('translate-x-5');
+        slider.classList.add('translate-x-0');
+        poinRow.classList.add('opacity-30', 'line-through');
+
+        const newTotal = baseSubtotal - voucherDiscount;
+        updateTotals(newTotal);
+      }
+    }
+
+    function updateTotals(amount) {
+      const formatted = 'Rp ' + amount.toLocaleString('id-ID');
+      document.getElementById('grand-total').textContent = formatted;
+      document.getElementById('bottom-total').textContent = formatted;
+      document.getElementById('button-price-label').textContent = formatted;
+    }
+
+    function selectSlot(btn) {
+      const allSlots = document.querySelectorAll('.slot-btn');
+      allSlots.forEach(slot => {
+        slot.classList.remove('bg-[#ECFDF5]', 'border-[#006948]');
+        slot.classList.add('bg-[#f0f4f8]', 'border-transparent');
+        const icon = slot.querySelector('.check-icon');
+        if (icon) icon.classList.add('hidden');
+      });
+
+      btn.classList.add('bg-[#ECFDF5]', 'border-[#006948]');
+      btn.classList.remove('bg-[#f0f4f8]', 'border-transparent');
+      const activeIcon = btn.querySelector('.check-icon');
+      if (activeIcon) activeIcon.classList.remove('hidden');
+    }
+
+    function handlePaymentChange(radio) {
+      const labels = document.querySelectorAll('#payment-methods label');
+      labels.forEach(lbl => {
+        lbl.classList.remove('bg-[#ECFDF5]', 'border-[#006948]/30');
+        lbl.classList.add('bg-[#f0f4f8]', 'border-transparent');
+      });
+      const parent = radio.closest('label');
+      if (parent) {
+        parent.classList.add('bg-[#ECFDF5]', 'border-[#006948]/30');
+        parent.classList.remove('bg-[#f0f4f8]', 'border-transparent');
+      }
+    }
+
+    function toggleCartList() {
+      const list = document.getElementById('cart-items-wrapper');
+      const chevron = document.getElementById('cart-chevron');
+      if (list.classList.contains('hidden')) {
+        list.classList.remove('hidden');
+        chevron.style.transform = 'rotate(0deg)';
+      } else {
+        list.classList.add('hidden');
+        chevron.style.transform = 'rotate(180deg)';
+      }
+    }
+
+    function toggleExecutiveRole() {
+      const drawer = document.getElementById('executive-drawer');
+      drawer.classList.toggle('hidden');
+    }
+
+    function handlePayOrder() {
+      const total = document.getElementById('grand-total').textContent;
+      alert('Memproses Pembayaran ' + total + ' via QRIS Instan...\n\nStatus pesanan akan disinkronkan otomatis ke WhatsApp Bapak Budi Santoso (0812-7412-XXXX).');
+    }
+  </script>
+</body></html>
