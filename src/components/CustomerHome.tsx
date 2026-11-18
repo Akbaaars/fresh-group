@@ -1,548 +1,700 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
-  MapPin,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Truck,
-  Store,
-  QrCode,
-  Search,
-  ScanBarcode,
-  Plus,
+  Award,
+  Beef,
+  Check,
+  CircleDollarSign,
+  LayoutGrid,
+  Leaf,
+  Milk,
   Minus,
-  MessageSquareText,
+  PackageX,
+  Plus,
+  QrCode,
+  SearchX,
+  ShieldCheck,
+  ShoppingBasket,
+  Tag,
   Ticket,
-  Coins,
-  Package,
-  Clock,
+  Wheat,
+  Zap,
 } from 'lucide-react';
-import {
-  Branch,
-  CartItem,
-  CatalogProduct,
-  FulfillmentType,
-  MemberProfile,
-  ProductCategory,
-  Region,
-} from '../types/freshgroup';
 import { HERO_BANNER_IMAGE } from '../data/seedData';
+import { useFreshStore } from '../state/FreshStoreContext';
+import type { CatalogProduct, ProductCategory } from '../types/freshgroup';
 import { formatRupiah } from '../utils/commerce';
+import { ProductImage } from './ProductImage';
 
 interface CustomerHomeProps {
-  activeRegion: Region;
-  activeBranch: Branch;
-  fulfillmentType: FulfillmentType;
-  onChangeFulfillmentType: (type: FulfillmentType) => void;
-  onOpenBranchSelector: () => void;
-  onOpenQrModal: () => void;
-  onOpenBarcodeScanner: () => void;
-  onOpenAccount: () => void;
-  member: MemberProfile;
-  voucherCount: number;
-  products: CatalogProduct[];
-  cart: CartItem[];
-  onAddToCart: (productId: string, isTebusMurahItem: boolean) => void;
-  onUpdateQty: (productId: string, delta: number) => void;
-  onUpdateNote: (productId: string, notes: string) => void;
-  onlyPromoJsm: boolean;
-  onTogglePromoJsm: (val: boolean) => void;
-  selectedCategory: ProductCategory;
-  onSelectCategory: (cat: ProductCategory) => void;
   searchQuery: string;
-  onSearchChange: (q: string) => void;
+  onClearSearch: () => void;
+  onSelectProduct: (product: CatalogProduct) => void;
+  onOpenMemberQr: () => void;
+  onOpenCart: () => void;
 }
 
-const CATEGORIES: ProductCategory[] = [
-  'Semua',
-  'Sayur & Buah',
-  'Sembako',
-  'Daging & Ikan',
-  'Susu & Sarapan',
+type HomeFilterKey = ProductCategory | 'PROMO_JSM' | 'TEBUS_MURAH';
+
+interface CategoryTile {
+  id: HomeFilterKey;
+  label: string;
+  Icon: typeof Leaf;
+  boxClass: string;
+  iconClass: string;
+}
+
+const CATEGORY_TILES: CategoryTile[] = [
+  {
+    id: 'Sayur & Buah',
+    label: 'Sayur & Buah',
+    Icon: Leaf,
+    boxClass: 'bg-[#ECFDF5]',
+    iconClass: 'text-[#059669]',
+  },
+  {
+    id: 'Sembako',
+    label: 'Sembako',
+    Icon: Wheat,
+    boxClass: 'bg-[#FFFBEB]',
+    iconClass: 'text-[#B45309]',
+  },
+  {
+    id: 'Daging & Ikan',
+    label: 'Daging & Ikan',
+    Icon: Beef,
+    boxClass: 'bg-[#FFF7ED]',
+    iconClass: 'text-[#C2410C]',
+  },
+  {
+    id: 'Susu & Sarapan',
+    label: 'Susu & Olahan',
+    Icon: Milk,
+    boxClass: 'bg-[#EFF6FF]',
+    iconClass: 'text-[#1D4ED8]',
+  },
+  {
+    id: 'PROMO_JSM',
+    label: 'Promo JSM',
+    Icon: Tag,
+    boxClass: 'bg-[#FEF2F2]',
+    iconClass: 'text-[#DC2626]',
+  },
+  {
+    id: 'TEBUS_MURAH',
+    label: 'Tebus Murah',
+    Icon: Zap,
+    boxClass: 'bg-[#FEFCE8]',
+    iconClass: 'text-[#A16207]',
+  },
+  {
+    id: 'Kebutuhan Harian',
+    label: 'Kebutuhan Harian',
+    Icon: ShoppingBasket,
+    boxClass: 'bg-[#F5F3FF]',
+    iconClass: 'text-[#6D28D9]',
+  },
+  {
+    id: 'Semua',
+    label: 'Semua Kategori',
+    Icon: LayoutGrid,
+    boxClass: 'bg-[#ECFDF5]',
+    iconClass: 'text-[#047857]',
+  },
 ];
 
-const ProductImage: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return (
-      <div className="w-full h-full bg-slate-100 flex flex-col items-center justify-center p-4 text-slate-400">
-        <Package className="w-8 h-8 mb-1.5" aria-hidden="true" />
-        <span className="text-xs text-center font-medium text-slate-500 line-clamp-2">{alt}</span>
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      width={600}
-      height={450}
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-    />
-  );
-};
-
-export const CustomerHome: React.FC<CustomerHomeProps> = ({
-  activeRegion,
-  activeBranch,
-  fulfillmentType,
-  onChangeFulfillmentType,
-  onOpenBranchSelector,
-  onOpenQrModal,
-  onOpenBarcodeScanner,
-  onOpenAccount,
-  member,
-  voucherCount,
-  products,
-  cart,
-  onAddToCart,
-  onUpdateQty,
-  onUpdateNote,
-  onlyPromoJsm,
-  onTogglePromoJsm,
-  selectedCategory,
-  onSelectCategory,
+export function CustomerHome({
   searchQuery,
-  onSearchChange,
-}) => {
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [heroFailed, setHeroFailed] = useState(false);
-  const [heroSlide, setHeroSlide] = useState(0);
+  onClearSearch,
+  onSelectProduct,
+  onOpenMemberQr,
+}: CustomerHomeProps) {
+  const {
+    catalog,
+    cartItems,
+    activeBranch,
+    vouchers,
+    member,
+    addToCart,
+    updateCartQty,
+    setCustomerTab,
+  } = useFreshStore();
 
-  const heroSlides = [
-    {
-      kicker: `Fresh Group ${activeRegion.name} · Gratis Ongkir min. ${formatRupiah(
-        activeBranch.freeShippingThreshold
-      )}`,
-      title: 'Belanja Harian Segar & Terjangkau, Langsung dari Cabang Terdekat',
-      note: `Tebus Murah terbuka mulai ${formatRupiah(activeBranch.tebusMurahThreshold)}`,
-    },
-    {
-      kicker: 'Promo Akhir Pekan (JSM) · Hemat s.d. 22% di Semua Cabang',
-      title: 'Sembako, Buah Segar & Protein Pilihan Harga Grosir Harian',
-      note: `Berlaku untuk Delivery & Pick-up di ${activeBranch.name}`,
-    },
-    {
-      kicker: 'Member Lintas Kota · Jambi, Palembang & Kaliwungu',
-      title: 'Satu Kartu QR Member untuk Belanja Online & Kasir Fisik',
-      note: 'Kumpulkan Fresh Poin & tukarkan jadi potongan langsung saat checkout',
-    },
-  ];
-  const activeSlide = heroSlides[heroSlide % heroSlides.length];
+  const [activeFilter, setActiveFilter] = useState<HomeFilterKey>('Semua');
+  const [slideDirection, setSlideDirection] = useState<number>(1);
+  const [heroSlide, setHeroSlide] = useState<0 | 1 | 2>(0);
 
-  const cartByProduct = new Map<string, CartItem>();
-  for (const item of cart) {
-    cartByProduct.set(item.productId, item);
-  }
+  const handleSelectFilter = (nextFilter: HomeFilterKey) => {
+    if (nextFilter === activeFilter) return;
+    const currentIdx = CATEGORY_TILES.findIndex((t) => t.id === activeFilter);
+    const nextIdx = CATEGORY_TILES.findIndex((t) => t.id === nextFilter);
+    setSlideDirection(nextIdx >= currentIdx ? 1 : -1);
+    setActiveFilter(nextFilter);
+  };
+
+  const categorySlideVariants = {
+    enter: (direction: number) => ({
+      x: direction > 0 ? 28 : -28,
+      opacity: 0,
+    }),
+    center: {
+      x: 0,
+      opacity: 1,
+    },
+    exit: (direction: number) => ({
+      x: direction > 0 ? -28 : 28,
+      opacity: 0,
+    }),
+  };
+
+  const cartQtyMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of cartItems) {
+      map.set(item.productId, item.qty);
+    }
+    return map;
+  }, [cartItems]);
+
+  const usableVoucherCount = useMemo(
+    () =>
+      vouchers.filter(
+        (v) => v.regionCode === null || v.regionCode === activeBranch.regionCode
+      ).length,
+    [activeBranch.regionCode, vouchers]
+  );
+
+  const promoHighlights = useMemo(
+    () => catalog.filter((p) => (p.promoPrice !== null || p.isPromoJsm) && !p.isTebusMurah),
+    [catalog]
+  );
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return catalog.filter((product) => {
+      if (activeFilter === 'PROMO_JSM') {
+        if (!product.isPromoJsm) return false;
+      } else if (activeFilter === 'TEBUS_MURAH') {
+        if (!product.isTebusMurah) return false;
+      } else if (activeFilter !== 'Semua') {
+        if (product.category !== activeFilter) return false;
+      }
+
+      if (!q) return true;
+      return (
+        product.name.toLowerCase().includes(q) ||
+        product.category.toLowerCase().includes(q) ||
+        product.sku.toLowerCase().includes(q) ||
+        product.barcode.includes(q)
+      );
+    });
+  }, [activeFilter, catalog, searchQuery]);
+
+  const HERO_SLIDES = [
+    {
+      badge: 'PANEN SEGAR AKHIR PEKAN',
+      title: 'Diskon s.d. 35%',
+      subtitle: `Khusus Cabang ${activeBranch.name}`,
+    },
+    {
+      badge: 'TEBUS MURAH MEMBER',
+      title: 'Mulai Rp 11.500',
+      subtitle: `Min. belanja ${formatRupiah(activeBranch.tebusMurahThreshold)} di cabang aktif`,
+    },
+    {
+      badge: 'ANTAR CEPAT & PICK-UP',
+      title: 'Gratis Ongkir Cabang',
+      subtitle: `Berlaku untuk belanja min. ${formatRupiah(activeBranch.freeShippingThreshold)}`,
+    },
+  ] as const;
+
+  const currentHero = HERO_SLIDES[heroSlide];
+
+  const activeFilterLabel =
+    CATEGORY_TILES.find((t) => t.id === activeFilter)?.label ?? 'Katalog Produk';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-6 pt-4 pb-24 md:pb-16 space-y-6">
-      {/* Workspace Location & Fulfillment Bar */}
+    <div className="space-y-4 px-3 pt-3 pb-6">
+      {/* 1. Compact Loyalty & Voucher Summary Card */}
       <section
-        aria-label="Lokasi Cabang dan Metode Pengambilan"
-        className="bg-white border border-slate-200 rounded-2xl p-3 md:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+        aria-label="Ringkasan Poin, Voucher, dan QR Kasir"
+        className="flex items-center justify-between gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-2.5"
       >
         <button
           type="button"
-          onClick={onOpenBranchSelector}
-          className="flex items-center gap-3 text-left group cursor-pointer min-h-[44px]"
+          onClick={() => setCustomerTab('account')}
+          className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-xl px-1 text-left hover:bg-[#F8FAFC]"
         >
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-            <MapPin className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-xs text-slate-500">
-              <span>{activeRegion.name}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{activeBranch.distanceKm} km</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-emerald-700 font-medium">Buka</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm md:text-base font-bold text-slate-900 truncate">
-                {activeBranch.name}
-              </span>
-              <ChevronDown
-                className="w-4 h-4 text-slate-400 group-hover:text-emerald-700 shrink-0"
-                aria-hidden="true"
-              />
-            </div>
-          </div>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFFBEB] text-[#B45309]">
+            <CircleDollarSign className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="tabular-nums block truncate text-xs font-bold text-[#0F172A]">
+              {member.pointsBalance.toLocaleString('id-ID')}{' '}
+              <span className="text-[#B45309]">Poin</span>
+            </span>
+            <span className="block truncate text-[11px] font-medium text-[#475569]">
+              {member.tier}
+            </span>
+          </span>
         </button>
 
-        {/* Segmented Fulfillment Toggle */}
-        <div
-          role="group"
-          aria-label="Metode Pengambilan Pesanan"
-          className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl lg:w-auto shrink-0"
+        <div className="h-7 w-px shrink-0 bg-[#E2E8F0]" aria-hidden="true" />
+
+        <button
+          type="button"
+          onClick={() => setCustomerTab('promo')}
+          className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-xl px-1 text-left hover:bg-[#F8FAFC]"
         >
-          <button
-            type="button"
-            onClick={() => onChangeFulfillmentType('delivery')}
-            className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap min-h-[40px] ${
-              fulfillmentType === 'delivery'
-                ? 'bg-white text-emerald-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Truck className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Antar ke Alamat</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeFulfillmentType('pickup')}
-            className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap min-h-[40px] ${
-              fulfillmentType === 'pickup'
-                ? 'bg-white text-emerald-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Store className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Ambil di Toko</span>
-          </button>
-        </div>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ECFDF5] text-[#059669]">
+            <Ticket className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="tabular-nums block truncate text-xs font-bold text-[#0F172A]">
+              {usableVoucherCount} Voucher
+            </span>
+            <span className="block truncate text-[11px] font-bold text-[#C2410C]">
+              Siap Pakai
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenMemberQr}
+          aria-label="Buka QR Member Kasir"
+          className="flex min-h-[48px] shrink-0 flex-col items-center justify-center rounded-xl border border-[#059669]/25 bg-[#ECFDF5] px-2.5 py-1 text-[#065F46] transition-colors hover:bg-[#D1FAE5]"
+        >
+          <QrCode className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span className="mt-0.5 text-[10px] font-bold leading-none">QR Kasir</span>
+        </button>
       </section>
 
-      {/* Hero Split: Editorial Promo Focal Anchor + Omnichannel Loyalty Wallet */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Hero Banner Carousel (8 cols) */}
-        <div
-          aria-roledescription="carousel"
-          aria-label="Sorotan Promo Fresh Group"
-          className="lg:col-span-8 relative rounded-2xl overflow-hidden bg-emerald-950 min-h-[240px] md:min-h-[320px] flex items-end"
+      {/* 2. Hero Campaign Carousel */}
+      {!searchQuery && (
+        <section
+          aria-label="Sorotan Promo Utama"
+          className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#0F172A]"
         >
-          {!heroFailed && (
-            <img
+          <button
+            type="button"
+            onClick={() => setCustomerTab('promo')}
+            className="relative block aspect-[2/1] w-full text-left"
+          >
+            <ProductImage
               src={HERO_BANNER_IMAGE}
-              alt="Suasana rak buah dan sayuran segar di Fresh Group Swalayan"
-              width={1200}
-              height={675}
-              fetchPriority="high"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setHeroFailed(true)}
-              className="absolute inset-0 w-full h-full object-cover"
+              alt="Produk segar dan promo akhir pekan Fresh Group"
+              className="h-full w-full object-cover"
+              priority
             />
-          )}
-          <div
-            className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/75 to-slate-950/55"
-            aria-hidden="true"
-          />
-          <div className="relative z-10 p-6 md:p-8 w-full flex flex-col justify-end text-white">
-            <p className="text-xs md:text-sm font-semibold text-emerald-300">
-              {onlyPromoJsm ? 'Katalog Promo Akhir Pekan (JSM)' : activeSlide.kicker}
-            </p>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight mt-1.5 text-balance leading-tight max-w-2xl">
-              {activeSlide.title}
-            </h1>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onTogglePromoJsm(!onlyPromoJsm)}
-                  className="px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors cursor-pointer whitespace-nowrap min-h-[44px]"
-                >
-                  {onlyPromoJsm ? 'Tampilkan Semua Produk' : 'Lihat Promo JSM'}
-                </button>
-                <span className="text-xs text-slate-200 tabular-nums">{activeSlide.note}</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono-code tabular-nums text-slate-200">
-                  {(heroSlide % heroSlides.length) + 1}/{heroSlides.length}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Slide promo sebelumnya"
-                  onClick={() =>
-                    setHeroSlide((s) => (s - 1 + heroSlides.length) % heroSlides.length)
-                  }
-                  className="w-10 h-10 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Slide promo berikutnya"
-                  onClick={() => setHeroSlide((s) => (s + 1) % heroSlides.length)}
-                  className="w-10 h-10 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Omnichannel Loyalty Wallet Card (4 cols) */}
-        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 md:p-6 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-emerald-700">
-                {member.tier} · Lintas Kota
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/85 via-[#0F172A]/55 to-[#0F172A]/20"
+            />
+            <div className="absolute inset-0 flex flex-col justify-center p-4 text-white">
+              <span className="inline-block w-fit rounded-md bg-[#F59E0B] px-2 py-0.5 text-[10px] font-bold tracking-wide text-[#0F172A]">
+                {currentHero.badge}
               </span>
-              <span className="font-mono-code text-xs text-slate-500">{member.memberCode}</span>
+              <h1 className="font-display mt-1.5 text-xl font-bold leading-tight text-balance">
+                {currentHero.title}
+              </h1>
+              <p className="mt-0.5 text-xs font-medium text-[#E2E8F0]">
+                {currentHero.subtitle}
+              </p>
             </div>
-            <h2 className="text-lg font-bold text-slate-900 mt-1">{member.name}</h2>
+          </button>
 
-            <div className="mt-4 md:mt-5 grid grid-cols-2 gap-4 pt-3.5 md:pt-4 border-t border-slate-100">
-              <div>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <Coins className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
-                  <span>Fresh Poin</span>
-                </div>
-                <p className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
-                  {member.pointsBalance.toLocaleString('id-ID')}
-                </p>
-                <p className="text-xs text-slate-500 tabular-nums">
-                  Setara {formatRupiah(member.pointsBalance)}
-                </p>
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <Ticket className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                  <span>Voucher Aktif</span>
-                </div>
-                <p className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
-                  {voucherCount}
-                </p>
-                <button
-                  type="button"
-                  onClick={onOpenAccount}
-                  className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer mt-0.5"
-                >
-                  Lihat Riwayat Poin
-                </button>
-              </div>
-            </div>
+          {/* Carousel Dots */}
+          <div
+            role="group"
+            aria-label="Pilih slide banner promo"
+            className="absolute right-3 bottom-2.5 flex items-center gap-1"
+          >
+            {([0, 1, 2] as const).map((idx) => (
+              <button
+                key={idx}
+                type="button"
+                aria-label={`Tampilkan banner ${idx + 1}`}
+                aria-pressed={heroSlide === idx}
+                onClick={() => setHeroSlide(idx)}
+                className={`h-2 rounded-full transition-all ${
+                  heroSlide === idx ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+                }`}
+              />
+            ))}
           </div>
+        </section>
+      )}
 
+      {/* 3. Kategori Pilihan (4 cols x 2 rows = 8 icon tiles, Alfagift/Astro/KlikIndomaret style) */}
+      <section aria-labelledby="kategori-pilihan-heading">
+        <div className="mb-2.5 flex items-center justify-between">
+          <h2 id="kategori-pilihan-heading" className="font-display text-sm font-bold text-[#0F172A]">
+            Kategori Pilihan
+          </h2>
           <button
             type="button"
-            onClick={onOpenQrModal}
-            className="mt-4 md:mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors cursor-pointer min-h-[44px]"
+            onClick={() => handleSelectFilter('Semua')}
+            className="min-h-[36px] px-1 text-xs font-bold text-[#059669] hover:text-[#047857]"
           >
-            <QrCode className="w-4 h-4" aria-hidden="true" />
-            <span>Tampilkan QR Member Kasir</span>
+            Semua
           </button>
         </div>
-      </section>
 
-      {/* Search, Barcode Scan & Category Filter Toolbar */}
-      <section aria-label="Pencarian dan Filter Katalog" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base md:text-lg font-extrabold text-slate-900">
-            {onlyPromoJsm ? 'Promo JSM Hari Ini' : `Katalog Cabang ${activeRegion.name}`}
-          </h2>
-          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 tabular-nums">
-            <Clock className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-            <span>Promo JSM Akhir Pekan · Buka {activeBranch.hours}</span>
-          </div>
-        </div>
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-1 max-w-lg">
-            <div className="relative flex-1">
-              <Search
-                className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Cari beras, minyak goreng, buah, telur..."
-                aria-label="Cari produk di cabang ini"
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 min-h-[44px]"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={onOpenBarcodeScanner}
-              aria-label="Scan barcode produk"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-slate-200 hover:border-emerald-500 rounded-xl text-xs font-semibold text-slate-800 cursor-pointer shrink-0 min-h-[44px]"
-            >
-              <ScanBarcode className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-              <span className="hidden sm:inline">Scan</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
-            {CATEGORIES.map((cat) => {
-              const active = selectedCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => onSelectCategory(cat)}
-                  className={`px-3.5 py-2 rounded-lg text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px] ${
-                    active
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+        <div
+          role="tablist"
+          aria-label="Kategori Pilihan"
+          className="grid grid-cols-4 grid-rows-2 gap-x-2 gap-y-3"
+        >
+          {CATEGORY_TILES.map(({ id, label, Icon, boxClass, iconClass }) => {
+            const isActive = activeFilter === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleSelectFilter(id)}
+                className="group flex flex-col items-center gap-1.5 text-center"
+              >
+                <span
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition-colors ${boxClass} ${iconClass} ${
+                    isActive
+                      ? 'border-[#059669] ring-2 ring-[#059669]/25'
+                      : 'border-[#E2E8F0] group-hover:border-[#059669]/40'
                   }`}
                 >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
+                  <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <span
+                  className={`text-[11px] leading-tight line-clamp-2 ${
+                    isActive ? 'font-bold text-[#059669]' : 'font-medium text-[#0F172A]'
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            );
+          })}
         </div>
+      </section>
 
-        {/* Product Grid */}
-        {products.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center">
-            <p className="text-base font-semibold text-slate-900">
-              Produk tidak ditemukan di cabang {activeBranch.name}
-            </p>
-            <p className="text-sm text-slate-500 mt-1">
-              Coba ubah kata kunci pencarian atau pilih kategori Semua.
-            </p>
+      {/* 4. Promo Hari Ini Horizontal Carousel (shown on default view) */}
+      {!searchQuery && activeFilter === 'Semua' && promoHighlights.length > 0 && (
+        <section aria-labelledby="promo-hari-ini-heading">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Zap className="h-4 w-4 text-[#DC2626]" strokeWidth={2} aria-hidden="true" />
+              <h2 id="promo-hari-ini-heading" className="font-display text-sm font-bold text-[#0F172A]">
+                Promo Hari Ini
+              </h2>
+              <span className="rounded-md bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-bold text-[#DC2626]">
+                Hemat Cabang
+              </span>
+            </div>
             <button
               type="button"
-              onClick={() => {
-                onSearchChange('');
-                onSelectCategory('Semua');
-                onTogglePromoJsm(false);
-              }}
-              className="mt-4 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 cursor-pointer"
+              onClick={() => setCustomerTab('promo')}
+              className="min-h-[36px] shrink-0 text-xs font-bold text-[#059669] hover:text-[#047857]"
             >
-              Reset Filter Katalog
+              Lihat Semua
             </button>
           </div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5">
-            {products.map((product) => {
-              const cartItem = cartByProduct.get(product.id);
-              const qty = cartItem?.qty ?? 0;
-              const isEditingNote = editingNoteId === product.id;
+
+          <div className="no-scrollbar -mx-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-3 pb-1">
+            {promoHighlights.map((product) => {
+              const qty = cartQtyMap.get(product.id) ?? 0;
+              const isOutOfStock = product.stockQty <= 0;
 
               return (
                 <article
                   key={product.id}
-                  className="group bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                  className="flex w-[152px] shrink-0 snap-start flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-2.5"
                 >
                   <div>
-                    <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-                      <ProductImage src={product.imageUrl} alt={product.name} />
-                      {product.discountPercent > 0 && (
-                        <span className="absolute top-2.5 left-2.5 bg-orange-600 text-white text-xs font-bold px-2 py-0.5 rounded-md tabular-nums">
+                    <button
+                      type="button"
+                      onClick={() => onSelectProduct(product)}
+                      className="relative block w-full overflow-hidden rounded-xl bg-[#F1F5F9]"
+                    >
+                      <ProductImage
+                        src={product.imageUrl}
+                        alt={product.name}
+                        className={`aspect-[4/3] w-full object-cover ${
+                          isOutOfStock ? 'opacity-50 grayscale' : ''
+                        }`}
+                      />
+                      {product.discountPercent > 0 && !isOutOfStock && (
+                        <span className="tabular-nums absolute top-1.5 left-1.5 rounded-md bg-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold text-white">
                           -{product.discountPercent}%
                         </span>
                       )}
-                    </div>
+                      {product.category === 'Sayur & Buah' && !isOutOfStock && (
+                        <span className="absolute bottom-1.5 left-1.5 rounded-md bg-[#047857] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          Segar
+                        </span>
+                      )}
+                    </button>
 
-                    <div className="p-3.5 md:p-4">
-                      {/* Unboxed metadata line */}
-                      <p className="text-xs text-slate-500 truncate">
-                        {product.category} · {product.unit}
-                      </p>
-
-                      <h3 className="text-sm md:text-base font-semibold text-slate-900 mt-1 line-clamp-2 min-h-[2.5rem]">
-                        {product.name}
-                      </h3>
-
-                      {/* Price & Points */}
-                      <div className="mt-2.5">
-                        {product.promoPrice !== null ? (
-                          <p className="text-xs text-slate-400 line-through tabular-nums">
-                            {formatRupiah(product.basePrice)}
-                          </p>
-                        ) : (
-                          <p className="text-xs text-slate-400">Harga cabang {activeRegion.name}</p>
-                        )}
-                        <div className="flex items-baseline justify-between gap-2 mt-0.5">
-                          <span className="text-base md:text-lg font-extrabold text-slate-900 tabular-nums">
-                            {formatRupiah(product.effectivePrice)}
-                          </span>
-                          <span className="text-xs font-semibold text-amber-600 tabular-nums shrink-0">
-                            +{product.pointsReward} Poin
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onSelectProduct(product)}
+                      className="mt-2 block w-full text-left text-xs font-bold leading-snug text-[#0F172A] line-clamp-2 hover:text-[#059669]"
+                    >
+                      {product.name}
+                    </button>
+                    <p className="mt-0.5 text-[11px] text-[#475569]">{product.unit}</p>
                   </div>
 
-                  <div className="px-3.5 pb-3.5 md:px-4 md:pb-4 space-y-2">
-                    {!product.isAvailable ? (
-                      <button
-                        type="button"
-                        disabled
-                        className="w-full py-2 px-3 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold cursor-not-allowed min-h-[40px]"
-                      >
-                        Stok Habis di Cabang Ini
-                      </button>
-                    ) : qty === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => onAddToCart(product.id, false)}
-                        aria-label={`Tambah ${product.name} ke keranjang`}
-                        className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-semibold transition-colors cursor-pointer min-h-[40px]"
-                      >
-                        <Plus className="w-4 h-4" aria-hidden="true" />
-                        <span>Tambah</span>
-                      </button>
-                    ) : (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-1 bg-emerald-50 border border-emerald-200 rounded-xl p-1">
+                  <div className="mt-2">
+                    {product.promoPrice !== null && (
+                      <p className="tabular-nums text-[11px] text-[#475569] line-through">
+                        {formatRupiah(product.basePrice)}
+                      </p>
+                    )}
+                    <p className="tabular-nums text-sm font-bold text-[#DC2626]">
+                      {formatRupiah(product.effectivePrice)}
+                    </p>
+                    <p className="tabular-nums mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-[#B45309]">
+                      <Award className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+                      <span>+{product.pointsReward} Poin</span>
+                    </p>
+
+                    <div className="mt-2">
+                      {isOutOfStock ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="min-h-[40px] w-full cursor-not-allowed rounded-lg border border-[#E2E8F0] bg-[#F1F5F9] text-[11px] font-semibold text-[#475569]"
+                        >
+                          Stok Habis
+                        </button>
+                      ) : qty === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => addToCart(product.id, 1)}
+                          aria-label={`Tambah ${product.name}`}
+                          className="flex min-h-[40px] w-full items-center justify-center gap-1 rounded-lg border border-[#059669]/40 bg-[#ECFDF5] text-xs font-bold text-[#047857] hover:bg-[#D1FAE5]"
+                        >
+                          <Plus className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
+                          <span>Tambah</span>
+                        </button>
+                      ) : (
+                        <div className="flex min-h-[40px] w-full items-center justify-between rounded-lg border border-[#059669]/40 bg-[#ECFDF5] p-0.5">
                           <button
                             type="button"
-                            onClick={() => onUpdateQty(product.id, -1)}
-                            aria-label={`Kurangi jumlah ${product.name}`}
-                            className="w-10 h-10 rounded-lg bg-white text-emerald-700 hover:bg-emerald-100 flex items-center justify-center cursor-pointer"
+                            onClick={() => updateCartQty(product.id, qty - 1)}
+                            aria-label={`Kurangi ${product.name}`}
+                            className="flex h-9 w-9 items-center justify-center rounded-md bg-white text-[#047857]"
                           >
-                            <Minus className="w-4 h-4" />
+                            <Minus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                           </button>
-                          <span className="text-sm font-bold text-emerald-900 tabular-nums">
+                          <span className="tabular-nums text-xs font-bold text-[#0F172A]">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => addToCart(product.id, 1)}
+                            aria-label={`Tambah ${product.name}`}
+                            className="flex h-9 w-9 items-center justify-center rounded-md bg-[#059669] text-white"
+                          >
+                            <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 5. Katalog Produk Lengkap (2-Column Grid with Horizontal Category Slide Transition) */}
+      <section aria-labelledby="katalog-produk-heading" className="overflow-hidden">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div>
+            <h2 id="katalog-produk-heading" className="font-display text-sm font-bold text-[#0F172A]">
+              {searchQuery
+                ? `Hasil "${searchQuery}"`
+                : activeFilter === 'Semua'
+                ? 'Katalog Lengkap Cabang'
+                : activeFilterLabel}
+            </h2>
+            <p className="tabular-nums text-[11px] text-[#475569]">
+              {filteredProducts.length} produk · Gratis ongkir min.{' '}
+              {formatRupiah(activeBranch.freeShippingThreshold)}
+            </p>
+          </div>
+          {activeFilter !== 'Semua' && (
+            <button
+              type="button"
+              onClick={() => handleSelectFilter('Semua')}
+              className="min-h-[36px] text-xs font-bold text-[#059669]"
+            >
+              Reset Filter
+            </button>
+          )}
+        </div>
+
+        <AnimatePresence mode="wait" initial={false} custom={slideDirection}>
+          <motion.div
+            key={activeFilter}
+            custom={slideDirection}
+            variants={categorySlideVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
+        {filteredProducts.length === 0 ? (
+          <div className="flex flex-col items-center rounded-2xl border border-[#E2E8F0] bg-white px-4 py-10 text-center">
+            <SearchX className="h-9 w-9 text-[#475569]" strokeWidth={1.5} aria-hidden="true" />
+            <p className="mt-2.5 text-sm font-bold text-[#0F172A]">Produk Tidak Ditemukan</p>
+            <p className="mt-1 max-w-[260px] text-xs text-[#475569]">
+              Coba kata kunci lain atau lihat semua kategori produk di {activeBranch.name}.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onClearSearch();
+                handleSelectFilter('Semua');
+              }}
+              className="mt-4 min-h-[44px] rounded-xl bg-[#059669] px-4 text-xs font-bold text-white hover:bg-[#047857]"
+            >
+              Tampilkan Semua Produk
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5">
+            {filteredProducts.map((product) => {
+              const qty = cartQtyMap.get(product.id) ?? 0;
+              const isOutOfStock = product.stockQty <= 0;
+
+              return (
+                <article
+                  key={product.id}
+                  className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-2.5"
+                >
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => onSelectProduct(product)}
+                      className="relative block w-full overflow-hidden rounded-xl bg-[#F1F5F9]"
+                    >
+                      <ProductImage
+                        src={product.imageUrl}
+                        alt={product.name}
+                        className={`aspect-[4/3] w-full object-cover ${
+                          isOutOfStock ? 'opacity-50 grayscale' : ''
+                        }`}
+                      />
+                      {product.discountPercent > 0 && !isOutOfStock && (
+                        <span className="tabular-nums absolute top-1.5 left-1.5 rounded-md bg-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          -{product.discountPercent}%
+                        </span>
+                      )}
+                      {isOutOfStock && (
+                        <span className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-center gap-1 rounded-md bg-[#0F172A]/85 px-2 py-1 text-[10px] font-bold text-white">
+                          <PackageX className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <span>Stok Habis</span>
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectProduct(product)}
+                      className="mt-2 block w-full text-left text-xs font-bold leading-snug text-[#0F172A] line-clamp-2 hover:text-[#059669]"
+                    >
+                      {product.name}
+                    </button>
+                    <p className="mt-0.5 text-[11px] text-[#475569]">{product.unit}</p>
+                  </div>
+
+                  <div className="mt-2">
+                    {product.promoPrice !== null ? (
+                      <>
+                        <p className="tabular-nums text-[11px] leading-none text-[#475569] line-through">
+                          {formatRupiah(product.basePrice)}
+                        </p>
+                        <p className="tabular-nums mt-0.5 text-sm font-bold text-[#DC2626]">
+                          {formatRupiah(product.effectivePrice)}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="tabular-nums pt-3 text-sm font-bold text-[#0F172A]">
+                        {formatRupiah(product.effectivePrice)}
+                      </p>
+                    )}
+
+                    <div className="mt-2">
+                      {isOutOfStock ? (
+                        <button
+                          type="button"
+                          disabled
+                          className="min-h-[44px] w-full cursor-not-allowed rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] text-xs font-semibold text-[#475569]"
+                        >
+                          Stok Kosong
+                        </button>
+                      ) : qty === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => addToCart(product.id, 1)}
+                          aria-label={`Tambah ${product.name}`}
+                          className="flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-[#059669]/40 bg-[#ECFDF5] text-xs font-bold text-[#047857] hover:bg-[#D1FAE5]"
+                        >
+                          <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                          <span>Tambah</span>
+                        </button>
+                      ) : (
+                        <div className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#059669]/40 bg-[#ECFDF5] p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => updateCartQty(product.id, qty - 1)}
+                            aria-label={`Kurangi ${product.name}`}
+                            className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#047857]"
+                          >
+                            <Minus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                          </button>
+                          <span className="tabular-nums flex items-center gap-1 text-xs font-bold text-[#0F172A]">
+                            <Check className="h-3.5 w-3.5 text-[#059669]" strokeWidth={2.25} aria-hidden="true" />
                             {qty}
                           </span>
                           <button
                             type="button"
-                            onClick={() => onUpdateQty(product.id, 1)}
-                            aria-label={`Tambah jumlah ${product.name}`}
-                            className="w-10 h-10 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center cursor-pointer"
+                            onClick={() => addToCart(product.id, 1)}
+                            aria-label={`Tambah ${product.name}`}
+                            className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#059669] text-white"
                           >
-                            <Plus className="w-4 h-4" />
+                            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                           </button>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEditingNoteId(isEditingNote ? null : product.id)
-                          }
-                          className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600 hover:text-emerald-700 py-1 cursor-pointer"
-                        >
-                          <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span className="truncate">
-                            {cartItem?.notes ? `Catatan: ${cartItem.notes}` : 'Tambah Catatan Item'}
-                          </span>
-                        </button>
-
-                        {isEditingNote && (
-                          <input
-                            type="text"
-                            value={cartItem?.notes ?? ''}
-                            onChange={(e) => onUpdateNote(product.id, e.target.value)}
-                            placeholder="Misal: pilih yang masih segar"
-                            aria-label={`Catatan untuk ${product.name}`}
-                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-600"
-                          />
-                        )}
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </article>
               );
             })}
           </div>
         )}
+          </motion.div>
+        </AnimatePresence>
+      </section>
+
+      {/* 6. Jaminan Pasti Segar & Asli Trust Card */}
+      <section
+        aria-label="Jaminan Kesegaran Produk"
+        className="flex items-start gap-3 rounded-2xl border border-[#059669]/20 bg-[#ECFDF5] p-3.5"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#059669] text-white">
+          <ShieldCheck className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-xs font-bold text-[#0F172A]">Jaminan Pasti Segar & Asli</h3>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-[#065F46]">
+            Sayur layu atau produk cacat? Toko ganti 100% tanpa ribet saat pesanan tiba.
+          </p>
+        </div>
       </section>
     </div>
   );
-};
+}

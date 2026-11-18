@@ -1,4 +1,4 @@
-export type RegionCode = 'JBI' | 'PLM' | 'KLW';
+export type RegionCode = 'JBI' | 'PLM' | 'TGR';
 
 export type FulfillmentType = 'delivery' | 'pickup';
 
@@ -13,11 +13,11 @@ export type OrderStatus =
   | 'completed'
   | 'cancelled';
 
-export type AppMode = 'customer' | 'owner';
+export type AppMode = 'customer' | 'branch_admin' | 'owner';
 
 export type CustomerTab = 'home' | 'promo' | 'orders' | 'account';
 
-export type OwnerTab = 'overview' | 'cashier' | 'inventory' | 'pos_audit';
+export type BranchAdminTab = 'cashier' | 'inventory';
 
 export type ProductCategory =
   | 'Semua'
@@ -47,12 +47,6 @@ export interface Branch {
   freeShippingThreshold: number;
   deliveryFee: number;
   tebusMurahThreshold: number;
-  posAdapterType: 'Cloud POS Webhook' | 'Local Sync Agent' | 'Standalone Web Dashboard';
-  posSoftwareName: string;
-  coordinates?: {
-    lat: number;
-    lng: number;
-  };
 }
 
 export interface Product {
@@ -66,6 +60,7 @@ export interface Product {
   isTebusMurah: boolean;
   isPromoJsm: boolean;
   description: string;
+  freshnessNote: string;
 }
 
 export interface BranchInventoryItem {
@@ -74,7 +69,6 @@ export interface BranchInventoryItem {
   basePrice: number;
   promoPrice: number | null;
   stockQty: number;
-  isAvailable: boolean;
 }
 
 export interface CatalogProduct extends Product {
@@ -90,7 +84,7 @@ export interface CatalogProduct extends Product {
 
 export interface Voucher {
   code: string;
-  regionCode: RegionCode | null; // null = Berlaku Nasional
+  regionCode: RegionCode | null;
   title: string;
   subtitle: string;
   discountType: 'fixed' | 'percentage' | 'shipping';
@@ -144,6 +138,7 @@ export interface Order {
   pointsEarned: number;
   pointsRedeemed: number;
   status: OrderStatus;
+  processingMinutes?: number;
   createdAt: string;
   items: OrderItemSnapshot[];
   whatsappLogs: WhatsAppLog[];
@@ -159,15 +154,6 @@ export interface PointLedgerEntry {
   branchName: string;
 }
 
-export interface AuditLogEntry {
-  id: string;
-  timestamp: string;
-  actor: string;
-  action: string;
-  branchCode: string;
-  detail: string;
-}
-
 export interface MemberProfile {
   name: string;
   phone: string;
@@ -176,4 +162,13 @@ export interface MemberProfile {
   pointsBalance: number;
   isPhoneVerified: boolean;
   defaultAddresses: Record<RegionCode, string>;
+}
+
+export type ToastTone = 'info' | 'success' | 'warning' | 'error';
+
+export interface ToastNotification {
+  id: string;
+  tone: ToastTone;
+  title: string;
+  description?: string;
 }

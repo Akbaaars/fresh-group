@@ -1,189 +1,181 @@
-import React, { useEffect, useState } from 'react';
-import { MapPin, Clock, Check, X } from 'lucide-react';
-import { Branch, Region, RegionCode } from '../types/freshgroup';
+import { useEffect, useState } from 'react';
+import { Check, Clock, MapPin, Store, Truck, X } from 'lucide-react';
+import { useFreshStore } from '../state/FreshStoreContext';
+import type { RegionCode } from '../types/freshgroup';
 import { formatRupiah } from '../utils/commerce';
-import { BranchMapD3 } from './BranchMapD3';
 
 interface BranchSelectorModalProps {
   isOpen: boolean;
   onClose: () => void;
-  regions: Region[];
-  branches: Branch[];
-  activeBranchId: string;
-  onSelectBranch: (branchId: string) => void;
 }
 
-export const BranchSelectorModal: React.FC<BranchSelectorModalProps> = ({
-  isOpen,
-  onClose,
-  regions,
-  branches,
-  activeBranchId,
-  onSelectBranch,
-}) => {
-  const currentBranch = branches.find((b) => b.id === activeBranchId) ?? branches[0];
-  const [selectedCity, setSelectedCity] = useState<RegionCode>(currentBranch.regionCode);
-  const [hoveredBranchId, setHoveredBranchId] = useState<string | null>(null);
+export function BranchSelectorModal({ isOpen, onClose }: BranchSelectorModalProps) {
+  const { regions, branches, activeBranch, cartCount, switchBranch } = useFreshStore();
+  const [selectedRegion, setSelectedRegion] = useState<'ALL' | RegionCode>('ALL');
 
   useEffect(() => {
     if (!isOpen) return;
-    setSelectedCity(currentBranch.regionCode);
-    setHoveredBranchId(null);
-    const onKeyDown = (e: KeyboardEvent) => {
+    const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, currentBranch.regionCode, onClose]);
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  const cityBranches = branches
-    .filter((b) => b.regionCode === selectedCity)
-    .sort((a, b) => a.distanceKm - b.distanceKm);
+  const visibleBranches = branches.filter(
+    (b) => selectedRegion === 'ALL' || b.regionCode === selectedRegion
+  );
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="branch-selector-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-5 bg-slate-950/55 backdrop-blur-sm"
+      aria-labelledby="branch-modal-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/60 sm:items-center"
+      onClick={onClose}
     >
-      <div className="w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl border border-slate-200 flex flex-col overflow-hidden shadow-xl">
-        <div className="px-5 md:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+      <div
+        className="flex max-h-[88vh] w-full max-w-[412px] flex-col overflow-hidden rounded-t-2xl border border-[#E2E8F0] bg-[#F1F5F9] sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-white px-4 py-3">
           <div>
-            <h2 id="branch-selector-title" className="text-lg font-bold text-slate-900">
-              Pilih Kota &amp; Cabang Fresh Group
+            <h2 id="branch-modal-title" className="font-display text-base font-bold text-[#0F172A]">
+              Pilih Cabang Fresh Group
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Jelajahi peta distribusi layanan Jambi, Palembang, dan Kaliwungu atau pilih cabang langsung.
+            <p className="text-xs text-[#475569]">
+              Jambi (HQ) · Palembang · Tanggerang
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup pemilih cabang"
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Responsive Split Content: D3 Map + City Branch List */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 overflow-y-auto flex-1">
-          {/* Left: Interactive D3 Geographic Map */}
-          <div className="lg:col-span-6 p-4 md:p-5 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/40">
-            <BranchMapD3
-              regions={regions}
-              branches={branches}
-              selectedCity={selectedCity}
-              activeBranchId={activeBranchId}
-              hoveredBranchId={hoveredBranchId}
-              onHoverBranch={setHoveredBranchId}
-              onSelectCity={setSelectedCity}
-              onSelectBranch={(branchId) => {
-                onSelectBranch(branchId);
-                onClose();
-              }}
-            />
+        {/* City Filter Tabs */}
+        <div className="border-b border-[#E2E8F0] bg-white px-3 py-2">
+          <div
+            role="tablist"
+            aria-label="Filter Kota Cabang"
+            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedRegion === 'ALL'}
+              onClick={() => setSelectedRegion('ALL')}
+              className={`min-h-[40px] shrink-0 rounded-lg border px-3 text-xs font-semibold ${
+                selectedRegion === 'ALL'
+                  ? 'border-[#059669] bg-[#059669] text-white'
+                  : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A]'
+              }`}
+            >
+              Semua ({branches.length})
+            </button>
+            {regions.map((region) => {
+              const count = branches.filter((b) => b.regionCode === region.code).length;
+              const active = selectedRegion === region.code;
+              return (
+                <button
+                  key={region.code}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedRegion(region.code)}
+                  className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold ${
+                    active
+                      ? 'border-[#059669] bg-[#059669] text-white'
+                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {region.name} ({count})
+                </button>
+              );
+            })}
           </div>
+          {cartCount > 0 && (
+            <p className="mt-2 rounded-lg bg-[#FFFBEB] px-2.5 py-1.5 text-[11px] font-medium text-[#78350F]">
+              Keranjang berisi {cartCount} barang. Stok item yang kosong di cabang baru akan disesuaikan otomatis.
+            </p>
+          )}
+        </div>
 
-          {/* Right: City Tabs & Branch Cards */}
-          <div className="lg:col-span-6 flex flex-col min-h-0">
-            <div className="px-4 md:px-5 pt-4 shrink-0">
-              <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
-                {regions.map((region) => {
-                  const active = selectedCity === region.code;
-                  return (
-                    <button
-                      key={region.id}
-                      type="button"
-                      onClick={() => setSelectedCity(region.code)}
-                      className={`py-2 px-2.5 rounded-lg text-xs md:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                        active
-                          ? 'bg-white text-emerald-700 shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {region.name}
-                      {region.isHq ? ' (HQ)' : ''}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+        {/* Branch List */}
+        <div className="flex-1 space-y-2 overflow-y-auto p-3">
+          {visibleBranches.map((branch) => {
+            const isSelected = branch.id === activeBranch.id;
+            const region = regions.find((r) => r.code === branch.regionCode);
 
-            <div className="p-4 md:p-5 space-y-3 lg:overflow-y-auto lg:max-h-[430px]">
-              {cityBranches.map((branch) => {
-                const isSelected = branch.id === activeBranchId;
-                const isHovered = branch.id === hoveredBranchId;
-                return (
-                  <button
-                    key={branch.id}
-                    type="button"
-                    onMouseEnter={() => setHoveredBranchId(branch.id)}
-                    onMouseLeave={() => setHoveredBranchId(null)}
-                    onClick={() => {
-                      onSelectBranch(branch.id);
-                      onClose();
-                    }}
-                    className={`w-full text-left p-4 rounded-xl border transition-colors cursor-pointer flex items-start justify-between gap-4 ${
-                      isSelected
-                        ? 'border-emerald-600 bg-emerald-50/50'
-                        : isHovered
-                        ? 'border-amber-400 bg-amber-50/30'
-                        : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/60'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                        <span className="font-mono-code font-medium text-slate-700">
-                          {branch.branchCode}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">{branch.distanceKm} km dari lokasi</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-emerald-700 font-medium">Buka</span>
-                      </div>
-                      <h3 className="text-sm md:text-base font-bold text-slate-900 mt-1">
-                        {branch.name}
-                      </h3>
-                      <p className="text-xs text-slate-600 mt-1 flex items-start gap-1.5">
-                        <MapPin
-                          className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"
-                          aria-hidden="true"
-                        />
-                        <span>{branch.address}</span>
-                      </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 tabular-nums">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                          {branch.hours}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>Gratis ongkir min. {formatRupiah(branch.freeShippingThreshold)}</span>
-                      </div>
-                    </div>
-                    <div className="shrink-0 pt-1">
-                      {isSelected ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                          <Check className="w-4 h-4" aria-hidden="true" />
-                          Aktif
-                        </span>
-                      ) : (
-                        <span className="text-xs font-semibold text-emerald-700">Pilih</span>
+            return (
+              <button
+                key={branch.id}
+                type="button"
+                onClick={() => {
+                  switchBranch(branch.id);
+                  onClose();
+                }}
+                className={`w-full rounded-xl border p-3 text-left transition-colors ${
+                  isSelected
+                    ? 'border-[#059669] bg-[#ECFDF5]'
+                    : 'border-[#E2E8F0] bg-white hover:border-[#059669]/60'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#475569]">
+                      <span className="font-mono-code text-[#0F172A]">{branch.branchCode}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{region?.name}</span>
+                      {region?.isHq && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#059669]">Pusat</span>
+                        </>
                       )}
                     </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                    <p className="mt-0.5 text-sm font-bold text-[#0F172A]">{branch.name}</p>
+                    <p className="mt-0.5 flex items-start gap-1 text-xs text-[#475569]">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{branch.address}</span>
+                    </p>
+                  </div>
+
+                  {isSelected ? (
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#059669] text-white">
+                      <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] text-[#475569]">
+                      <Store className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#E2E8F0] pt-2 text-[11px] text-[#475569]">
+                  <span className="tabular-nums inline-flex items-center gap-1 font-semibold text-[#0F172A]">
+                    {branch.distanceKm} km
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                    {branch.hours}
+                  </span>
+                  <span className="tabular-nums inline-flex items-center gap-1 font-medium text-[#047857]">
+                    <Truck className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                    Gratis ongkir ≥ {formatRupiah(branch.freeShippingThreshold)}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
   );
-};
+}

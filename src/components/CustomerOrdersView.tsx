@@ -1,224 +1,236 @@
-import React from 'react';
-import { MessageCircle, Check, Package, Truck, Store } from 'lucide-react';
-import { Branch, Order, OrderStatus } from '../types/freshgroup';
+import { useState } from 'react';
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  MessageSquare,
+  PackageCheck,
+  ReceiptText,
+  ShoppingBag,
+  Store,
+  Truck,
+} from 'lucide-react';
+import { useFreshStore } from '../state/FreshStoreContext';
+import type { Order, OrderStatus } from '../types/freshgroup';
 import { formatRupiah, getOrderStatusLabel } from '../utils/commerce';
 
-interface CustomerOrdersViewProps {
-  orders: Order[];
-  branches: Branch[];
-  onGoShop: () => void;
-}
+function StatusBadge({ status }: { status: OrderStatus }) {
+  const isDone = status === 'completed';
+  const isReady = status === 'ready_pickup' || status === 'delivering';
 
-const STEP_LABELS_DELIVERY: { key: OrderStatus[]; label: string }[] = [
-  { key: ['pending', 'confirmed'], label: 'Diterima' },
-  { key: ['preparing'], label: 'Dikemas' },
-  { key: ['delivering'], label: 'Dikirim' },
-  { key: ['completed'], label: 'Selesai' },
-];
+  const classes = isDone
+    ? 'bg-[#ECFDF5] text-[#065F46] border-[#059669]/30'
+    : isReady
+    ? 'bg-[#FFFBEB] text-[#78350F] border-[#F59E0B]/40'
+    : 'bg-[#FFF7ED] text-[#9A3412] border-[#EA580C]/30';
 
-const STEP_LABELS_PICKUP: { key: OrderStatus[]; label: string }[] = [
-  { key: ['pending', 'confirmed'], label: 'Diterima' },
-  { key: ['preparing'], label: 'Disiapkan' },
-  { key: ['ready_pickup'], label: 'Siap Diambil' },
-  { key: ['completed'], label: 'Selesai' },
-];
-
-function getStepIndex(status: OrderStatus): number {
-  switch (status) {
-    case 'pending':
-    case 'confirmed':
-      return 0;
-    case 'preparing':
-      return 1;
-    case 'delivering':
-    case 'ready_pickup':
-      return 2;
-    case 'completed':
-      return 3;
-    default:
-      return 0;
-  }
-}
-
-export const CustomerOrdersView: React.FC<CustomerOrdersViewProps> = ({
-  orders,
-  branches,
-  onGoShop,
-}) => {
-  const branchMap = new Map(branches.map((b) => [b.id, b]));
+  const Icon = isDone
+    ? CheckCircle2
+    : status === 'ready_pickup'
+    ? Store
+    : status === 'delivering'
+    ? Truck
+    : status === 'preparing'
+    ? PackageCheck
+    : Clock;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 md:px-6 pt-6 pb-24 md:pb-16 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <span
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${classes}`}
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+      <span>{getOrderStatusLabel(status)}</span>
+    </span>
+  );
+}
+
+export function CustomerOrdersView() {
+  const { orders, branches, member, setCustomerTab } = useFreshStore();
+  const [scope, setScope] = useState<'mine' | 'all'>('mine');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const visibleOrders = orders.filter((o) =>
+    scope === 'mine' ? o.memberCode === member.memberCode : true
+  );
+
+  const getBranchName = (branchId: string) =>
+    branches.find((b) => b.id === branchId)?.name ?? 'Cabang Fresh Group';
+
+  return (
+    <div className="space-y-3 px-3 pt-3 pb-6">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
-            Pelacakan Pesanan &amp; Notifikasi WhatsApp
-          </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Setiap pembaruan dari kasir cabang langsung tersinkron ke sini dan terkirim otomatis ke WhatsApp Anda.
+          <h1 className="font-display text-base font-bold text-[#0F172A]">Riwayat & Lacak Pesanan</h1>
+          <p className="text-xs text-[#475569]">
+            Pembaruan status dari Kasir Mode Owner tampil otomatis di sini.
           </p>
         </div>
+      </div>
+
+      {/* Scope Toggle */}
+      <div
+        role="tablist"
+        aria-label="Filter Daftar Pesanan"
+        className="grid grid-cols-2 gap-1 rounded-lg border border-[#E2E8F0] bg-white p-1"
+      >
         <button
           type="button"
-          onClick={onGoShop}
-          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer whitespace-nowrap self-start"
+          role="tab"
+          aria-selected={scope === 'mine'}
+          onClick={() => setScope('mine')}
+          className={`min-h-[40px] rounded-md px-3 text-xs font-bold transition-colors ${
+            scope === 'mine'
+              ? 'bg-[#059669] text-white'
+              : 'text-[#475569] hover:text-[#0F172A]'
+          }`}
         >
-          Belanja Lagi
+          Pesanan Saya ({orders.filter((o) => o.memberCode === member.memberCode).length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={scope === 'all'}
+          onClick={() => setScope('all')}
+          className={`min-h-[40px] rounded-md px-3 text-xs font-bold transition-colors ${
+            scope === 'all'
+              ? 'bg-[#059669] text-white'
+              : 'text-[#475569] hover:text-[#0F172A]'
+          }`}
+        >
+          Semua Cabang ({orders.length})
         </button>
       </div>
 
-      {orders.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center">
-          <Package className="w-10 h-10 text-slate-400 mx-auto mb-3" aria-hidden="true" />
-          <h2 className="text-base font-bold text-slate-900">Belum ada pesanan aktif</h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Buat pesanan dari katalog belanja untuk melihat pelacakan real-time dan notifikasi WhatsApp otomatis.
+      {visibleOrders.length === 0 ? (
+        <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0] bg-white px-4 py-10 text-center">
+          <ReceiptText className="h-9 w-9 text-[#475569]" strokeWidth={1.5} aria-hidden="true" />
+          <p className="mt-2.5 text-sm font-bold text-[#0F172A]">Belum Ada Pesanan</p>
+          <p className="mt-1 max-w-[260px] text-xs text-[#475569]">
+            Mulai belanja kebutuhan harian Anda dan pantau proses kasir secara langsung.
           </p>
+          <button
+            type="button"
+            onClick={() => setCustomerTab('home')}
+            className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#059669] px-4 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            <ShoppingBag className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>Mulai Belanja</span>
+          </button>
         </div>
       ) : (
-        <div className="space-y-5">
-          {orders.map((order) => {
-            const branch = branchMap.get(order.branchId);
-            const steps =
-              order.fulfillmentType === 'pickup'
-                ? STEP_LABELS_PICKUP
-                : STEP_LABELS_DELIVERY;
-            const currentIdx = getStepIndex(order.status);
-
+        <div className="space-y-2.5">
+          {visibleOrders.map((order: Order) => {
+            const isExpanded = expandedId === order.id;
             return (
               <article
                 key={order.id}
-                className="bg-white border border-slate-200 rounded-2xl p-5 md:p-6 space-y-5"
+                className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-3"
               >
-                {/* Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                      <span className="font-mono-code font-semibold text-slate-800">
-                        {order.orderNumber}
-                      </span>
-                      <span className="text-slate-400">
-                        · {order.createdAt} · {order.paymentMethod}
-                      </span>
-                    </div>
-                    <h2 className="text-base md:text-lg font-bold text-slate-900 mt-1 flex items-center gap-2">
-                      {order.fulfillmentType === 'pickup' ? (
-                        <Store className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Truck className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>{branch?.name ?? order.branchId}</span>
-                    </h2>
-                  </div>
-
-                  <div className="text-left md:text-right">
-                    <p className="text-xs font-semibold text-emerald-700">
-                      {getOrderStatusLabel(order.status)}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono-code truncate text-[11px] font-semibold text-[#475569]">
+                      {order.orderNumber}
                     </p>
-                    <p className="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">
+                    <p className="mt-0.5 truncate text-xs font-bold text-[#0F172A]">
+                      {getBranchName(order.branchId)}
+                    </p>
+                    <p className="text-[11px] text-[#475569]">
+                      {order.createdAt} · {order.fulfillmentType === 'pickup' ? 'Ambil di Toko' : 'Antar Kurir'}
+                    </p>
+                  </div>
+                  <StatusBadge status={order.status} />
+                </div>
+
+                {/* Items Preview */}
+                <div className="mt-2.5 border-t border-[#E2E8F0] pt-2">
+                  <ul className="space-y-1 text-xs text-[#0F172A]">
+                    {order.items.map((item, idx) => (
+                      <li key={`${item.productId}-${idx}`} className="flex items-center justify-between gap-2">
+                        <span className="truncate">
+                          <span className="tabular-nums font-semibold">{item.qty}×</span> {item.name}
+                        </span>
+                        <span className="tabular-nums shrink-0 font-semibold">
+                          {formatRupiah(item.qty * item.unitPrice)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-2.5 flex items-center justify-between border-t border-[#E2E8F0] pt-2">
+                  <div>
+                    <span className="text-[11px] text-[#475569]">Total Bayar ({order.paymentMethod})</span>
+                    <p className="tabular-nums text-sm font-bold text-[#0F172A]">
                       {formatRupiah(order.grandTotal)}
                     </p>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExpanded ? null : order.id)}
+                    aria-expanded={isExpanded}
+                    className="flex min-h-[40px] items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
+                  >
+                    <span>{isExpanded ? 'Tutup Detail' : 'E-Struk & WA'}</span>
+                    {isExpanded ? (
+                      <ChevronUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
 
-                {/* 4-Stage Stepper */}
-                <div className="grid grid-cols-4 gap-2">
-                  {steps.map((st, idx) => {
-                    const done = idx <= currentIdx;
-                    const isCurrent = idx === currentIdx;
-                    return (
-                      <div key={st.label} className="space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <div
-                            className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                              done
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-slate-100 text-slate-400'
-                            }`}
-                          >
-                            {done ? <Check className="w-3.5 h-3.5" /> : idx + 1}
-                          </div>
-                          <div
-                            className={`h-1 flex-1 rounded-full ${
-                              idx < currentIdx ? 'bg-emerald-600' : 'bg-slate-200'
-                            }`}
-                          />
+                {isExpanded && (
+                  <div className="mt-3 space-y-2.5 border-t border-[#E2E8F0] pt-2.5 text-xs">
+                    <div className="rounded-lg bg-[#F8FAFC] p-2.5">
+                      <p className="font-bold text-[#0F172A]">Rincian Pengiriman & Pembayaran</p>
+                      <p className="mt-1 text-[#475569]">{order.deliveryAddress}</p>
+                      <p className="text-[#475569]">Jadwal: {order.deliverySlot}</p>
+                      <div className="mt-2 space-y-1 border-t border-[#E2E8F0] pt-2 tabular-nums">
+                        <div className="flex justify-between">
+                          <span className="text-[#475569]">Subtotal Barang</span>
+                          <span>{formatRupiah(order.subtotal)}</span>
                         </div>
-                        <p
-                          className={`text-xs ${
-                            isCurrent
-                              ? 'font-bold text-emerald-700'
-                              : done
-                              ? 'font-semibold text-slate-800'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          {st.label}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Item Summary & WhatsApp Bridge */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-3 border-t border-slate-100">
-                  <div className="space-y-2">
-                    <h3 className="text-xs font-semibold text-slate-500">
-                      Rincian Item ({order.items.reduce((a, b) => a + b.qty, 0)} barang)
-                    </h3>
-                    <div className="divide-y divide-slate-100 bg-slate-50/70 rounded-xl px-3.5">
-                      {order.items.map((item) => (
-                        <div
-                          key={`${order.id}-${item.productId}`}
-                          className="py-2.5 flex items-start justify-between gap-3 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-semibold text-slate-900">
-                              {item.qty}x {item.name}
-                            </p>
-                            {item.notes && (
-                              <p className="text-slate-500 mt-0.5">Catatan: {item.notes}</p>
-                            )}
+                        {order.discountAmount > 0 && (
+                          <div className="flex justify-between text-[#059669]">
+                            <span>Diskon Voucher ({order.voucherCode})</span>
+                            <span>-{formatRupiah(order.discountAmount)}</span>
                           </div>
-                          <span className="font-bold text-slate-800 tabular-nums shrink-0">
-                            {formatRupiah(item.unitPrice * item.qty)}
-                          </span>
+                        )}
+                        {order.pointsDiscount > 0 && (
+                          <div className="flex justify-between text-[#B45309]">
+                            <span>Potongan Fresh Poin</span>
+                            <span>-{formatRupiah(order.pointsDiscount)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between">
+                          <span className="text-[#475569]">Ongkos Kirim</span>
+                          <span>{order.shippingFee === 0 ? 'Gratis' : formatRupiah(order.shippingFee)}</span>
                         </div>
-                      ))}
-                    </div>
-                    <p className="text-xs text-slate-500 pt-1">
-                      Tujuan: {order.deliveryAddress} · {order.deliverySlot}
-                    </p>
-                  </div>
-
-                  {/* WhatsApp Automated Notification Bridge */}
-                  <div className="bg-emerald-50/55 rounded-xl p-4 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
-                        <MessageCircle className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-                        <span>Notifikasi WhatsApp Otomatis ({order.customerPhone})</span>
+                        <div className="flex justify-between font-bold text-[#0F172A]">
+                          <span>Estimasi Fresh Poin</span>
+                          <span className="text-[#059669]">+{order.pointsEarned} Poin</span>
+                        </div>
                       </div>
-                      <span className="text-xs text-emerald-700 font-medium">Terkirim</span>
                     </div>
 
-                    <div className="divide-y divide-emerald-100 max-h-44 overflow-y-auto">
-                      {order.whatsappLogs.map((log) => (
-                        <div
-                          key={log.id}
-                          className="py-2.5 first:pt-1 last:pb-0 text-xs"
-                        >
-                          <div className="flex items-center justify-between text-slate-500 mb-0.5">
-                            <span className="font-semibold text-emerald-800">
-                              Fresh Group WhatsApp
-                            </span>
-                            <span className="tabular-nums">{log.timestamp}</span>
-                          </div>
-                          <p className="text-slate-700 leading-relaxed">{log.message}</p>
-                        </div>
-                      ))}
+                    <div className="rounded-lg border border-[#E2E8F0] bg-[#ECFDF5]/60 p-2.5">
+                      <p className="flex items-center gap-1.5 font-bold text-[#065F46]">
+                        <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Riwayat Notifikasi WhatsApp Cabang</span>
+                      </p>
+                      <ul className="mt-1.5 space-y-1.5">
+                        {order.whatsappLogs.map((log) => (
+                          <li key={log.id} className="text-[11px] leading-relaxed text-[#0F172A]">
+                            <span className="font-semibold text-[#047857]">{log.timestamp}</span> —{' '}
+                            {log.message}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
-                </div>
+                )}
               </article>
             );
           })}
@@ -226,4 +238,4 @@ export const CustomerOrdersView: React.FC<CustomerOrdersViewProps> = ({
       )}
     </div>
   );
-};
+}

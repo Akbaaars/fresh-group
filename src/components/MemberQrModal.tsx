@@ -1,33 +1,28 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Sun, X, Check } from 'lucide-react';
-import { MemberProfile } from '../types/freshgroup';
-import { formatRupiah } from '../utils/commerce';
+import { useEffect, useMemo, useState } from 'react';
+import { Award, Sun, X } from 'lucide-react';
+import { useFreshStore } from '../state/FreshStoreContext';
 
 interface MemberQrModalProps {
   isOpen: boolean;
   onClose: () => void;
-  member: MemberProfile;
-  activeBranchName: string;
 }
 
-// Deterministic 21x21 QR matrix generator seeded from memberCode
-function buildQrMatrix(seed: string): boolean[][] {
-  const size = 21;
+function buildQrGrid(seed: string, size = 15): boolean[][] {
   const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
 
-  const placeFinder = (rowOffset: number, colOffset: number) => {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
-        const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        grid[rowOffset + r][colOffset + c] = isBorder || isCenter;
+  const drawFinder = (r0: number, c0: number) => {
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const isBorder = r === 0 || r === 4 || c === 0 || c === 4;
+        const isCenter = r === 2 && c === 2;
+        grid[r0 + r][c0 + c] = isBorder || isCenter;
       }
     }
   };
 
-  placeFinder(0, 0);
-  placeFinder(0, size - 7);
-  placeFinder(size - 7, 0);
+  drawFinder(0, 0);
+  drawFinder(0, size - 5);
+  drawFinder(size - 5, 0);
 
   let hash = 2166136261;
   for (let i = 0; i < seed.length; i++) {
@@ -37,186 +32,118 @@ function buildQrMatrix(seed: string): boolean[][] {
 
   for (let r = 0; r < size; r++) {
     for (let c = 0; c < size; c++) {
-      const inTopLeft = r < 8 && c < 8;
-      const inTopRight = r < 8 && c >= size - 8;
-      const inBottomLeft = r >= size - 8 && c < 8;
+      const inTopLeft = r < 6 && c < 6;
+      const inTopRight = r < 6 && c >= size - 6;
+      const inBottomLeft = r >= size - 6 && c < 6;
       if (inTopLeft || inTopRight || inBottomLeft) continue;
 
-      if (r === 6 || c === 6) {
-        grid[r][c] = (r + c) % 2 === 0;
-        continue;
-      }
-
-      hash ^= (r * 31 + c * 17) & 0xff;
+      hash ^= r * 31 + c * 17;
       hash = Math.imul(hash, 16777619);
-      grid[r][c] = (hash & 1) === 1;
+      grid[r][c] = (hash >>> 0) % 2 === 0;
     }
   }
+
   return grid;
 }
 
-function buildBarcodeBars(code: string): number[] {
-  const widths: number[] = [2, 1, 2, 1];
-  for (let i = 0; i < code.length; i++) {
-    const ch = code.charCodeAt(i);
-    widths.push(((ch >> 1) % 3) + 1);
-    widths.push(((ch >> 3) % 2) + 1);
-    widths.push(((ch >> 5) % 3) + 1);
-    widths.push(1);
-  }
-  widths.push(2, 1, 2);
-  return widths;
-}
-
-export const MemberQrModal: React.FC<MemberQrModalProps> = ({
-  isOpen,
-  onClose,
-  member,
-  activeBranchName,
-}) => {
-  const [brightMode, setBrightMode] = useState(true);
-
-  const matrix = useMemo(() => buildQrMatrix(member.memberCode), [member.memberCode]);
-  const barcodeWidths = useMemo(() => buildBarcodeBars(member.memberCode), [member.memberCode]);
+export function MemberQrModal({ isOpen, onClose }: MemberQrModalProps) {
+  const { member, activeBranch } = useFreshStore();
+  const [highBrightness, setHighBrightness] = useState(true);
 
   useEffect(() => {
     if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
+    const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  const qrMatrix = useMemo(() => buildQrGrid(member.memberCode, 15), [member.memberCode]);
 
-  let barX = 0;
-  const totalBarWidth = barcodeWidths.reduce((a, b) => a + b, 0);
+  if (!isOpen) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="qr-member-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+      aria-labelledby="member-qr-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/75 sm:items-center"
+      onClick={onClose}
     >
       <div
-        className={`w-full max-w-md rounded-2xl border p-6 transition-colors ${
-          brightMode
-            ? 'bg-white border-slate-200 text-slate-900'
-            : 'bg-slate-900 border-slate-700 text-white'
-        }`}
+        className="w-full max-w-[412px] overflow-hidden rounded-t-2xl border border-[#E2E8F0] bg-white sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 mb-5">
-          <div>
-            <p
-              className={`text-xs font-medium ${
-                brightMode ? 'text-emerald-700' : 'text-emerald-400'
-              }`}
-            >
-              Kartu Member Omnichannel · {member.tier}
-            </p>
-            <h2 id="qr-member-title" className="text-xl font-bold mt-0.5">
-              {member.name}
-            </h2>
+        <div className="flex items-center justify-between bg-[#059669] px-4 py-3 text-white">
+          <div className="flex items-center gap-2">
+            <Award className="h-5 w-5 text-[#FDE68A]" strokeWidth={2} aria-hidden="true" />
+            <div>
+              <h2 id="member-qr-title" className="font-display text-sm font-bold">
+                Kartu Member Kasir
+              </h2>
+              <p className="text-[11px] text-[#ECFDF5]">{activeBranch.name}</p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Kartu QR Member"
-            className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-              brightMode
-                ? 'border-slate-200 text-slate-600 hover:bg-slate-100'
-                : 'border-slate-700 text-slate-300 hover:bg-slate-800'
-            }`}
+            aria-label="Tutup kartu QR Member"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg text-white hover:bg-[#047857]"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5 text-center text-slate-900">
-          {/* QR Code SVG */}
-          <div className="inline-block p-3 bg-white border border-slate-200 rounded-xl">
+        <div className={`p-5 text-center transition-colors ${highBrightness ? 'bg-white' : 'bg-[#F8FAFC]'}`}>
+          <p className="text-xs font-bold text-[#0F172A]">{member.name}</p>
+          <p className="tabular-nums mt-0.5 text-xs font-semibold text-[#B45309]">
+            {member.tier} · {member.pointsBalance.toLocaleString('id-ID')} Fresh Poin
+          </p>
+
+          {/* Deterministic Pure SVG QR Matrix */}
+          <div className="mx-auto mt-4 inline-block rounded-xl border-2 border-[#0F172A] bg-white p-3">
             <svg
-              width="168"
-              height="168"
-              viewBox="0 0 21 21"
               role="img"
-              aria-label={`QR Code Member ${member.memberCode}`}
-              shapeRendering="crispEdges"
+              aria-label={`Kode QR Member ${member.memberCode}`}
+              viewBox="0 0 150 150"
+              className="h-40 w-40"
             >
-              <rect width="21" height="21" fill="#ffffff" />
-              {matrix.map((row, r) =>
-                row.map((filled, c) =>
+              <rect width="150" height="150" fill="#FFFFFF" />
+              {qrMatrix.map((row, rIdx) =>
+                row.map((filled, cIdx) =>
                   filled ? (
-                    <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#0f172a" />
+                    <rect
+                      key={`${rIdx}-${cIdx}`}
+                      x={cIdx * 10}
+                      y={rIdx * 10}
+                      width="10"
+                      height="10"
+                      fill="#0F172A"
+                    />
                   ) : null
                 )
               )}
             </svg>
           </div>
 
-          {/* 1D Barcode SVG for physical cashier laser scanners */}
-          <div className="mt-4 pt-4 border-t border-slate-100">
-            <svg
-              className="mx-auto w-full max-w-[260px] h-12"
-              viewBox={`0 0 ${totalBarWidth} 40`}
-              preserveAspectRatio="none"
-              role="img"
-              aria-label={`Barcode 1D ${member.memberCode}`}
-            >
-              {barcodeWidths.map((w, idx) => {
-                const x = barX;
-                barX += w;
-                return idx % 2 === 0 ? (
-                  <rect key={idx} x={x} y={0} width={w} height={40} fill="#0f172a" />
-                ) : null;
-              })}
-            </svg>
-            <p className="font-mono-code text-sm font-semibold tracking-widest text-slate-800 mt-2">
-              {member.memberCode}
-            </p>
-          </div>
-        </div>
+          <p className="font-mono-code mt-3 text-base font-bold tracking-wider text-[#0F172A]">
+            {member.memberCode}
+          </p>
+          <p className="mt-1 text-xs text-[#475569]">
+            Tunjukkan kode ini ke kasir di Jambi, Palembang, atau Tanggerang untuk kumpulkan poin.
+          </p>
 
-        <div className="mt-4 flex items-center justify-between text-sm">
-          <div>
-            <p className={brightMode ? 'text-slate-500' : 'text-slate-400'}>Saldo Fresh Poin</p>
-            <p className="font-bold text-amber-600 tabular-nums text-base">
-              {member.pointsBalance.toLocaleString('id-ID')} Poin (
-              {formatRupiah(member.pointsBalance)})
-            </p>
-          </div>
           <button
             type="button"
-            onClick={() => setBrightMode((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
-              brightMode
-                ? 'bg-amber-50 border-amber-200 text-amber-800'
-                : 'bg-slate-800 border-slate-700 text-slate-200'
-            }`}
+            onClick={() => setHighBrightness((v) => !v)}
+            className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] px-3 text-xs font-bold text-[#0F172A] hover:bg-[#E2E8F0]"
           >
-            <Sun className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{brightMode ? 'Layar Terang Aktif' : 'Terangkan Layar'}</span>
+            <Sun className="h-4 w-4 text-[#B45309]" strokeWidth={1.75} aria-hidden="true" />
+            <span>{highBrightness ? 'Mode Kontras Maksimal Aktif' : 'Aktifkan Kontras Maksimal'}</span>
           </button>
         </div>
-
-        <p
-          className={`mt-4 pt-3 border-t text-xs flex items-center gap-1.5 ${
-            brightMode
-              ? 'border-slate-100 text-slate-500'
-              : 'border-slate-800 text-slate-400'
-          }`}
-        >
-          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
-          <span>
-            Berlaku di kasir fisik Jambi, Palembang, & Kaliwungu (aktif: {activeBranchName})
-          </span>
-        </p>
       </div>
     </div>
   );
-};
+}

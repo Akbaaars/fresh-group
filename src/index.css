@@ -1,42 +1,56 @@
 @import "tailwindcss";
 
+:root {
+  --fg-emerald: #059669;
+  --fg-emerald-hover: #047857;
+  --fg-emerald-soft: #ECFDF5;
+  --fg-gold: #F59E0B;
+  --fg-gold-soft: #FFFBEB;
+  --fg-coral: #EA580C;
+  --fg-crimson: #DC2626;
+  --fg-canvas: #F1F5F9;
+  --fg-backdrop: #E2E8F0;
+  --fg-card: #FFFFFF;
+  --fg-border: #E2E8F0;
+  --fg-text-primary: #0F172A;
+  --fg-text-secondary: #475569;
+}
+
 @layer base {
-  body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  }
-
-  h1,
-  h2,
-  h3,
-  .font-display {
-    font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  }
-
-  .font-mono-code {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--fg-text-primary);
+    background-color: var(--fg-backdrop);
   }
 
   button,
   a,
+  input,
   select,
-  input {
-    touch-action: manipulation;
+  textarea {
+    &:focus-visible {
+      outline: 2px solid var(--fg-emerald);
+      outline-offset: 2px;
+    }
   }
+}
 
-  :focus-visible {
-    outline: 2px solid #059669;
-    outline-offset: 2px;
-  }
+.font-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle horizontal scrollbar hiding for category tabs */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -52,4 +66,3 @@
     scroll-behavior: auto !important;
   }
 }
-

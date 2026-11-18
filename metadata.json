@@ -1,6 +1,6 @@
 {
-  "name": "Fresh Group — Omnichannel Retail & Loyalty",
-  "description": "Platform belanja swalayan omnichannel, kartu member lintas kota (Jambi, Palembang, Kaliwungu), Tebus Murah otomatis, dan dashboard eksekutif kasir Fresh Group.",
+  "name": "Fresh Group — E-Grocery & Loyalitas Omnichannel",
+  "description": "Platform belanja hemat harian, Tebus Murah, dan loyalitas member Fresh Group lintas kota Jambi, Palembang, dan Tanggerang.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
