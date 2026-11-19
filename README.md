@@ -1,113 +1,152 @@
-# Fresh Group — Omnichannel Retail & Loyalty
+# Fresh Group — Omnichannel E-Grocery, Loyalty & Executive Control
 
-Platform web full-stack & PWA (*Progressive Web App*) untuk ekosistem belanja swalayan omnichannel **Fresh Group** lintas kota (**Jambi HQ**, **Palembang**, dan **Kaliwungu**).
+Platform belanja swalayan omnichannel untuk jaringan **Fresh Group** (pusat di Kota Jambi, ekspansi ke Palembang dan Tangerang). Repositori ini berisi **prototipe PWA interaktif** untuk pitching: etalase pelanggan, kartu member lintas kota, promo *Tebus Murah*, pemindaian/cek barcode, pemilih cabang lintas kota, antrean kasir, dan dashboard eksekutif.
 
-Aplikasi ini menggabungkan etalase belanja pelanggan dengan sistem loyalitas lintas cabang, penawaran *Tebus Murah* otomatis, pemindai barcode produk, peta distribusi cabang interaktif berbasis **D3**, serta dashboard eksekutif dan sinkronisasi POS (*Point of Sale*) terverifikasi HMAC-SHA256.
-
----
-
-## Fitur Utama
-
-### 1. Pelanggan (Customer Storefront)
-- **Pemilih Cabang & Peta Interaktif D3 (`BranchMapD3`)**:
-  - Visualisasi koridor geografis **Sumatera, Bangka, dan Jawa** menggunakan `d3.geoMercator()` + `d3.geoPath()` serta navigasi `d3.zoom()`.
-  - Mode **Peta Nasional** (jalur distribusi dari Jambi HQ) dan **Fokus Kota** (*JBI / PLM / KLW*) untuk memilih langsung salah satu dari **7 cabang** di 3 kota.
-- **Katalog & Harga Regional Dinamis**: Harga, status promo JSM (*Jumat–Sabtu–Minggu*), dan stok produk otomatis mengikuti cabang aktif.
-- **Keranjang, *Tebus Murah*, & Checkout**:
-  - Penghitungan *Tebus Murah*, gratis ongkir per ambang cabang, voucher lintas kota/khusus wilayah, dan pemakaian *Fresh Poin* dihitung secara *server-side*.
-  - Mendukung pengantaran kurir lokal maupun **Ambil di Toko** (*Click & Collect*), serta pembayaran QRIS, Transfer Bank, atau COD.
-- **QR Member Kasir & Pemindai Barcode**: Kartu member digital (`FG-2026-88412`) untuk scan di kasir fisik dan modal pemindai barcode produk (`BarcodeScannerModal`).
-- **Keamanan & Privasi (UU PDP)**: Verifikasi OTP dengan *rate limiter*, ekspor data member JSON, serta fitur anonimisasi data member.
-- **Dukungan PWA**: Instalasi aplikasi ke perangkat dan *offline caching* via `vite-plugin-pwa`.
-
-### 2. Mode Owner / Kasir & HQ Analytics
-- **Antrean Pesanan Cabang**: Pembaruan status pesanan *real-time* (`Menunggu` → `Disiapkan` → `Siap Diambil` / `Dikirim` → `Selesai`) beserta generator pesan notifikasi WhatsApp otomatis.
-- **Manajemen Stok & Voucher**: Penyesuaian stok produk per cabang dan pembuatan voucher promo nasional maupun regional.
-- **Sinkronisasi POS (`HMAC-SHA256`)**: Simulasi dan endpoint webhook sinkronisasi inventaris POS dengan verifikasi tanda tangan HMAC-SHA256 & proteksi *anti-replay*.
-- **Ringkasan Analitik HQ**: Agregasi pendapatan dan statistik performa multi-kota.
+Dokumentasi produk dan arsitektur ada di folder [`docs/`](docs/):
+[00 — Agents & Context](docs/00_agents_and_context.md) · [01 — PRD](docs/01_prd.md) · [02 — UI/UX Design System](docs/02_ui_ux_design_system.md) · [03 — Arsitektur & Custom POS](docs/03_architecture_and_custom_pos.md) · [04 — Database & API](docs/04_database_and_api_spec.md) · [05 — Security & Compliance](docs/05_security_and_compliance.md) · [06 — Roadmap](docs/06_development_roadmap.md)
 
 ---
 
-## Teknologi yang Digunakan
+## Status Implementasi
 
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide Icons, Motion, D3 (`d3` + `@types/d3`)
-- **Backend**: Express.js (`server.ts`) dengan persistensi state lokal JSON (`.data/freshgroup-db.json`)
-- **Build & PWA**: Vite 8, `vite-plugin-pwa` (Workbox)
-- **Testing**: Node.js built-in test runner (`node:test`) dijalankan via `tsx`
-- **Panduan Desain & Anti-Slop**: Lihat [`docs/DESIGN_SYSTEM_AND_ANTI_SLOP.md`](docs/DESIGN_SYSTEM_AND_ANTI_SLOP.md)
+| Area | Status |
+| :--- | :--- |
+| Prototipe PWA (customer + owner/cashier view) | Berjalan di repo ini (`npm run dev`) |
+| Backend API `/v1` versi prototipe (Express + JSON store) | Berjalan, state disimpan di `.data/freshgroup-db.json` |
+| Sinkronisasi POS (webhook HMAC-SHA256 + anti-replay) | Simulasi berjalan dan diuji unit test |
+| OTP WhatsApp, pembayaran QRIS/VA, notifikasi WA | **Simulasi** (belum terhubung gateway nyata) |
+| Backend produksi (PostgreSQL, Redis, JWT/RBAC, Custom POS Adapter) | **Roadmap** — lihat [docs/06](docs/06_development_roadmap.md) |
+| Aplikasi native Android/iOS | **Roadmap** — saat ini hanya Web PWA |
+
+---
+
+## Fitur
+
+### Mode Pelanggan
+- Pemilih cabang lintas kota berupa daftar cabang dengan alamat, jam buka, dan WhatsApp.
+- Katalog dengan harga, stok, dan promo per cabang; pencarian dan filter kategori.
+- Keranjang dengan catatan per item, *Tebus Murah*, voucher, dan poin.
+- Checkout *single-screen*: delivery/pick-up, slot waktu, metode bayar, idempoten di server.
+- Kartu member digital (QR + barcode) dan modal cek barcode produk (input manual).
+- Pelacakan pesanan, akun member, verifikasi OTP simulasi, ekspor dan anonimisasi data.
+
+### Mode Owner / Kasir
+- Dashboard KPI omzet lintas kota dan antrean pesanan per cabang.
+- Kontrol stok dan harga promo per cabang, pembuatan voucher.
+- Simulasi sinkronisasi POS dengan verifikasi HMAC-SHA256 dan proteksi replay.
+
+### Platform
+- PWA (manifest + Workbox service worker, instalasi ke perangkat).
+- Server-side pricing: total, ongkir, voucher, dan poin dihitung ulang di server.
+- Unit test untuk alur order, analitik, HMAC, dan rate limiter OTP.
+
+---
+
+## Teknologi
+
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide, Motion
+- **Backend:** Express 4 (`server.ts`), persistensi JSON lokal
+- **PWA:** `vite-plugin-pwa` (Workbox)
+- **Testing:** Node.js built-in test runner (`node:test`) via `tsx`
+
+Stack produksi yang ditargetkan (NestJS/Express + Zod, PostgreSQL 16, Redis 7, React Native/Expo, Next.js) dijelaskan di [docs/03](docs/03_architecture_and_custom_pos.md) dan belum diimplementasikan di repo ini.
 
 ---
 
 ## Struktur Proyek
 
 ```text
-├── server.ts                  # Server Express + API /v1/* & middleware Vite
-├── vite.config.ts             # Konfigurasi Vite & VitePWA manifest/service worker
+├── server.ts                  # Express: API /v1, HMAC POS, middleware Vite
+├── vite.config.ts             # Vite + VitePWA
 ├── index.html                 # Entry HTML
+├── docs/                      # Dokumen 00–06 (sumber kebenaran produk & arsitektur)
 ├── public/                    # Ikon PWA & aset statis
 ├── src/
-│   ├── App.tsx                # State utama & switching Mode Pelanggan / Owner
-│   ├── components/            # Komponen UI (CustomerHome, BranchMapD3, OwnerDashboard, dll.)
-│   ├── data/                  # Data awal cabang, wilayah, produk, dan member
-│   ├── hooks/                 # Custom hooks (PWA install prompt)
-│   ├── types/                 # Definisi TypeScript domain Fresh Group
-│   └── utils/                 # Logika bisnis (commerce.ts), keamanan (security.ts), & unit test
-└── .env.example               # Template environment variables
+│   ├── App.tsx                # State utama, mode Pelanggan / Owner
+│   ├── components/            # CustomerHome, OwnerDashboard, BranchSelectorModal, dll.
+│   ├── data/                  # Seed cabang, produk, member, order
+│   ├── hooks/                 # Hook PWA install
+│   ├── types/                 # Tipe domain Fresh Group
+│   └── utils/                 # commerce.ts, security.ts, unit test
+└── .env.example               # Template variabel environment
 ```
 
 ---
 
-## Cara Menjalankan Secara Lokal
+## Menjalankan Secara Lokal
 
 ### Prasyarat
-- **Node.js** v20+ dan **npm**
+- **Node.js 22.12+** (diuji pada Node 24). `npm start` menjalankan `server.ts` langsung, sehingga memerlukan Node yang mendukung *type stripping*.
+- **npm** (repo ini memakai `npm`; lockfile `bun.lock` masih ada sebagai artefak lama).
 
-### 1. Instalasi Dependensi
+### 1. Instalasi
 ```bash
 npm install
 ```
+> Jika npm melempar `ERESOLVE` terkait peer `esbuild` (Vite 8 vs `esbuild ^0.25`), jalankan `npm install --legacy-peer-deps`. Konflik ini akan dirapikan pada fase hardening.
 
-### 2. Konfigurasi Environment (Opsional)
-Salin `.env.example` menjadi `.env` dan sesuaikan bila diperlukan:
-```bash
-cp .env.example .env
-```
-
-### 3. Menjalankan Mode Development
-Aplikasi berjalan pada port **3000** (`http://localhost:3000`):
+### 2. Development
 ```bash
 npm run dev
 ```
+Server berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa dibuka dari HP di jaringan yang sama (`http://<IP-lokal>:3000`).
 
-### 4. Build Produksi & Menjalankan Server Produksi
+### 3. Build & Jalankan Produksi
 ```bash
 npm run build
-npm start
-```
 
-### 5. Verifikasi TypeScript & Unit Test
+# Linux/macOS/Git Bash
+NODE_ENV=production npm start
+
+# Windows PowerShell
+$env:NODE_ENV="production"; npm start
+```
+`NODE_ENV=production` wajib di-set agar server menyajikan `dist/` (tanpa itu, `server.ts` menjalankan middleware Vite untuk development).
+
+### 4. Verifikasi
 ```bash
 npm run lint
 npx tsx --test src/utils/commerce.test.ts
 ```
 
+### Environment
+Server membaca `PORT` (default `3000`) dan `POS_WEBHOOK_SECRET` dari environment proses. Saat ini `.env` **belum** dimuat otomatis; set variabel lewat shell, atau tambahkan `import 'dotenv/config'` di `server.ts` bila ingin memakai `.env`.
+
 ---
 
-## Ringkasan Endpoint API (`/v1/*`)
+## Endpoint API yang Tersedia (`/v1`)
 
-| Method | Endpoint | Deskripsi |
+| Method | Endpoint | Keterangan |
 | :--- | :--- | :--- |
-| `GET` | `/v1/health` | Pemeriksaan status server |
-| `GET` | `/v1/bootstrap` | Data awal member, wilayah, cabang, pesanan, voucher, & log |
-| `GET` | `/v1/regions` | Daftar wilayah layanan |
-| `GET` | `/v1/branches` | Daftar seluruh cabang beserta koordinat & jam operasional |
-| `GET` | `/v1/branches/:branchId/products` | Katalog produk & harga regional untuk cabang tertentu |
-| `POST` | `/v1/orders` | Pembuatan pesanan baru (idempoten, validasi stok & kalkulasi server) |
-| `PATCH` | `/v1/admin/orders/:orderId/status` | Pembaruan status pesanan oleh kasir/owner |
-| `PATCH` | `/v1/admin/branches/:branchId/inventory/:productId` | Pembaruan stok cabang |
-| `POST` | `/v1/admin/vouchers` | Pembuatan voucher promo baru |
+| `GET` | `/v1/health` | Status server |
+| `GET` | `/v1/bootstrap` | Data awal member, wilayah, cabang, pesanan, voucher, audit log |
+| `POST` | `/v1/auth/request-otp` | Permintaan OTP (rate limit 3x/10 menit, OTP simulasi) |
+| `POST` | `/v1/auth/verify-otp` | Verifikasi OTP dan penerbitan access token |
+| `GET` | `/v1/regions` | Daftar wilayah |
+| `GET` | `/v1/branches` | Daftar cabang beserta koordinat & jam operasional |
+| `GET` | `/v1/branches/:branchId/products` | Katalog dan harga regional per cabang |
+| `POST` | `/v1/orders` | Buat pesanan (header `Idempotency-Key`, kalkulasi server-side) |
+| `PATCH` | `/v1/admin/orders/:orderId/status` | Ubah status pesanan |
+| `PATCH` | `/v1/admin/branches/:branchId/inventory/:productId` | Ubah stok/ketersediaan cabang |
+| `POST` | `/v1/admin/vouchers` | Buat voucher promo |
 | `GET` | `/v1/hq/analytics/summary` | Agregasi analitik lintas kota |
-| `POST` | `/v1/auth/request-otp` & `/v1/auth/verify-otp` | Permintaan & verifikasi OTP dengan *rate limiter* |
-| `POST` | `/v1/integration/pos-sync/inventory` | Webhook sinkronisasi stok POS bertanda tangan HMAC-SHA256 |
+| `POST` | `/v1/integration/pos-sync/inventory` | Webhook stok POS (HMAC-SHA256 + timestamp anti-replay) |
 | `POST` | `/v1/integration/pos-sync/simulate` | Simulasi sinkronisasi POS dari dashboard |
-| `GET` | `/v1/member/export` & `POST` `/v1/member/anonymize` | Ekspor & anonimisasi data member (UU PDP) |
+| `GET` | `/v1/member/export` | Ekspor data member (JSON) |
+| `POST` | `/v1/member/anonymize` | Anonimisasi data member (UU PDP) |
+
+Kontrak target jangka panjang (termasuk nama endpoint POS dan owner analytics versi produksi) ada di [docs/04](docs/04_database_and_api_spec.md).
+
+---
+
+## Catatan Keselarasan Dokumen vs Kode
+
+Dokumen `docs/00`–`06` adalah **target resmi** ke depan. Implementasi prototipe saat ini masih berbeda di beberapa titik dan perlu diselaraskan saat masuk fase berikutnya:
+
+1. **Seed member:** dokumen menetapkan `Budi Santoso` / `FGJ-2026-8841`; seed kode masih `Ibu Sari Wulandari` / `FG-2026-88412`. Seed cabang sudah diselaraskan ke 4 cabang resmi (Jambi, Palembang, Tangerang).
+2. **Peran:** dokumen memisahkan `customer` / `branch_admin` / `owner` (owner read-only, tanpa tombol kasir); UI prototipe baru punya 2 mode (Pelanggan dan Owner/Kasir).
+3. **Viewport:** dokumen memakai bingkai mobile `412px`; implementasi memakai container responsif `max-w-7xl`.
+4. **Scan barcode:** dokumen menargetkan kamera native; implementasi masih input barcode manual.
+5. **Auth & API:** JWT/RBAC, PostgreSQL/Redis, dan integrasi Payment Gateway/WhatsApp Business masih roadmap; prototipe memakai token simulasi dan JSON store.
+6. **Countdown promo:** dokumen PRD menyebut countdown; implementasi menghindari timer palsu dan menampilkan jam buka/promo yang jujur.
+7. **Tooling:** `npm install` memerlukan penyesuaian peer dependency `esbuild`, dan `.env` belum dimuat otomatis (lihat bagian di atas).

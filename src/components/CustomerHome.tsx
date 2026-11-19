@@ -129,7 +129,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
       note: `Berlaku untuk Delivery & Pick-up di ${activeBranch.name}`,
     },
     {
-      kicker: 'Member Lintas Kota · Jambi, Palembang & Kaliwungu',
+      kicker: 'Member Lintas Kota · Jambi, Palembang & Tangerang',
       title: 'Satu Kartu QR Member untuk Belanja Online & Kasir Fisik',
       note: 'Kumpulkan Fresh Poin & tukarkan jadi potongan langsung saat checkout',
     },

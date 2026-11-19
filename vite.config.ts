@@ -18,7 +18,7 @@ export default defineConfig(() => {
           name: 'Fresh Group — Omnichannel Retail & Loyalty',
           short_name: 'Fresh Group',
           description:
-            'Belanja kebutuhan harian segar dan kelola member lintas kota Fresh Group (Jambi, Palembang, Kaliwungu).',
+            'Belanja kebutuhan harian segar dan kelola member lintas kota Fresh Group (Jambi, Palembang, Tangerang).',
           theme_color: '#059669',
           background_color: '#f8fafc',
           display: 'standalone',

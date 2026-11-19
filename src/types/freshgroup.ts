@@ -1,4 +1,4 @@
-export type RegionCode = 'JBI' | 'PLM' | 'KLW';
+export type RegionCode = 'JMB' | 'PLG' | 'TNG';
 
 export type FulfillmentType = 'delivery' | 'pickup';
 
@@ -43,6 +43,7 @@ export interface Branch {
   address: string;
   distanceKm: number;
   hours: string;
+  whatsapp: string | null;
   isOpen: boolean;
   freeShippingThreshold: number;
   deliveryFee: number;

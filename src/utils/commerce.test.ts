@@ -32,8 +32,8 @@ test('formatRupiah formats Indonesian currency without decimals', () => {
 
 test('getBranchProducts reflects regional pricing differences between Jambi and Palembang', () => {
   const inventory = createInitialInventory();
-  const jambiItems = getBranchProducts(PRODUCTS, inventory, 'br-jbi-01');
-  const palembangItems = getBranchProducts(PRODUCTS, inventory, 'br-plm-01');
+  const jambiItems = getBranchProducts(PRODUCTS, inventory, 'br-jmb-01');
+  const palembangItems = getBranchProducts(PRODUCTS, inventory, 'br-plg-01');
 
   const jambiRice = jambiItems.find((p) => p.id === 'prd-beras-5kg');
   const palembangRice = palembangItems.find((p) => p.id === 'prd-beras-5kg');
@@ -45,7 +45,7 @@ test('getBranchProducts reflects regional pricing differences between Jambi and 
 
 test('Tebus Murah unlocks at branch threshold and calculates server-side totals accurately', () => {
   const inventory = createInitialInventory();
-  const branch = BRANCHES.find((b) => b.id === 'br-jbi-01')!;
+  const branch = BRANCHES.find((b) => b.id === 'br-jmb-01')!;
   const allProducts = getBranchProducts(PRODUCTS, inventory, branch.id, {
     includeTebusMurah: true,
   });
@@ -83,7 +83,7 @@ test('Tebus Murah unlocks at branch threshold and calculates server-side totals 
 
 test('Voucher regional restriction blocks Jambi-only voucher in Palembang', () => {
   const inventory = createInitialInventory();
-  const branchPlm = BRANCHES.find((b) => b.id === 'br-plm-01')!;
+  const branchPlm = BRANCHES.find((b) => b.id === 'br-plg-01')!;
   const allProducts = getBranchProducts(PRODUCTS, inventory, branchPlm.id, {
     includeTebusMurah: true,
   });
@@ -128,14 +128,14 @@ test('computeCityAnalytics aggregates multi-city revenue and updates dynamically
   const summary = computeCityAnalytics(INITIAL_ORDERS, BRANCHES, REGIONS, 'ALL', 'ALL');
   assert.equal(summary.totalOrders, INITIAL_ORDERS.length);
   assert.equal(summary.citySummaries.length, 3);
-  const jbiSummary = summary.citySummaries.find((c) => c.regionCode === 'JBI')!;
-  assert.equal(jbiSummary.orderCount, 2);
+  const jmbSummary = summary.citySummaries.find((c) => c.regionCode === 'JMB')!;
+  assert.equal(jmbSummary.orderCount, 2);
 });
 
 test('HMAC-SHA256 webhook verification validates authentic signature and rejects replay attacks', () => {
   const secret = 'test-secret';
   const now = 1_700_000_000_000;
-  const body = JSON.stringify({ branch_code: 'FG-JBI-01', updates: [] });
+  const body = JSON.stringify({ branch_code: 'FG-JMB-01', updates: [] });
   const sig = signHmacPayload(secret, now, body);
 
   const ok = verifyHmacSignature({

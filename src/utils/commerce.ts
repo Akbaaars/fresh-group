@@ -350,9 +350,9 @@ export function computeCityAnalytics(
       ? 142
       : selectedRegion === 'ALL'
       ? 1280
-      : selectedRegion === 'JBI'
+      : selectedRegion === 'JMB'
       ? 640
-      : selectedRegion === 'PLM'
+      : selectedRegion === 'PLG'
       ? 390
       : 250;
   const activeMembers = baseActivePool + uniqueMembers.size;

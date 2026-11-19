@@ -337,7 +337,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 Perbandingan Omzet per Kota
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Agregasi real-time Jambi (HQ), Palembang, dan Kaliwungu
+                Agregasi real-time Jambi (HQ), Palembang, dan Tangerang
               </p>
             </div>
 

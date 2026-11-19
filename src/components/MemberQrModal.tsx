@@ -213,7 +213,7 @@ export const MemberQrModal: React.FC<MemberQrModalProps> = ({
         >
           <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
           <span>
-            Berlaku di kasir fisik Jambi, Palembang, & Kaliwungu (aktif: {activeBranchName})
+            Berlaku di kasir fisik Jambi, Palembang, & Tangerang (aktif: {activeBranchName})
           </span>
         </p>
       </div>

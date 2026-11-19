@@ -580,7 +580,7 @@ async function startServer() {
     const title = String(req.body?.title || '').trim();
     const regionCodeRaw = req.body?.region_code ? String(req.body.region_code).toUpperCase() : null;
     const regionCode =
-      regionCodeRaw === 'JBI' || regionCodeRaw === 'PLM' || regionCodeRaw === 'KLW'
+      regionCodeRaw === 'JMB' || regionCodeRaw === 'PLG' || regionCodeRaw === 'TNG'
         ? (regionCodeRaw as RegionCode)
         : null;
     const discountValue = Math.max(1000, Number(req.body?.discount_value || 10000));
@@ -625,7 +625,7 @@ async function startServer() {
     const regionParam = String(req.query.region_code || 'ALL').toUpperCase();
     const branchParam = String(req.query.branch_id || 'ALL');
     const selectedRegion =
-      regionParam === 'JBI' || regionParam === 'PLM' || regionParam === 'KLW'
+      regionParam === 'JMB' || regionParam === 'PLG' || regionParam === 'TNG'
         ? (regionParam as RegionCode)
         : 'ALL';
     const summary = computeCityAnalytics(

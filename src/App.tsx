@@ -49,7 +49,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal';
 import { OfflineIndicator } from './components/PWAInstallBanner';
 
-const STORAGE_KEY = 'freshgroup_prototype_state_v2';
+const STORAGE_KEY = 'freshgroup_prototype_state_v3';
 
 interface PersistedState {
   activeBranchId: string;

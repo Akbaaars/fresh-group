@@ -98,7 +98,7 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
       <section className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div>
           <p className="text-xs font-semibold text-emerald-700">
-            {member.tier} · Berlaku di Jambi, Palembang &amp; Kaliwungu
+            {member.tier} · Berlaku di Jambi, Palembang &amp; Tangerang
           </p>
           <h1 className="text-2xl font-extrabold text-slate-900 mt-1">{member.name}</h1>
           <p className="text-sm text-slate-600 mt-1">
