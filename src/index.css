@@ -1,15 +1,49 @@
 @import "tailwindcss";
 
+/*
+ * Palet resmi Fresh Swalayan Group, diturunkan dari logo (merah #ED0505,
+ * oranye #FE9A05, hijau daun #45A52B) lalu digelapkan secukupnya agar teks
+ * putih di atas warna brand tetap lolos WCAG AA (>= 4.5:1).
+ */
+@theme {
+  --color-fresh-50: #f2faee;
+  --color-fresh-100: #e2f4d8;
+  --color-fresh-200: #c6e9b2;
+  --color-fresh-300: #9dda7d;
+  --color-fresh-400: #6ec44b;
+  --color-fresh-500: #4caf2c;
+  --color-fresh-600: #2e7d1e;
+  --color-fresh-700: #26661a;
+  --color-fresh-800: #215318;
+  --color-fresh-900: #1d4517;
+  --color-fresh-950: #0d260a;
+
+  --color-brand-50: #fff7eb;
+  --color-brand-100: #ffebc7;
+  --color-brand-200: #ffd48a;
+  --color-brand-300: #ffb84d;
+  --color-brand-400: #ff9e1b;
+  --color-brand-500: #f5820b;
+  --color-brand-600: #d96a00;
+  --color-brand-700: #b35400;
+  --color-brand-800: #8f4300;
+  --color-brand-900: #743700;
+
+  --color-promo-50: #fef1f2;
+  --color-promo-100: #fde2e4;
+  --color-promo-200: #fbc9ce;
+  --color-promo-300: #f7a1aa;
+  --color-promo-400: #f16a78;
+  --color-promo-500: #e63a4c;
+  --color-promo-600: #d7192d;
+  --color-promo-700: #b31122;
+  --color-promo-800: #941323;
+  --color-promo-900: #7c1421;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  }
-
-  h1,
-  h2,
-  h3,
-  .font-display {
-    font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
   .font-mono-code {
@@ -24,7 +58,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #059669;
+    outline: 2px solid #2e7d1e;
     outline-offset: 2px;
   }
 }

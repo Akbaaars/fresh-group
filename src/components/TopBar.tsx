@@ -1,11 +1,9 @@
 import React from 'react';
-import { ShoppingBag, Download, ArrowLeftRight } from 'lucide-react';
-import { AppMode, CustomerTab, OwnerTab } from '../types/freshgroup';
+import { ShoppingBag, Download, MapPin, ChevronDown, Building2 } from 'lucide-react';
+import { AppMode, Branch, CustomerTab, OwnerTab, Region } from '../types/freshgroup';
 
 interface TopBarProps {
   mode: AppMode;
-  onToggleMode: () => void;
-  pendingOrdersCount: number;
   customerTab: CustomerTab;
   onSelectCustomerTab: (tab: CustomerTab) => void;
   ownerTab: OwnerTab;
@@ -13,12 +11,13 @@ interface TopBarProps {
   cartItemCount: number;
   onOpenCart: () => void;
   onExportCsv: () => void;
+  activeBranch: Branch;
+  activeRegion: Region;
+  onOpenBranchSelector: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
   mode,
-  onToggleMode,
-  pendingOrdersCount,
   customerTab,
   onSelectCustomerTab,
   ownerTab,
@@ -26,22 +25,53 @@ export const TopBar: React.FC<TopBarProps> = ({
   cartItemCount,
   onOpenCart,
   onExportCsv,
+  activeBranch,
+  activeRegion,
+  onOpenBranchSelector,
 }) => {
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 h-14 md:h-16 flex items-center justify-between gap-3 md:gap-8">
-        {/* Zone 1: Single-element Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() =>
-            mode === 'customer' ? onSelectCustomerTab('home') : onSelectOwnerTab('overview')
-          }
-          className="font-display text-lg md:text-xl font-extrabold tracking-tight text-emerald-700 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 rounded"
-        >
-          Fresh Group
-        </button>
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 h-14 md:h-16 flex items-center justify-between gap-2 md:gap-6">
+        {mode === 'customer' ? (
+          <button
+            type="button"
+            onClick={onOpenBranchSelector}
+            aria-label={`Ganti cabang. Aktif: ${activeBranch.name}, ${activeRegion.name}`}
+            className="flex items-center gap-2 min-w-0 text-left cursor-pointer rounded-xl px-1.5 py-1 -ml-1.5 hover:bg-stone-50 transition-colors min-h-[44px]"
+          >
+            <span className="w-8 h-8 rounded-lg bg-fresh-50 text-fresh-700 flex items-center justify-center shrink-0">
+              <MapPin className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="flex items-center gap-1 text-[11px] text-stone-500 leading-none">
+                <span className="truncate max-w-[34vw] md:max-w-none">{activeRegion.name}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums shrink-0">{activeBranch.distanceKm} km</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-fresh-700 font-semibold shrink-0">Buka</span>
+              </span>
+              <span className="flex items-center gap-1 mt-0.5">
+                <span className="text-sm font-semibold text-stone-900 truncate max-w-[56vw] md:max-w-[280px]">
+                  {activeBranch.name}
+                </span>
+                <ChevronDown className="w-4 h-4 text-stone-400 shrink-0" aria-hidden="true" />
+              </span>
+            </span>
+          </button>
+        ) : (
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
+              <Building2 className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[11px] text-stone-500 leading-none">Owner HQ</span>
+              <span className="block text-sm font-semibold text-stone-900 mt-0.5 truncate">
+                Semua Cabang
+              </span>
+            </span>
+          </div>
+        )}
 
-        {/* Zone 2: Clean single-line navigation links */}
         {mode === 'customer' ? (
           <nav
             aria-label="Navigasi Pelanggan"
@@ -63,8 +93,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                   onClick={() => onSelectCustomerTab(item.id)}
                   className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'border-emerald-600 text-emerald-700 font-semibold'
-                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                      ? 'border-fresh-600 text-fresh-700 font-semibold'
+                      : 'border-transparent text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   {item.label}
@@ -93,8 +123,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                   onClick={() => onSelectOwnerTab(item.id)}
                   className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'border-emerald-600 text-emerald-700 font-semibold'
-                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                      ? 'border-fresh-600 text-fresh-700 font-semibold'
+                      : 'border-transparent text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   {item.label}
@@ -104,33 +134,13 @@ export const TopBar: React.FC<TopBarProps> = ({
           </nav>
         )}
 
-        {/* Zone 3: Mobile Role Switch + Single Primary Action */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onToggleMode}
-            aria-label={mode === 'customer' ? 'Switch ke Mode Owner' : 'Switch ke Mode Pembeli'}
-            className={`md:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px] ${
-              mode === 'customer'
-                ? 'bg-slate-900 text-white border-slate-800 hover:bg-slate-800'
-                : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-            }`}
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{mode === 'customer' ? 'Owner' : 'Pembeli'}</span>
-            {mode === 'customer' && pendingOrdersCount > 0 && (
-              <span className="font-mono-code tabular-nums text-amber-300 font-bold">
-                · {pendingOrdersCount}
-              </span>
-            )}
-          </button>
-
           {mode === 'customer' ? (
             <button
               type="button"
               onClick={onOpenCart}
               aria-label={`Buka Keranjang (${cartItemCount} item)`}
-              className="inline-flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
+              className="inline-flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-2 rounded-lg bg-fresh-600 hover:bg-fresh-700 text-white text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Keranjang</span>
@@ -140,7 +150,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onExportCsv}
-              className="inline-flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
+              className="inline-flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
             >
               <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="sm:hidden">CSV</span>

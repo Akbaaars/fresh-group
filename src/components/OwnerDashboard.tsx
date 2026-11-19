@@ -188,19 +188,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-6 pt-5 pb-24 md:pb-16 space-y-6">
       {/* Executive Header & Multi-City Filter Bar */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section className="bg-white border border-stone-200 rounded-2xl p-4 md:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-emerald-700">
+          <p className="text-xs font-semibold text-fresh-700">
             Pusat Kendali Operasional · Jambi (HQ)
           </p>
-          <h1 className="text-xl md:text-2xl font-extrabold text-slate-900 mt-0.5">
+          <h1 className="text-xl md:text-2xl font-semibold text-stone-900 mt-0.5">
             Operasional Cabang &amp; Analitik Lintas Kota
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* City Filter Buttons */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto">
+          <div className="flex items-center gap-1 p-1 bg-stone-100 rounded-xl overflow-x-auto">
             <button
               type="button"
               onClick={() => {
@@ -209,8 +209,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 selectedRegion === 'ALL'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-stone-900 shadow-sm'
+                  : 'text-stone-600 hover:text-stone-900'
               }`}
             >
               Semua Kota
@@ -225,8 +225,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   selectedRegion === reg.code
-                    ? 'bg-white text-emerald-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-fresh-700 shadow-sm'
+                    : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
                 {reg.name}
@@ -239,7 +239,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             aria-label="Filter Cabang Spesifik"
             value={selectedBranchId}
             onChange={(e) => setSelectedBranchId(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600 cursor-pointer"
+            className="px-3 py-2 text-xs font-semibold bg-white border border-stone-200 rounded-xl text-stone-800 focus:outline-none focus:border-fresh-600 cursor-pointer"
           >
             <option value="ALL">Semua Cabang ({regionBranches.length})</option>
             {regionBranches.map((b) => (
@@ -267,8 +267,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             onClick={() => onSelectTab(tab.id)}
             className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === tab.id
-                ? 'bg-slate-900 text-white'
-                : 'bg-white border border-slate-200 text-slate-700'
+                ? 'bg-stone-900 text-white'
+                : 'bg-white border border-stone-200 text-stone-700'
             }`}
           >
             {tab.label}
@@ -278,52 +278,52 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       {/* 4 Real-Time KPI Cards */}
       <section aria-label="Ringkasan KPI Operasional" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="bg-white border border-stone-200 rounded-2xl p-5">
+          <div className="flex items-center justify-between text-xs text-stone-500">
             <span>Omzet Online Hari Ini</span>
-            <TrendingUp className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+            <TrendingUp className="w-4 h-4 text-fresh-600" aria-hidden="true" />
           </div>
-          <p className="text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-2">
+          <p className="text-xl md:text-2xl font-semibold text-stone-900 tabular-nums mt-2">
             {formatRupiah(analytics.totalRevenue)}
           </p>
-          <p className="text-xs text-emerald-700 font-medium mt-1">
+          <p className="text-xs text-fresh-700 font-medium mt-1">
             Tersinkronisasi langsung dengan checkout
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="bg-white border border-stone-200 rounded-2xl p-5">
+          <div className="flex items-center justify-between text-xs text-stone-500">
             <span>Total Transaksi</span>
-            <ShoppingCart className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+            <ShoppingCart className="w-4 h-4 text-fresh-600" aria-hidden="true" />
           </div>
-          <p className="text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-2">
+          <p className="text-xl md:text-2xl font-semibold text-stone-900 tabular-nums mt-2">
             {analytics.totalOrders}
           </p>
-          <p className="text-xs text-slate-500 mt-1 tabular-nums">
+          <p className="text-xs text-stone-500 mt-1 tabular-nums">
             {analytics.pendingFulfillmentCount} pesanan sedang diproses kasir
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="bg-white border border-stone-200 rounded-2xl p-5">
+          <div className="flex items-center justify-between text-xs text-stone-500">
             <span>Member Aktif Lintas Kota</span>
-            <Users className="w-4 h-4 text-amber-500" aria-hidden="true" />
+            <Users className="w-4 h-4 text-brand-500" aria-hidden="true" />
           </div>
-          <p className="text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-2">
+          <p className="text-xl md:text-2xl font-semibold text-stone-900 tabular-nums mt-2">
             {analytics.activeMembers.toLocaleString('id-ID')}
           </p>
-          <p className="text-xs text-slate-500 mt-1">Akun terpadu kasir &amp; aplikasi</p>
+          <p className="text-xs text-stone-500 mt-1">Akun terpadu kasir &amp; aplikasi</p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <div className="bg-white border border-stone-200 rounded-2xl p-5">
+          <div className="flex items-center justify-between text-xs text-stone-500">
             <span>Rata-Rata Keranjang (AOV)</span>
-            <Receipt className="w-4 h-4 text-slate-600" aria-hidden="true" />
+            <Receipt className="w-4 h-4 text-stone-600" aria-hidden="true" />
           </div>
-          <p className="text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-2">
+          <p className="text-xl md:text-2xl font-semibold text-stone-900 tabular-nums mt-2">
             {formatRupiah(analytics.averageOrderValue)}
           </p>
-          <p className="text-xs text-slate-500 mt-1">Didorong rak Tebus Murah &amp; Poin</p>
+          <p className="text-xs text-stone-500 mt-1">Didorong rak Tebus Murah &amp; Poin</p>
         </div>
       </section>
 
@@ -331,12 +331,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* City Comparison Chart */}
-          <section className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+          <section className="lg:col-span-5 bg-white border border-stone-200 rounded-2xl p-6 space-y-5">
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-semibold text-stone-900">
                 Perbandingan Omzet per Kota
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-stone-500 mt-0.5">
                 Agregasi real-time Jambi (HQ), Palembang, dan Tangerang
               </p>
             </div>
@@ -347,20 +347,20 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 return (
                   <div key={city.regionCode} className="space-y-1.5">
                     <div className="flex items-baseline justify-between text-xs">
-                      <span className="font-bold text-slate-900">
+                      <span className="font-semibold text-stone-900">
                         {city.regionName} ({city.branchCount} Cabang)
                       </span>
-                      <span className="font-extrabold text-slate-900 tabular-nums">
+                      <span className="font-semibold text-stone-900 tabular-nums">
                         {formatRupiah(city.revenue)}
                       </span>
                     </div>
-                    <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-3 bg-stone-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-emerald-600 rounded-full transition-all duration-300"
+                        className="h-full bg-fresh-600 rounded-full transition-all duration-300"
                         style={{ width: `${widthPct}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
+                    <div className="flex items-center justify-between text-xs text-stone-500 tabular-nums">
                       <span>{city.orderCount} transaksi</span>
                       <span>AOV {formatRupiah(city.aov)}</span>
                     </div>
@@ -369,14 +369,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               })}
             </div>
 
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-xs text-slate-500">
+            <div className="pt-4 border-t border-stone-100 flex items-center justify-between">
+              <span className="text-xs text-stone-500">
                 {analytics.pendingFulfillmentCount} pesanan menunggu aksi kasir
               </span>
               <button
                 type="button"
                 onClick={() => onSelectTab('cashier')}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-fresh-700 hover:underline cursor-pointer"
               >
                 <span>Buka Antrean Kasir</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -385,20 +385,20 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </section>
 
           {/* Branch Performance Table */}
-          <section className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <section className="lg:col-span-7 bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-semibold text-stone-900">
                   Performa Cabang Aktif
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-stone-500 mt-0.5">
                   Rincian transaksi dan integrasi kasir tiap cabang
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onSelectTab('inventory')}
-                className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-fresh-700 hover:underline cursor-pointer"
               >
                 Kelola Stok Cabang
               </button>
@@ -407,7 +407,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="border-b border-stone-200 text-stone-500">
                     <th className="py-2.5 pr-3 font-semibold">Cabang</th>
                     <th className="py-2.5 px-3 font-semibold">Kota</th>
                     <th className="py-2.5 px-3 font-semibold">Adapter POS</th>
@@ -415,26 +415,26 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <th className="py-2.5 pl-3 font-semibold text-right">Omzet</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-stone-100">
                   {regionBranches.map((br) => {
                     const brOrders = orders.filter(
                       (o) => o.branchId === br.id && o.status !== 'cancelled'
                     );
                     const brRev = brOrders.reduce((s, o) => s + o.grandTotal, 0);
                     return (
-                      <tr key={br.id} className="hover:bg-slate-50/70">
+                      <tr key={br.id} className="hover:bg-stone-50/70">
                         <td className="py-3 pr-3">
-                          <p className="font-semibold text-slate-900">{br.name}</p>
-                          <p className="font-mono-code text-[11px] text-slate-500">
+                          <p className="font-semibold text-stone-900">{br.name}</p>
+                          <p className="font-mono-code text-[11px] text-stone-500">
                             {br.branchCode}
                           </p>
                         </td>
-                        <td className="py-3 px-3 text-slate-700">{br.regionCode}</td>
-                        <td className="py-3 px-3 text-slate-600">{br.posAdapterType}</td>
-                        <td className="py-3 px-3 text-right font-semibold tabular-nums text-slate-900">
+                        <td className="py-3 px-3 text-stone-700">{br.regionCode}</td>
+                        <td className="py-3 px-3 text-stone-600">{br.posAdapterType}</td>
+                        <td className="py-3 px-3 text-right font-semibold tabular-nums text-stone-900">
                           {brOrders.length}
                         </td>
-                        <td className="py-3 pl-3 text-right font-bold tabular-nums text-emerald-700">
+                        <td className="py-3 pl-3 text-right font-semibold tabular-nums text-fresh-700">
                           {formatRupiah(brRev)}
                         </td>
                       </tr>
@@ -449,13 +449,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       {/* TAB 2: LIVE CASHIER FULFILLMENT QUEUE */}
       {activeTab === 'cashier' && (
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <section className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="text-lg font-semibold text-stone-900">
                 Antrean Pesanan Masuk Kasir
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-stone-500 mt-0.5">
                 Klik tombol aksi 1-klik untuk memproses pesanan. Status pembeli &amp; pesan WhatsApp otomatis diperbarui.
               </p>
             </div>
@@ -469,8 +469,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
                   soundEnabled
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                    ? 'bg-fresh-50 border-fresh-200 text-fresh-800'
+                    : 'bg-stone-50 border-stone-200 text-stone-600'
                 }`}
               >
                 {soundEnabled ? (
@@ -480,26 +480,26 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 )}
                 <span>Suara Order: {soundEnabled ? 'Aktif' : 'Mati'}</span>
               </button>
-              <span className="text-xs font-semibold text-slate-600 tabular-nums">
+              <span className="text-xs font-semibold text-stone-600 tabular-nums">
                 Menampilkan {filteredOrders.length} pesanan
               </span>
             </div>
           </div>
 
           {analytics.pendingFulfillmentCount > 0 && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs">
-              <span className="font-semibold text-amber-900">
+            <div className="p-3 rounded-xl bg-brand-50 border border-brand-200 flex items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-brand-900">
                 {analytics.pendingFulfillmentCount} pesanan aktif perlu diproses segera agar slot pengiriman tetap tepat waktu.
               </span>
             </div>
           )}
 
           {filteredOrders.length === 0 ? (
-            <div className="py-12 text-center border border-dashed border-slate-200 rounded-xl">
-              <p className="text-sm font-semibold text-slate-900">
+            <div className="py-12 text-center border border-dashed border-stone-200 rounded-xl">
+              <p className="text-sm font-semibold text-stone-900">
                 Belum ada pesanan pada filter cabang ini
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-stone-500 mt-1">
                 Ubah filter ke Semua Kota atau buat pesanan baru dari Mode Pembeli.
               </p>
             </div>
@@ -514,14 +514,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     key={ord.id}
                     className={`p-4 md:p-5 rounded-xl border transition-colors ${
                       ord.status === 'pending'
-                        ? 'border-amber-300 bg-amber-50/40'
-                        : 'border-slate-200 bg-white'
+                        ? 'border-brand-300 bg-brand-50/40'
+                        : 'border-stone-200 bg-white'
                     }`}
                   >
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                       <div className="space-y-1.5 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span className="font-mono-code font-bold text-slate-900">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500">
+                          <span className="font-mono-code font-semibold text-stone-900">
                             {ord.orderNumber}
                           </span>
                           <span aria-hidden="true">·</span>
@@ -531,23 +531,23 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm md:text-base font-bold text-slate-900">
+                          <h3 className="text-sm md:text-base font-semibold text-stone-900">
                             {ord.customerName}
                           </h3>
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-stone-500">
                             ({ord.fulfillmentType === 'pickup' ? 'Ambil di Toko' : 'Kurir Toko'} ·{' '}
                             {ord.paymentMethod})
                           </span>
                         </div>
 
-                        <div className="text-xs text-slate-600 space-y-0.5">
+                        <div className="text-xs text-stone-600 space-y-0.5">
                           {ord.items.map((it) => (
                             <p key={it.productId}>
-                              <span className="font-semibold text-slate-800">
+                              <span className="font-semibold text-stone-800">
                                 {it.qty}x {it.name}
                               </span>
                               {it.notes ? (
-                                <span className="text-orange-700 font-medium">
+                                <span className="text-brand-700 font-medium">
                                   {' '}
                                   — Catatan: &ldquo;{it.notes}&rdquo;
                                 </span>
@@ -559,10 +559,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
                       <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0">
                         <div className="text-left lg:text-right">
-                          <p className="text-xs font-semibold text-emerald-700">
+                          <p className="text-xs font-semibold text-fresh-700">
                             {getOrderStatusLabel(ord.status)}
                           </p>
-                          <p className="text-base md:text-lg font-extrabold text-slate-900 tabular-nums">
+                          <p className="text-base md:text-lg font-semibold text-stone-900 tabular-nums">
                             {formatRupiah(ord.grandTotal)}
                           </p>
                         </div>
@@ -571,12 +571,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => onAdvanceOrderStatus(ord.id)}
-                            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
+                            className="px-4 py-2.5 rounded-xl bg-fresh-600 hover:bg-fresh-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
                           >
                             {nextLabel}
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fresh-700">
                             <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                             Selesai Diproses
                           </span>
@@ -594,14 +594,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       {/* TAB 3: BRANCH STOCK, REGIONAL PRICE & HQ VOUCHER CONTROL */}
       {activeTab === 'inventory' && (
         <div className="space-y-6">
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <section className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <SlidersHorizontal className="w-5 h-5 text-emerald-600" aria-hidden="true" />
+                <h2 className="text-lg font-semibold text-stone-900 flex items-center gap-2">
+                  <SlidersHorizontal className="w-5 h-5 text-fresh-600" aria-hidden="true" />
                   <span>Kontrol Stok &amp; Harga Promo per Cabang</span>
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-stone-500 mt-0.5">
                   Menonaktifkan item di cabang ini tidak memengaruhi ketersediaan stok di kota atau cabang lain.
                 </p>
               </div>
@@ -610,7 +610,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 aria-label="Pilih cabang untuk kelola stok"
                 value={invBranch.id}
                 onChange={(e) => setInventoryBranchId(e.target.value)}
-                className="px-3.5 py-2.5 text-xs font-semibold bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                className="px-3.5 py-2.5 text-xs font-semibold bg-white border border-stone-300 rounded-xl text-stone-900 focus:outline-none focus:border-fresh-600 cursor-pointer"
               >
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -623,7 +623,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="border-b border-stone-200 text-stone-500">
                     <th className="py-2.5 pr-3 font-semibold">SKU &amp; Produk</th>
                     <th className="py-2.5 px-3 font-semibold text-right">Harga Normal</th>
                     <th className="py-2.5 px-3 font-semibold text-right">Harga Promo Cabang</th>
@@ -631,7 +631,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <th className="py-2.5 pl-3 font-semibold text-right">Status di Aplikasi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-stone-100">
                   {branchInventoryRows.map((row) => {
                     const prod = productMap.get(row.productId);
                     if (!prod) return null;
@@ -641,14 +641,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       (row.promoPrice !== null ? String(row.promoPrice) : '');
 
                     return (
-                      <tr key={draftKey} className="hover:bg-slate-50/60">
+                      <tr key={draftKey} className="hover:bg-stone-50/60">
                         <td className="py-3 pr-3">
-                          <p className="font-semibold text-slate-900">{prod.name}</p>
-                          <p className="font-mono-code text-[11px] text-slate-500">
+                          <p className="font-semibold text-stone-900">{prod.name}</p>
+                          <p className="font-mono-code text-[11px] text-stone-500">
                             {prod.sku} · {prod.unit}
                           </p>
                         </td>
-                        <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+                        <td className="py-3 px-3 text-right tabular-nums text-stone-700">
                           {formatRupiah(row.basePrice)}
                         </td>
                         <td className="py-3 px-3 text-right">
@@ -664,7 +664,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                                   [draftKey]: e.target.value,
                                 }))
                               }
-                              className="w-24 px-2 py-1 text-right text-xs tabular-nums border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-600"
+                              className="w-24 px-2 py-1 text-right text-xs tabular-nums border border-stone-300 rounded-lg focus:outline-none focus:border-fresh-600"
                             />
                             <button
                               type="button"
@@ -678,23 +678,23 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                                     : parsed
                                 );
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800 cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-stone-900 text-white font-semibold hover:bg-stone-800 cursor-pointer"
                             >
                               Simpan
                             </button>
                           </div>
                         </td>
-                        <td className="py-3 px-3 text-right font-semibold tabular-nums text-slate-900">
+                        <td className="py-3 px-3 text-right font-semibold tabular-nums text-stone-900">
                           {row.stockQty}
                         </td>
                         <td className="py-3 pl-3 text-right">
                           <button
                             type="button"
                             onClick={() => onToggleBranchStock(row.branchId, row.productId)}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                               row.isAvailable
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-                                : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+                                ? 'bg-fresh-50 text-fresh-700 border border-fresh-200 hover:bg-fresh-100'
+                                : 'bg-promo-50 text-promo-700 border border-promo-200 hover:bg-promo-100'
                             }`}
                           >
                             {row.isAvailable ? 'Tersedia' : 'Stok Habis'}
@@ -709,15 +709,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </section>
 
           {/* HQ Regional Voucher Management (HQ-02) */}
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <section className="bg-white border border-stone-200 rounded-2xl p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-5 space-y-4">
               <div className="flex items-center gap-2">
-                <Ticket className="w-5 h-5 text-emerald-600" aria-hidden="true" />
-                <h2 className="text-base font-bold text-slate-900">
+                <Ticket className="w-5 h-5 text-fresh-600" aria-hidden="true" />
+                <h2 className="text-base font-semibold text-stone-900">
                   Terbitkan Voucher Promo Regional (HQ)
                 </h2>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-stone-600 leading-relaxed">
                 Voucher yang diterbitkan langsung tersedia di Dompet Voucher &amp; Checkout pelanggan sesuai target kota.
               </p>
 
@@ -726,7 +726,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <div>
                     <label
                       htmlFor="hq-voucher-code"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-stone-700 mb-1"
                     >
                       Kode Voucher
                     </label>
@@ -737,13 +737,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       value={voucherCode}
                       onChange={(e) => setVoucherCode(e.target.value)}
                       placeholder="FRESHJAMBI15"
-                      className="w-full px-3 py-2 text-xs font-mono-code uppercase border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+                      className="w-full px-3 py-2 text-xs font-mono-code uppercase border border-stone-300 rounded-xl focus:outline-none focus:border-fresh-600"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="hq-voucher-region"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-stone-700 mb-1"
                     >
                       Wilayah Berlaku
                     </label>
@@ -751,7 +751,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       id="hq-voucher-region"
                       value={voucherRegion}
                       onChange={(e) => setVoucherRegion(e.target.value as RegionCode | 'ALL')}
-                      className="w-full px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-emerald-600"
+                      className="w-full px-3 py-2 text-xs font-semibold border border-stone-300 rounded-xl bg-white focus:outline-none focus:border-fresh-600"
                     >
                       <option value="ALL">Nasional (Semua Kota)</option>
                       {regions.map((r) => (
@@ -766,7 +766,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="hq-voucher-title"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
+                    className="block text-xs font-semibold text-stone-700 mb-1"
                   >
                     Judul Promo
                   </label>
@@ -777,7 +777,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     value={voucherTitle}
                     onChange={(e) => setVoucherTitle(e.target.value)}
                     placeholder="Diskon Akhir Pekan Rp 15.000"
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+                    className="w-full px-3 py-2 text-xs border border-stone-300 rounded-xl focus:outline-none focus:border-fresh-600"
                   />
                 </div>
 
@@ -785,7 +785,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <div>
                     <label
                       htmlFor="hq-voucher-discount"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-stone-700 mb-1"
                     >
                       Potongan (Rp)
                     </label>
@@ -796,13 +796,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       step={500}
                       value={voucherDiscount}
                       onChange={(e) => setVoucherDiscount(e.target.value)}
-                      className="w-full px-3 py-2 text-xs tabular-nums border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+                      className="w-full px-3 py-2 text-xs tabular-nums border border-stone-300 rounded-xl focus:outline-none focus:border-fresh-600"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="hq-voucher-min"
-                      className="block text-xs font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-stone-700 mb-1"
                     >
                       Min. Belanja (Rp)
                     </label>
@@ -813,7 +813,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       step={5000}
                       value={voucherMinPurchase}
                       onChange={(e) => setVoucherMinPurchase(e.target.value)}
-                      className="w-full px-3 py-2 text-xs tabular-nums border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+                      className="w-full px-3 py-2 text-xs tabular-nums border border-stone-300 rounded-xl focus:outline-none focus:border-fresh-600"
                     />
                   </div>
                 </div>
@@ -821,37 +821,37 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <button
                   type="submit"
                   disabled={voucherBusy}
-                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-fresh-600 hover:bg-fresh-700 disabled:bg-stone-300 text-white text-xs font-semibold cursor-pointer"
                 >
                   {voucherBusy ? 'Menerbitkan...' : 'Terbitkan Voucher'}
                 </button>
               </form>
 
               {voucherFeedback && (
-                <p className="text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                <p className="text-xs font-medium text-fresh-800 bg-fresh-50 border border-fresh-200 rounded-xl p-3">
                   {voucherFeedback}
                 </p>
               )}
             </div>
 
             <div className="lg:col-span-7 space-y-3">
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-semibold text-stone-900">
                 Daftar Voucher Aktif ({vouchers.length})
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {vouchers.map((v) => (
                   <div
                     key={v.code}
-                    className="p-3.5 rounded-xl bg-slate-50"
+                    className="p-3.5 rounded-xl bg-stone-50"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono-code font-bold text-emerald-700">{v.code}</span>
-                      <span className="text-slate-500">
+                      <span className="font-mono-code font-semibold text-fresh-700">{v.code}</span>
+                      <span className="text-stone-500">
                         {v.regionCode ? `Khusus ${v.regionCode}` : 'Nasional'}
                       </span>
                     </div>
-                    <p className="text-sm font-bold text-slate-900 mt-1">{v.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{v.subtitle}</p>
+                    <p className="text-sm font-semibold text-stone-900 mt-1">{v.title}</p>
+                    <p className="text-xs text-stone-500 mt-0.5">{v.subtitle}</p>
                   </div>
                 ))}
               </div>
@@ -863,29 +863,29 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       {/* TAB 4: POS ADAPTER TOPOLOGY & AUDIT LOGS */}
       {activeTab === 'pos_audit' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <section className="lg:col-span-6 bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2">
-              <Server className="w-5 h-5 text-emerald-600" aria-hidden="true" />
-              <h2 className="text-base font-bold text-slate-900">
+              <Server className="w-5 h-5 text-fresh-600" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-stone-900">
                 Topologi Integrasi POS Lintas Cabang
               </h2>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-stone-600 leading-relaxed">
               Arsitektur POS-Agnostic Adapter memungkinkan setiap cabang terhubung tanpa harus mengganti software kasir lama yang sudah berjalan.
             </p>
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl px-4">
+            <div className="divide-y divide-stone-100 border border-stone-200 rounded-xl px-4">
               {branches.map((br) => (
                 <div
                   key={br.id}
                   className="py-3 flex items-center justify-between gap-3 text-xs"
                 >
                   <div>
-                    <p className="font-bold text-slate-900">{br.name}</p>
-                    <p className="text-slate-500">
+                    <p className="font-semibold text-stone-900">{br.name}</p>
+                    <p className="text-stone-500">
                       {br.regionCode} · {br.posSoftwareName}
                     </p>
                   </div>
-                  <span className="font-semibold text-emerald-700 text-right shrink-0">
+                  <span className="font-semibold text-fresh-700 text-right shrink-0">
                     {br.posAdapterType}
                   </span>
                 </div>
@@ -893,8 +893,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             </div>
 
             {/* Live POS Sync HMAC-SHA256 Tester */}
-            <div className="pt-4 border-t border-slate-100 space-y-3">
-              <p className="text-xs font-bold text-slate-900">
+            <div className="pt-4 border-t border-stone-100 space-y-3">
+              <p className="text-xs font-semibold text-stone-900">
                 Uji Webhook Sinkronisasi POS (HMAC-SHA256 + Anti-Replay 5 Menit)
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -902,7 +902,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   aria-label="Pilih cabang untuk simulasi POS Sync"
                   value={posSyncBranchId}
                   onChange={(e) => setPosSyncBranchId(e.target.value)}
-                  className="flex-1 px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white focus:outline-none focus:border-emerald-600"
+                  className="flex-1 px-3 py-2 text-xs font-semibold border border-stone-300 rounded-xl bg-white focus:outline-none focus:border-fresh-600"
                 >
                   {branches.map((br) => (
                     <option key={br.id} value={br.id}>
@@ -914,7 +914,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   type="button"
                   disabled={posSyncBusy}
                   onClick={handleTriggerPosSync}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:bg-stone-400 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${posSyncBusy ? 'animate-spin' : ''}`}
@@ -926,37 +926,37 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 </button>
               </div>
               {posSyncStatus && (
-                <p className="text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                <p className="text-xs font-medium text-fresh-800 bg-fresh-50 border border-fresh-200 rounded-xl p-2.5">
                   {posSyncStatus}
                 </p>
               )}
             </div>
           </section>
 
-          <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <section className="lg:col-span-6 bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" aria-hidden="true" />
-              <h2 className="text-base font-bold text-slate-900">
+              <ShieldCheck className="w-5 h-5 text-fresh-600" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-stone-900">
                 Log Keamanan &amp; Audit Transaksi
               </h2>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-stone-600 leading-relaxed">
               Mencatat verifikasi harga Zero-Trust, penguncian saldo poin, pembaruan kasir, dan perubahan stok cabang secara berurutan.
             </p>
-            <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+            <div className="divide-y divide-stone-100 max-h-[420px] overflow-y-auto">
               {auditLogs.map((log) => (
                 <div
                   key={log.id}
                   className="py-3 first:pt-1 last:pb-1 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-code font-bold text-slate-900">
+                    <span className="font-mono-code font-semibold text-stone-900">
                       {log.action} · {log.branchCode}
                     </span>
-                    <span className="text-slate-400 tabular-nums">{log.timestamp}</span>
+                    <span className="text-stone-400 tabular-nums">{log.timestamp}</span>
                   </div>
-                  <p className="text-slate-700">{log.detail}</p>
-                  <p className="text-slate-500">Aktor: {log.actor}</p>
+                  <p className="text-stone-700">{log.detail}</p>
+                  <p className="text-stone-500">Aktor: {log.actor}</p>
                 </div>
               ))}
             </div>

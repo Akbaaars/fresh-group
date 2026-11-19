@@ -28,7 +28,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     return (
       <nav
         aria-label="Navigasi Bawah Pelanggan"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-4 h-14"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 grid grid-cols-4 min-h-14 pb-[env(safe-area-inset-bottom)]"
       >
         {items.map(({ id, label, Icon }) => {
           const active = customerTab === id;
@@ -38,7 +38,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               type="button"
               onClick={() => onSelectCustomerTab(id)}
               className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
-                active ? 'text-emerald-700 font-bold' : 'text-slate-500 font-medium'
+                active ? 'text-fresh-700 font-semibold' : 'text-stone-500 font-medium'
               }`}
             >
               <Icon className="w-5 h-5" aria-hidden="true" />
@@ -60,7 +60,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Navigasi Bawah Owner"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-4 h-14"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 grid grid-cols-4 min-h-14 pb-[env(safe-area-inset-bottom)]"
     >
       {ownerItems.map(({ id, label, Icon }) => {
         const active = ownerTab === id;
@@ -70,7 +70,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             type="button"
             onClick={() => onSelectOwnerTab(id)}
             className={`flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
-              active ? 'text-emerald-700 font-bold' : 'text-slate-500 font-medium'
+              active ? 'text-fresh-700 font-semibold' : 'text-stone-500 font-medium'
             }`}
           >
             <Icon className="w-5 h-5" aria-hidden="true" />

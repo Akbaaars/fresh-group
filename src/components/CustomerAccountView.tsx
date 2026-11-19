@@ -93,37 +93,37 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
   const usedRequests = Math.min(3, Math.max(0, 3 - remainingRequests));
 
   return (
-    <div className="max-w-5xl mx-auto px-4 md:px-6 pt-6 pb-24 md:pb-16 space-y-6">
+    <div className="max-w-5xl mx-auto px-4 md:px-6 pt-6 pb-32 md:pb-16 space-y-6">
       {/* Member Summary Card */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <section className="bg-white border border-stone-200 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div>
-          <p className="text-xs font-semibold text-emerald-700">
+          <p className="text-xs font-semibold text-fresh-700">
             {member.tier} · Berlaku di Jambi, Palembang &amp; Tangerang
           </p>
-          <h1 className="text-2xl font-extrabold text-slate-900 mt-1">{member.name}</h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <h1 className="text-2xl font-semibold text-stone-900 mt-1">{member.name}</h1>
+          <p className="text-sm text-stone-600 mt-1">
             ID Member:{' '}
-            <span className="font-mono-code font-semibold text-slate-900">
+            <span className="font-mono-code font-semibold text-stone-900">
               {member.memberCode}
             </span>{' '}
             · WA: <span className="tabular-nums">{member.phone}</span>{' '}
             {member.isPhoneVerified ? (
-              <span className="text-xs font-semibold text-emerald-700">· Terverifikasi</span>
+              <span className="text-xs font-semibold text-fresh-700">· Terverifikasi</span>
             ) : null}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200">
-            <p className="text-xs text-amber-800">Saldo Fresh Poin</p>
-            <p className="text-lg font-extrabold text-amber-700 tabular-nums">
+          <div className="px-4 py-2.5 rounded-xl bg-brand-50 border border-brand-200">
+            <p className="text-xs text-brand-800">Saldo Fresh Poin</p>
+            <p className="text-lg font-semibold text-brand-700 tabular-nums">
               {member.pointsBalance.toLocaleString('id-ID')} Poin
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenQrModal}
-            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold cursor-pointer"
           >
             <QrCode className="w-4 h-4" aria-hidden="true" />
             <span>Kartu QR Kasir</span>
@@ -135,14 +135,14 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: WhatsApp OTP + UU PDP Controls */}
         <div className="lg:col-span-5 space-y-6">
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <section className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" aria-hidden="true" />
-              <h2 className="text-base font-bold text-slate-900">
+              <ShieldCheck className="w-5 h-5 text-fresh-600" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-stone-900">
                 Login &amp; Verifikasi WhatsApp OTP
               </h2>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-stone-600 leading-relaxed">
               Dilengkapi proteksi rate-limiting server (maks. 3x/10 menit) dan token sesi terenkripsi untuk keamanan saldo poin member.
             </p>
 
@@ -150,13 +150,13 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
               <div>
                 <label
                   htmlFor="wa-phone-input"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
+                  className="block text-xs font-semibold text-stone-700 mb-1"
                 >
                   Nomor WhatsApp Terdaftar
                 </label>
                 <div className="relative">
                   <Phone
-                    className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                    className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"
                     aria-hidden="true"
                   />
                   <input
@@ -164,18 +164,18 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
                     type="tel"
                     value={phoneInput}
                     onChange={(e) => setPhoneInput(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl tabular-nums focus:outline-none focus:border-emerald-600"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-stone-300 rounded-xl tabular-nums focus:outline-none focus:border-fresh-600"
                   />
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-slate-500 tabular-nums">
+                <span className="text-xs text-stone-500 tabular-nums">
                   Permintaan OTP: {usedRequests}/3
                 </span>
                 <button
                   type="submit"
                   disabled={otpBusy}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-fresh-600 hover:bg-fresh-700 disabled:bg-stone-300 text-white text-xs font-semibold cursor-pointer"
                 >
                   {otpBusy ? 'Mengirim...' : 'Kirim Kode OTP WA'}
                 </button>
@@ -185,11 +185,11 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
             {otpRequested && (
               <form
                 onSubmit={handleVerifyOtpSubmit}
-                className="pt-3 border-t border-slate-100 space-y-2.5"
+                className="pt-3 border-t border-stone-100 space-y-2.5"
               >
                 <label
                   htmlFor="wa-otp-input"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-stone-700"
                 >
                   Masukkan 6-Digit Kode OTP
                 </label>
@@ -201,12 +201,12 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
                     value={otpInput}
                     onChange={(e) => setOtpInput(e.target.value)}
                     placeholder="482910"
-                    className="flex-1 px-3 py-2 text-sm font-mono-code border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+                    className="flex-1 px-3 py-2 text-sm font-mono-code border border-stone-300 rounded-xl focus:outline-none focus:border-fresh-600"
                   />
                   <button
                     type="submit"
                     disabled={otpBusy}
-                    className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800 cursor-pointer"
                   >
                     Verifikasi
                   </button>
@@ -218,8 +218,8 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
               <p
                 className={`text-xs font-medium rounded-xl p-3 border ${
                   otpMessage.isError
-                    ? 'text-rose-800 bg-rose-50 border-rose-200'
-                    : 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                    ? 'text-promo-800 bg-promo-50 border-promo-200'
+                    : 'text-fresh-800 bg-fresh-50 border-fresh-200'
                 }`}
               >
                 {otpMessage.text}
@@ -228,12 +228,12 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
           </section>
 
           {/* UU PDP Privacy & Data Controls */}
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <section className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-semibold text-stone-900">
                 Privasi &amp; Hak Data Pribadi (UU PDP)
               </h2>
-              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              <p className="text-xs text-stone-600 mt-1 leading-relaxed">
                 Sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi, Anda berhak mengunduh salinan data transaksi atau mereset &amp; menganonimkan sesi demo ini.
               </p>
             </div>
@@ -242,9 +242,9 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
               <button
                 type="button"
                 onClick={onExportPersonalData}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-semibold cursor-pointer"
               >
-                <Download className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                <Download className="w-4 h-4 text-fresh-700" aria-hidden="true" />
                 <span>Unduh Data Pribadi (JSON)</span>
               </button>
 
@@ -252,14 +252,14 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmAnonymize(true)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-promo-200 bg-promo-50 hover:bg-promo-100 text-promo-700 text-xs font-semibold cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" aria-hidden="true" />
                   <span>Reset &amp; Anonimisasi Data Demo</span>
                 </button>
               ) : (
-                <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 space-y-2.5">
-                  <p className="text-xs font-medium text-rose-900">
+                <div className="p-3 rounded-xl border border-promo-200 bg-promo-50 space-y-2.5">
+                  <p className="text-xs font-medium text-promo-900">
                     Seluruh pesanan &amp; mutasi poin baru akan direset ke data awal demo. Lanjutkan?
                   </p>
                   <div className="flex items-center gap-2">
@@ -267,14 +267,14 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
                       type="button"
                       disabled={pdpBusy}
                       onClick={handleConfirmAnonymize}
-                      className="flex-1 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer"
+                      className="flex-1 py-2 rounded-lg bg-promo-700 hover:bg-promo-800 text-white text-xs font-semibold cursor-pointer"
                     >
                       {pdpBusy ? 'Memproses...' : 'Konfirmasi Anonimisasi'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmAnonymize(false)}
-                      className="px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                      className="px-3 py-2 rounded-lg bg-white border border-stone-200 text-stone-700 text-xs font-semibold cursor-pointer"
                     >
                       Batal
                     </button>
@@ -288,59 +288,59 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
         {/* Voucher & Point Ledger */}
         <section className="lg:col-span-7 space-y-6">
           {/* Voucher Wallet */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+          <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-3">
             <div className="flex items-center gap-2">
-              <Ticket className="w-5 h-5 text-emerald-600" aria-hidden="true" />
-              <h2 className="text-base font-bold text-slate-900">Dompet Voucher Lintas Cabang</h2>
+              <Ticket className="w-5 h-5 text-fresh-600" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-stone-900">Dompet Voucher Lintas Cabang</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {vouchers.map((v) => (
                 <div
                   key={v.code}
-                  className="p-3.5 rounded-xl bg-slate-50"
+                  className="p-3.5 rounded-xl bg-stone-50"
                 >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono-code font-bold text-emerald-700">{v.code}</span>
-                    <span className="text-slate-500">
+                    <span className="font-mono-code font-semibold text-fresh-700">{v.code}</span>
+                    <span className="text-stone-500">
                       {v.regionCode ? `Khusus ${v.regionCode}` : 'Nasional'}
                     </span>
                   </div>
-                  <p className="text-sm font-bold text-slate-900 mt-1">{v.title}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{v.subtitle}</p>
+                  <p className="text-sm font-semibold text-stone-900 mt-1">{v.title}</p>
+                  <p className="text-xs text-stone-500 mt-0.5">{v.subtitle}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Immutable Point Ledger */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+          <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-3">
             <div className="flex items-center gap-2">
-              <Coins className="w-5 h-5 text-amber-500" aria-hidden="true" />
-              <h2 className="text-base font-bold text-slate-900">
+              <Coins className="w-5 h-5 text-brand-500" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-stone-900">
                 Riwayat Mutasi Fresh Poin (Omnichannel)
               </h2>
             </div>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-stone-100">
               {pointLedger.map((entry) => (
                 <div
                   key={entry.id}
                   className="py-3 flex items-start justify-between gap-4 text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-slate-900">{entry.description}</p>
-                    <p className="text-slate-500 mt-0.5">
+                    <p className="font-semibold text-stone-900">{entry.description}</p>
+                    <p className="text-stone-500 mt-0.5">
                       {entry.branchName} · {entry.timestamp}
                     </p>
                   </div>
                   <div className="text-right shrink-0 tabular-nums">
                     <p
-                      className={`font-bold text-sm ${
-                        entry.pointsDelta >= 0 ? 'text-emerald-700' : 'text-orange-600'
+                      className={`font-semibold text-sm ${
+                        entry.pointsDelta >= 0 ? 'text-fresh-700' : 'text-promo-600'
                       }`}
                     >
                       {entry.pointsDelta >= 0 ? `+${entry.pointsDelta}` : entry.pointsDelta} Poin
                     </p>
-                    <p className="text-slate-400">
+                    <p className="text-stone-400">
                       Saldo: {formatRupiah(entry.balanceAfter).replace('Rp ', '')}
                     </p>
                   </div>

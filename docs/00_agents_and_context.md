@@ -35,7 +35,7 @@ Setiap antarmuka dan *endpoint* API **wajib** mematuhi pemisahan 3 peran berikut
 2. **Strict TypeScript:** Dilarang menggunakan `as any`, `@ts-ignore`, atau tipe implisit. Aktifkan `strict: true` dan `noUncheckedIndexedAccess: true`.
 3. **Runtime Schema Validation:** Seluruh *payload* masuk pada API dan form wajib divalidasi menggunakan **Zod**.
 4. **No Emojis in UI:** Dilarang menggunakan karakter emoji di antarmuka pengguna mana pun. Gunakan ikon vektor `lucide-react` (`strokeWidth={1.75}`) dan foto produk nyata.
-5. **Context Focus Rule:** Saat membangun antarmuka (*frontend*) di *builder* visual (seperti Google AI Studio), jangan masukkan skema SQL/backend ke dalam *prompt* agar model fokus 100% pada kepadatan visual ritel Indonesia.
+5. **Context Focus Rule:** Saat membangun antarmuka (*frontend*) di *builder* visual, jangan masukkan skema SQL/backend ke dalam *prompt* agar model fokus 100% pada kepadatan visual ritel Indonesia.
 
 ---
 

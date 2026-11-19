@@ -46,6 +46,7 @@ import { BranchSelectorModal } from './components/BranchSelectorModal';
 import { MemberQrModal } from './components/MemberQrModal';
 import { FloatingRoleSwitcher } from './components/FloatingRoleSwitcher';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { MobileCartBar } from './components/MobileCartBar';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal';
 import { OfflineIndicator } from './components/PWAInstallBanner';
 
@@ -875,14 +876,12 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-stone-50 text-stone-900">
       <TopBar
         mode={mode}
-        onToggleMode={() => {
-          setMode((prev) => (prev === 'customer' ? 'owner' : 'customer'));
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        pendingOrdersCount={pendingOrdersCount}
+        activeBranch={activeBranch}
+        activeRegion={activeRegion}
+        onOpenBranchSelector={() => setIsBranchModalOpen(true)}
         customerTab={customerTab}
         onSelectCustomerTab={handleSelectCustomerTab}
         ownerTab={ownerTab}
@@ -897,7 +896,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs md:text-sm font-semibold shadow-lg max-w-md text-center"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs md:text-sm font-semibold shadow-lg max-w-md text-center"
         >
           {toastMessage}
         </div>
@@ -928,7 +927,6 @@ export default function App() {
               activeBranch={activeBranch}
               fulfillmentType={fulfillmentType}
               onChangeFulfillmentType={setFulfillmentType}
-              onOpenBranchSelector={() => setIsBranchModalOpen(true)}
               onOpenQrModal={() => setIsQrModalOpen(true)}
               onOpenBarcodeScanner={() => setIsBarcodeScannerOpen(true)}
               onOpenAccount={() => setCustomerTab('account')}
@@ -967,6 +965,14 @@ export default function App() {
         )}
       </main>
 
+      {mode === 'customer' && (
+        <MobileCartBar
+          itemCount={totalCartItems}
+          subtotal={cartTotals.subtotal}
+          onOpen={() => setIsCartOpen(true)}
+        />
+      )}
+
       <MobileBottomNav
         mode={mode}
         customerTab={customerTab}
@@ -982,6 +988,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         pendingOrdersCount={pendingOrdersCount}
+        hasCartBar={mode === 'customer' && totalCartItems > 0}
       />
 
       <OfflineIndicator />

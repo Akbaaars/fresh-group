@@ -56,39 +56,39 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm"
     >
-      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+      <div className="w-full max-w-md bg-white rounded-2xl border border-stone-200 p-6 space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-fresh-50 text-fresh-700 flex items-center justify-center shrink-0">
               <ScanBarcode className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 id="barcode-scanner-title" className="text-base font-bold text-slate-900">
+              <h2 id="barcode-scanner-title" className="text-base font-semibold text-stone-900">
                 Cek Harga &amp; Scan Barcode Produk
               </h2>
-              <p className="text-xs text-slate-500">Cabang: {branchName}</p>
+              <p className="text-xs text-stone-500">Cabang: {branchName}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup pemindai barcode"
-            className="min-w-[40px] min-h-[40px] rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 cursor-pointer"
+            className="min-w-[40px] min-h-[40px] rounded-lg border border-stone-200 flex items-center justify-center text-stone-500 hover:bg-stone-50 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Simulated Viewfinder */}
-        <div className="rounded-xl bg-slate-900 p-5 text-center text-white space-y-2">
-          <div className="mx-auto w-48 h-16 border-2 border-emerald-400/80 rounded-lg flex items-center justify-center">
-            <span className="font-mono-code text-xs text-emerald-300 tracking-widest">
+        <div className="rounded-xl bg-stone-900 p-5 text-center text-white space-y-2">
+          <div className="mx-auto w-48 h-16 border-2 border-fresh-400/80 rounded-lg flex items-center justify-center">
+            <span className="font-mono-code text-xs text-fresh-300 tracking-widest">
               {trimmed || 'ARAHKAN BARCODE'}
             </span>
           </div>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-stone-300">
             Masukkan nomor barcode kemasan atau ketuk contoh pindai cepat di bawah.
           </p>
         </div>
@@ -96,7 +96,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         <div>
           <label
             htmlFor="barcode-number-input"
-            className="block text-xs font-semibold text-slate-700 mb-1.5"
+            className="block text-xs font-semibold text-stone-700 mb-1.5"
           >
             Kode Barcode / SKU Produk
           </label>
@@ -106,13 +106,13 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             value={barcodeInput}
             onChange={(e) => setBarcodeInput(e.target.value)}
             placeholder="Contoh: 8992761110012"
-            className="w-full px-3.5 py-2.5 text-sm font-mono-code border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-600"
+            className="w-full px-3.5 py-2.5 text-sm font-mono-code border border-stone-300 rounded-xl focus:outline-none focus:border-fresh-600"
           />
         </div>
 
         {/* Quick Scan Presets */}
         <div>
-          <p className="text-xs font-semibold text-slate-500 mb-2">
+          <p className="text-xs font-semibold text-stone-500 mb-2">
             Simulasi Pindai Cepat di Rak Toko
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -121,12 +121,12 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                 key={p.id}
                 type="button"
                 onClick={() => setBarcodeInput(p.barcode)}
-                className="text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 cursor-pointer"
+                className="text-left p-2.5 rounded-xl border border-stone-200 hover:border-fresh-400 hover:bg-fresh-50/40 cursor-pointer"
               >
-                <p className="font-mono-code text-[11px] text-emerald-700 font-semibold">
+                <p className="font-mono-code text-[11px] text-fresh-700 font-semibold">
                   {p.barcode}
                 </p>
-                <p className="text-xs font-semibold text-slate-900 truncate mt-0.5">
+                <p className="text-xs font-semibold text-stone-900 truncate mt-0.5">
                   {p.name}
                 </p>
               </button>
@@ -136,19 +136,19 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
         {/* Matched Result */}
         {trimmed && (
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50">
+          <div className="p-4 rounded-xl border border-stone-200 bg-stone-50">
             {matched ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-stone-500">
                     {matched.sku} · {matched.unit}
                   </p>
-                  <p className="text-sm font-bold text-slate-900 truncate">
+                  <p className="text-sm font-semibold text-stone-900 truncate">
                     {matched.name}
                   </p>
-                  <p className="text-sm font-extrabold text-emerald-700 tabular-nums mt-0.5">
+                  <p className="text-sm font-semibold text-fresh-700 tabular-nums mt-0.5">
                     {formatRupiah(matched.effectivePrice)}{' '}
-                    <span className="text-xs font-normal text-slate-500">
+                    <span className="text-xs font-normal text-stone-500">
                       (Stok: {matched.stockQty})
                     </span>
                   </p>
@@ -157,7 +157,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                   type="button"
                   disabled={!matched.isAvailable}
                   onClick={() => handleAddMatched(matched)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-fresh-600 hover:bg-fresh-700 disabled:bg-stone-300 text-white text-xs font-semibold shrink-0 cursor-pointer"
                 >
                   {addedId === matched.id ? (
                     <>
@@ -173,7 +173,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                 </button>
               </div>
             ) : (
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-stone-600">
                 Barcode <span className="font-mono-code font-semibold">{trimmed}</span> tidak ditemukan pada katalog cabang ini.
               </p>
             )}

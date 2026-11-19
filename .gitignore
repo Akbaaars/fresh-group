@@ -9,4 +9,3 @@ coverage/
 .data/
 .playwright-cli/
 dev-dist/
-.aistudio/

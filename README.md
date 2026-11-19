@@ -3,7 +3,9 @@
 Platform belanja swalayan omnichannel untuk jaringan **Fresh Group** (pusat di Kota Jambi, ekspansi ke Palembang dan Tangerang). Repositori ini berisi **prototipe PWA interaktif** untuk pitching: etalase pelanggan, kartu member lintas kota, promo *Tebus Murah*, pemindaian/cek barcode, pemilih cabang lintas kota, antrean kasir, dan dashboard eksekutif.
 
 Dokumentasi produk dan arsitektur ada di folder [`docs/`](docs/):
-[00 — Agents & Context](docs/00_agents_and_context.md) · [01 — PRD](docs/01_prd.md) · [02 — UI/UX Design System](docs/02_ui_ux_design_system.md) · [03 — Arsitektur & Custom POS](docs/03_architecture_and_custom_pos.md) · [04 — Database & API](docs/04_database_and_api_spec.md) · [05 — Security & Compliance](docs/05_security_and_compliance.md) · [06 — Roadmap](docs/06_development_roadmap.md)
+[00 — Agents & Context](docs/00_agents_and_context.md) · [01 — PRD](docs/01_prd.md) · [03 — Arsitektur & Custom POS](docs/03_architecture_and_custom_pos.md) · [04 — Database & API](docs/04_database_and_api_spec.md) · [05 — Security & Compliance](docs/05_security_and_compliance.md) · [06 — Roadmap](docs/06_development_roadmap.md) · [07 — Status Implementasi](docs/07_implementation_status.md)
+
+Pedoman visual kanonik (menggabungkan dokumen 02 — UI/UX Design System) ada di [`DESIGN.md`](DESIGN.md).
 
 ---
 
@@ -11,11 +13,12 @@ Dokumentasi produk dan arsitektur ada di folder [`docs/`](docs/):
 
 | Area | Status |
 | :--- | :--- |
+| Peta status fitur | **39 hijau · 17 merah · 20 belum** — lihat [docs/07](docs/07_implementation_status.md) |
 | Prototipe PWA (customer + owner/cashier view) | Berjalan di repo ini (`npm run dev`) |
 | Backend API `/v1` versi prototipe (Express + JSON store) | Berjalan, state disimpan di `.data/freshgroup-db.json` |
 | Sinkronisasi POS (webhook HMAC-SHA256 + anti-replay) | Simulasi berjalan dan diuji unit test |
 | OTP WhatsApp, pembayaran QRIS/VA, notifikasi WA | **Simulasi** (belum terhubung gateway nyata) |
-| Backend produksi (PostgreSQL, Redis, JWT/RBAC, Custom POS Adapter) | **Roadmap** — lihat [docs/06](docs/06_development_roadmap.md) |
+| Backend produksi (PostgreSQL, Redis, JWT/RBAC, Zod, Custom POS Adapter) | **Roadmap** — lihat [docs/06](docs/06_development_roadmap.md) |
 | Aplikasi native Android/iOS | **Roadmap** — saat ini hanya Web PWA |
 
 ---
@@ -59,7 +62,7 @@ Stack produksi yang ditargetkan (NestJS/Express + Zod, PostgreSQL 16, Redis 7, R
 ├── server.ts                  # Express: API /v1, HMAC POS, middleware Vite
 ├── vite.config.ts             # Vite + VitePWA
 ├── index.html                 # Entry HTML
-├── docs/                      # Dokumen 00–06 (sumber kebenaran produk & arsitektur)
+├── docs/                      # Dokumen 00–07 (produk, arsitektur, status implementasi)
 ├── public/                    # Ikon PWA & aset statis
 ├── src/
 │   ├── App.tsx                # State utama, mode Pelanggan / Owner
@@ -141,12 +144,16 @@ Kontrak target jangka panjang (termasuk nama endpoint POS dan owner analytics ve
 
 ## Catatan Keselarasan Dokumen vs Kode
 
-Dokumen `docs/00`–`06` adalah **target resmi** ke depan. Implementasi prototipe saat ini masih berbeda di beberapa titik dan perlu diselaraskan saat masuk fase berikutnya:
+Dokumen `docs/00`–`06` adalah **target resmi** ke depan; `docs/07` adalah peta status implementasinya. Implementasi prototipe saat ini masih berbeda di beberapa titik dan perlu diselaraskan saat masuk fase berikutnya:
 
-1. **Seed member:** dokumen menetapkan `Budi Santoso` / `FGJ-2026-8841`; seed kode masih `Ibu Sari Wulandari` / `FG-2026-88412`. Seed cabang sudah diselaraskan ke 4 cabang resmi (Jambi, Palembang, Tangerang).
-2. **Peran:** dokumen memisahkan `customer` / `branch_admin` / `owner` (owner read-only, tanpa tombol kasir); UI prototipe baru punya 2 mode (Pelanggan dan Owner/Kasir).
-3. **Viewport:** dokumen memakai bingkai mobile `412px`; implementasi memakai container responsif `max-w-7xl`.
-4. **Scan barcode:** dokumen menargetkan kamera native; implementasi masih input barcode manual.
-5. **Auth & API:** JWT/RBAC, PostgreSQL/Redis, dan integrasi Payment Gateway/WhatsApp Business masih roadmap; prototipe memakai token simulasi dan JSON store.
-6. **Countdown promo:** dokumen PRD menyebut countdown; implementasi menghindari timer palsu dan menampilkan jam buka/promo yang jujur.
-7. **Tooling:** `npm install` memerlukan penyesuaian peer dependency `esbuild`, dan `.env` belum dimuat otomatis (lihat bagian di atas).
+1. **Seed member:** dokumen menetapkan `Budi Santoso` / `081274001122` / `FGJ-2026-8841` / 12.500 poin; seed kode masih `Ibu Sari Wulandari` / `FG-2026-88412`. Seed cabang sudah diselaraskan ke 4 cabang resmi (Jambi, Palembang, Tangerang).
+2. **Peran:** dokumen memisahkan `customer` / `branch_admin` / `owner` (owner read-only, tanpa tombol kasir); UI prototipe baru punya 2 mode (Pelanggan dan Owner/Kasir), dan tab antrean kasir masih dapat diakses dari mode owner.
+3. **Pindah cabang:** perpindahan cabang belum memvalidasi ulang isi keranjang terhadap stok cabang tujuan.
+4. **Kontrak API:** nama endpoint belum seragam dengan docs/04 (`pos-sync/inventory` vs `stock`, `hq/analytics` vs `owner/analytics`), dan `GET /v1/orders`, `GET /v1/admin/orders`, serta `/v1/integration/pos-loyalty/earn` belum ada.
+5. **Auth & data:** JWT/RBAC, branch guard, Zod, PostgreSQL/Redis, Payment Gateway, dan WhatsApp Business API masih roadmap; prototipe memakai token simulasi, validasi manual, dan JSON store.
+6. **Stok:** safety stock buffer (default 2 unit) belum diterapkan pada katalog maupun validasi checkout.
+7. **Custom POS:** baru tersedia webhook stok masuk (HMAC + anti-replay) dan simulasi dashboard; adapter `IPosAdapter`, injeksi pesanan ke POS, sinkronisasi terjadwal, dan point earn kasir fisik belum dibuat.
+8. **Scan & promo:** dokumen menargetkan kamera native; implementasi masih input barcode manual. Countdown promo tidak dibuat agar tidak menampilkan timer palsu.
+9. **Tooling:** `strict` dan `noUncheckedIndexedAccess` belum aktif, ESLint/Prettier belum dikonfigurasi, `npm install` memerlukan penyesuaian peer dependency `esbuild`, dan `.env` belum dimuat otomatis (lihat bagian di atas).
+
+Rincian centang per fitur ada di [docs/07 — Status Implementasi](docs/07_implementation_status.md).

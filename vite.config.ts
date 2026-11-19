@@ -19,8 +19,8 @@ export default defineConfig(() => {
           short_name: 'Fresh Group',
           description:
             'Belanja kebutuhan harian segar dan kelola member lintas kota Fresh Group (Jambi, Palembang, Tangerang).',
-          theme_color: '#059669',
-          background_color: '#f8fafc',
+          theme_color: '#2e7d1e',
+          background_color: '#fafaf9',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -91,7 +91,7 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      // HMR can be disabled with DISABLE_HMR for low-CPU environments.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
