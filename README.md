@@ -156,7 +156,7 @@ PoC `web/` adalah situs statis tanpa environment variable. Dua jalur sudah disia
 Workflow [`.github/workflows/azure-static-web-apps.yml`](.github/workflows/azure-static-web-apps.yml) menjalankan quality gate, build, lalu mengunggah `web/dist` setiap push ke `main`. Konfigurasi SPA ada di [`web/staticwebapp.config.json`](web/staticwebapp.config.json).
 
 1. Buat resource **Static Web App** dengan plan Free, deployment source **Other**, dan region terdekat (mis. Southeast Asia).
-2. Salin **deployment token** dari menu *Manage deployment token*, lalu simpan sebagai repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (Settings → Secrets and variables → Actions).
+2. Salin **deployment token** dari menu *Manage deployment token*, lalu simpan sebagai repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (Settings → Secrets and variables → Actions). Jika Azure sudah membuat secret otomatis saat menghubungkan GitHub, workflow juga menerimanya.
 3. Push ke `main` atau jalankan workflow secara manual. Tanpa secret, workflow tetap menjalankan quality gate dan melewati deploy dengan peringatan.
 
 Static Web Apps free tier tidak memakai kredit Azure for Students; simpan kredit untuk PostgreSQL/Redis/App Service di Fase 2.
