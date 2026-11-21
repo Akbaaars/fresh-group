@@ -119,9 +119,23 @@ Status terakhir: test **8/8 lolos**, kedua typecheck bersih, ESLint dan Prettier
 
 > Tooling `web/` memakai TypeScript 7 untuk `tsc`. Karena typescript-eslint belum mendukung API TS 7, paket `typescript` di-alias ke `@typescript/typescript6` (resmi dari tim TypeScript) dan TS 7 dipasang sebagai `@typescript/native`. `npx tsc` tetap TS 7; `tsc6` tersedia untuk tooling.
 
-## Deploy PoC (Vercel)
+## Deploy PoC (Azure Static Web Apps / Vercel)
 
-PoC `web/` adalah situs statis tanpa environment variable. [`vercel.json`](vercel.json) sudah mengatur build dari root repo: `npm install --legacy-peer-deps`, `npm run build:web`, output `web/dist`, dan fallback SPA.
+PoC `web/` adalah situs statis tanpa environment variable. Dua jalur sudah disiapkan.
+
+### Azure Static Web Apps (disarankan)
+
+Workflow [`.github/workflows/azure-static-web-apps.yml`](.github/workflows/azure-static-web-apps.yml) menjalankan quality gate, build, lalu mengunggah `web/dist` setiap push ke `main`. Konfigurasi SPA ada di [`web/staticwebapp.config.json`](web/staticwebapp.config.json).
+
+1. Buat resource **Static Web App** dengan plan Free, deployment source **Other**, dan region terdekat (mis. Southeast Asia).
+2. Salin **deployment token** dari menu *Manage deployment token*, lalu simpan sebagai repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (Settings → Secrets and variables → Actions).
+3. Push ke `main` atau jalankan workflow secara manual. Tanpa secret, workflow tetap menjalankan quality gate dan melewati deploy dengan peringatan.
+
+Static Web Apps free tier tidak memakai kredit Azure for Students; simpan kredit untuk PostgreSQL/Redis/App Service di Fase 2.
+
+### Vercel (alternatif)
+
+[`vercel.json`](vercel.json) mengatur build dari root repo: `npm install --legacy-peer-deps`, `npm run build:web`, output `web/dist`, dan fallback SPA.
 
 1. Buka [vercel.com/new](https://vercel.com/new) lalu impor repositori `Akbaaars/fresh-group`.
 2. Biarkan Root Directory di root repo; framework Vite dan perintah build diambil dari `vercel.json`.
