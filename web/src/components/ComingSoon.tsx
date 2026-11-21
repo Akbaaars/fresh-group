@@ -1,13 +1,10 @@
-import { Home, Receipt, ShoppingBasket, Tag, User } from 'lucide-react';
+import { Home, Receipt, Tag, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Screen } from '../types';
 
-const META: Record<Exclude<Screen, 'home'>, { title: string; Icon: LucideIcon; body: string }> = {
-  belanja: {
-    title: 'Belanja',
-    Icon: ShoppingBasket,
-    body: 'Daftar belanja rutin dan katalog cabang dibangun di tahap berikutnya, mengikuti struktur yang sudah disetujui.',
-  },
+type PendingScreen = Exclude<Screen, 'home' | 'belanja'>;
+
+const META: Record<PendingScreen, { title: string; Icon: LucideIcon; body: string }> = {
   promo: {
     title: 'Promo',
     Icon: Tag,
@@ -26,7 +23,7 @@ const META: Record<Exclude<Screen, 'home'>, { title: string; Icon: LucideIcon; b
 };
 
 interface ComingSoonProps {
-  screen: Exclude<Screen, 'home'>;
+  screen: PendingScreen;
   onHome: () => void;
 }
 

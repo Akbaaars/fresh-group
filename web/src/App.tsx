@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AppHeader from './components/AppHeader';
+import BelanjaScreen from './components/BelanjaScreen';
 import BottomNav from './components/BottomNav';
 import ComingSoon from './components/ComingSoon';
 import HomeScreen from './components/HomeScreen';
@@ -15,6 +16,7 @@ export default function App() {
   const [branchId, setBranchId] = useState(BRANCHES[0].id);
   const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery');
   const [cart, setCart] = useState<Record<string, number>>({ beras: 1, susu: 2 });
+  const [catalogQuery, setCatalogQuery] = useState('');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
@@ -38,8 +40,24 @@ export default function App() {
       return next;
     });
 
+  const addMany = (items: Array<{ id: string; qty: number }>) =>
+    setCart((current) => {
+      const next = { ...current };
+      for (const item of items) {
+        if (item.qty > 0) next[item.id] = (next[item.id] ?? 0) + item.qty;
+      }
+      return next;
+    });
+
   const navigate = (next: Screen) => {
+    if (next === 'belanja') setCatalogQuery('');
     setScreen(next);
+    window.scrollTo(0, 0);
+  };
+
+  const openCatalog = (query: string) => {
+    setCatalogQuery(query);
+    setScreen('belanja');
     window.scrollTo(0, 0);
   };
 
@@ -78,7 +96,7 @@ export default function App() {
         cartCount={cartCount}
         onOpenBranch={() => setSheet('branch')}
         onNavigate={navigate}
-        onCheckout={() => showToast('Checkout dibangun setelah layar Belanja.')}
+        onCheckout={() => showToast('Checkout dibangun setelah layar Promo, Pesanan, dan Akun.')}
       />
 
       {screen === 'home' ? (
@@ -90,6 +108,18 @@ export default function App() {
           onDec={dec}
           onOpenMember={() => setSheet('member')}
           onNavigate={navigate}
+          onSearch={openCatalog}
+          onToast={showToast}
+        />
+      ) : screen === 'belanja' ? (
+        <BelanjaScreen
+          branch={branch}
+          cart={cart}
+          query={catalogQuery}
+          onQueryChange={setCatalogQuery}
+          onAdd={add}
+          onDec={dec}
+          onAddMany={addMany}
           onToast={showToast}
         />
       ) : (

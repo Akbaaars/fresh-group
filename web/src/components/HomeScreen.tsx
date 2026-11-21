@@ -42,6 +42,7 @@ interface HomeScreenProps {
   onDec: (id: string) => void;
   onOpenMember: () => void;
   onNavigate: (screen: Screen) => void;
+  onSearch: (query: string) => void;
   onToast: (message: string) => void;
 }
 
@@ -53,6 +54,7 @@ export default function HomeScreen({
   onDec,
   onOpenMember,
   onNavigate,
+  onSearch,
   onToast,
 }: HomeScreenProps) {
   const [query, setQuery] = useState('');
@@ -62,11 +64,12 @@ export default function HomeScreen({
 
   const submitSearch = (event: FormEvent) => {
     event.preventDefault();
-    onToast(
-      query.trim()
-        ? `Pencarian "${query.trim()}" dibuka di layar Belanja.`
-        : 'Ketik nama produk untuk mencari.',
-    );
+    const term = query.trim();
+    if (!term) {
+      onToast('Ketik nama produk untuk mencari.');
+      return;
+    }
+    onSearch(term);
   };
 
   return (
