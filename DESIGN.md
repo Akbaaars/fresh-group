@@ -149,7 +149,7 @@ Urutan tetap dari atas ke bawah:
 
 ## 7. Layar Lain (spesifikasi lanjutan)
 
-- **Belanja:** tab **Belanja Rutin** (rekomendasi frekuensi + "Tambah semua") dan **Katalog** (chip kategori + grid). Mobile 2 kolom, desktop 4.
+- **Belanja:** tab **Belanja Rutin** dan **Katalog** (chip kategori + grid). Mobile 2 kolom, desktop 4. Belanja Rutin berisi **Sering dibeli** — rail kartu produk dari frekuensi transaksi akun (badge `N×`, terakhir dibeli, harga promo, tambah/stepper) — dan **Daftar saya** — folder bookmark terjadwal (cadence mingguan/2 minggu/bulanan, tanggal berikutnya, estimasi item dan total). Kartu daftar menyediakan **Tambah semua** (langsung ke keranjang) dan **Pilih item** (checkbox + qty per baris, total terpilih, "Tambah terpilih"). **Buat daftar** membuka sheet dengan nama (wajib), jadwal, pencarian, dan pemilih produk; daftar baru tersimpan untuk sesi berjalan. Tanpa notifikasi pengingat palsu selama backend belum ada.
 - **Promo:** tab Harga Spesial / Tebus Murah / Voucher; hero kampanye + penanda berakhir (statis); 4 stat tile; kartu voucher; katalog promo dengan label persen di foto dan harga grosir.
 - **Pesanan:** tab Transaksi di Aplikasi / Transaksi di Toko; empty state masing-masing dengan CTA belanja; tanpa riwayat palsu.
 - **Akun:** kartu member hijau solid (Fresh Gold, poin, voucher, level), 3 statistik, daftar menu (profil, alamat, pesanan, bantuan, pengaturan), Kartu Kasir.
@@ -229,7 +229,7 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 | Shell + state (cabang, keranjang, sheet) | `web/src/App.tsx` |
 | Header, nav bawah, strip member | `web/src/components/AppHeader.tsx`, `BottomNav.tsx`, `MemberStrip.tsx` |
 | Layar Beranda | `web/src/components/HomeScreen.tsx` |
-| Layar Belanja | `web/src/components/BelanjaScreen.tsx` |
+| Layar Belanja + daftar rutin | `web/src/components/BelanjaScreen.tsx`, `web/src/components/RoutineListCard.tsx`, `web/src/components/RoutineSheet.tsx` |
 | Layar Promo | `web/src/components/PromoScreen.tsx` |
 | Kartu produk & flash | `web/src/components/ProductCard.tsx`, `FlashCard.tsx` |
 | Sheet cabang & Kartu Kasir | `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx` |

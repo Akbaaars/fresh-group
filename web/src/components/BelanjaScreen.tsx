@@ -1,62 +1,59 @@
 import { useState } from 'react';
 import { LayoutGrid, ListChecks, Minus, Plus, Search, X } from 'lucide-react';
-import type { Branch, Product } from '../data/seed';
-import { PRODUCTS } from '../data/seed';
+import type { Branch, RoutineCadence, RoutineDraft, RoutineList } from '../data/seed';
+import { FREQUENT_ITEMS, PRODUCTS, ROUTINE_CADENCES } from '../data/seed';
 import { money } from '../lib/format';
 import ProductCard from './ProductCard';
+import RoutineListCard from './RoutineListCard';
+import RoutineSheet from './RoutineSheet';
 
-const ROUTINE = ['beras', 'susu', 'minyak', 'sayur'].flatMap((id) =>
-  PRODUCTS.filter((product) => product.id === id),
-);
-
-const FREQ_OPTIONS = [
-  { value: 'mingguan', label: 'Mingguan' },
-  { value: 'dua-minggu', label: '2 minggu' },
-  { value: 'bulanan', label: 'Bulanan' },
-] as const;
-
-type Frequency = (typeof FREQ_OPTIONS)[number]['value'];
 type ShopTab = 'routine' | 'catalog';
 
-const makePlan = () =>
-  ROUTINE.reduce<Record<string, number>>((plan, product) => {
-    plan[product.id] = 1;
-    return plan;
-  }, {});
-
-const makeFrequency = () =>
-  ROUTINE.reduce<Record<string, Frequency>>((frequency, product) => {
-    frequency[product.id] = 'mingguan';
-    return frequency;
-  }, {});
-
 const CATEGORIES = ['Semua', ...Array.from(new Set(PRODUCTS.map((product) => product.cat)))];
+const AVAILABLE_PRODUCTS = PRODUCTS.filter((product) => !product.soldOut);
+const FREQUENT = FREQUENT_ITEMS.flatMap((entry) => {
+  const product = PRODUCTS.find((candidate) => candidate.id === entry.productId);
+  return product ? [{ ...entry, product }] : [];
+});
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+const nextDateFor = (cadence: RoutineCadence) => {
+  const option = ROUTINE_CADENCES.find((item) => item.id === cadence);
+  const next = new Date();
+  next.setHours(12, 0, 0, 0);
+  next.setDate(next.getDate() + (option ? option.days : 30));
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`;
+};
 
 interface BelanjaScreenProps {
   branch: Branch;
   cart: Record<string, number>;
+  lists: RoutineList[];
   query: string;
   onQueryChange: (value: string) => void;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onAddMany: (items: Array<{ id: string; qty: number }>) => void;
+  onCreateList: (list: RoutineList) => void;
   onToast: (message: string) => void;
 }
 
 export default function BelanjaScreen({
   branch,
   cart,
+  lists,
   query,
   onQueryChange,
   onAdd,
   onDec,
   onAddMany,
+  onCreateList,
   onToast,
 }: BelanjaScreenProps) {
   const [tab, setTab] = useState<ShopTab>(query ? 'catalog' : 'routine');
   const [category, setCategory] = useState('Semua');
-  const [plan, setPlan] = useState<Record<string, number>>(makePlan);
-  const [frequency, setFrequency] = useState<Record<string, Frequency>>(makeFrequency);
+  const [listSheetOpen, setListSheetOpen] = useState(false);
 
   const term = query.trim().toLowerCase();
   const visible = PRODUCTS.filter((product) => {
@@ -69,29 +66,17 @@ export default function BelanjaScreen({
     return inCategory && matchesTerm;
   });
 
-  const planned = ROUTINE.map((product) => ({
-    product,
-    qty: plan[product.id] ?? 0,
-  })).filter((item) => item.qty > 0);
-  const plannedQty = planned.reduce((sum, item) => sum + item.qty, 0);
-  const plannedTotal = planned.reduce((sum, item) => sum + item.product.price * item.qty, 0);
-  const freqSummary = FREQ_OPTIONS.map(({ value, label }) => {
-    const count = planned.filter((item) => frequency[item.product.id] === value).length;
-    return count > 0 ? `${count}× ${label.toLowerCase()}` : null;
-  })
-    .filter((entry): entry is string => entry !== null)
-    .join(' · ');
-
-  const changePlan = (id: string, delta: number) =>
-    setPlan((current) => ({
-      ...current,
-      [id]: Math.min(99, Math.max(0, (current[id] ?? 0) + delta)),
-    }));
-
-  const addAll = () => {
-    if (planned.length === 0) return;
-    onAddMany(planned.map((item) => ({ id: item.product.id, qty: item.qty })));
-    onToast(`${plannedQty} item rutin ditambahkan ke keranjang.`);
+  const createList = (draft: RoutineDraft) => {
+    const list: RoutineList = {
+      id: `routine-${Date.now()}`,
+      name: draft.name,
+      cadence: draft.cadence,
+      nextDate: nextDateFor(draft.cadence),
+      items: draft.items,
+    };
+    onCreateList(list);
+    setListSheetOpen(false);
+    onToast(`Daftar ${list.name} disimpan.`);
   };
 
   const clearFilters = () => {
@@ -144,76 +129,100 @@ export default function BelanjaScreen({
           aria-labelledby="shop-tab-routine"
           hidden={tab !== 'routine'}
         >
-          <div className="routine-head">
-            <div>
-              <h2>Rekomendasi rutin</h2>
-              <p>Atur frekuensi dan jumlah, lalu tambahkan sekaligus.</p>
+          <div className="routine-block">
+            <div className="routine-head">
+              <div>
+                <h2>Sering dibeli</h2>
+                <p>Diurutkan dari frekuensi 30 hari terakhir akun.</p>
+              </div>
+              <span className="routine-count">{FREQUENT.length} produk</span>
             </div>
-            <span className="routine-count">{ROUTINE.length} item</span>
+
+            <div className="freq-rail">
+              {FREQUENT.map(({ product, timesPerMonth, lastBought }) => {
+                const qty = cart[product.id] ?? 0;
+                const isPromo = product.price < product.base;
+                return (
+                  <article className="freq-card" key={product.id}>
+                    <div className="freq-media">
+                      <img src={product.img} alt={product.name} decoding="async" />
+                      <span className="freq-times tabular" aria-label={`${timesPerMonth} kali sebulan`}>
+                        {timesPerMonth}×
+                      </span>
+                    </div>
+                    <div className="freq-body">
+                      <h3>{product.name}</h3>
+                      <p className="freq-meta">Terakhir {lastBought}</p>
+                      <div className="freq-price">
+                        {isPromo ? (
+                          <s className="tabular">{money(product.base)}</s>
+                        ) : null}
+                        <strong className={`tabular${isPromo ? ' is-promo' : ''}`}>
+                          {money(product.price)}
+                        </strong>
+                      </div>
+                      {qty > 0 ? (
+                        <div className="stepper" role="group" aria-label={`Jumlah ${product.name}`}>
+                          <button
+                            type="button"
+                            onClick={() => onDec(product.id)}
+                            aria-label={`Kurangi ${product.name}`}
+                          >
+                            <Minus size={13} aria-hidden="true" />
+                          </button>
+                          <span className="tabular">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => onAdd(product.id)}
+                            aria-label={`Tambah ${product.name}`}
+                          >
+                            <Plus size={13} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          className="btn-add"
+                          type="button"
+                          onClick={() => onAdd(product.id)}
+                          aria-label={`Tambah ${product.name} ke keranjang`}
+                        >
+                          <Plus size={13} aria-hidden="true" />
+                          Tambah
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="routine-list">
-            {ROUTINE.map((product: Product) => {
-              const qty = plan[product.id] ?? 0;
-              return (
-                <article className="routine-card" key={product.id}>
-                  <img src={product.img} alt={product.name} />
-                  <div className="routine-main">
-                    <h3>{product.name}</h3>
-                    <p>
-                      {product.unit} · <span className="tabular">{money(product.price)}</span>
-                    </p>
-                  </div>
-                  <div className="routine-qty" role="group" aria-label={`Jumlah ${product.name}`}>
-                    <button
-                      type="button"
-                      disabled={qty === 0}
-                      onClick={() => changePlan(product.id, -1)}
-                      aria-label={`Kurangi ${product.name}`}
-                    >
-                      <Minus size={14} aria-hidden="true" />
-                    </button>
-                    <span className="tabular">{qty}</span>
-                    <button
-                      type="button"
-                      onClick={() => changePlan(product.id, 1)}
-                      aria-label={`Tambah ${product.name}`}
-                    >
-                      <Plus size={14} aria-hidden="true" />
-                    </button>
-                  </div>
-                  <div className="routine-freq" role="group" aria-label={`Frekuensi ${product.name}`}>
-                    {FREQ_OPTIONS.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        className={frequency[product.id] === option.value ? 'is-active' : ''}
-                        aria-pressed={frequency[product.id] === option.value}
-                        onClick={() =>
-                          setFrequency((current) => ({ ...current, [product.id]: option.value }))
-                        }
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <div className="routine-summary">
-            <div>
-              <span className="routine-label">Rencana belanja</span>
-              <strong className="tabular">{money(plannedTotal)}</strong>
-              <small>
-                {plannedQty} item{freqSummary ? ` · ${freqSummary}` : ''}
-              </small>
+          <div className="routine-block">
+            <div className="routine-head list-head">
+              <div>
+                <h2>Daftar saya</h2>
+                <p>{lists.length} daftar tersimpan · atur jadwal dan pilih item.</p>
+              </div>
+              <button
+                className="btn-new-list"
+                type="button"
+                onClick={() => setListSheetOpen(true)}
+              >
+                <Plus size={14} aria-hidden="true" />
+                Buat daftar
+              </button>
             </div>
-            <button className="btn-primary" type="button" onClick={addAll} disabled={plannedQty === 0}>
-              <Plus size={15} aria-hidden="true" />
-              Tambah semua
-            </button>
+
+            <div className="routine-lists">
+              {lists.map((list) => (
+                <RoutineListCard
+                  key={list.id}
+                  list={list}
+                  onAddMany={onAddMany}
+                  onToast={onToast}
+                />
+              ))}
+            </div>
           </div>
         </section>
 
@@ -301,6 +310,14 @@ export default function BelanjaScreen({
           )}
         </section>
       </div>
+
+      {listSheetOpen ? (
+        <RoutineSheet
+          products={AVAILABLE_PRODUCTS}
+          onClose={() => setListSheetOpen(false)}
+          onCreate={createList}
+        />
+      ) : null}
     </main>
   );
 }

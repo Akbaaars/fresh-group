@@ -8,8 +8,8 @@ import PromoScreen from './components/PromoScreen';
 import Toast from './components/Toast';
 import BranchSheet from './components/sheets/BranchSheet';
 import MemberSheet from './components/sheets/MemberSheet';
-import type { Branch } from './data/seed';
-import { BRANCHES } from './data/seed';
+import type { Branch, RoutineList } from './data/seed';
+import { BRANCHES, ROUTINE_LISTS } from './data/seed';
 import type { Fulfillment, Screen, Sheet } from './types';
 
 export default function App() {
@@ -18,6 +18,7 @@ export default function App() {
   const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery');
   const [cart, setCart] = useState<Record<string, number>>({ beras: 1, susu: 2 });
   const [catalogQuery, setCatalogQuery] = useState('');
+  const [routineLists, setRoutineLists] = useState<RoutineList[]>(ROUTINE_LISTS);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
@@ -49,6 +50,9 @@ export default function App() {
       }
       return next;
     });
+
+  const addRoutineList = (list: RoutineList) =>
+    setRoutineLists((current) => [list, ...current]);
 
   const navigate = (next: Screen) => {
     if (next === 'belanja') setCatalogQuery('');
@@ -116,11 +120,13 @@ export default function App() {
         <BelanjaScreen
           branch={branch}
           cart={cart}
+          lists={routineLists}
           query={catalogQuery}
           onQueryChange={setCatalogQuery}
           onAdd={add}
           onDec={dec}
           onAddMany={addMany}
+          onCreateList={addRoutineList}
           onToast={showToast}
         />
       ) : screen === 'promo' ? (

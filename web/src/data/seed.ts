@@ -173,6 +173,74 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
+export interface FrequentItem {
+  productId: string;
+  timesPerMonth: number;
+  lastBought: string;
+}
+
+export const FREQUENT_ITEMS: FrequentItem[] = [
+  { productId: 'sayur', timesPerMonth: 8, lastBought: 'kemarin' },
+  { productId: 'susu', timesPerMonth: 6, lastBought: '3 hari lalu' },
+  { productId: 'beras', timesPerMonth: 4, lastBought: '5 hari lalu' },
+  { productId: 'apel', timesPerMonth: 3, lastBought: '1 minggu lalu' },
+  { productId: 'minyak', timesPerMonth: 2, lastBought: '2 minggu lalu' },
+];
+
+export const ROUTINE_CADENCES = [
+  { id: 'weekly', label: 'Mingguan', days: 7 },
+  { id: 'biweekly', label: '2 minggu', days: 14 },
+  { id: 'monthly', label: 'Bulanan', days: 30 },
+] as const;
+
+export type RoutineCadence = (typeof ROUTINE_CADENCES)[number]['id'];
+
+export interface RoutineItem {
+  productId: string;
+  qty: number;
+}
+
+export interface RoutineList {
+  id: string;
+  name: string;
+  cadence: RoutineCadence;
+  nextDate: string;
+  items: RoutineItem[];
+}
+
+export interface RoutineDraft {
+  name: string;
+  cadence: RoutineCadence;
+  items: RoutineItem[];
+}
+
+export const ROUTINE_LISTS: RoutineList[] = [
+  {
+    id: 'routine-bulanan',
+    name: 'Belanja Bulanan',
+    cadence: 'monthly',
+    nextDate: '2026-12-01',
+    items: [
+      { productId: 'beras', qty: 2 },
+      { productId: 'minyak', qty: 2 },
+      { productId: 'gula', qty: 1 },
+      { productId: 'susu', qty: 2 },
+    ],
+  },
+  {
+    id: 'routine-dapur',
+    name: 'Kebutuhan Dapur',
+    cadence: 'weekly',
+    nextDate: '2026-11-28',
+    items: [
+      { productId: 'sayur', qty: 2 },
+      { productId: 'ayam', qty: 1 },
+      { productId: 'apel', qty: 1 },
+      { productId: 'gula', qty: 1 },
+    ],
+  },
+];
+
 export const TEBUS_PRODUCTS: Product[] = [
   {
     id: 'tebus-minyak',
