@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
+    "dev:poc": "vite --config poc/vite.config.ts",
     "build": "vite build",
+    "build:poc": "vite build --config poc/vite.config.ts",
+    "lint:poc": "tsc -p poc/tsconfig.json --noEmit",
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
