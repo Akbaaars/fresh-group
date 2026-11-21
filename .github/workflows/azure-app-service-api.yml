@@ -40,7 +40,8 @@ jobs:
       - name: Susun paket deploy
         run: |
           mkdir -p deploy/backend
-          cp package.json package-lock.json deploy/
+          cp package-lock.json deploy/
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.scripts={start:'node backend/dist/main.js'};fs.writeFileSync('deploy/package.json',JSON.stringify(p,null,2)+'\n');"
           cp backend/package.json deploy/backend/
           cp -R backend/dist deploy/backend/dist
           cp -R node_modules deploy/node_modules
