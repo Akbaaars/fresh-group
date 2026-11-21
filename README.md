@@ -1,177 +1,173 @@
-# Fresh Group — Omnichannel E-Grocery, Loyalty & Executive Control
+# Fresh Group Omnichannel Platform
 
-Platform belanja swalayan omnichannel untuk jaringan **Fresh Group** (pusat di Kota Jambi, ekspansi ke Palembang dan Tangerang). Repositori ini berisi **prototipe PWA interaktif** untuk pitching: etalase pelanggan, kartu member lintas kota, promo *Tebus Murah*, pemindaian/cek barcode, pemilih cabang lintas kota, antrean kasir, dan dashboard eksekutif. Migrasi UI terbaru dikerjakan sebagai PoC di [`web/`](web/); prototipe lama dipindahkan ke [`legacy/`](legacy/).
+Platform e-grocery omnichannel untuk jaringan **Fresh Group** — pusat di Kota Jambi, dengan cabang di Jambi, Palembang, dan Tangerang. Repositori ini memuat prototipe pelanggan (katalog, keranjang, promo, loyalty, checkout), panel operasional cabang, dan dashboard eksekutif owner, beserta fondasi migrasi UI ke arah **Clean Commerce**.
 
-Dokumentasi produk dan arsitektur ada di folder [`docs/`](docs/):
-[00 — Agents & Context](docs/00_agents_and_context.md) · [01 — PRD](docs/01_prd.md) · [02 — UI/UX Design System](docs/02_ui_ux_design_system.md) · [03 — Arsitektur & Custom POS](docs/03_architecture_and_custom_pos.md) · [04 — Database & API](docs/04_database_and_api_spec.md) · [05 — Security & Compliance](docs/05_security_and_compliance.md) · [06 — Roadmap](docs/06_development_roadmap.md) · [07 — Status Implementasi](docs/07_implementation_status.md)
+Migrasi UI berjalan layar demi layar di [`web/`](web/), sementara prototipe lama yang masih lengkap dan berjalan berada di [`legacy/`](legacy/).
 
-Pedoman visual kanonik ada di [`DESIGN.md`](DESIGN.md); dokumen [02](docs/02_ui_ux_design_system.md) menjadi pointer ke sana.
+| Mobile 390 px | Desktop 1280 px |
+| :---: | :---: |
+| <img src="web/previews/home-mobile.png" alt="Beranda mobile" width="300" /> | <img src="web/previews/home-desktop.png" alt="Beranda desktop" width="640" /> |
 
----
+## Status Proyek
 
-## Status Implementasi
+| Area | Status | Lokasi |
+| :--- | :--- | :--- |
+| PoC UI baru (arah A · Clean Commerce) | Beranda selesai dan responsif 390/1280; sheet cabang dan Kartu Kasir berfungsi. Layar Belanja–Checkout menyusul. | [`web/`](web/) |
+| Prototipe legacy | PWA + API `/v1` simulasi berjalan: katalog, keranjang, Tebus Murah, checkout, pelacakan, dashboard kasir/owner, sinkronisasi POS. Status rinci: 41 hijau · 16 merah · 20 belum. | [`legacy/`](legacy/) |
+| Backend produksi | Belum dimulai. Target: NestJS + PostgreSQL 16 + Redis 7 (Fase 2). | [`backend/`](backend/) |
+| Aplikasi native | Belum dimulai. Target: React Native + Expo (Fase 4). | [`mobile/`](mobile/) |
 
-| Area | Status |
-| :--- | :--- |
-| Peta status fitur | **41 hijau · 16 merah · 20 belum** — lihat [docs/07](docs/07_implementation_status.md) |
-| Prototipe PWA (customer + owner/cashier view) | Berjalan di repo ini (`npm run dev`) |
-| PoC UI arah A · Clean Commerce (`web/`) | Berjalan — `npm run dev:web`, pedoman di [DESIGN.md](DESIGN.md) |
-| Backend API `/v1` versi prototipe (Express + JSON store) | Berjalan, state disimpan di `.data/freshgroup-db.json` |
-| Sinkronisasi POS (webhook HMAC-SHA256 + anti-replay) | Simulasi berjalan dan diuji unit test |
-| OTP WhatsApp, pembayaran QRIS/VA, notifikasi WA | **Simulasi** (belum terhubung gateway nyata) |
-| Backend produksi (PostgreSQL, Redis, JWT/RBAC, Zod, Custom POS Adapter) | **Roadmap** — lihat [docs/06](docs/06_development_roadmap.md) |
-| Aplikasi native Android/iOS | **Roadmap** — saat ini hanya Web PWA |
+> Backend dan mobile saat ini hanya berisi README target, bukan scaffold kosong. Kode dibuat saat fasenya dimulai.
 
----
+## Arsitektur
 
-## Fitur
+- **Web baru:** React 19 + TypeScript + Vite, CSS custom properties untuk design token. Target produksi Next.js saat Fase 2.
+- **Legacy:** Express 4 + React 19 + penyimpanan JSON lokal (`.data/`), PWA via Workbox. Menjadi acuan aturan bisnis selama migrasi.
+- **Produksi (target):** Next.js, NestJS, PostgreSQL 16, Redis 7, Expo. `docker-compose.yml` menyediakan PostgreSQL dan Redis lokal untuk Fase 2.
+- **Integrasi POS:** adapter `IPosAdapter` non-intrusif — `StandaloneDashboardAdapter` (Fase 2) lalu `CustomPosRestAdapter`/staging table (Fase 3). Sistem POS internal Fresh Group tidak diganti.
 
-### Mode Pelanggan
-- Pemilih cabang lintas kota berupa daftar cabang dengan alamat, jam buka, dan WhatsApp.
-- Katalog dengan harga, stok, dan promo per cabang; pencarian dan filter kategori.
-- Halaman kampanye Promo JSM terpisah: hero + countdown, ringkasan hemat, filter/urutan, voucher regional, dan rak Tebus Murah.
-- Keranjang dengan catatan per item, *Tebus Murah*, voucher, dan poin.
-- Checkout *single-screen*: delivery/pick-up, slot waktu, metode bayar, idempoten di server.
-- Kartu member digital (QR + barcode) dan modal cek barcode produk (input manual).
-- Pelacakan pesanan, akun member, verifikasi OTP simulasi, ekspor dan anonimisasi data.
-
-### Mode Owner / Kasir
-- Dashboard KPI omzet lintas kota dan antrean pesanan per cabang.
-- Kontrol stok dan harga promo per cabang, pembuatan voucher.
-- Simulasi sinkronisasi POS dengan verifikasi HMAC-SHA256 dan proteksi replay.
-
-### Platform
-- PWA (manifest + Workbox service worker, instalasi ke perangkat).
-- Server-side pricing: total, ongkir, voucher, dan poin dihitung ulang di server.
-- Unit test untuk alur order, analitik, HMAC, dan rate limiter OTP.
-
----
-
-## Teknologi
-
-- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide, Motion
-- **Backend:** Express 4 (`server.ts`), persistensi JSON lokal
-- **PWA:** `vite-plugin-pwa` (Workbox)
-- **Testing:** Node.js built-in test runner (`node:test`) via `tsx`
-
-Stack produksi yang ditargetkan (NestJS/Express + Zod, PostgreSQL 16, Redis 7, React Native/Expo, Next.js) dijelaskan di [docs/03](docs/03_architecture_and_custom_pos.md) dan belum diimplementasikan di repo ini.
-
----
-
-## Struktur Proyek
+## Struktur Repositori
 
 ```text
-├── AGENTS.md                  # Konstitusi kerja AI agent
-├── DESIGN.md                  # Sistem desain kanonik (arah A · Clean Commerce)
-├── docker-compose.yml         # PostgreSQL 16 + Redis 7 (Fase 2)
-├── docs/                      # Dokumen 00–07 (produk, arsitektur, status implementasi)
-├── design/concepts/           # Konsep visual & preview arah A/B
-├── web/                       # Aplikasi pelanggan baru (PoC Vite), satu layar per satu
-├── backend/                   # API NestJS (Fase 2, README target)
-├── mobile/                    # Aplikasi Expo (Fase 4, README target)
-├── legacy/                    # Prototipe lama: Express API + Vite + PWA
-│   ├── server.ts              # Express: API /v1, HMAC POS, middleware Vite
-│   ├── vite.config.ts         # Vite + VitePWA
-│   ├── index.html             # Entry HTML lama
-│   ├── public/                # Ikon PWA & aset statis lama
-│   └── src/
-│       ├── App.tsx            # State utama, mode Pelanggan / Owner
-│       ├── components/        # CustomerHome, OwnerDashboard, BranchSelectorModal, dll.
-│       ├── data/              # Seed cabang, produk, member, order
-│       ├── hooks/             # Hook PWA install
-│       ├── types/             # Tipe domain Fresh Group
-│       └── utils/             # commerce.ts, security.ts, unit test
-└── .env.example               # Template variabel environment
+.
+├── AGENTS.md                    # Konstitusi kerja agent & developer
+├── DESIGN.md                    # Sistem desain kanonik (arah A · Clean Commerce)
+├── docker-compose.yml           # PostgreSQL 16 + Redis 7 (Fase 2)
+├── .agents/skills/              # Skill project: anti-slop, UI/UX, backend-POS, roles
+├── docs/                        # Spesifikasi 00–07
+├── design/concepts/             # Konsep arah A/B, preview, arsip eksplorasi Stitch
+├── web/                         # PoC UI baru (Vite + React), satu layar per satu
+│   ├── src/                     # Shell, layar, komponen, seed, token CSS
+│   ├── public/images/           # Foto produk, hero, logo
+│   └── previews/                # Screenshot verifikasi 390/1280
+├── backend/                     # README target API NestJS (Fase 2)
+├── mobile/                      # README target aplikasi Expo (Fase 4)
+└── legacy/                      # Prototipe lama yang masih berjalan
+    ├── server.ts                # Express: API /v1, webhook POS HMAC, Vite middleware
+    ├── src/                     # UI pelanggan, kasir, owner, seed, utilitas
+    └── public/                  # Aset PWA
 ```
-
----
 
 ## Menjalankan Secara Lokal
 
-### Prasyarat
-- **Node.js 22.12+** (diuji pada Node 24). `npm start` menjalankan `server.ts` langsung, sehingga memerlukan Node yang mendukung *type stripping*.
-- **npm** (repo ini memakai `npm`; lockfile `bun.lock` masih ada sebagai artefak lama).
+**Prasyarat:** Node.js **22.12+** (diuji pada Node 24) dan npm.
 
-### 1. Instalasi
 ```bash
 npm install
 ```
-> Jika npm melempar `ERESOLVE` terkait peer `esbuild` (Vite 8 vs `esbuild ^0.25`), jalankan `npm install --legacy-peer-deps`. Konflik ini akan dirapikan pada fase hardening.
 
-### 2. Development
+Jika npm melempar `ERESOLVE` terkait peer `esbuild` (Vite 8), gunakan:
+
+```bash
+npm install --legacy-peer-deps
+```
+
+### PoC UI baru
+
+```bash
+npm run dev:web
+```
+
+Berjalan di `http://localhost:5180`. Data demo berasal dari [`web/src/data/seed.ts`](web/src/data/seed.ts) dan mengikuti [`DESIGN.md`](DESIGN.md).
+
+### Prototipe legacy
+
 ```bash
 npm run dev
 ```
-Perintah ini menjalankan prototipe lama dari `legacy/`. Server berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa dibuka dari HP di jaringan yang sama (`http://<IP-lokal>:3000`).
 
-### 3. Build & Jalankan Produksi
+Berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa dibuka dari perangkat lain di jaringan yang sama. Prototipe ini menyajikan API `/v1` dan UI lama dari `legacy/`.
+
+> `.env` belum dimuat otomatis. Set variabel lewat shell, misalnya `PORT=3000 POS_WEBHOOK_SECRET=... npm run dev`. Nilai di [`.env.example`](.env.example) hanya untuk pengembangan lokal.
+
+## Script
+
+| Perintah | Fungsi |
+| :--- | :--- |
+| `npm run dev:web` | Dev server PoC baru (port 5180) |
+| `npm run dev` | Dev server prototipe legacy (port 3000) |
+| `npm run lint:web` | Typecheck PoC (`tsc --noEmit`) |
+| `npm run lint` | Typecheck legacy |
+| `npm test` | Unit test legacy (order, analytics, HMAC, rate limiter) |
+| `npm run build:web` | Build produksi PoC |
+| `npm run build` | Build produksi legacy + service worker PWA |
+| `npm start` | Jalankan server legacy (set `NODE_ENV=production` setelah build) |
+| `npm run preview` | Preview build legacy |
+| `npm run clean` | Hapus artefak build |
+
+## Verifikasi
+
 ```bash
-npm run build
-
-# Linux/macOS/Git Bash
-NODE_ENV=production npm start
-
-# Windows PowerShell
-$env:NODE_ENV="production"; npm start
-```
-`NODE_ENV=production` wajib di-set agar server menyajikan `dist/` (tanpa itu, `server.ts` menjalankan middleware Vite untuk development).
-
-### 4. Verifikasi
-```bash
-npm run lint
-npx tsx --test legacy/src/utils/commerce.test.ts
+npm run lint:web && npm run build:web
+npm run lint && npm test && npm run build
 ```
 
-### 5. PoC UI baru (`web/`)
-```bash
-npm run dev:web      # http://localhost:5180
-npm run lint:web     # tsc --noEmit
-npm run build:web    # build produksi PoC
-```
-PoC memakai seed sendiri di `web/src/data/seed.ts` dan mengikuti [DESIGN.md](DESIGN.md). Aplikasi lama tetap berjalan lewat `npm run dev` (dari `legacy/`) dan tidak disentuh selama migrasi layar berlangsung.
+Status terakhir: test **8/8 lolos**, kedua typecheck bersih, kedua build berhasil. Untuk perubahan UI, layar diperiksa langsung pada 390 px dan 1280 px — bukan hanya typecheck.
 
-### Environment
-Server membaca `PORT` (default `3000`) dan `POS_WEBHOOK_SECRET` dari environment proses. Saat ini `.env` **belum** dimuat otomatis; set variabel lewat shell, atau tambahkan `import 'dotenv/config'` di `server.ts` bila ingin memakai `.env`.
+## Data Demo
 
----
+- **Member:** Budi Santoso — `FGJ-2026-8841` — 12.500 poin.
+- **Cabang:** Sentot Ali Basya dan One Mayang (Jambi), Ulu (Palembang), Jatiuwung (Tangerang).
+- **Voucher:** `FRESHHEMAT10` (potongan Rp 10.000, min. Rp 50.000) dan `ONGKIRGRATIS`.
 
-## Endpoint API yang Tersedia (`/v1`)
+Jarak, ongkir, dan stok pada data demo adalah estimasi yang wajar, bukan tarikan langsung dari POS.
+
+## API Prototipe Legacy
+
+API ini berjalan di `legacy/server.ts` dan dipakai oleh UI lama. Kontrak produksi yang ditargetkan ada di [docs/04](docs/04_database_and_api_spec.md).
 
 | Method | Endpoint | Keterangan |
 | :--- | :--- | :--- |
 | `GET` | `/v1/health` | Status server |
-| `GET` | `/v1/bootstrap` | Data awal member, wilayah, cabang, pesanan, voucher, audit log |
-| `POST` | `/v1/auth/request-otp` | Permintaan OTP (rate limit 3x/10 menit, OTP simulasi) |
-| `POST` | `/v1/auth/verify-otp` | Verifikasi OTP dan penerbitan access token |
+| `GET` | `/v1/bootstrap` | Member, wilayah, cabang, voucher, pesanan, audit log |
+| `POST` | `/v1/auth/request-otp` | Permintaan OTP (rate limit 3x/10 menit, simulasi) |
+| `POST` | `/v1/auth/verify-otp` | Verifikasi OTP dan penerbitan token |
 | `GET` | `/v1/regions` | Daftar wilayah |
-| `GET` | `/v1/branches` | Daftar cabang beserta koordinat & jam operasional |
-| `GET` | `/v1/branches/:branchId/products` | Katalog dan harga regional per cabang |
-| `POST` | `/v1/orders` | Buat pesanan (header `Idempotency-Key`, kalkulasi server-side) |
+| `GET` | `/v1/branches` | Cabang, koordinat, jam operasional |
+| `GET` | `/v1/branches/:branchId/products` | Katalog dan harga regional |
+| `POST` | `/v1/orders` | Buat pesanan (`Idempotency-Key`, kalkulasi server-side) |
 | `PATCH` | `/v1/admin/orders/:orderId/status` | Ubah status pesanan |
 | `PATCH` | `/v1/admin/branches/:branchId/inventory/:productId` | Ubah stok/ketersediaan cabang |
-| `POST` | `/v1/admin/vouchers` | Buat voucher promo |
-| `GET` | `/v1/hq/analytics/summary` | Agregasi analitik lintas kota |
-| `POST` | `/v1/integration/pos-sync/inventory` | Webhook stok POS (HMAC-SHA256 + timestamp anti-replay) |
-| `POST` | `/v1/integration/pos-sync/simulate` | Simulasi sinkronisasi POS dari dashboard |
-| `GET` | `/v1/member/export` | Ekspor data member (JSON) |
+| `POST` | `/v1/admin/vouchers` | Buat voucher |
+| `GET` | `/v1/hq/analytics/summary` | Agregasi omzet dan SLA lintas cabang |
+| `POST` | `/v1/integration/pos-sync/inventory` | Webhook stok POS (HMAC-SHA256 + anti-replay) |
+| `POST` | `/v1/integration/pos-sync/simulate` | Simulasi sinkronisasi POS |
+| `GET` | `/v1/member/export` | Ekspor data member |
 | `POST` | `/v1/member/anonymize` | Anonimisasi data member (UU PDP) |
 
-Kontrak target jangka panjang (termasuk nama endpoint POS dan owner analytics versi produksi) ada di [docs/04](docs/04_database_and_api_spec.md).
+## Dokumentasi
 
----
+| Dokumen | Isi |
+| :--- | :--- |
+| [00 — Agents & Context](docs/00_agents_and_context.md) | Konteks bisnis, 3 peran, isolasi cabang, standar kualitas |
+| [01 — PRD](docs/01_prd.md) | Persona, fitur, KPI |
+| [02 — UI/UX Design System](docs/02_ui_ux_design_system.md) | Pointer ke `DESIGN.md` |
+| [03 — Arsitektur & Custom POS](docs/03_architecture_and_custom_pos.md) | Arsitektur target dan strategi integrasi POS |
+| [04 — Database & API](docs/04_database_and_api_spec.md) | Skema PostgreSQL dan kontrak REST `/v1` |
+| [05 — Security & Compliance](docs/05_security_and_compliance.md) | RBAC, HMAC, Redis lock, UU PDP |
+| [06 — Roadmap](docs/06_development_roadmap.md) | Fase 0–4 |
+| [07 — Status Implementasi](docs/07_implementation_status.md) | Peta status per fitur prototipe legacy |
 
-## Catatan Keselarasan Dokumen vs Kode
+Aturan kerja agent dan developer ada di [`AGENTS.md`](AGENTS.md); pedoman visual kanonik ada di [`DESIGN.md`](DESIGN.md).
 
-Dokumen `docs/00`–`06` adalah **target resmi** ke depan; `docs/07` adalah peta status implementasinya. Implementasi prototipe saat ini masih berbeda di beberapa titik dan perlu diselaraskan saat masuk fase berikutnya:
+## Arah Desain
 
-1. **Seed member:** dokumen menetapkan `Budi Santoso` / `081274001122` / `FGJ-2026-8841` / 12.500 poin; seed kode masih `Ibu Sari Wulandari` / `FG-2026-88412`. Seed cabang sudah diselaraskan ke 4 cabang resmi (Jambi, Palembang, Tangerang).
-2. **Peran:** dokumen memisahkan `customer` / `branch_admin` / `owner` (owner read-only, tanpa tombol kasir); UI prototipe baru punya 2 mode (Pelanggan dan Owner/Kasir), dan tab antrean kasir masih dapat diakses dari mode owner.
-3. **Pindah cabang:** perpindahan cabang belum memvalidasi ulang isi keranjang terhadap stok cabang tujuan.
-4. **Kontrak API:** nama endpoint belum seragam dengan docs/04 (`pos-sync/inventory` vs `stock`, `hq/analytics` vs `owner/analytics`), dan `GET /v1/orders`, `GET /v1/admin/orders`, serta `/v1/integration/pos-loyalty/earn` belum ada.
-5. **Auth & data:** JWT/RBAC, branch guard, Zod, PostgreSQL/Redis, Payment Gateway, dan WhatsApp Business API masih roadmap; prototipe memakai token simulasi, validasi manual, dan JSON store.
-6. **Stok:** safety stock buffer (default 2 unit) belum diterapkan pada katalog maupun validasi checkout.
-7. **Custom POS:** baru tersedia webhook stok masuk (HMAC + anti-replay) dan simulasi dashboard; adapter `IPosAdapter`, injeksi pesanan ke POS, sinkronisasi terjadwal, dan point earn kasir fisik belum dibuat.
-8. **Scan & promo:** dokumen menargetkan kamera native; implementasi masih input barcode manual. Halaman Promo punya countdown dari periode kampanye seed (`PROMO_CAMPAIGN`), belum dari backend.
-9. **Tooling:** `strict` dan `noUncheckedIndexedAccess` belum aktif, ESLint/Prettier belum dikonfigurasi, `npm install` memerlukan penyesuaian peer dependency `esbuild`, dan `.env` belum dimuat otomatis (lihat bagian di atas).
+Arah **A · Clean Commerce**: kanvas putih, border 1 px, radius kecil, kepadatan ala Alfagift/Klik Indomaret dengan identitas Fresh. Palet brand asli — hijau `#2e7d1e`, oranye `#f5820b`, merah `#d7192d`, netral warm stone. Tipografi Plus Jakarta Sans + JetBrains Mono. Responsif nyata 390 px → 1280 px, tanpa bingkai ponsel 412 px.
 
-Rincian centang per fitur ada di [docs/07 — Status Implementasi](docs/07_implementation_status.md).
+## Roadmap Ringkas
+
+1. **Fase 1 — Prototipe & PoC UI.** Migrasi layar di `web/`: Beranda → Belanja → Promo → Pesanan → Akun → Checkout.
+2. **Fase 2 — Backend produksi & pilot.** NestJS, PostgreSQL/Redis, REST `/v1`, `StandaloneDashboardAdapter`, go-live terbatas.
+3. **Fase 3 — Integrasi Custom POS.** Sinkronisasi stok/harga dua arah, pesanan masuk antrean kasir, earn poin offline.
+4. **Fase 4 — Native Android/iOS.** Expo, kamera scan, push notification, rilis store.
+
+## Keamanan & Kepatuhan
+
+- Webhook POS memakai HMAC-SHA256 + timestamp anti-replay; checkout memakai `Idempotency-Key`.
+- Target RBAC memisahkan `customer`, `branch_admin`, dan `owner`, dengan isolasi `branch_id` yang ketat.
+- UU PDP: ekspor dan anonimisasi data member tersedia di prototipe legacy.
+- Tidak ada secret produksi di repositori. Secret default di prototipe hanya untuk pengembangan dan wajib diganti di produksi.
+
+## Konvensi Kontribusi
+
+Baca [`AGENTS.md`](AGENTS.md) sebelum mengubah kode. Ringkasnya: desain dulu dan bangun satu layar per satu, tanpa TODO/stub/alert palsu, tanpa emoji di UI, verifikasi di layar nyata, dan commit hanya untuk file yang relevan.
