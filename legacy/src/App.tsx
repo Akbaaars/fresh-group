@@ -6,6 +6,7 @@ import {
   INITIAL_ORDERS,
   INITIAL_POINT_LEDGER,
   PRODUCTS,
+  PROMO_CAMPAIGN,
   REGIONS,
   VOUCHERS,
   createInitialInventory,
@@ -35,9 +36,11 @@ import {
   getBranchProducts,
   getNextOrderStatus,
   getOrderStatusLabel,
+  isTebusMurahUnlocked,
 } from './utils/commerce';
 import { TopBar } from './components/TopBar';
 import { CustomerHome } from './components/CustomerHome';
+import { PromoPage } from './components/PromoPage';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
 import { CustomerOrdersView } from './components/CustomerOrdersView';
 import { CustomerAccountView } from './components/CustomerAccountView';
@@ -128,7 +131,6 @@ export default function App() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
-  const [onlyPromoJsm, setOnlyPromoJsm] = useState(false);
 
   const [selectedVoucherCode, setSelectedVoucherCode] = useState<string | null>(null);
   const [usePoints, setUsePoints] = useState<boolean>(false);
@@ -203,10 +205,9 @@ export default function App() {
       getBranchProducts(PRODUCTS, inventory, activeBranch.id, {
         category: selectedCategory,
         search: searchQuery,
-        onlyPromoJsm,
         includeTebusMurah: false,
       }),
-    [inventory, activeBranch.id, selectedCategory, searchQuery, onlyPromoJsm]
+    [inventory, activeBranch.id, selectedCategory, searchQuery]
   );
 
   const allBranchProducts = useMemo(
@@ -215,6 +216,11 @@ export default function App() {
         includeTebusMurah: true,
       }),
     [inventory, activeBranch.id]
+  );
+
+  const promoCatalog = useMemo(
+    () => allBranchProducts.filter((product) => product.isPromoJsm || product.isTebusMurah),
+    [allBranchProducts]
   );
 
   const catalogMap = useMemo(
@@ -244,6 +250,11 @@ export default function App() {
         availablePoints: member.pointsBalance,
       }),
     [cart, catalogMap, activeBranch, fulfillmentType, activeVoucher, usePoints, member.pointsBalance]
+  );
+
+  const tebusStatus = useMemo(
+    () => isTebusMurahUnlocked(cartTotals.regularSubtotal, activeBranch.tebusMurahThreshold),
+    [cartTotals.regularSubtotal, activeBranch.tebusMurahThreshold]
   );
 
   const totalCartItems = useMemo(
@@ -868,11 +879,14 @@ export default function App() {
 
   const handleSelectCustomerTab = (tab: CustomerTab) => {
     setCustomerTab(tab);
-    if (tab === 'promo') {
-      setOnlyPromoJsm(true);
-    } else if (tab === 'home') {
-      setOnlyPromoJsm(false);
+  };
+
+  const handleApplyVoucher = (code: string) => {
+    setSelectedVoucherCode(code);
+    if (cart.length > 0) {
+      setIsCartOpen(true);
     }
+    showToast(`Voucher ${code} dipilih untuk checkout.`);
   };
 
   return (
@@ -921,6 +935,28 @@ export default function App() {
               vouchers={vouchers}
               onOpenQrModal={() => setIsQrModalOpen(true)}
             />
+          ) : customerTab === 'promo' ? (
+            <PromoPage
+              key={`${activeBranch.id}-${PROMO_CAMPAIGN.id}`}
+              activeRegion={activeRegion}
+              activeBranch={activeBranch}
+              fulfillmentType={fulfillmentType}
+              onChangeFulfillmentType={setFulfillmentType}
+              campaign={PROMO_CAMPAIGN}
+              products={promoCatalog}
+              vouchers={vouchers}
+              cart={cart}
+              selectedVoucherCode={selectedVoucherCode}
+              onApplyVoucher={handleApplyVoucher}
+              onAddToCart={handleAddToCart}
+              onUpdateQty={handleUpdateQty}
+              onUpdateNote={handleUpdateNote}
+              onOpenBranchSelector={() => setIsBranchModalOpen(true)}
+              onOpenBarcodeScanner={() => setIsBarcodeScannerOpen(true)}
+              tebusUnlocked={tebusStatus.unlocked}
+              tebusRemaining={tebusStatus.remaining}
+              tebusThreshold={activeBranch.tebusMurahThreshold}
+            />
           ) : (
             <CustomerHome
               activeRegion={activeRegion}
@@ -930,6 +966,7 @@ export default function App() {
               onOpenQrModal={() => setIsQrModalOpen(true)}
               onOpenBarcodeScanner={() => setIsBarcodeScannerOpen(true)}
               onOpenAccount={() => setCustomerTab('account')}
+              onOpenPromoPage={() => setCustomerTab('promo')}
               member={member}
               voucherCount={vouchers.length}
               products={visibleCatalog}
@@ -937,8 +974,6 @@ export default function App() {
               onAddToCart={handleAddToCart}
               onUpdateQty={handleUpdateQty}
               onUpdateNote={handleUpdateNote}
-              onlyPromoJsm={onlyPromoJsm}
-              onTogglePromoJsm={setOnlyPromoJsm}
               selectedCategory={selectedCategory}
               onSelectCategory={setSelectedCategory}
               searchQuery={searchQuery}

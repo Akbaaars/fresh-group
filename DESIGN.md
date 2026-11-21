@@ -4,7 +4,7 @@
 > Arah visual final: **A · Clean Commerce** (disetujui 21 November 2026 setelah review konsep).
 > Terakhir diperbarui: 21 November 2026.
 > Referensi konsep: `design/concepts/fresh-phase1-concept.html` · preview: `design/concepts/previews/`.
-> Implementasi PoC: `poc/` (Vite + React 19 + TypeScript, CSS token di `poc/src/index.css`).
+> Implementasi PoC: `web/` (Vite + React 19 + TypeScript, CSS token di `web/src/index.css`).
 > Aplikasi lama di `src/` tidak lagi menjadi acuan visual dan akan digantikan setelah PoC disetujui.
 
 ---
@@ -224,18 +224,18 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 
 | Konsep | Implementasi |
 | :--- | :--- |
-| Token warna & tipe | `poc/src/index.css` (CSS variables `--fresh-*`, `--brand-*`, `--promo-*`, `--stone-*`) |
-| Seed cabang/produk/member | `poc/src/data/seed.ts` |
-| Shell + state (cabang, keranjang, sheet) | `poc/src/App.tsx` |
-| Header, nav bawah, strip member | `poc/src/components/AppHeader.tsx`, `BottomNav.tsx`, `MemberStrip.tsx` |
-| Layar Beranda | `poc/src/components/HomeScreen.tsx` |
-| Kartu produk & flash | `poc/src/components/ProductCard.tsx`, `FlashCard.tsx` |
-| Sheet cabang & Kartu Kasir | `poc/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx` |
+| Token warna & tipe | `web/src/index.css` (CSS variables `--fresh-*`, `--brand-*`, `--promo-*`, `--stone-*`) |
+| Seed cabang/produk/member | `web/src/data/seed.ts` |
+| Shell + state (cabang, keranjang, sheet) | `web/src/App.tsx` |
+| Header, nav bawah, strip member | `web/src/components/AppHeader.tsx`, `BottomNav.tsx`, `MemberStrip.tsx` |
+| Layar Beranda | `web/src/components/HomeScreen.tsx` |
+| Kartu produk & flash | `web/src/components/ProductCard.tsx`, `FlashCard.tsx` |
+| Sheet cabang & Kartu Kasir | `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx` |
 | Konsep interaktif (review) | `design/concepts/fresh-phase1-concept.html` |
 | Preview konsep | `design/concepts/previews/*.png` |
-| Aset foto & logo PoC | `poc/public/images/` |
+| Aset foto & logo PoC | `web/public/images/` |
 
-Layar berikutnya ditambahkan ke `poc/src/components/` satu per satu; jangan membuat layar palsu/pengganti. Setiap perubahan token memperbarui dokumen ini.
+Layar berikutnya ditambahkan ke `web/src/components/` satu per satu; jangan membuat layar palsu/pengganti. Setiap perubahan token memperbarui dokumen ini.
 
 ---
 

@@ -17,14 +17,14 @@ description: Aturan kualitas kode Fresh Group — zero TODO/stub, strict TypeScr
 
 - `strict: true` dan `noUncheckedIndexedAccess: true` di setiap tsconfig.
 - Zod untuk semua payload masuk API dan form (saat backend ada). Di PoC, data statis tetap bertipe eksplisit.
-- Satu sumber kebenaran per hal: warna di `DESIGN.md`, seed di `poc/src/data/seed.ts`, kontrak API di `docs/04`.
+- Satu sumber kebenaran per hal: warna di `DESIGN.md`, seed di `web/src/data/seed.ts`, kontrak API di `docs/04`.
 - Hapus kode mati sebelum menambah abstraksi baru.
 
 ## Verifikasi Wajib
 
 ```bash
-npm run lint:poc    # tsc --noEmit
-npm run build:poc   # vite build
+npm run lint:web    # tsc --noEmit
+npm run build:web   # vite build
 ```
 
 - Untuk perubahan UI, buka layar nyata di browser pada 390 px dan 1280 px. Jangan mengandalkan typecheck sebagai bukti fitur benar.

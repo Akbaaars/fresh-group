@@ -25,7 +25,6 @@ export function getBranchProducts(
   options?: {
     category?: ProductCategory;
     search?: string;
-    onlyPromoJsm?: boolean;
     includeTebusMurah?: boolean;
   }
 ): CatalogProduct[] {
@@ -44,10 +43,6 @@ export function getBranchProducts(
     if (!includeTebusMurah && product.isTebusMurah) continue;
 
     if (options?.category && options.category !== 'Semua' && product.category !== options.category) {
-      continue;
-    }
-
-    if (options?.onlyPromoJsm && !product.isPromoJsm) {
       continue;
     }
 

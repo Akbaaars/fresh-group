@@ -2,7 +2,7 @@
 ## Fresh Group Omnichannel Platform
 
 > Terakhir diperbarui: **20 November 2026**
-> Dasar analisis: `docs/00`–`docs/06`, `DESIGN.md`, `README.md`, `server.ts`, `src/**`, dan hasil `npm run lint`, unit test, serta `npm run build`.
+> Dasar analisis: `docs/00`–`docs/06`, `DESIGN.md`, `README.md`, `legacy/server.ts`, `legacy/src/**`, dan hasil `npm run lint`, unit test, serta `npm run build`.
 > Dokumen ini adalah peta status. Target produk tetap mengacu pada PRD dan spesifikasi di dokumen 00–06.
 
 ---
@@ -23,10 +23,10 @@ Centang `[x]` hanya boleh dipakai untuk item hijau. Jika sebuah item merah sudah
 
 | Status | Jumlah |
 | :--- | ---: |
-| 🟢 Hijau (selesai di prototipe) | **39** |
-| 🔴 Merah (gap / konflik) | **17** |
+| 🟢 Hijau (selesai di prototipe) | **41** |
+| 🔴 Merah (gap / konflik) | **16** |
 | ⚪ Belum dibuat | **20** |
-| **Total item** | **76** |
+| **Total item** | **77** |
 
 Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan dan dashboard operasional. Yang belum siap produksi adalah lapisan identitas & otorisasi, database/cache nyata, validasi runtime, integrasi POS dua arah, serta pemisahan peran `branch_admin` dan `owner` yang ketat.
 
@@ -48,6 +48,7 @@ Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan da
 - [x] 🟢 **Catatan per item keranjang.** Input catatan tersimpan per item dan ikut tampil di ringkasan pesanan.
 - [x] 🟢 **Bar progres Gratis Ongkir.** Menampilkan sisa belanja dan status gratis ongkir sesuai ambang cabang.
 - [x] 🟢 **Tebus Murah otomatis.** Rak terbuka saat subtotal mencapai ambang cabang (Rp 50.000) dan dibatasi satu unit per produk.
+- [x] 🟢 **Halaman kampanye Promo JSM.** Tab Promo kini halaman kampanye tersendiri: hero + countdown, ringkasan (jumlah produk JSM, hemat maksimum, voucher aktif, periode), filter kategori dan urutan hemat/harga, pencarian, voucher regional, serta rak Tebus Murah dengan progres. Kartu produknya dipakai bersama dengan beranda.
 - [x] 🟢 **Voucher dan tukar poin.** Voucher regional (`FRESHHEMAT10`, `ONGKIRGRATIS`) serta toggle tukar saldo poin dihitung ulang di server.
 - [x] 🟢 **Checkout satu layar.** Slot pengiriman/pengambilan, QRIS, Virtual Account, COD, dan Bayar di Kasir (pick-up).
 - [x] 🟢 **Pesanan idempoten di server.** `POST /v1/orders` mewajibkan `Idempotency-Key`, memvalidasi stok, dan menghitung total, voucher, ongkir, serta poin di server.
@@ -57,7 +58,7 @@ Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan da
 - [x] 🟢 **Kontrol data UU PDP.** Ekspor data member (JSON) dan anonimisasi tersedia dari akun pelanggan.
 - [x] 🟢 **PWA.** Manifest, ikon, service worker Workbox, instalasi ke perangkat, dan cache API wilayah/cabang.
 - [ ] 🔴 **Validasi ulang keranjang saat pindah cabang.** `handleSelectBranch` hanya mengganti cabang dan menampilkan toast; isi keranjang tidak divalidasi ulang terhadap stok cabang tujuan.
-- [ ] 🔴 **Countdown promo.** PRD meminta countdown promo; implementasi sengaja tidak memakai timer palsu dan belum punya sumber waktu promo nyata.
+- [x] 🟢 **Countdown promo.** Halaman Promo menampilkan hitung mundur sungguhan dari `endsAt` kampanye (`PROMO_CAMPAIGN` di seed) dan berganti ke label periode berakhir saat lewat; periode dari backend belum ada.
 - [ ] 🔴 **Seed member belum sesuai dokumen.** Dokumen menetapkan `Budi Santoso` / `081274001122` / `FGJ-2026-8841` / 12.500 poin; seed masih `Ibu Sari Wulandari` / `FG-2026-88412`.
 - [ ] ⚪ **Scan barcode kamera.** Baru berupa input manual; kamera native baru masuk Fase 4.
 
@@ -127,7 +128,7 @@ Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan da
 - [x] 🟢 **Tipografi terkendali.** Plus Jakarta Sans + JetBrains Mono, bobot maksimal 700 hanya untuk judul hero dan total pembayaran, angka memakai `tabular-nums`.
 - [x] 🟢 **Tanpa emoji di UI.** Ikon memakai `lucide-react`.
 - [x] 🟢 **Responsif dan aksesibel.** Mobile-first, safe-area, focus ring, dan `prefers-reduced-motion`.
-- [x] 🟢 **Token selaras CSS.** Token `@theme` di `src/index.css` sesuai tabel `DESIGN.md`.
+- [x] 🟢 **Token selaras CSS.** Token `@theme` di `legacy/src/index.css` sesuai tabel `DESIGN.md`.
 - [ ] 🔴 **Stroke ikon 1.75 konsisten.** Aturan desain meminta `strokeWidth={1.75}`, tetapi baru satu ikon yang eksplisit; mayoritas masih memakai default 2.
 
 ### 3.9 Quality Gates
@@ -160,5 +161,5 @@ Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan da
 ## 6. Cara Memperbarui Dokumen Ini
 
 1. Ubah checkbox dan penanda hanya setelah diverifikasi di kode atau lewat test.
-2. Jalankan `npm run lint`, `npx tsx --test src/utils/commerce.test.ts`, dan `npm run build`.
+2. Jalankan `npm run lint`, `npx tsx --test legacy/src/utils/commerce.test.ts`, dan `npm run build`.
 3. Perbarui tabel ringkasan pada bagian 2 agar jumlahnya tetap konsisten.

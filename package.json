@@ -4,15 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
-    "dev:poc": "vite --config poc/vite.config.ts",
-    "build": "vite build",
-    "build:poc": "vite build --config poc/vite.config.ts",
-    "lint:poc": "tsc -p poc/tsconfig.json --noEmit",
-    "start": "node server.ts",
-    "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "dev": "cd legacy && tsx server.ts",
+    "dev:web": "vite --config web/vite.config.ts",
+    "build": "cd legacy && vite build",
+    "build:web": "vite build --config web/vite.config.ts",
+    "lint": "cd legacy && tsc --noEmit",
+    "lint:web": "tsc -p web/tsconfig.json --noEmit",
+    "start": "cd legacy && node server.ts",
+    "preview": "cd legacy && vite preview",
+    "clean": "rm -rf legacy/dist legacy/server.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

@@ -1,11 +1,11 @@
 # Fresh Group — Omnichannel E-Grocery, Loyalty & Executive Control
 
-Platform belanja swalayan omnichannel untuk jaringan **Fresh Group** (pusat di Kota Jambi, ekspansi ke Palembang dan Tangerang). Repositori ini berisi **prototipe PWA interaktif** untuk pitching: etalase pelanggan, kartu member lintas kota, promo *Tebus Murah*, pemindaian/cek barcode, pemilih cabang lintas kota, antrean kasir, dan dashboard eksekutif.
+Platform belanja swalayan omnichannel untuk jaringan **Fresh Group** (pusat di Kota Jambi, ekspansi ke Palembang dan Tangerang). Repositori ini berisi **prototipe PWA interaktif** untuk pitching: etalase pelanggan, kartu member lintas kota, promo *Tebus Murah*, pemindaian/cek barcode, pemilih cabang lintas kota, antrean kasir, dan dashboard eksekutif. Migrasi UI terbaru dikerjakan sebagai PoC di [`web/`](web/); prototipe lama dipindahkan ke [`legacy/`](legacy/).
 
 Dokumentasi produk dan arsitektur ada di folder [`docs/`](docs/):
-[00 — Agents & Context](docs/00_agents_and_context.md) · [01 — PRD](docs/01_prd.md) · [03 — Arsitektur & Custom POS](docs/03_architecture_and_custom_pos.md) · [04 — Database & API](docs/04_database_and_api_spec.md) · [05 — Security & Compliance](docs/05_security_and_compliance.md) · [06 — Roadmap](docs/06_development_roadmap.md) · [07 — Status Implementasi](docs/07_implementation_status.md)
+[00 — Agents & Context](docs/00_agents_and_context.md) · [01 — PRD](docs/01_prd.md) · [02 — UI/UX Design System](docs/02_ui_ux_design_system.md) · [03 — Arsitektur & Custom POS](docs/03_architecture_and_custom_pos.md) · [04 — Database & API](docs/04_database_and_api_spec.md) · [05 — Security & Compliance](docs/05_security_and_compliance.md) · [06 — Roadmap](docs/06_development_roadmap.md) · [07 — Status Implementasi](docs/07_implementation_status.md)
 
-Pedoman visual kanonik (menggabungkan dokumen 02 — UI/UX Design System) ada di [`DESIGN.md`](DESIGN.md).
+Pedoman visual kanonik ada di [`DESIGN.md`](DESIGN.md); dokumen [02](docs/02_ui_ux_design_system.md) menjadi pointer ke sana.
 
 ---
 
@@ -13,8 +13,9 @@ Pedoman visual kanonik (menggabungkan dokumen 02 — UI/UX Design System) ada di
 
 | Area | Status |
 | :--- | :--- |
-| Peta status fitur | **39 hijau · 17 merah · 20 belum** — lihat [docs/07](docs/07_implementation_status.md) |
+| Peta status fitur | **41 hijau · 16 merah · 20 belum** — lihat [docs/07](docs/07_implementation_status.md) |
 | Prototipe PWA (customer + owner/cashier view) | Berjalan di repo ini (`npm run dev`) |
+| PoC UI arah A · Clean Commerce (`web/`) | Berjalan — `npm run dev:web`, pedoman di [DESIGN.md](DESIGN.md) |
 | Backend API `/v1` versi prototipe (Express + JSON store) | Berjalan, state disimpan di `.data/freshgroup-db.json` |
 | Sinkronisasi POS (webhook HMAC-SHA256 + anti-replay) | Simulasi berjalan dan diuji unit test |
 | OTP WhatsApp, pembayaran QRIS/VA, notifikasi WA | **Simulasi** (belum terhubung gateway nyata) |
@@ -28,6 +29,7 @@ Pedoman visual kanonik (menggabungkan dokumen 02 — UI/UX Design System) ada di
 ### Mode Pelanggan
 - Pemilih cabang lintas kota berupa daftar cabang dengan alamat, jam buka, dan WhatsApp.
 - Katalog dengan harga, stok, dan promo per cabang; pencarian dan filter kategori.
+- Halaman kampanye Promo JSM terpisah: hero + countdown, ringkasan hemat, filter/urutan, voucher regional, dan rak Tebus Murah.
 - Keranjang dengan catatan per item, *Tebus Murah*, voucher, dan poin.
 - Checkout *single-screen*: delivery/pick-up, slot waktu, metode bayar, idempoten di server.
 - Kartu member digital (QR + barcode) dan modal cek barcode produk (input manual).
@@ -59,18 +61,26 @@ Stack produksi yang ditargetkan (NestJS/Express + Zod, PostgreSQL 16, Redis 7, R
 ## Struktur Proyek
 
 ```text
-├── server.ts                  # Express: API /v1, HMAC POS, middleware Vite
-├── vite.config.ts             # Vite + VitePWA
-├── index.html                 # Entry HTML
+├── AGENTS.md                  # Konstitusi kerja AI agent
+├── DESIGN.md                  # Sistem desain kanonik (arah A · Clean Commerce)
+├── docker-compose.yml         # PostgreSQL 16 + Redis 7 (Fase 2)
 ├── docs/                      # Dokumen 00–07 (produk, arsitektur, status implementasi)
-├── public/                    # Ikon PWA & aset statis
-├── src/
-│   ├── App.tsx                # State utama, mode Pelanggan / Owner
-│   ├── components/            # CustomerHome, OwnerDashboard, BranchSelectorModal, dll.
-│   ├── data/                  # Seed cabang, produk, member, order
-│   ├── hooks/                 # Hook PWA install
-│   ├── types/                 # Tipe domain Fresh Group
-│   └── utils/                 # commerce.ts, security.ts, unit test
+├── design/concepts/           # Konsep visual & preview arah A/B
+├── web/                       # Aplikasi pelanggan baru (PoC Vite), satu layar per satu
+├── backend/                   # API NestJS (Fase 2, README target)
+├── mobile/                    # Aplikasi Expo (Fase 4, README target)
+├── legacy/                    # Prototipe lama: Express API + Vite + PWA
+│   ├── server.ts              # Express: API /v1, HMAC POS, middleware Vite
+│   ├── vite.config.ts         # Vite + VitePWA
+│   ├── index.html             # Entry HTML lama
+│   ├── public/                # Ikon PWA & aset statis lama
+│   └── src/
+│       ├── App.tsx            # State utama, mode Pelanggan / Owner
+│       ├── components/        # CustomerHome, OwnerDashboard, BranchSelectorModal, dll.
+│       ├── data/              # Seed cabang, produk, member, order
+│       ├── hooks/             # Hook PWA install
+│       ├── types/             # Tipe domain Fresh Group
+│       └── utils/             # commerce.ts, security.ts, unit test
 └── .env.example               # Template variabel environment
 ```
 
@@ -92,7 +102,7 @@ npm install
 ```bash
 npm run dev
 ```
-Server berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa dibuka dari HP di jaringan yang sama (`http://<IP-lokal>:3000`).
+Perintah ini menjalankan prototipe lama dari `legacy/`. Server berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa dibuka dari HP di jaringan yang sama (`http://<IP-lokal>:3000`).
 
 ### 3. Build & Jalankan Produksi
 ```bash
@@ -109,8 +119,16 @@ $env:NODE_ENV="production"; npm start
 ### 4. Verifikasi
 ```bash
 npm run lint
-npx tsx --test src/utils/commerce.test.ts
+npx tsx --test legacy/src/utils/commerce.test.ts
 ```
+
+### 5. PoC UI baru (`web/`)
+```bash
+npm run dev:web      # http://localhost:5180
+npm run lint:web     # tsc --noEmit
+npm run build:web    # build produksi PoC
+```
+PoC memakai seed sendiri di `web/src/data/seed.ts` dan mengikuti [DESIGN.md](DESIGN.md). Aplikasi lama tetap berjalan lewat `npm run dev` (dari `legacy/`) dan tidak disentuh selama migrasi layar berlangsung.
 
 ### Environment
 Server membaca `PORT` (default `3000`) dan `POS_WEBHOOK_SECRET` dari environment proses. Saat ini `.env` **belum** dimuat otomatis; set variabel lewat shell, atau tambahkan `import 'dotenv/config'` di `server.ts` bila ingin memakai `.env`.
@@ -153,7 +171,7 @@ Dokumen `docs/00`–`06` adalah **target resmi** ke depan; `docs/07` adalah peta
 5. **Auth & data:** JWT/RBAC, branch guard, Zod, PostgreSQL/Redis, Payment Gateway, dan WhatsApp Business API masih roadmap; prototipe memakai token simulasi, validasi manual, dan JSON store.
 6. **Stok:** safety stock buffer (default 2 unit) belum diterapkan pada katalog maupun validasi checkout.
 7. **Custom POS:** baru tersedia webhook stok masuk (HMAC + anti-replay) dan simulasi dashboard; adapter `IPosAdapter`, injeksi pesanan ke POS, sinkronisasi terjadwal, dan point earn kasir fisik belum dibuat.
-8. **Scan & promo:** dokumen menargetkan kamera native; implementasi masih input barcode manual. Countdown promo tidak dibuat agar tidak menampilkan timer palsu.
+8. **Scan & promo:** dokumen menargetkan kamera native; implementasi masih input barcode manual. Halaman Promo punya countdown dari periode kampanye seed (`PROMO_CAMPAIGN`), belum dari backend.
 9. **Tooling:** `strict` dan `noUncheckedIndexedAccess` belum aktif, ESLint/Prettier belum dikonfigurasi, `npm install` memerlukan penyesuaian peer dependency `esbuild`, dan `.env` belum dimuat otomatis (lihat bagian di atas).
 
 Rincian centang per fitur ada di [docs/07 — Status Implementasi](docs/07_implementation_status.md).

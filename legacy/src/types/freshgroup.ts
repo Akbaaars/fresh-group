@@ -100,6 +100,16 @@ export interface Voucher {
   minPurchase: number;
 }
 
+export interface PromoCampaign {
+  id: string;
+  code: string;
+  name: string;
+  kicker: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+}
+
 export interface CartItem {
   productId: string;
   qty: number;

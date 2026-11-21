@@ -6,11 +6,23 @@ import type {
   Order,
   PointLedgerEntry,
   Product,
+  PromoCampaign,
   Region,
   Voucher,
 } from '../types/freshgroup';
 
 export const HERO_BANNER_IMAGE = '/src/assets/images/hero_fresh_grocery_1794943546142.jpg';
+
+export const PROMO_CAMPAIGN: PromoCampaign = {
+  id: 'jsm-2026-11-20',
+  code: 'JSM',
+  name: 'Promo Akhir Pekan JSM',
+  kicker: 'Jumat–Minggu · Harga grosir harian',
+  description:
+    'Sembako, buah segar, dan protein pilihan dengan harga khusus akhir pekan. Stok dan harga mengikuti cabang aktif.',
+  startsAt: '2026-11-20T00:00:00+07:00',
+  endsAt: '2026-11-22T21:00:00+07:00',
+};
 
 export const REGIONS: Region[] = [
   { id: 'reg-jmb', code: 'JMB', name: 'Jambi', province: 'Jambi (Kantor Pusat)', isHq: true },

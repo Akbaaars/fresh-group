@@ -7,12 +7,8 @@ import {
   QrCode,
   Search,
   ScanBarcode,
-  Plus,
-  Minus,
-  MessageSquareText,
   Ticket,
   Coins,
-  Package,
   Clock,
   Apple,
   Wheat,
@@ -33,6 +29,7 @@ import {
 } from '../types/freshgroup';
 import { HERO_BANNER_IMAGE } from '../data/seedData';
 import { formatRupiah } from '../utils/commerce';
+import { ProductCard } from './ProductCard';
 
 interface CustomerHomeProps {
   activeRegion: Region;
@@ -42,6 +39,7 @@ interface CustomerHomeProps {
   onOpenQrModal: () => void;
   onOpenBarcodeScanner: () => void;
   onOpenAccount: () => void;
+  onOpenPromoPage: () => void;
   member: MemberProfile;
   voucherCount: number;
   products: CatalogProduct[];
@@ -49,8 +47,6 @@ interface CustomerHomeProps {
   onAddToCart: (productId: string, isTebusMurahItem: boolean) => void;
   onUpdateQty: (productId: string, delta: number) => void;
   onUpdateNote: (productId: string, notes: string) => void;
-  onlyPromoJsm: boolean;
-  onTogglePromoJsm: (val: boolean) => void;
   selectedCategory: ProductCategory;
   onSelectCategory: (cat: ProductCategory) => void;
   searchQuery: string;
@@ -75,33 +71,6 @@ const CATEGORY_TILES: CategoryTile[] = [
   { label: 'Semua', Icon: LayoutGrid, tone: 'text-stone-600' },
 ];
 
-const ProductImage: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return (
-      <div className="w-full h-full bg-stone-100 flex flex-col items-center justify-center p-4 text-stone-400">
-        <Package className="w-8 h-8 mb-1.5" aria-hidden="true" />
-        <span className="text-xs text-center font-medium text-stone-500 line-clamp-2">{alt}</span>
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      width={600}
-      height={600}
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-    />
-  );
-};
-
 export const CustomerHome: React.FC<CustomerHomeProps> = ({
   activeRegion,
   activeBranch,
@@ -110,6 +79,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
   onOpenQrModal,
   onOpenBarcodeScanner,
   onOpenAccount,
+  onOpenPromoPage,
   member,
   voucherCount,
   products,
@@ -117,8 +87,6 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
   onAddToCart,
   onUpdateQty,
   onUpdateNote,
-  onlyPromoJsm,
-  onTogglePromoJsm,
   selectedCategory,
   onSelectCategory,
   searchQuery,
@@ -227,7 +195,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
               Spesial {activeRegion.name}
             </span>
             <p className="text-xs md:text-sm font-semibold text-fresh-300 mt-2">
-              {onlyPromoJsm ? 'Katalog Promo Akhir Pekan (JSM)' : activeSlide.kicker}
+              {activeSlide.kicker}
             </p>
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight mt-1.5 text-balance leading-tight max-w-2xl">
               {activeSlide.title}
@@ -236,10 +204,10 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => onTogglePromoJsm(!onlyPromoJsm)}
+                  onClick={onOpenPromoPage}
                   className="px-4 py-2.5 rounded-lg bg-fresh-500 hover:bg-fresh-400 text-stone-950 font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap min-h-[44px]"
                 >
-                  {onlyPromoJsm ? 'Tampilkan Semua Produk' : 'Lihat Promo JSM'}
+                  Lihat Promo JSM
                 </button>
                 <span className="text-xs text-stone-200 tabular-nums">{activeSlide.note}</span>
               </div>
@@ -346,10 +314,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
           </h2>
           <button
             type="button"
-            onClick={() => {
-              onSelectCategory('Semua');
-              onTogglePromoJsm(true);
-            }}
+            onClick={onOpenPromoPage}
             className="text-xs md:text-sm font-semibold text-fresh-700 hover:underline cursor-pointer"
           >
             Lihat Promo
@@ -358,9 +323,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
         <div className="grid grid-cols-4 md:grid-cols-6 gap-2 md:gap-3">
           {CATEGORY_TILES.map(({ label, Icon, tone, hot }) => {
             const isPromoTile = label === 'Promo JSM';
-            const active = isPromoTile
-              ? onlyPromoJsm
-              : !onlyPromoJsm && selectedCategory === label;
+            const active = !isPromoTile && selectedCategory === label;
 
             return (
               <button
@@ -369,12 +332,10 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
                 aria-pressed={active}
                 onClick={() => {
                   if (isPromoTile) {
-                    onSelectCategory('Semua');
-                    onTogglePromoJsm(!onlyPromoJsm);
+                    onOpenPromoPage();
                     return;
                   }
                   onSelectCategory(label as ProductCategory);
-                  if (onlyPromoJsm) onTogglePromoJsm(false);
                 }}
                 className={`relative flex flex-col items-center gap-1.5 px-1.5 py-2.5 rounded-2xl border transition-colors cursor-pointer min-h-[84px] ${
                   active
@@ -412,7 +373,7 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
       <section aria-label="Pencarian dan Filter Katalog" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base md:text-lg font-semibold text-stone-900">
-            {onlyPromoJsm ? 'Promo JSM Hari Ini' : `Katalog Cabang ${activeRegion.name}`}
+            Katalog Cabang {activeRegion.name}
           </h2>
           <div className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 tabular-nums">
             <Clock className="w-3.5 h-3.5 text-fresh-700" aria-hidden="true" />
@@ -462,7 +423,6 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
               onClick={() => {
                 onSearchChange('');
                 onSelectCategory('Semua');
-                onTogglePromoJsm(false);
               }}
               className="mt-4 px-4 py-2 rounded-lg bg-fresh-600 text-white text-sm font-semibold hover:bg-fresh-700 cursor-pointer"
             >
@@ -471,133 +431,20 @@ export const CustomerHome: React.FC<CustomerHomeProps> = ({
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5">
-            {products.map((product) => {
-              const cartItem = cartByProduct.get(product.id);
-              const qty = cartItem?.qty ?? 0;
-              const isEditingNote = editingNoteId === product.id;
-
-              return (
-                <article
-                  key={product.id}
-                  className="group bg-white border border-stone-200 rounded-2xl overflow-hidden flex flex-col justify-between transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <div>
-                    <div className="relative aspect-square bg-stone-100 overflow-hidden">
-                      <ProductImage src={product.imageUrl} alt={product.name} />
-                      {product.discountPercent > 0 && (
-                        <span className="absolute top-2.5 left-2.5 bg-promo-600 text-white text-xs font-semibold px-2 py-0.5 rounded-md tabular-nums">
-                          -{product.discountPercent}%
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="p-3.5 md:p-4">
-                      {/* Unboxed metadata line */}
-                      <p className="text-xs text-stone-500 truncate">
-                        {product.category} · {product.unit}
-                      </p>
-
-                      <h3 className="text-sm md:text-base font-semibold text-stone-900 mt-1 line-clamp-2 min-h-[2.5rem]">
-                        {product.name}
-                      </h3>
-
-                      {/* Price & Points */}
-                      <div className="mt-2.5">
-                        {product.promoPrice !== null ? (
-                          <p className="text-xs text-stone-400 line-through tabular-nums">
-                            {formatRupiah(product.basePrice)}
-                          </p>
-                        ) : (
-                          <p className="text-xs text-stone-400">Harga cabang {activeRegion.name}</p>
-                        )}
-                        <div className="flex items-baseline justify-between gap-2 mt-0.5">
-                          <span
-                            className={`text-base md:text-lg font-semibold tabular-nums ${
-                              product.promoPrice !== null ? 'text-promo-600' : 'text-stone-900'
-                            }`}
-                          >
-                            {formatRupiah(product.effectivePrice)}
-                          </span>
-                          <span className="text-xs font-semibold text-brand-700 tabular-nums shrink-0">
-                            +{product.pointsReward} Poin
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="px-3.5 pb-3.5 md:px-4 md:pb-4 space-y-2">
-                    {!product.isAvailable ? (
-                      <button
-                        type="button"
-                        disabled
-                        className="w-full py-2 px-3 rounded-xl bg-stone-100 text-stone-500 text-xs font-semibold cursor-not-allowed min-h-[40px]"
-                      >
-                        Stok Habis di Cabang Ini
-                      </button>
-                    ) : qty === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => onAddToCart(product.id, false)}
-                        aria-label={`Tambah ${product.name} ke keranjang`}
-                        className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-fresh-50 hover:bg-fresh-600 text-fresh-700 hover:text-white text-xs md:text-sm font-semibold transition-colors cursor-pointer min-h-[40px]"
-                      >
-                        <Plus className="w-4 h-4" aria-hidden="true" />
-                        <span>Tambah</span>
-                      </button>
-                    ) : (
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-1 bg-fresh-50 border border-fresh-200 rounded-xl p-1">
-                          <button
-                            type="button"
-                            onClick={() => onUpdateQty(product.id, -1)}
-                            aria-label={`Kurangi jumlah ${product.name}`}
-                            className="w-10 h-10 rounded-lg bg-white text-fresh-700 hover:bg-fresh-100 flex items-center justify-center cursor-pointer"
-                          >
-                            <Minus className="w-4 h-4" />
-                          </button>
-                          <span className="text-sm font-semibold text-fresh-900 tabular-nums">
-                            {qty}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => onUpdateQty(product.id, 1)}
-                            aria-label={`Tambah jumlah ${product.name}`}
-                            className="w-10 h-10 rounded-lg bg-fresh-600 text-white hover:bg-fresh-700 flex items-center justify-center cursor-pointer"
-                          >
-                            <Plus className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEditingNoteId(isEditingNote ? null : product.id)
-                          }
-                          className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium text-stone-600 hover:text-fresh-700 py-1 cursor-pointer"
-                        >
-                          <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span className="truncate">
-                            {cartItem?.notes ? `Catatan: ${cartItem.notes}` : 'Tambah Catatan Item'}
-                          </span>
-                        </button>
-
-                        {isEditingNote && (
-                          <input
-                            type="text"
-                            value={cartItem?.notes ?? ''}
-                            onChange={(e) => onUpdateNote(product.id, e.target.value)}
-                            placeholder="Misal: pilih yang masih segar"
-                            aria-label={`Catatan untuk ${product.name}`}
-                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-stone-300 rounded-lg focus:outline-none focus:border-fresh-600"
-                          />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+            {products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                cartItem={cartByProduct.get(product.id)}
+                isEditingNote={editingNoteId === product.id}
+                onToggleNote={() =>
+                  setEditingNoteId((current) => (current === product.id ? null : product.id))
+                }
+                onAddToCart={() => onAddToCart(product.id, false)}
+                onUpdateQty={(delta) => onUpdateQty(product.id, delta)}
+                onUpdateNote={(notes) => onUpdateNote(product.id, notes)}
+              />
+            ))}
           </div>
         )}
       </section>

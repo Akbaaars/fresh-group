@@ -13,10 +13,19 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 
 ## Fase Saat Ini (2026-11)
 
-- Migrasi UI berjalan lewat PoC terisolasi di `poc/` (Vite + React + TypeScript), **satu layar per satu**.
-- Aplikasi lama di `src/` dan `server.ts` dibiarkan berjalan dan **tidak disentuh** sampai migrasi layar selesai.
-- `backend/` (NestJS), `web/` (Next.js), `mobile/` (Expo), dan `docker-compose.yml` **belum ada**. Jangan membuat scaffold kosong, folder kosong, atau infrastruktur prematur sebelum Fase 2.
+- Migrasi UI berjalan lewat PoC di `web/` (Vite + React + TypeScript), **satu layar per satu**.
+- Aplikasi lama dipindahkan ke `legacy/` dan dibiarkan berjalan (`npm run dev`) serta **tidak disentuh** sampai migrasi layar selesai.
+- `backend/` dan `mobile/` berisi README target saja; kodenya baru dibuat di Fase 2 dan Fase 4. Jangan menambah modul tiruan, folder kosong, atau infrastruktur prematur.
+- `docker-compose.yml` (PostgreSQL 16 + Redis 7) disiapkan untuk Fase 2 dan belum dipakai PoC.
 - Urutan layar: Beranda → Belanja → Promo → Pesanan → Akun → Checkout.
+
+## Struktur Repo
+
+- `web/` — aplikasi pelanggan (PoC Vite sekarang; target produksi Next.js saat Fase 2).
+- `backend/` — API NestJS (Fase 2, README saja).
+- `mobile/` — aplikasi Expo (Fase 4, README saja).
+- `legacy/` — prototipe lama (Vite + Express + JSON store) yang masih berjalan selama migrasi.
+- `docs/`, `design/concepts/`, `DESIGN.md`, `AGENTS.md`, `.agents/skills/`.
 
 ## Constraint Keras
 
@@ -37,7 +46,7 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 
 - Detail: `.agents/skills/anti-slop-senior-pro/SKILL.md`.
 - Ringkas: zero TODO/stub/alert palsu; strict TypeScript tanpa `any`/`@ts-ignore`; validasi Zod di batas API saat backend ada; setiap kontrol interaktif mengubah state atau memanggil API nyata.
-- Verifikasi wajib sebelum menyatakan selesai: `npm run lint:poc` + `npm run build:poc` untuk PoC, lalu cek layar nyata di 390 px dan 1280 px.
+- Verifikasi wajib sebelum menyatakan selesai: `npm run lint:web` + `npm run build:web` untuk PoC, lalu cek layar nyata di 390 px dan 1280 px.
 
 ## Alur Kerja
 

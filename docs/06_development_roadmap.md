@@ -5,7 +5,7 @@
 
 ## FASE 0: Penyiapan Lingkungan & Standar Kualitas (Hari 1)
 **Tujuan:** Menyiapkan fondasi repositori, *linter*, aturan *anti-slop*, dan struktur folder agar pengembangan berjalan cepat dan konsisten.
-* [ ] Repositori ini memakai `poc/` untuk PoC UI. Target produksi Fase 2+: `web/` (Next.js), `backend/` (NestJS), dan `mobile/` (Expo). Jangan membuat scaffold kosong sebelum fasenya tiba.
+* [x] Struktur monorepo sudah disiapkan: `web/` (PoC UI, target Next.js), `backend/` dan `mobile/` (README target), `legacy/` (prototipe lama), serta `docker-compose.yml` (PostgreSQL 16 + Redis 7 untuk Fase 2). Kode backend/native baru dibuat saat fasenya tiba.
 * [ ] Pasang konfigurasi ketat TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint (larangan `any` dan variabel tak terpakai), Prettier, dan Zod.
 * [ ] Simpan seluruh dokumen spesifikasi (`00` s/d `06`) di folder `/docs` sebagai acuan pengembangan.
 
@@ -27,7 +27,7 @@
      * Kartu omzet gabungan grup *real-time*, grafik perbandingan performa & SLA antar cabang, serta peringatan stok kritis (tanpa tombol kerja kasir).
   4. **Floating 3-Role Switcher:** Tombol pengalih cepat di sudut layar (`Pelanggan` | `Admin Cabang` | `Owner HQ`).
 * **Deliverable:** Tautan aplikasi live di Vercel/Netlify yang siap dibuka di HP Owner Fresh Group.
-  > **Revisi 2026-11:** fase ini dieksekusi bertahap satu layar per satu di `poc/` (Beranda → Belanja → Promo → Pesanan → Akun → Checkout). Tampilan mengikuti `DESIGN.md`, bukan bingkai 412 px.
+  > **Revisi 2026-11:** fase ini dieksekusi bertahap satu layar per satu di `web/` (Beranda → Belanja → Promo → Pesanan → Akun → Checkout). Tampilan mengikuti `DESIGN.md`, bukan bingkai 412 px.
 
 ---
 

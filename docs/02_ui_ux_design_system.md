@@ -30,4 +30,4 @@
 
 ## Implementasi
 
-PoC berjalan di `poc/` (Vite + React + TypeScript). Aturan kerja agent ada di `AGENTS.md` dan skill `fresh-group-ui-ux`.
+PoC berjalan di `web/` (Vite + React + TypeScript); prototipe lama berada di `legacy/`. Aturan kerja agent ada di `AGENTS.md` dan skill `fresh-group-ui-ux`.

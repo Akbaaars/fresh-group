@@ -1,6 +1,6 @@
 ---
 name: fresh-group-ui-ux
-description: Sistem desain Fresh Group arah A · Clean Commerce — palet brand asli, responsif 390/1280, kepadatan ala Alfagift/Klik Indomaret. Gunakan untuk semua pekerjaan UI di poc/ maupun layar produksi.
+description: Sistem desain Fresh Group arah A · Clean Commerce — palet brand asli, responsif 390/1280, kepadatan ala Alfagift/Klik Indomaret. Gunakan untuk semua pekerjaan UI di web/ maupun layar produksi.
 ---
 
 # Fresh Group UI/UX — Arah A · Clean Commerce
