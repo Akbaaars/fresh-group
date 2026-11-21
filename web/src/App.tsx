@@ -3,6 +3,7 @@ import AccountScreen from './components/AccountScreen';
 import AppHeader from './components/AppHeader';
 import BelanjaScreen from './components/BelanjaScreen';
 import BottomNav from './components/BottomNav';
+import CheckoutScreen from './components/CheckoutScreen';
 import HomeScreen from './components/HomeScreen';
 import OrdersScreen from './components/OrdersScreen';
 import PromoScreen from './components/PromoScreen';
@@ -22,6 +23,7 @@ export default function App() {
   const [catalogQuery, setCatalogQuery] = useState('');
   const [promoEntryTab, setPromoEntryTab] = useState<PromoTab>('special');
   const [routineLists, setRoutineLists] = useState<RoutineList[]>(ROUTINE_LISTS);
+  const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
@@ -60,7 +62,14 @@ export default function App() {
   const navigate = (next: Screen) => {
     if (next === 'belanja') setCatalogQuery('');
     if (next === 'promo') setPromoEntryTab('special');
+    if (next !== 'checkout') setReturnTo(next);
     setScreen(next);
+    window.scrollTo(0, 0);
+  };
+
+  const openCheckout = () => {
+    if (screen !== 'checkout') setReturnTo(screen);
+    setScreen('checkout');
     window.scrollTo(0, 0);
   };
 
@@ -111,7 +120,7 @@ export default function App() {
         cartCount={cartCount}
         onOpenBranch={() => setSheet('branch')}
         onNavigate={navigate}
-        onCheckout={() => showToast('Checkout dibangun setelah layar Akun.')}
+        onCheckout={openCheckout}
       />
 
       {screen === 'home' ? (
@@ -153,6 +162,16 @@ export default function App() {
         <OrdersScreen
           onShop={() => navigate('belanja')}
           onOpenMember={() => setSheet('member')}
+        />
+      ) : screen === 'checkout' ? (
+        <CheckoutScreen
+          branch={branch}
+          fulfillment={fulfillment}
+          cart={cart}
+          onFulfillment={setFulfillment}
+          onOpenBranch={() => setSheet('branch')}
+          onBack={() => navigate(returnTo)}
+          onShop={() => navigate('belanja')}
         />
       ) : (
         <AccountScreen

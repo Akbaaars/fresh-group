@@ -153,7 +153,7 @@ Urutan tetap dari atas ke bawah:
 - **Promo:** tab Harga Spesial / Tebus Murah / Voucher; hero kampanye + penanda berakhir (statis); 4 stat tile; kartu voucher; katalog promo dengan label persen di foto dan harga grosir.
 - **Pesanan:** tab Transaksi di Aplikasi / Transaksi di Toko; empty state jujur tanpa riwayat palsu, masing-masing dengan ilustrasi garis, judul, penjelasan, dan CTA belanja. Transaksi di Toko juga membuka **Kartu Kasir** sebagai jalur pembayaran di cabang. Mobile: kartu empty state bertumpuk; desktop: art 280 px di kiri, salinan dan CTA di kanan.
 - **Akun:** baris profil (avatar inisial, nama, telepon, kode member `mono`, tombol QR); kartu member hijau solid dengan kode, poin, voucher, level, dan tombol **Kartu**; 3 stat tile (daftar rutin, voucher aktif, cabang). Menu nyata: Alamat & cabang, Voucher saya (deep-link tab Voucher), Belanja rutin, Kartu Kasir, Riwayat pesanan. Bantuan & garansi serta Pengaturan akun tampil sebagai baris statis berlabel **Menyusul** — tidak bisa diklik selama belum dibangun. Panel garansi segar menutup kolom kanan. Mobile: satu kolom bertumpuk; desktop: dua kolom seimbang dengan panel garansi di bawah menu kanan.
-- **Checkout:** dua kolom desktop — kiri (metode, alamat, jadwal, pembayaran, catatan), kanan ringkasan lengket (subtotal, ongkir, voucher, poin, total + CTA). Mobile: kartu bertumpuk + bar total lengket. Empty cart menampilkan state kosong dengan CTA.
+- **Checkout:** dua kolom desktop — kiri (metode pemenuhan, alamat/lokasi, jadwal, pembayaran, catatan), kanan ringkasan lengket (progres gratis ongkir, item, voucher, poin, total + CTA). Semua pilihan adalah state nyata: segmented Antar/Ambil, slot jadwal bergilir (slot hari ini disembunyikan setelah pukul 16.00), QRIS/VA/COD/Bayar di kasir (terakhir khusus pickup), voucher dengan syarat minimum, dan tukar 2.500 poin. Mobile: kartu bertumpuk + bar total lengket di atas nav bawah. CTA membuka sheet **Periksa pesanan** berisi rekapitulasi; sheet menyatakan eksplisit bahwa PoC belum mengirim pesanan (API dan pembayaran aktif di Fase 2). Empty cart menampilkan state kosong dengan CTA belanja.
 - **Sheet cabang:** tab kota + daftar kartu cabang (alamat, jam, jarak, gratis ongkir) + segmented Antar/Ambil. Tanpa peta interaktif.
 - **Sheet Kartu Kasir:** kode member `font-mono`, barcode hitam-putih, poin, instruksi ke kasir.
 
@@ -233,6 +233,7 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 | Layar Promo | `web/src/components/PromoScreen.tsx` |
 | Layar Pesanan | `web/src/components/OrdersScreen.tsx` |
 | Layar Akun | `web/src/components/AccountScreen.tsx` |
+| Layar Checkout | `web/src/components/CheckoutScreen.tsx` |
 | Kartu produk & flash | `web/src/components/ProductCard.tsx`, `FlashCard.tsx` |
 | Sheet cabang & Kartu Kasir | `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx` |
 | Konsep interaktif (review) | `design/concepts/fresh-phase1-concept.html` |

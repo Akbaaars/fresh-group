@@ -290,6 +290,7 @@ export interface Voucher {
   minSpend: number;
   validUntil: string;
   kind: 'fixed' | 'shipping';
+  value: number;
 }
 
 export const VOUCHERS: Voucher[] = [
@@ -300,6 +301,7 @@ export const VOUCHERS: Voucher[] = [
     minSpend: 50000,
     validUntil: '31 Desember 2026',
     kind: 'fixed',
+    value: 10000,
   },
   {
     code: 'ONGKIRGRATIS',
@@ -308,6 +310,7 @@ export const VOUCHERS: Voucher[] = [
     minSpend: 0,
     validUntil: '31 Desember 2026',
     kind: 'shipping',
+    value: 0,
   },
 ];
 
@@ -318,6 +321,7 @@ export const MEMBER = {
   points: 12500,
   vouchers: 2,
   level: 'Fresh Gold',
+  address: 'Jl. Kolonel Abunjani No. 12, Sipin, Kota Jambi',
 };
 
 export const HERO_IMAGE = '/images/hero.jpg';

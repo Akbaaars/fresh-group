@@ -14,12 +14,13 @@ Migrasi UI berjalan layar demi layar di [`web/`](web/), sementara prototipe lama
 | <img src="web/previews/orders-app-mobile.png" alt="Pesanan aplikasi mobile" width="300" /> | <img src="web/previews/orders-app-desktop.png" alt="Pesanan aplikasi desktop" width="640" /> |
 | <img src="web/previews/orders-store-mobile.png" alt="Transaksi toko mobile" width="300" /> | <img src="web/previews/orders-store-desktop.png" alt="Transaksi toko desktop" width="640" /> |
 | <img src="web/previews/account-mobile.png" alt="Akun mobile" width="300" /> | <img src="web/previews/account-desktop.png" alt="Akun desktop" width="640" /> |
+| <img src="web/previews/checkout-mobile.png" alt="Checkout mobile" width="300" /> | <img src="web/previews/checkout-desktop.png" alt="Checkout desktop" width="640" /> |
 
 ## Status Proyek
 
 | Area | Status | Lokasi |
 | :--- | :--- | :--- |
-| PoC UI baru (arah A · Clean Commerce) | Beranda, Belanja, Promo, Pesanan, dan Akun selesai serta responsif 390/1280. Belanja mencakup Sering dibeli, daftar rutin terjadwal dengan Tambah semua/Pilih item, dan sheet Buat daftar. Promo mencakup Harga Spesial, Tebus Murah dengan progres syarat cabang, dan voucher dengan salin kode. Pesanan memisahkan Transaksi di Aplikasi dan Transaksi di Toko dengan empty state jujur dan jalur Kartu Kasir. Akun menampilkan profil, kartu member, stat tile, menu nyata (alamat/cabang, voucher, belanja rutin, Kartu Kasir, riwayat pesanan), serta baris jujur berlabel Menyusul untuk bantuan dan pengaturan. Layar Checkout menyusul. | [`web/`](web/) |
+| PoC UI baru (arah A · Clean Commerce) | Semua layar target selesai dan responsif 390/1280: Beranda, Belanja, Promo, Pesanan, Akun, Checkout. Belanja mencakup Sering dibeli, daftar rutin terjadwal dengan Tambah semua/Pilih item, dan sheet Buat daftar. Promo mencakup Harga Spesial, Tebus Murah dengan progres syarat cabang, dan voucher dengan salin kode. Pesanan memisahkan Transaksi di Aplikasi dan Transaksi di Toko dengan empty state jujur dan jalur Kartu Kasir. Akun menampilkan profil, kartu member, stat tile, menu nyata, serta baris jujur berlabel Menyusul. Checkout menghitung ongkir, voucher, dan poin dari cabang aktif dengan sheet Periksa pesanan; pengiriman pesanan dan pembayaran menunggu API Fase 2. | [`web/`](web/) |
 | Prototipe legacy | PWA + API `/v1` simulasi berjalan: katalog, keranjang, Tebus Murah, checkout, pelacakan, dashboard kasir/owner, sinkronisasi POS. Status rinci: 41 hijau · 16 merah · 20 belum. | [`legacy/`](legacy/) |
 | Backend produksi | Belum dimulai. Target: NestJS + PostgreSQL 16 + Redis 7 (Fase 2). | [`backend/`](backend/) |
 | Aplikasi native | Belum dimulai. Target: React Native + Expo (Fase 4). | [`mobile/`](mobile/) |

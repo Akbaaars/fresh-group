@@ -1,0 +1,588 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Banknote,
+  Check,
+  ChevronRight,
+  Coins,
+  CreditCard,
+  Info,
+  MapPin,
+  QrCode,
+  ShieldCheck,
+  ShoppingBasket,
+  Store,
+  Ticket,
+  Truck,
+  X,
+} from 'lucide-react';
+import type { Branch, Voucher } from '../data/seed';
+import { MEMBER, PRODUCTS, VOUCHERS } from '../data/seed';
+import { money } from '../lib/format';
+import type { Fulfillment } from '../types';
+
+type Payment = 'qris' | 'va' | 'cod' | 'store';
+
+const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof QrCode }> = [
+  { id: 'qris', label: 'QRIS', hint: 'Semua e-wallet dan m-banking', Icon: QrCode },
+  { id: 'va', label: 'Virtual Account', hint: 'Transfer bank, verifikasi otomatis', Icon: CreditCard },
+  { id: 'cod', label: 'COD', hint: 'Bayar saat pesanan tiba', Icon: Banknote },
+  { id: 'store', label: 'Bayar di kasir', hint: 'Bayar saat mengambil pesanan', Icon: Store },
+];
+
+const POINTS_REDEEM = 2500;
+
+interface Slot {
+  id: string;
+  time: string;
+  dateLabel: string;
+  note?: string;
+}
+
+function buildSlots(): Slot[] {
+  const now = new Date();
+  const dateOf = (offset: number) => {
+    const day = new Date(now);
+    day.setDate(day.getDate() + offset);
+    return day.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
+  };
+
+  const slots: Slot[] = [];
+  if (now.getHours() < 16) {
+    slots.push({ id: 'today', time: '16.00–18.00', dateLabel: `Hari ini, ${dateOf(0)}`, note: 'Tercepat' });
+  }
+  slots.push({ id: 'tomorrow-am', time: '08.00–10.00', dateLabel: `Besok, ${dateOf(1)}` });
+  slots.push({ id: 'tomorrow-pm', time: '16.00–18.00', dateLabel: `Besok, ${dateOf(1)}` });
+  if (slots.length < 3) {
+    slots.push({ id: 'after-am', time: '08.00–10.00', dateLabel: dateOf(2) });
+  }
+  return slots;
+}
+
+interface CheckoutScreenProps {
+  branch: Branch;
+  fulfillment: Fulfillment;
+  cart: Record<string, number>;
+  onFulfillment: (fulfillment: Fulfillment) => void;
+  onOpenBranch: () => void;
+  onBack: () => void;
+  onShop: () => void;
+}
+
+export default function CheckoutScreen({
+  branch,
+  fulfillment,
+  cart,
+  onFulfillment,
+  onOpenBranch,
+  onBack,
+  onShop,
+}: CheckoutScreenProps) {
+  const pickup = fulfillment === 'pickup';
+  const [slots] = useState<Slot[]>(buildSlots);
+  const [slotId, setSlotId] = useState('');
+  const [payment, setPayment] = useState<Payment>('qris');
+  const [voucherCode, setVoucherCode] = useState<string | null>(null);
+  const [usePoints, setUsePoints] = useState(false);
+  const [note, setNote] = useState('');
+  const [review, setReview] = useState(false);
+
+  const items = useMemo(
+    () =>
+      PRODUCTS.filter((product) => (cart[product.id] ?? 0) > 0).map((product) => ({
+        product,
+        qty: cart[product.id],
+      })),
+    [cart],
+  );
+
+  const subtotal = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
+  const shipping = pickup ? 0 : subtotal >= branch.freeShip ? 0 : branch.deliveryFee;
+
+  const selectedVoucher = VOUCHERS.find((voucher) => voucher.code === voucherCode) ?? null;
+  const voucherEligible = (voucher: Voucher) =>
+    voucher.kind === 'fixed' ? subtotal >= voucher.minSpend : !pickup;
+  const voucherDiscount =
+    selectedVoucher && voucherEligible(selectedVoucher) && selectedVoucher.kind === 'fixed'
+      ? selectedVoucher.value
+      : 0;
+  const shippingDiscount =
+    selectedVoucher && voucherEligible(selectedVoucher) && selectedVoucher.kind === 'shipping'
+      ? shipping
+      : 0;
+  const effectiveShipping = pickup ? 0 : Math.max(0, shipping - shippingDiscount);
+  const pointsDiscount = usePoints ? Math.min(POINTS_REDEEM, subtotal - voucherDiscount) : 0;
+  const total = Math.max(0, subtotal - voucherDiscount - pointsDiscount + effectiveShipping);
+  const shippingFree = effectiveShipping === 0;
+
+  const activeSlot = slots.find((slot) => slot.id === slotId) ?? slots[0];
+  const paymentLabel = PAYMENTS.find((method) => method.id === payment)?.label ?? '';
+  const voucherSummary = selectedVoucher
+    ? selectedVoucher.kind === 'fixed'
+      ? `${selectedVoucher.code} · −${money(voucherDiscount)}`
+      : `${selectedVoucher.code} · Gratis ongkir`
+    : 'Tanpa voucher';
+
+  const changeFulfillment = (next: Fulfillment) => {
+    onFulfillment(next);
+    if (next === 'pickup' && selectedVoucher?.kind === 'shipping') setVoucherCode(null);
+    if (next === 'delivery' && payment === 'store') setPayment('qris');
+  };
+
+  useEffect(() => {
+    if (!review) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setReview(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [review]);
+
+  return (
+    <main className="app-main checkout-main">
+      <div className="app-container">
+        <div className="checkout-head">
+          <button className="icon-btn" type="button" onClick={onBack} aria-label="Kembali">
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+          <div>
+            <span className="eyebrow">Ringkasan belanja</span>
+            <h1>Checkout</h1>
+          </div>
+          <span className="checkout-secure">
+            <ShieldCheck size={13} aria-hidden="true" />
+            Harga cabang aktif
+          </span>
+        </div>
+
+        {items.length === 0 ? (
+          <section className="checkout-card checkout-empty">
+            <span className="ce-ico">
+              <ShoppingBasket size={22} aria-hidden="true" />
+            </span>
+            <h2>Keranjang masih kosong</h2>
+            <p>Tambahkan produk dari Beranda, Belanja, atau Promo untuk mulai checkout.</p>
+            <button className="btn-primary" type="button" onClick={onShop}>
+              Mulai belanja
+              <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          </section>
+        ) : (
+          <div className="checkout-grid">
+            <div className="checkout-col">
+              <section className="checkout-card" aria-labelledby="co-fulfill">
+                <h2 id="co-fulfill">Metode pemenuhan</h2>
+                <button className="pickup-branch" type="button" onClick={onOpenBranch}>
+                  <span className="pb-ico">
+                    {pickup ? (
+                      <Store size={15} aria-hidden="true" />
+                    ) : (
+                      <MapPin size={15} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className="pb-info">
+                    <strong>{branch.name}</strong>
+                    <small>
+                      {branch.city} · {pickup ? 'Ambil di toko' : 'Antar ke alamat'} · Buka{' '}
+                      {branch.hours}
+                    </small>
+                  </span>
+                  <ChevronRight className="pb-chev" size={15} aria-hidden="true" />
+                </button>
+                <div className="seg" role="radiogroup" aria-label="Metode pemenuhan">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={!pickup}
+                    className={!pickup ? 'is-active' : ''}
+                    onClick={() => changeFulfillment('delivery')}
+                  >
+                    <Truck size={14} aria-hidden="true" />
+                    Antar ke alamat
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={pickup}
+                    className={pickup ? 'is-active' : ''}
+                    onClick={() => changeFulfillment('pickup')}
+                  >
+                    <Store size={14} aria-hidden="true" />
+                    Ambil di toko
+                  </button>
+                </div>
+              </section>
+
+              <section className="checkout-card" aria-labelledby="co-address">
+                <h2 id="co-address">{pickup ? 'Lokasi pengambilan' : 'Alamat pengiriman'}</h2>
+                <div className="address-card">
+                  <span className="pb-ico">
+                    {pickup ? (
+                      <Store size={15} aria-hidden="true" />
+                    ) : (
+                      <MapPin size={15} aria-hidden="true" />
+                    )}
+                  </span>
+                  <div>
+                    <strong>
+                      {pickup ? `Fresh Swalayan ${branch.name}` : `Rumah · ${MEMBER.name}`}
+                    </strong>
+                    <p>
+                      {pickup
+                        ? `${branch.address} · Buka ${branch.hours}`
+                        : `${MEMBER.phone} · ${MEMBER.address}`}
+                    </p>
+                  </div>
+                </div>
+                {pickup ? null : (
+                  <p className="field-hint">
+                    Alamat utama akun. Pengubahan alamat menyusul bersama pengaturan akun
+                    {branch.city !== 'Jambi' ? '; alamat terdaftar di Kota Jambi' : ''}.
+                  </p>
+                )}
+              </section>
+
+              <section className="checkout-card" aria-labelledby="co-slot">
+                <h2 id="co-slot">{pickup ? 'Jadwal ambil' : 'Jadwal antar'}</h2>
+                <div className="slot-list" role="radiogroup" aria-label="Jadwal pesanan">
+                  {slots.map((slot) => {
+                    const active = slot.id === activeSlot.id;
+                    return (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className={`slot${active ? ' is-active' : ''}`}
+                        onClick={() => setSlotId(slot.id)}
+                      >
+                        <span className="slot-dot" aria-hidden="true" />
+                        <span className="slot-txt">
+                          <strong>{slot.time}</strong>
+                          <small>{slot.dateLabel}</small>
+                        </span>
+                        {slot.note ? <span className="slot-note">{slot.note}</span> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="checkout-card" aria-labelledby="co-pay">
+                <h2 id="co-pay">Pembayaran</h2>
+                <div className="pay-list" role="radiogroup" aria-label="Metode pembayaran">
+                  {PAYMENTS.map(({ id, label, hint, Icon }) => {
+                    const disabled = id === 'store' && !pickup;
+                    const active = payment === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        disabled={disabled}
+                        className={`pay-row${active ? ' is-active' : ''}`}
+                        onClick={() => setPayment(id)}
+                      >
+                        <span className="pay-ico">
+                          <Icon size={15} aria-hidden="true" />
+                        </span>
+                        <span className="pay-txt">
+                          <strong>{label}</strong>
+                          <small>{disabled ? 'Khusus ambil di toko' : hint}</small>
+                        </span>
+                        <span className="pay-check" aria-hidden="true">
+                          {active ? <Check size={13} /> : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section className="checkout-card" aria-labelledby="co-note">
+                <h2 id="co-note">
+                  Catatan pesanan <span className="co-muted">· opsional</span>
+                </h2>
+                <textarea
+                  className="checkout-note"
+                  rows={3}
+                  maxLength={160}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="Contoh: titip di satpam jika tidak ada orang."
+                  aria-label="Catatan pesanan"
+                />
+              </section>
+            </div>
+
+            <aside className="checkout-card checkout-summary" aria-labelledby="co-summary">
+              <h2 id="co-summary">Ringkasan pesanan</h2>
+              <div className="sum-scroll">
+                {pickup ? null : (
+                  <div className={`ship-progress${shippingFree ? ' is-done' : ''}`}>
+                    <div className="ship-copy">
+                      <Truck size={13} aria-hidden="true" />
+                      <span>
+                        {selectedVoucher?.kind === 'shipping' && shippingFree ? (
+                          <strong>Ongkir gratis via ONGKIRGRATIS</strong>
+                        ) : shippingFree ? (
+                          <strong>Gratis ongkir aktif</strong>
+                        ) : (
+                          <>
+                            Tambah <strong>{money(branch.freeShip - subtotal)}</strong> lagi untuk
+                            gratis ongkir
+                          </>
+                        )}
+                      </span>
+                    </div>
+                    <div
+                      className="progress"
+                      role="progressbar"
+                      aria-label="Progres gratis ongkir"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={
+                        shippingFree
+                          ? 100
+                          : Math.min(100, Math.round((subtotal / branch.freeShip) * 100))
+                      }
+                    >
+                      <span
+                        style={{
+                          width: `${
+                            shippingFree
+                              ? 100
+                              : Math.min(100, Math.round((subtotal / branch.freeShip) * 100))
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="sum-items">
+                  {items.map(({ product, qty }) => (
+                    <div className="sum-item" key={product.id}>
+                      <img src={product.img} alt="" decoding="async" />
+                      <div className="si-info">
+                        <strong>{product.name}</strong>
+                        <span>
+                          {money(product.price)} · <span className="tabular">{qty}×</span>
+                        </span>
+                      </div>
+                      <b className="tabular">{money(product.price * qty)}</b>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="sum-block">
+                  <span className="sum-block-title">
+                    <Ticket size={12} aria-hidden="true" />
+                    Voucher
+                  </span>
+                  <div className="vpick-list" role="radiogroup" aria-label="Voucher">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={voucherCode === null}
+                      className={`vpick${voucherCode === null ? ' is-active' : ''}`}
+                      onClick={() => setVoucherCode(null)}
+                    >
+                      <span className="vpick-main">
+                        <strong>Tanpa voucher</strong>
+                        <small>Harga normal</small>
+                      </span>
+                    </button>
+                    {VOUCHERS.map((voucher) => {
+                      const eligible = voucherEligible(voucher);
+                      const active = voucherCode === voucher.code;
+                      return (
+                        <button
+                          key={voucher.code}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          disabled={!eligible}
+                          className={`vpick${active ? ' is-active' : ''}`}
+                          onClick={() => setVoucherCode(voucher.code)}
+                        >
+                          <span className="vpick-main">
+                            <strong>
+                              <span className="mono">{voucher.code}</span>
+                              <span className="vpick-val">
+                                {voucher.kind === 'fixed'
+                                  ? `−${money(voucher.value)}`
+                                  : 'Gratis ongkir'}
+                              </span>
+                            </strong>
+                            <small>
+                              {voucher.kind === 'fixed'
+                                ? `Min. belanja ${money(voucher.minSpend)}`
+                                : pickup
+                                  ? 'Khusus pesanan antar'
+                                  : 'Subsidi ongkir kurir'}
+                            </small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <button
+                  className={`points-toggle${usePoints ? ' is-on' : ''}`}
+                  type="button"
+                  aria-pressed={usePoints}
+                  onClick={() => setUsePoints((current) => !current)}
+                >
+                  <Coins size={14} aria-hidden="true" />
+                  <span className="pt-copy">
+                    <strong>Tukar {POINTS_REDEEM.toLocaleString('id-ID')} poin</strong>
+                    <small>Saldo {MEMBER.points.toLocaleString('id-ID')} poin</small>
+                  </span>
+                  <span className="pt-value tabular">−{money(POINTS_REDEEM)}</span>
+                  <span className="switch" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="summary-foot">
+                <div className="sum-totals">
+                  <div className="sum-row">
+                    <span>Subtotal</span>
+                    <span className="tabular">{money(subtotal)}</span>
+                  </div>
+                  <div className="sum-row">
+                    <span>Ongkir</span>
+                    <span className={`tabular${effectiveShipping === 0 ? ' is-free' : ''}`}>
+                      {pickup
+                        ? 'Ambil di toko'
+                        : effectiveShipping === 0
+                          ? 'Gratis'
+                          : money(effectiveShipping)}
+                    </span>
+                  </div>
+                  <div className="sum-row">
+                    <span>Voucher</span>
+                    <span className={`tabular${voucherDiscount > 0 ? ' is-free' : ''}`}>
+                      {voucherDiscount > 0
+                        ? `−${money(voucherDiscount)}`
+                        : selectedVoucher?.kind === 'shipping' && shippingDiscount > 0
+                          ? 'Gratis ongkir'
+                          : '—'}
+                    </span>
+                  </div>
+                  <div className="sum-row">
+                    <span>Poin</span>
+                    <span className={`tabular${pointsDiscount > 0 ? ' is-free' : ''}`}>
+                      {pointsDiscount > 0 ? `−${money(pointsDiscount)}` : 'Tidak dipakai'}
+                    </span>
+                  </div>
+                  <div className="sum-row is-total">
+                    <span>Total</span>
+                    <strong className="tabular">{money(total)}</strong>
+                  </div>
+                </div>
+                <button className="btn-primary btn-block" type="button" onClick={() => setReview(true)}>
+                  Tinjau pesanan
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+                <p className="trust-line">
+                  <ShieldCheck size={12} aria-hidden="true" />
+                  Total mengikuti cabang aktif. Pesanan belum dikirim ke server.
+                </p>
+              </div>
+            </aside>
+          </div>
+        )}
+      </div>
+
+      {items.length > 0 ? (
+        <div className="checkout-bar">
+          <div className="checkout-bar-total">
+            <span>Total</span>
+            <strong className="tabular">{money(total)}</strong>
+          </div>
+          <button className="btn-primary" type="button" onClick={() => setReview(true)}>
+            Tinjau pesanan
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
+      {review ? (
+        <div className="sheet-layer">
+          <button className="sheet-scrim" type="button" onClick={() => setReview(false)} aria-label="Tutup" />
+          <div className="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="review-title">
+            <div className="sheet-grab" aria-hidden="true" />
+            <div className="sheet-head">
+              <div>
+                <h2 id="review-title">Periksa pesanan</h2>
+                <p>Pastikan metode, jadwal, dan pembayaran sudah benar.</p>
+              </div>
+              <button className="icon-btn" type="button" onClick={() => setReview(false)} aria-label="Tutup">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="sheet-body">
+              <dl className="review-list">
+                <div>
+                  <dt>Metode</dt>
+                  <dd>
+                    {pickup ? 'Ambil di toko' : 'Antar ke alamat'} · {branch.name}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{pickup ? 'Lokasi' : 'Alamat'}</dt>
+                  <dd>{pickup ? branch.address : `${MEMBER.name} · ${MEMBER.address}`}</dd>
+                </div>
+                <div>
+                  <dt>Jadwal</dt>
+                  <dd>
+                    {activeSlot.time} · {activeSlot.dateLabel}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Pembayaran</dt>
+                  <dd>{paymentLabel}</dd>
+                </div>
+                <div>
+                  <dt>Voucher</dt>
+                  <dd>{voucherSummary}</dd>
+                </div>
+                <div>
+                  <dt>Poin</dt>
+                  <dd>
+                    {pointsDiscount > 0
+                      ? `Tukar ${POINTS_REDEEM.toLocaleString('id-ID')} poin`
+                      : 'Tidak dipakai'}
+                  </dd>
+                </div>
+                <div className="is-total">
+                  <dt>Total</dt>
+                  <dd className="tabular">{money(total)}</dd>
+                </div>
+              </dl>
+              <p className="review-note">
+                <Info size={14} aria-hidden="true" />
+                <span>
+                  PoC web menyiapkan tampilan dan hitungan checkout. Pesanan belum dikirim ke cabang;
+                  pembuatan pesanan dan pembayaran aktif di Fase 2.
+                </span>
+              </p>
+              <button className="btn-primary btn-block" type="button" onClick={() => setReview(false)}>
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </main>
+  );
+}
