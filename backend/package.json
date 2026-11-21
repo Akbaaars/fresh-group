@@ -1,0 +1,16 @@
+{
+  "name": "fresh-group-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nest start --watch",
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "lint": "tsc6 -p tsconfig.json --noEmit",
+    "test": "tsx --tsconfig tsconfig.json --test src/orders/pricing.test.ts src/orders/orders.schema.test.ts src/orders/orders.integration.test.ts",
+    "db:migrate": "tsx src/database/migrate.ts",
+    "db:seed": "tsx src/database/seed.ts",
+    "token:dev": "tsx src/auth/dev-token.ts"
+  }
+}

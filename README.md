@@ -2,7 +2,7 @@
 
 Platform e-grocery omnichannel untuk jaringan **Fresh Group** — pusat di Kota Jambi, dengan cabang di Jambi, Palembang, dan Tangerang. Repositori ini memuat prototipe pelanggan (katalog, keranjang, promo, loyalty, checkout), panel operasional cabang, dan dashboard eksekutif owner, beserta fondasi migrasi UI ke arah **Clean Commerce**.
 
-Migrasi UI berjalan layar demi layar di [`web/`](web/), sementara prototipe lama yang masih lengkap dan berjalan berada di [`legacy/`](legacy/).
+Migrasi UI berjalan layar demi layar di [`web/`](web/), prototipe lama yang masih lengkap dan berjalan berada di [`legacy/`](legacy/), dan Fase 2 backend sudah dimulai di [`backend/`](backend/) (NestJS + PostgreSQL, tanpa Docker).
 
 | Mobile 390 px | Desktop 1280 px |
 | :---: | :---: |
@@ -22,18 +22,19 @@ Migrasi UI berjalan layar demi layar di [`web/`](web/), sementara prototipe lama
 
 | Area | Status | Lokasi |
 | :--- | :--- | :--- |
-| PoC UI baru (arah A · Clean Commerce) | Semua layar target pelanggan selesai dan responsif 390/1280: Beranda, Belanja, Promo, Pesanan, Akun, Checkout. Belanja mencakup Sering dibeli, daftar rutin terjadwal dengan Tambah semua/Pilih item, dan sheet Buat daftar. Promo mencakup Harga Spesial, Tebus Murah dengan progres syarat cabang, dan voucher dengan salin kode. Pesanan memisahkan Transaksi di Aplikasi dan Transaksi di Toko dengan empty state jujur dan jalur Kartu Kasir. Akun menampilkan profil, kartu member, stat tile, menu nyata, serta baris jujur berlabel Menyusul. Checkout menghitung ongkir, voucher, dan poin dari cabang aktif dengan sheet Periksa pesanan; pengiriman pesanan dan pembayaran menunggu API Fase 2. Mode demo tiga peran menambahkan **Admin cabang** (antrean kosong jujur, toggle stok per cabang yang memengaruhi katalog pelanggan, isolasi `branch_id`) dan **Owner HQ** (read-only, KPI omzet/SLA ditandai belum tersedia, peringatan stok dari state nyata, tanpa tombol kasir). Quality gate: `strict` + `noUncheckedIndexedAccess`, ESLint, Prettier, dan Zod. | [`web/`](web/) |
+| PoC UI baru (arah A · Clean Commerce) | Semua layar target pelanggan selesai dan responsif 390/1280: Beranda, Belanja, Promo, Pesanan, Akun, Checkout. Belanja mencakup Sering dibeli, daftar rutin terjadwal dengan Tambah semua/Pilih item, dan sheet Buat daftar. Promo mencakup Harga Spesial, Tebus Murah dengan progres syarat cabang, dan voucher dengan salin kode. Pesanan memisahkan Transaksi di Aplikasi dan Transaksi di Toko dengan empty state jujur dan jalur Kartu Kasir. Akun menampilkan profil, kartu member, stat tile, menu nyata, serta baris jujur berlabel Menyusul. Checkout menghitung ongkir, voucher, dan poin dari cabang aktif dengan sheet Periksa pesanan; pengiriman pesanan dan pembayaran menunggu integrasi ke API Fase 2. Mode demo tiga peran menambahkan **Admin cabang** (antrean kosong jujur, toggle stok per cabang yang memengaruhi katalog pelanggan, isolasi `branch_id`) dan **Owner HQ** (read-only, KPI omzet/SLA ditandai belum tersedia, peringatan stok dari state nyata, tanpa tombol kasir). Quality gate: `strict` + `noUncheckedIndexedAccess`, ESLint, Prettier, dan Zod. | [`web/`](web/) |
 | Prototipe legacy | PWA + API `/v1` simulasi berjalan: katalog, keranjang, Tebus Murah, checkout, pelacakan, dashboard kasir/owner, sinkronisasi POS. Status rinci: 41 hijau · 16 merah · 20 belum. | [`legacy/`](legacy/) |
-| Backend produksi | Belum dimulai. Target: NestJS + PostgreSQL 16 + Redis 7 (Fase 2). | [`backend/`](backend/) |
+| Backend produksi | Fase 2 dimulai (21 Nov 2026) tanpa Docker: scaffold NestJS 12 ESM, migrasi PostgreSQL 9 tabel + seed, dan `POST /v1/orders` atomik (JWT pelanggan, Zod, `Idempotency-Key`, safety stock, ledger poin). 31 test (20 unit + 11 integrasi PGlite) lolos. Database target Azure PostgreSQL; Redis, OTP, endpoint baca/admin/owner, payment gateway, dan adapter POS belum dibuat. | [`backend/`](backend/) |
 | Aplikasi native | Belum dimulai. Target: React Native + Expo (Fase 4). | [`mobile/`](mobile/) |
 
-> Backend dan mobile saat ini hanya berisi README target, bukan scaffold kosong. Kode dibuat saat fasenya dimulai.
+> `mobile/` masih berisi README target. Kode dibuat saat fasenya dimulai. Backend sudah berisi kode nyata; status rinci ada di [`backend/README.md`](backend/README.md).
 
 ## Arsitektur
 
 - **Web baru:** React 19 + TypeScript + Vite, CSS custom properties untuk design token. Target produksi Next.js saat Fase 2.
+- **Backend Fase 2:** NestJS 12 (ESM) + `pg` + Zod 4, PostgreSQL eksternal (target Azure). Transaksi dan idempotensi dijaga di level database; Redis belum dipakai.
 - **Legacy:** Express 4 + React 19 + penyimpanan JSON lokal (`.data/`), PWA via Workbox. Menjadi acuan aturan bisnis selama migrasi.
-- **Produksi (target):** Next.js, NestJS, PostgreSQL 16, Redis 7, Expo. `docker-compose.yml` menyediakan PostgreSQL dan Redis lokal untuk Fase 2.
+- **Produksi (target):** Next.js, NestJS, PostgreSQL 16, Redis 7, Expo. `docker-compose.yml` tetap tersedia untuk PostgreSQL/Redis lokal, tetapi Fase 2 saat ini memakai connection string Azure di luar repo.
 - **Integrasi POS:** adapter `IPosAdapter` non-intrusif — `StandaloneDashboardAdapter` (Fase 2) lalu `CustomPosRestAdapter`/staging table (Fase 3). Sistem POS internal Fresh Group tidak diganti.
 
 ## Struktur Repositori
@@ -42,7 +43,7 @@ Migrasi UI berjalan layar demi layar di [`web/`](web/), sementara prototipe lama
 .
 ├── AGENTS.md                    # Konstitusi kerja agent & developer
 ├── DESIGN.md                    # Sistem desain kanonik (arah A · Clean Commerce)
-├── docker-compose.yml           # PostgreSQL 16 + Redis 7 (Fase 2)
+├── docker-compose.yml           # PostgreSQL 16 + Redis 7 (opsional; Fase 2 memakai Azure)
 ├── .agents/skills/              # Skill project: anti-slop, UI/UX, backend-POS, roles
 ├── docs/                        # Spesifikasi 00–07
 ├── design/concepts/             # Konsep arah A/B, preview, arsip eksplorasi Stitch
@@ -50,7 +51,9 @@ Migrasi UI berjalan layar demi layar di [`web/`](web/), sementara prototipe lama
 │   ├── src/                     # Shell, layar, komponen, seed, token CSS
 │   ├── public/images/           # Foto produk, hero, logo
 │   └── previews/                # Screenshot verifikasi 390/1280
-├── backend/                     # README target API NestJS (Fase 2)
+├── backend/                     # API NestJS Fase 2 (ESM)
+│   ├── db/migrations/           # Skema 9 tabel inti + constraint/index
+│   └── src/                     # auth, config, database, orders, health
 ├── mobile/                      # README target aplikasi Expo (Fase 4)
 └── legacy/                      # Prototipe lama yang masih berjalan
     ├── server.ts                # Express: API /v1, webhook POS HMAC, Vite middleware
@@ -90,6 +93,20 @@ Berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa di
 
 > `.env` belum dimuat otomatis. Set variabel lewat shell, misalnya `PORT=3000 POS_WEBHOOK_SECRET=... npm run dev`. Nilai di [`.env.example`](.env.example) hanya untuk pengembangan lokal.
 
+### Backend API (Fase 2)
+
+Tidak membutuhkan Docker. Siapkan database PostgreSQL (mis. Azure Flexible Server), lalu:
+
+```bash
+cp backend/.env.example backend/.env   # isi DATABASE_URL, DATABASE_SSL=true, JWT_SECRET
+npm run db:migrate
+npm run db:seed                        # seed demo; jangan dijalankan di produksi
+npm run token:dev                      # token JWT untuk member FGJ-2026-8841
+npm run dev:api                        # http://localhost:3001/v1/health
+```
+
+`backend/.env` tidak di-commit. Detail kontrak, contoh `curl` checkout, ID seed, dan daftar yang belum dibuat ada di [`backend/README.md`](backend/README.md).
+
 ## Script
 
 | Perintah | Fungsi |
@@ -101,6 +118,15 @@ Berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa di
 | `npm run format:web` | Rapikan format `web/` dengan Prettier |
 | `npm run format:check:web` | Cek format `web/` tanpa mengubah file |
 | `npm run lint` | Typecheck legacy |
+| `npm run dev:api` | Dev server backend NestJS (port 3001, butuh `backend/.env`) |
+| `npm run lint:api` | Typecheck ketat backend (termasuk test) |
+| `npm run lint:code:api` | ESLint `backend/src` |
+| `npm run test:api` | Test backend: pricing, Zod, dan integrasi PGlite |
+| `npm run verify:api` | Gate backend lengkap: lint + ESLint + format + test + build |
+| `npm run db:migrate` | Terapkan migrasi PostgreSQL |
+| `npm run db:seed` | Seed demo backend (4 cabang, member, produk, voucher) |
+| `npm run token:dev` | Cetak JWT dev untuk member seed |
+| `npm run build:api` | Build backend ke `backend/dist` |
 | `npm test` | Unit test legacy (order, analytics, HMAC, rate limiter) |
 | `npm run build:web` | Build produksi PoC |
 | `npm run build` | Build produksi legacy + service worker PWA |
@@ -113,9 +139,10 @@ Berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa di
 ```bash
 npm run lint:web && npm run lint:code:web && npm run format:check:web && npm run build:web
 npm run lint && npm test && npm run build
+npm run verify:api
 ```
 
-Status terakhir: test **8/8 lolos**, kedua typecheck bersih, ESLint dan Prettier `web/` bersih, kedua build berhasil. Untuk perubahan UI, layar diperiksa langsung pada 390 px dan 1280 px — bukan hanya typecheck.
+Status terakhir (21 November 2026): test legacy **8/8** dan backend **31/31** lolos, semua typecheck bersih, ESLint dan Prettier `web/` serta `backend/` bersih, ketiga build berhasil. Untuk perubahan UI, layar diperiksa langsung pada 390 px dan 1280 px — bukan hanya typecheck. Smoke test backend tanpa database hidup mengembalikan `401`/`400`/`503` sesuai kontrak, bukan crash.
 
 > Tooling `web/` memakai TypeScript 7 untuk `tsc`. Karena typescript-eslint belum mendukung API TS 7, paket `typescript` di-alias ke `@typescript/typescript6` (resmi dari tim TypeScript) dan TS 7 dipasang sebagai `@typescript/native`. `npx tsc` tetap TS 7; `tsc6` tersedia untuk tooling.
 
@@ -153,6 +180,17 @@ Tautan hasil deploy dipakai untuk pitching setelah disetujui pemilik repo; PoC b
 
 Jarak, ongkir, dan stok pada data demo adalah estimasi yang wajar, bukan tarikan langsung dari POS.
 
+## API Backend Fase 2
+
+Berjalan di `backend/` (NestJS, prefix `/v1`). Kontrak lengkap dan contoh request ada di [`backend/README.md`](backend/README.md); spesifikasi target tetap di [docs/04](docs/04_database_and_api_spec.md).
+
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `GET` | `/v1/health` | Status API dan koneksi PostgreSQL |
+| `POST` | `/v1/orders` | Checkout atomik; Bearer JWT `customer` + `Idempotency-Key` UUID v4 |
+
+Endpoint OTP, katalog, riwayat, admin cabang, owner, dan integrasi POS **belum dibuat** dan tidak disimulasikan di API baru.
+
 ## API Prototipe Legacy
 
 API ini berjalan di `legacy/server.ts` dan dipakai oleh UI lama. Kontrak produksi yang ditargetkan ada di [docs/04](docs/04_database_and_api_spec.md).
@@ -187,7 +225,7 @@ API ini berjalan di `legacy/server.ts` dan dipakai oleh UI lama. Kontrak produks
 | [04 — Database & API](docs/04_database_and_api_spec.md) | Skema PostgreSQL dan kontrak REST `/v1` |
 | [05 — Security & Compliance](docs/05_security_and_compliance.md) | RBAC, HMAC, Redis lock, UU PDP |
 | [06 — Roadmap](docs/06_development_roadmap.md) | Fase 0–4 |
-| [07 — Status Implementasi](docs/07_implementation_status.md) | Peta status per fitur prototipe legacy |
+| [07 — Status Implementasi](docs/07_implementation_status.md) | Peta status prototipe legacy dan status backend Fase 2 |
 
 Aturan kerja agent dan developer ada di [`AGENTS.md`](AGENTS.md); pedoman visual kanonik ada di [`DESIGN.md`](DESIGN.md).
 
@@ -198,16 +236,16 @@ Arah **A · Clean Commerce**: kanvas putih, border 1 px, radius kecil, kepadatan
 ## Roadmap Ringkas
 
 1. **Fase 1 — Prototipe & PoC UI.** Migrasi layar di `web/`: Beranda → Belanja → Promo → Pesanan → Akun → Checkout.
-2. **Fase 2 — Backend produksi & pilot.** NestJS, PostgreSQL/Redis, REST `/v1`, `StandaloneDashboardAdapter`, go-live terbatas.
+2. **Fase 2 — Backend produksi & pilot.** Berjalan tanpa Docker: NestJS (ESM), PostgreSQL Azure, migrasi 9 tabel, checkout atomik `/v1/orders`. Berikutnya Redis/OTP, endpoint baca & admin/owner, lalu `StandaloneDashboardAdapter` dan go-live terbatas.
 3. **Fase 3 — Integrasi Custom POS.** Sinkronisasi stok/harga dua arah, pesanan masuk antrean kasir, earn poin offline.
 4. **Fase 4 — Native Android/iOS.** Expo, kamera scan, push notification, rilis store.
 
 ## Keamanan & Kepatuhan
 
-- Webhook POS memakai HMAC-SHA256 + timestamp anti-replay; checkout memakai `Idempotency-Key`.
-- Target RBAC memisahkan `customer`, `branch_admin`, dan `owner`, dengan isolasi `branch_id` yang ketat.
+- Webhook POS memakai HMAC-SHA256 + timestamp anti-replay; checkout memakai `Idempotency-Key` yang dijamin unique constraint database.
+- Target RBAC memisahkan `customer`, `branch_admin`, dan `owner`, dengan isolasi `branch_id` yang ketat. Endpoint backend saat ini baru menerima `customer`.
 - UU PDP: ekspor dan anonimisasi data member tersedia di prototipe legacy.
-- Tidak ada secret produksi di repositori. Secret default di prototipe hanya untuk pengembangan dan wajib diganti di produksi.
+- Tidak ada secret produksi di repositori. `DATABASE_URL` Azure dan `JWT_SECRET` hanya ada di `backend/.env` lokal; secret default di prototipe hanya untuk pengembangan dan wajib diganti di produksi.
 
 ## Konvensi Kontribusi
 

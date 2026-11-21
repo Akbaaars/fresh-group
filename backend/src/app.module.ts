@@ -1,0 +1,10 @@
+import { Module } from '@nestjs/common';
+import { DatabaseModule } from './database/database.module.js';
+import { HealthController } from './health.controller.js';
+import { OrdersModule } from './orders/orders.module.js';
+
+@Module({
+  imports: [DatabaseModule, OrdersModule],
+  controllers: [HealthController],
+})
+export class AppModule {}

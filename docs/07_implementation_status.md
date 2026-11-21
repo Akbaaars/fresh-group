@@ -2,7 +2,7 @@
 ## Fresh Group Omnichannel Platform
 
 > Terakhir diperbarui: **21 November 2026**
-> Dasar analisis: `docs/00`–`docs/06`, `DESIGN.md`, `README.md`, `legacy/server.ts`, `legacy/src/**`, dan hasil `npm run lint`, unit test, serta `npm run build`.
+> Dasar analisis: `docs/00`–`docs/06`, `DESIGN.md`, `README.md`, `legacy/server.ts`, `legacy/src/**`, `backend/**`, dan hasil `npm run lint`, unit test, `npm run test:api`, serta `npm run build`/`build:api`.
 > Dokumen ini adalah peta status. Target produk tetap mengacu pada PRD dan spesifikasi di dokumen 00–06.
 
 ---
@@ -28,9 +28,11 @@ Centang `[x]` hanya boleh dipakai untuk item hijau. Jika sebuah item merah sudah
 | ⚪ Belum dibuat | **20** |
 | **Total item** | **77** |
 
-Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan dan dashboard operasional. Yang belum siap produksi adalah lapisan identitas & otorisasi, database/cache nyata, validasi runtime, integrasi POS dua arah, serta pemisahan peran `branch_admin` dan `owner` yang ketat.
+Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan dan dashboard operasional. Backend Fase 2 baru sudah menyediakan PostgreSQL nyata, validasi Zod, JWT pelanggan, dan checkout atomik; yang belum siap produksi adalah OTP WhatsApp, RBAC `branch_admin`/`owner`, Redis, integrasi POS dua arah, payment gateway, serta integrasi PoC `web/` ke API.
 
 > **Catatan 21 November 2026:** PoC UI `web/` (arah A · Clean Commerce, Vite + React + TypeScript) telah menyelesaikan enam layar pelanggan — Beranda, Belanja (termasuk daftar rutin), Promo, Pesanan, Akun, dan Checkout — serta terverifikasi pada 390 px dan 1280 px. Mode demo tiga peran menambahkan **Admin cabang** (terisolasi satu cabang, toggle stok yang memengaruhi katalog pelanggan, antrean kosong karena API pesanan belum ada) dan **Owner HQ** (read-only, tanpa tombol kasir, omzet/SLA ditandai belum tersedia). Quality gate `web/` kini ketat: `strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint (larangan `any`/`alert`), Prettier, dan Zod pada form daftar rutin; `vercel.json` serta workflow Azure Static Web Apps menyiapkan deploy statis. Item bernomor di bawah tetap mengukur prototipe `legacy/`; status PoC baru dirujuk dari `README.md` dan `DESIGN.md`.
+>
+> **Backend Fase 2 juga dimulai 21 November 2026 tanpa Docker:** scaffold NestJS 12 ESM, migrasi PostgreSQL 9 tabel + seed, `GET /v1/health`, dan `POST /v1/orders` atomik (JWT `customer`, Zod, `Idempotency-Key` unik di database, safety stock, ledger poin). 31 test lolos (20 unit + 11 integrasi PGlite). Statusnya dirinci di §3.5b dan **tidak** dihitung dalam angka 77 item legacy.
 
 ---
 
@@ -104,6 +106,23 @@ Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan da
 - [ ] ⚪ **WhatsApp Business API.** Pengiriman OTP dan notifikasi status masih simulasi/log.
 - [ ] ⚪ **Payment gateway QRIS/VA.** Midtrans/Xendit belum terhubung; status pembayaran masih simulasi.
 - [ ] ⚪ **Omnichannel Point Earn.** `POST /v1/integration/pos-loyalty/earn` belum ada.
+
+### 3.5b Backend Fase 2 Baru (`backend/`)
+
+Blok ini mengukur aplikasi NestJS baru, terpisah dari 77 item legacy di atas. Database target adalah PostgreSQL Azure; connection string dan `JWT_SECRET` berada di `backend/.env` (di luar repo).
+
+- [x] 🟢 **Scaffold NestJS 12 ESM + gate kualitas.** `strict` + `noUncheckedIndexedAccess`, ESLint, Prettier, `nest build`; env tervalidasi Zod.
+- [x] 🟢 **Skema PostgreSQL 9 tabel inti.** Migrasi `backend/db/migrations/001_init.sql` dengan constraint integritas, index, sequence nomor invoice, dan tabel infrastruktur `schema_migrations`.
+- [x] 🟢 **Seed resmi backend.** 4 cabang nyata, member Budi Santoso 12.500 poin, 8 produk, 2 voucher; idempoten dan tidak menimpa saldo poin.
+- [x] 🟢 **`POST /v1/orders` atomik.** Harga/ongkir/voucher/poin dihitung ulang, stok dikunci `FOR UPDATE`, pengurangan stok, voucher, ledger, dan poin dalam satu transaksi.
+- [x] 🟢 **JWT pelanggan + Zod + idempotensi database.** Guard peran `customer`, payload Zod, `Idempotency-Key` UUID v4 dengan replay 200 dan konflik 409.
+- [x] 🟢 **Safety stock & poin konsisten.** Stok efektif = `stock_qty - buffer`; mutasi redeem/earn tercatat berurutan dengan `balance_after` yang tidak negatif.
+- [ ] 🔴 **OTP WhatsApp nyata & rate limit.** Endpoint auth belum ada; `token:dev` hanya alat pengembangan.
+- [ ] ⚪ **Redis 7.** Rate limit, cache stok, dan TTL idempotensi 24 jam belum ada; idempotensi saat ini permanen di database (lebih ketat, tetapi tanpa pembersihan).
+- [ ] ⚪ **Endpoint baca, admin, dan owner.** `GET /v1/orders`, isolasi `assigned_branch_id`, `PATCH` status/stok, dan analytics read-only belum dibuat.
+- [ ] ⚪ **Payment gateway & notifikasi WhatsApp.** Status pembayaran masih `pending`; tidak ada klaim pembayaran berhasil.
+- [ ] ⚪ **Adapter POS (`IPosAdapter`).** `StandaloneDashboardAdapter` dan mode adapter belum ada.
+- [ ] ⚪ **Integrasi PoC `web/` ke API.** PoC masih memakai seed lokal; belum memanggil endpoint backend.
 
 ### 3.6 Integrasi Custom POS (Fase 3)
 

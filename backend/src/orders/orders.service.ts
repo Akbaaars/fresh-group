@@ -1,0 +1,562 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { AuthUser } from '../auth/auth-user.js';
+import { DATABASE, type Database, type Queryable } from '../database/database.types.js';
+import type { CreateOrderInput } from './orders.schema.js';
+import {
+  calculateOrderTotals,
+  OrderRuleError,
+  type OrderTotals,
+  type PricingInput,
+  type PricingItem,
+  type PricingVoucher,
+} from './pricing.js';
+
+interface MemberRow {
+  id: string;
+  role: string;
+  points_balance: number;
+}
+
+interface BranchRow {
+  id: string;
+  branch_code: string;
+  name: string;
+  free_shipping_min: string;
+  delivery_fee: string;
+  safety_stock_buffer: number;
+}
+
+interface InventoryRow {
+  product_id: string;
+  name: string;
+  base_price: string;
+  promo_price: string | null;
+  stock_qty: number;
+  is_available: boolean;
+  is_tebus_murah: boolean;
+  tebus_murah_min_spend: string | null;
+}
+
+interface VoucherRow {
+  id: string;
+  code: string;
+  discount_type: 'fixed' | 'percentage' | 'free_shipping';
+  discount_value: string;
+  min_purchase: string;
+  quota: number;
+  valid_until: string | Date;
+  is_active: boolean;
+}
+
+interface OrderRow {
+  id: string;
+  order_number: string;
+  idempotency_key: string;
+  user_id: string;
+  branch_id: string;
+  fulfillment_type: 'delivery' | 'pickup';
+  delivery_address: string | null;
+  delivery_slot: string;
+  subtotal: string;
+  discount_amount: string;
+  points_redeemed: number;
+  shipping_fee: string;
+  grand_total: string;
+  points_earned: number;
+  payment_method: string;
+  payment_status: string;
+  order_status: string;
+  pos_sync_status: string;
+  created_at: Date | string;
+}
+
+interface ReplayOrderRow extends OrderRow {
+  points_balance: number;
+}
+
+interface OrderItemRow {
+  product_id: string;
+  name: string;
+  qty: number;
+  unit_price: string;
+  notes: string | null;
+}
+
+interface SequenceRow {
+  seq: string;
+}
+
+export interface OrderResponseItem {
+  product_id: string;
+  name: string;
+  qty: number;
+  unit_price: number;
+  notes: string | null;
+}
+
+export interface OrderResponse {
+  order: {
+    id: string;
+    order_number: string;
+    branch_id: string;
+    fulfillment_type: 'delivery' | 'pickup';
+    delivery_address: string | null;
+    delivery_slot: string;
+    subtotal: number;
+    discount_amount: number;
+    points_redeemed: number;
+    shipping_fee: number;
+    grand_total: number;
+    points_earned: number;
+    payment_method: string;
+    payment_status: string;
+    order_status: string;
+    pos_sync_status: string;
+    created_at: string;
+    items: OrderResponseItem[];
+  };
+  member: { points_balance: number };
+  idempotent_replay?: true;
+}
+
+function readAmount(value: string | number, field: string): number {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new Error(`Nilai ${field} dari database tidak valid.`);
+  }
+  return Math.round(amount);
+}
+
+function normalizeNotes(notes: string | undefined): string | null {
+  const trimmed = notes?.trim();
+  return trimmed ? trimmed : null;
+}
+
+function wibDatePart(now: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const valueOf = (type: string): string => parts.find((part) => part.type === type)?.value ?? '';
+
+  return `${valueOf('year')}${valueOf('month')}${valueOf('day')}`;
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === '23505'
+  );
+}
+
+@Injectable()
+export class OrdersService {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async create(
+    user: AuthUser,
+    idempotencyKey: string,
+    input: CreateOrderInput,
+  ): Promise<OrderResponse> {
+    const replay = await this.findReplay(user, idempotencyKey);
+    if (replay) {
+      return replay;
+    }
+
+    try {
+      return await this.db.withTransaction((tx) =>
+        this.createInTransaction(tx, user, idempotencyKey, input),
+      );
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        const concurrentReplay = await this.findReplay(user, idempotencyKey);
+        if (concurrentReplay) {
+          return concurrentReplay;
+        }
+      }
+      throw error;
+    }
+  }
+
+  private async findReplay(user: AuthUser, idempotencyKey: string): Promise<OrderResponse | null> {
+    const orderResult = await this.db.query<ReplayOrderRow>(
+      `SELECT o.*, u.points_balance
+       FROM orders o
+       JOIN users u ON u.id = o.user_id
+       WHERE o.idempotency_key = $1`,
+      [idempotencyKey],
+    );
+    const order = orderResult.rows[0];
+    if (!order) {
+      return null;
+    }
+
+    if (order.user_id !== user.userId) {
+      throw new ConflictException({
+        error: 'IDEMPOTENCY_KEY_CONFLICT',
+        message: 'Idempotency-Key sudah dipakai pengguna lain.',
+      });
+    }
+
+    const itemsResult = await this.db.query<OrderItemRow>(
+      `SELECT oi.product_id, p.name, oi.qty, oi.unit_price, oi.notes
+       FROM order_items oi
+       JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id = $1
+       ORDER BY p.name`,
+      [order.id],
+    );
+
+    return this.toResponse(order, itemsResult.rows, order.points_balance, true);
+  }
+
+  private async createInTransaction(
+    tx: Queryable,
+    user: AuthUser,
+    idempotencyKey: string,
+    input: CreateOrderInput,
+  ): Promise<OrderResponse> {
+    const memberResult = await tx.query<MemberRow>(
+      'SELECT id, role, points_balance FROM users WHERE id = $1 FOR UPDATE',
+      [user.userId],
+    );
+    const member = memberResult.rows[0];
+    if (!member) {
+      throw new UnauthorizedException({
+        error: 'INVALID_SESSION',
+        message: 'Sesi pengguna tidak valid. Silakan login ulang.',
+      });
+    }
+    if (member.role !== 'customer') {
+      throw new ForbiddenException({
+        error: 'FORBIDDEN_ROLE',
+        message: 'Checkout hanya tersedia untuk pelanggan.',
+      });
+    }
+
+    const branchResult = await tx.query<BranchRow>(
+      `SELECT id, branch_code, name, free_shipping_min, delivery_fee, safety_stock_buffer
+       FROM branches
+       WHERE id = $1 AND is_active = TRUE`,
+      [input.branch_id],
+    );
+    const branch = branchResult.rows[0];
+    if (!branch) {
+      throw new NotFoundException({
+        error: 'BRANCH_NOT_FOUND',
+        message: 'Cabang tidak ditemukan atau sedang nonaktif.',
+      });
+    }
+
+    const productIds = input.items.map((item) => item.product_id);
+    const placeholders = productIds.map((_, index) => `$${index + 2}`).join(', ');
+    const inventoryResult = await tx.query<InventoryRow>(
+      `SELECT bi.product_id, p.name, bi.base_price, bi.promo_price, bi.stock_qty,
+              bi.is_available, p.is_tebus_murah, p.tebus_murah_min_spend
+       FROM branch_inventories bi
+       JOIN products p ON p.id = bi.product_id
+       WHERE bi.branch_id = $1 AND bi.product_id IN (${placeholders})
+       FOR UPDATE OF bi`,
+      [branch.id, ...productIds],
+    );
+
+    const inventoryByProduct = new Map(inventoryResult.rows.map((row) => [row.product_id, row]));
+    const missingProducts = productIds.filter((id) => !inventoryByProduct.has(id));
+    if (missingProducts.length > 0) {
+      throw new ConflictException({
+        error: 'PRODUCT_UNAVAILABLE',
+        message: 'Ada produk yang tidak dijual di cabang ini.',
+        product_ids: missingProducts,
+      });
+    }
+
+    const pricingItems: PricingItem[] = [];
+    for (const line of input.items) {
+      const inventory = inventoryByProduct.get(line.product_id);
+      if (!inventory) {
+        throw new ConflictException({
+          error: 'PRODUCT_UNAVAILABLE',
+          message: 'Produk tidak tersedia di cabang ini.',
+        });
+      }
+
+      const effectiveStock = Math.max(0, inventory.stock_qty - branch.safety_stock_buffer);
+      if (!inventory.is_available || effectiveStock < line.qty) {
+        throw new ConflictException({
+          error: 'STOCK_UNAVAILABLE',
+          message: `Stok ${inventory.name} di ${branch.name} tidak mencukupi. Tersedia ${effectiveStock} unit.`,
+          product_id: line.product_id,
+          available_qty: effectiveStock,
+        });
+      }
+
+      const unitPrice = readAmount(inventory.promo_price ?? inventory.base_price, 'harga produk');
+      pricingItems.push({
+        productId: line.product_id,
+        qty: line.qty,
+        unitPrice,
+        basePrice: readAmount(inventory.base_price, 'harga dasar'),
+        isTebusMurah: inventory.is_tebus_murah,
+        tebusMurahMinSpend:
+          inventory.tebus_murah_min_spend === null
+            ? null
+            : readAmount(inventory.tebus_murah_min_spend, 'minimum Tebus Murah'),
+      });
+    }
+
+    let voucher: VoucherRow | null = null;
+    if (input.voucher_code) {
+      const voucherResult = await tx.query<VoucherRow>(
+        `SELECT id, code, discount_type, discount_value, min_purchase, quota,
+                valid_until, is_active
+         FROM vouchers
+         WHERE code = $1
+         FOR UPDATE`,
+        [input.voucher_code],
+      );
+      voucher = voucherResult.rows[0] ?? null;
+
+      if (!voucher) {
+        throw new BadRequestException({
+          error: 'VOUCHER_NOT_FOUND',
+          message: `Voucher ${input.voucher_code} tidak ditemukan.`,
+        });
+      }
+      if (!voucher.is_active) {
+        throw new BadRequestException({
+          error: 'VOUCHER_INACTIVE',
+          message: `Voucher ${voucher.code} sedang tidak aktif.`,
+        });
+      }
+      const validUntil = new Date(voucher.valid_until).getTime();
+      if (!Number.isFinite(validUntil) || validUntil <= Date.now()) {
+        throw new BadRequestException({
+          error: 'VOUCHER_EXPIRED',
+          message: `Voucher ${voucher.code} sudah kedaluwarsa.`,
+        });
+      }
+      if (voucher.quota <= 0) {
+        throw new ConflictException({
+          error: 'VOUCHER_QUOTA_EXHAUSTED',
+          message: `Kuota voucher ${voucher.code} sudah habis.`,
+        });
+      }
+    }
+
+    const pricingVoucher: PricingVoucher | null = voucher
+      ? {
+          code: voucher.code,
+          discountType: voucher.discount_type,
+          discountValue: readAmount(voucher.discount_value, 'nilai voucher'),
+          minPurchase: readAmount(voucher.min_purchase, 'minimum voucher'),
+        }
+      : null;
+
+    const totals = this.calculateTotalsOrThrow({
+      items: pricingItems,
+      branch: {
+        freeShippingMin: readAmount(branch.free_shipping_min, 'gratis ongkir'),
+        deliveryFee: readAmount(branch.delivery_fee, 'ongkir'),
+      },
+      fulfillmentType: input.fulfillment_type,
+      voucher: pricingVoucher,
+      usePoints: input.use_points,
+      availablePoints: member.points_balance,
+    });
+
+    const sequenceResult = await tx.query<SequenceRow>(
+      `SELECT nextval('order_number_seq')::text AS seq`,
+    );
+    const sequence = sequenceResult.rows[0]?.seq;
+    if (!sequence) {
+      throw new Error('Gagal membuat nomor pesanan.');
+    }
+    const orderNumber = `INV-${branch.branch_code.replaceAll('-', '')}-${wibDatePart(
+      new Date(),
+    )}-${String(Number(sequence)).padStart(4, '0')}`;
+
+    const deliveryAddress =
+      input.fulfillment_type === 'pickup' ? null : (input.delivery_address ?? null);
+
+    const orderResult = await tx.query<OrderRow>(
+      `INSERT INTO orders (
+         order_number, idempotency_key, user_id, branch_id, fulfillment_type,
+         delivery_address, delivery_slot, subtotal, discount_amount, points_redeemed,
+         shipping_fee, grand_total, points_earned, payment_method
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       RETURNING id, order_number, idempotency_key, user_id, branch_id, fulfillment_type,
+         delivery_address, delivery_slot, subtotal, discount_amount, points_redeemed,
+         shipping_fee, grand_total, points_earned, payment_method, payment_status,
+         order_status, pos_sync_status, created_at`,
+      [
+        orderNumber,
+        idempotencyKey,
+        user.userId,
+        branch.id,
+        input.fulfillment_type,
+        deliveryAddress,
+        input.delivery_slot,
+        totals.subtotal,
+        totals.discountAmount,
+        totals.pointsRedeemed,
+        totals.shippingFee,
+        totals.grandTotal,
+        totals.pointsEarned,
+        input.payment_method,
+      ],
+    );
+    const order = orderResult.rows[0];
+    if (!order) {
+      throw new Error('Gagal menyimpan pesanan.');
+    }
+
+    const pricingByProduct = new Map(pricingItems.map((item) => [item.productId, item]));
+    const responseItems: OrderResponseItem[] = [];
+
+    for (const line of input.items) {
+      const inventory = inventoryByProduct.get(line.product_id);
+      const pricing = pricingByProduct.get(line.product_id);
+      if (!inventory || !pricing) {
+        throw new Error('Data produk hilang saat menyimpan pesanan.');
+      }
+
+      const notes = normalizeNotes(line.notes);
+      await tx.query(
+        `INSERT INTO order_items (order_id, product_id, qty, unit_price, notes)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [order.id, line.product_id, line.qty, pricing.unitPrice, notes],
+      );
+      responseItems.push({
+        product_id: line.product_id,
+        name: inventory.name,
+        qty: line.qty,
+        unit_price: pricing.unitPrice,
+        notes,
+      });
+    }
+
+    let balanceAfter = member.points_balance;
+    if (totals.pointsRedeemed > 0) {
+      balanceAfter -= totals.pointsRedeemed;
+      await tx.query(
+        `INSERT INTO point_ledgers (user_id, order_id, source, delta_points, balance_after)
+         VALUES ($1, $2, 'redemption', $3, $4)`,
+        [user.userId, order.id, -totals.pointsRedeemed, balanceAfter],
+      );
+    }
+    if (totals.pointsEarned > 0) {
+      balanceAfter += totals.pointsEarned;
+      await tx.query(
+        `INSERT INTO point_ledgers (user_id, order_id, source, delta_points, balance_after)
+         VALUES ($1, $2, 'online_order', $3, $4)`,
+        [user.userId, order.id, totals.pointsEarned, balanceAfter],
+      );
+    }
+    if (balanceAfter !== member.points_balance) {
+      await tx.query('UPDATE users SET points_balance = $1 WHERE id = $2', [
+        balanceAfter,
+        user.userId,
+      ]);
+    }
+
+    for (const line of input.items) {
+      const stockResult = await tx.query(
+        `UPDATE branch_inventories
+         SET stock_qty = stock_qty - $3,
+             is_available = (stock_qty - $3) > 0,
+             updated_at = NOW()
+         WHERE branch_id = $1 AND product_id = $2`,
+        [branch.id, line.product_id, line.qty],
+      );
+      if (stockResult.rowCount !== 1) {
+        throw new Error('Gagal memperbarui stok cabang.');
+      }
+    }
+
+    if (voucher) {
+      const quotaResult = await tx.query(
+        `UPDATE vouchers SET quota = quota - 1
+         WHERE id = $1 AND quota > 0
+         RETURNING quota`,
+        [voucher.id],
+      );
+      if (quotaResult.rowCount !== 1) {
+        throw new ConflictException({
+          error: 'VOUCHER_QUOTA_EXHAUSTED',
+          message: `Kuota voucher ${voucher.code} sudah habis.`,
+        });
+      }
+    }
+
+    return this.toResponse(order, responseItems, balanceAfter, false);
+  }
+
+  private calculateTotalsOrThrow(input: PricingInput): OrderTotals {
+    try {
+      return calculateOrderTotals(input);
+    } catch (error) {
+      if (error instanceof OrderRuleError) {
+        throw new BadRequestException({ error: error.code, message: error.message });
+      }
+      throw error;
+    }
+  }
+
+  private toResponse(
+    order: OrderRow,
+    items: OrderItemRow[] | OrderResponseItem[],
+    pointsBalance: number,
+    replay: boolean,
+  ): OrderResponse {
+    const response: OrderResponse = {
+      order: {
+        id: order.id,
+        order_number: order.order_number,
+        branch_id: order.branch_id,
+        fulfillment_type: order.fulfillment_type,
+        delivery_address: order.delivery_address,
+        delivery_slot: order.delivery_slot,
+        subtotal: readAmount(order.subtotal, 'subtotal'),
+        discount_amount: readAmount(order.discount_amount, 'diskon'),
+        points_redeemed: order.points_redeemed,
+        shipping_fee: readAmount(order.shipping_fee, 'ongkir'),
+        grand_total: readAmount(order.grand_total, 'grand total'),
+        points_earned: order.points_earned,
+        payment_method: order.payment_method,
+        payment_status: order.payment_status,
+        order_status: order.order_status,
+        pos_sync_status: order.pos_sync_status,
+        created_at:
+          order.created_at instanceof Date
+            ? order.created_at.toISOString()
+            : new Date(order.created_at).toISOString(),
+        items: items.map((item) => ({
+          product_id: item.product_id,
+          name: item.name,
+          qty: item.qty,
+          unit_price: readAmount(item.unit_price, 'harga item'),
+          notes: item.notes,
+        })),
+      },
+      member: { points_balance: pointsBalance },
+    };
+
+    if (replay) {
+      response.idempotent_replay = true;
+    }
+    return response;
+  }
+}

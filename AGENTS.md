@@ -6,7 +6,7 @@ Aturan kerja untuk semua AI agent dan developer di repo ini. Dokumen ini sengaja
 
 1. `docs/00_agents_and_context.md` — konteks bisnis, 3 peran, isolasi cabang, standar kualitas.
 2. `DESIGN.md` — sistem desain kanonik (arah A · Clean Commerce).
-3. `docs/03`–`docs/05` — target arsitektur, database/API, keamanan (belum diimplementasikan).
+3. `docs/03`–`docs/05` — target arsitektur, database/API, keamanan. Sebagian sudah diimplementasikan di `backend/` (skema 9 tabel + `POST /v1/orders`); sisanya tetap target.
 4. `docs/06_development_roadmap.md` — tahapan; `docs/07_implementation_status.md` — status terkini.
 
 Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber kebenaran kedua.
@@ -16,14 +16,16 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 - Enam layar pelanggan sudah dimigrasikan ke PoC `web/` (Vite + React + TypeScript): Beranda → Belanja → Promo → Pesanan → Akun → Checkout, terverifikasi pada 390 px dan 1280 px.
 - Mode demo tiga peran ada di `web/`: **Admin cabang** (satu cabang, toggle stok nyata, antrean kosong sampai API pesanan) dan **Owner HQ** (read-only tanpa tombol kasir; omzet/SLA ditandai belum tersedia). Pengalih peran terpisah dari alur pelanggan.
 - Aplikasi lama tetap berjalan di `legacy/` (`npm run dev`) dan **tidak disentuh**; alur pesanan, kasir, dan owner lengkap masih di sana. PoC `web/` belum membuat pesanan nyata.
-- `backend/` dan `mobile/` berisi README target saja; kodenya baru dibuat di Fase 2 dan Fase 4. Jangan menambah modul tiruan, folder kosong, atau infrastruktur prematur.
-- `docker-compose.yml` (PostgreSQL 16 + Redis 7) disiapkan untuk Fase 2 dan belum dipakai PoC.
-- Langkah berikutnya ditentukan pemilik repo: mulai Fase 2 backend atau lanjutkan penyempurnaan PoC.
+- Fase 2 backend sudah dimulai di `backend/` **tanpa Docker**: NestJS 12 ESM, env & payload Zod, migrasi PostgreSQL 9 tabel + seed, `GET /v1/health`, dan `POST /v1/orders` atomik (JWT pelanggan, `Idempotency-Key`, safety stock, ledger poin). Database memakai PostgreSQL Azure lewat `DATABASE_URL` di `backend/.env` (di luar repo).
+- Fitur backend yang belum ada: Redis/OTP, `GET /v1/orders`, endpoint admin/owner, payment gateway, WhatsApp, dan adapter POS. Jangan menambah endpoint atau modul tiruan.
+- `mobile/` berisi README target saja; kodenya baru dibuat di Fase 4.
+- `docker-compose.yml` (PostgreSQL 16 + Redis 7) tetap tersedia untuk lokal, tetapi bukan prasyarat Fase 2 saat ini.
+- Langkah berikutnya ditentukan pemilik repo: menyambungkan database Azure, melengkapi endpoint baca/admin/owner, atau menyempurnakan PoC.
 
 ## Struktur Repo
 
 - `web/` — aplikasi pelanggan (PoC Vite sekarang; target produksi Next.js saat Fase 2).
-- `backend/` — API NestJS (Fase 2, README saja).
+- `backend/` — API NestJS Fase 2 (ESM): `src/`, `db/migrations/`, seed dan test.
 - `mobile/` — aplikasi Expo (Fase 4, README saja).
 - `legacy/` — prototipe lama (Vite + Express + JSON store) yang masih berjalan selama migrasi.
 - `docs/`, `design/concepts/`, `DESIGN.md`, `AGENTS.md`, `.agents/skills/`.
@@ -35,7 +37,7 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 - Pemilih cabang tetap chip kota + kartu daftar. Tanpa peta interaktif atau D3 kecuali diminta eksplisit.
 - Bahasa UI Indonesia, harga format `Rp` lokal, tanpa emoji di UI. Ikon `lucide-react` dengan `strokeWidth={1.75}`.
 - Tidak ada pesanan palsu, hitung mundur rekaan, gamifikasi, atau klaim fitur yang belum berfungsi.
-- Fitur bersama tidak boleh diturunkan menjadi lokal-only/offline. Konfigurasi Supabase/Vercel berada di luar repo.
+- Fitur bersama tidak boleh diturunkan menjadi lokal-only/offline. Konfigurasi Supabase/Vercel, connection string Azure, dan `JWT_SECRET` berada di luar repo (`backend/.env`).
 
 ## Seed Baku
 
@@ -46,8 +48,8 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 ## Kualitas & Anti-Slop
 
 - Detail: `.agents/skills/anti-slop-senior-pro/SKILL.md`.
-- Ringkas: zero TODO/stub/alert palsu; strict TypeScript tanpa `any`/`@ts-ignore`; validasi Zod pada input form PoC dan batas API saat backend ada; setiap kontrol interaktif mengubah state atau memanggil API nyata.
-- Verifikasi wajib sebelum menyatakan selesai: `npm run lint:web` + `npm run lint:code:web` + `npm run format:check:web` + `npm run build:web` untuk PoC, lalu cek layar nyata di 390 px dan 1280 px.
+- Ringkas: zero TODO/stub/alert palsu; strict TypeScript tanpa `any`/`@ts-ignore`; validasi Zod pada input form PoC dan batas API (`backend/src/orders/orders.schema.ts`, env, klaim JWT); setiap kontrol interaktif mengubah state atau memanggil API nyata.
+- Verifikasi wajib sebelum menyatakan selesai: `npm run lint:web` + `npm run lint:code:web` + `npm run format:check:web` + `npm run build:web` untuk PoC, lalu cek layar nyata di 390 px dan 1280 px. Untuk backend: `npm run verify:api` (lint, ESLint, Prettier, 31 test, build).
 
 ## Alur Kerja
 

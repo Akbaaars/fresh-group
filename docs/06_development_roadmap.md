@@ -5,9 +5,9 @@
 
 ## FASE 0: Penyiapan Lingkungan & Standar Kualitas (Hari 1)
 **Tujuan:** Menyiapkan fondasi repositori, *linter*, aturan *anti-slop*, dan struktur folder agar pengembangan berjalan cepat dan konsisten.
-* [x] Struktur monorepo sudah disiapkan: `web/` (PoC UI, target Next.js), `backend/` dan `mobile/` (README target), `legacy/` (prototipe lama), serta `docker-compose.yml` (PostgreSQL 16 + Redis 7 untuk Fase 2). Kode backend/native baru dibuat saat fasenya tiba.
+* [x] Struktur monorepo sudah disiapkan: `web/` (PoC UI, target Next.js), `backend/` (API NestJS Fase 2, sudah berisi kode), `mobile/` (README target), `legacy/` (prototipe lama), serta `docker-compose.yml` (PostgreSQL 16 + Redis 7, opsional karena Fase 2 memakai PostgreSQL Azure).
 * [ ] Pasang konfigurasi ketat TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint (larangan `any` dan variabel tak terpakai), Prettier, dan Zod.
-  > **Status 2026-11-21:** sudah aktif untuk `web/` (`strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint flat config, Prettier, Zod pada form daftar rutin). `legacy/` masih memakai konfigurasi longgar sampai dimigrasikan.
+  > **Status 2026-11-21:** sudah aktif untuk `web/` dan `backend/` (`strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint flat config, Prettier, Zod pada form dan batas API). `legacy/` masih memakai konfigurasi longgar sampai dimigrasikan.
 * [x] Simpan seluruh dokumen spesifikasi (`00` s/d `06`) di folder `/docs` sebagai acuan pengembangan; dokumen 02 kini menjadi pointer ke `DESIGN.md`.
 
 ---
@@ -44,6 +44,7 @@
      * Login terpisah berbasis peran (`branch_admin` otomatis terkunci ke `assigned_branch_id` masing-masing; `owner` membuka pantauan seluruh cabang).
      * Notifikasi suara (*audio alert*) di komputer kasir cabang setiap kali ada pesanan baru masuk.
 * **Deliverable:** Sistem siap digunakan transaksi uang nyata di cabang percontohan tanpa mengganggu *Custom POS* lama mereka.
+  > **Status 21 November 2026 — dimulai tanpa Docker.** `backend/` sudah memuat scaffold NestJS 12 ESM, migrasi PostgreSQL 9 tabel + seed demo, `GET /v1/health`, dan `POST /v1/orders` atomik (JWT `customer`, Zod, `Idempotency-Key` unik di database, safety stock, ledger poin). Database memakai connection string Azure di `backend/.env` (di luar repo). Verifikasi: 31 test (20 unit + 11 integrasi PGlite), typecheck/ESLint/Prettier bersih, `nest build` berhasil. **Belum:** Redis 7, OTP WhatsApp, katalog, `GET /v1/orders`, endpoint admin/owner, payment gateway, notifikasi WhatsApp, dashboard operasional baru, dan `StandaloneDashboardAdapter`.
 
 ---
 

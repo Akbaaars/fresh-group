@@ -24,6 +24,7 @@ CREATE TABLE branches (
   latitude DECIMAL(10, 7) NOT NULL,
   longitude DECIMAL(10, 7) NOT NULL,
   free_shipping_min DECIMAL(12, 2) NOT NULL DEFAULT 100000,
+  delivery_fee DECIMAL(12, 2) NOT NULL DEFAULT 10000,
   safety_stock_buffer INT NOT NULL DEFAULT 2,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   operational_hours JSONB NOT NULL,
@@ -126,6 +127,8 @@ CREATE TABLE point_ledgers (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
+
+> **Status implementasi Fase 2 (21 November 2026).** Skema di atas dijalankan oleh `backend/db/migrations/001_init.sql`. Implementasi menambahkan kolom `delivery_fee` pada `branches`, sequence `order_number_seq`, constraint integritas (mis. `KASIR` hanya untuk pickup, delivery wajib alamat, stok/poin non-negatif), index query, dan tabel infrastruktur `schema_migrations` — di luar 9 tabel domain. Endpoint yang sudah live: `GET /v1/health` dan `POST /v1/orders`; sisanya pada bagian 2 masih target.
 
 ---
 
