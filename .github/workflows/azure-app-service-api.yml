@@ -20,6 +20,8 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      AZURE_WEBAPP_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,7 +49,7 @@ jobs:
           cp -R node_modules deploy/node_modules
 
       - name: Pastikan secret publish profile tersedia
-        if: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE == '' }}
+        if: env.AZURE_WEBAPP_PUBLISH_PROFILE == ''
         run: |
           echo "::error::Secret AZURE_WEBAPP_PUBLISH_PROFILE belum diatur di repository ini."
           exit 1
@@ -59,5 +61,5 @@ jobs:
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ vars.AZURE_WEBAPP_NAME || 'fresh-group-api' }}
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          publish-profile: ${{ env.AZURE_WEBAPP_PUBLISH_PROFILE }}
           package: deploy
