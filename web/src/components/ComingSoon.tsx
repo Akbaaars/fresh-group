@@ -1,19 +1,14 @@
-import { Home, Receipt, User } from 'lucide-react';
+import { Home, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Screen } from '../types';
 
-type PendingScreen = Exclude<Screen, 'home' | 'belanja' | 'promo'>;
+type PendingScreen = Exclude<Screen, 'home' | 'belanja' | 'promo' | 'orders'>;
 
 const META: Record<PendingScreen, { title: string; Icon: LucideIcon; body: string }> = {
-  orders: {
-    title: 'Pesanan',
-    Icon: Receipt,
-    body: 'Tab Transaksi di Aplikasi dan Transaksi di Toko hadir tanpa riwayat palsu; keduanya menampilkan empty state yang jujur.',
-  },
   account: {
     title: 'Akun',
     Icon: User,
-    body: 'Kartu member Fresh Gold, alamat, dan menu akun dibangun setelah Belanja.',
+    body: 'Kartu member Fresh Gold, alamat, dan menu akun dibangun setelah Pesanan.',
   },
 };
 

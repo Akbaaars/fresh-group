@@ -4,6 +4,7 @@ import BelanjaScreen from './components/BelanjaScreen';
 import BottomNav from './components/BottomNav';
 import ComingSoon from './components/ComingSoon';
 import HomeScreen from './components/HomeScreen';
+import OrdersScreen from './components/OrdersScreen';
 import PromoScreen from './components/PromoScreen';
 import Toast from './components/Toast';
 import BranchSheet from './components/sheets/BranchSheet';
@@ -101,7 +102,7 @@ export default function App() {
         cartCount={cartCount}
         onOpenBranch={() => setSheet('branch')}
         onNavigate={navigate}
-        onCheckout={() => showToast('Checkout dibangun setelah layar Promo, Pesanan, dan Akun.')}
+        onCheckout={() => showToast('Checkout dibangun setelah layar Akun.')}
       />
 
       {screen === 'home' ? (
@@ -137,6 +138,11 @@ export default function App() {
           onDec={dec}
           onShop={() => navigate('belanja')}
           onToast={showToast}
+        />
+      ) : screen === 'orders' ? (
+        <OrdersScreen
+          onShop={() => navigate('belanja')}
+          onOpenMember={() => setSheet('member')}
         />
       ) : (
         <ComingSoon screen={screen} onHome={() => navigate('home')} />

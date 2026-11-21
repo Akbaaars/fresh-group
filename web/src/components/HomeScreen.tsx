@@ -88,7 +88,7 @@ export default function HomeScreen({
             <button
               className="scan-btn"
               type="button"
-              onClick={() => onToast('Scan barcode menyusul di layar Belanja.')}
+              onClick={() => onToast('Scan barcode belum tersedia di PoC web.')}
             >
               <ScanLine size={15} aria-hidden="true" />
               Scan

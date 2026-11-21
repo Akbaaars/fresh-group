@@ -151,7 +151,7 @@ Urutan tetap dari atas ke bawah:
 
 - **Belanja:** tab **Belanja Rutin** dan **Katalog** (chip kategori + grid). Mobile 2 kolom, desktop 4. Belanja Rutin berisi **Sering dibeli** — rail kartu produk dari frekuensi transaksi akun (badge `N×`, terakhir dibeli, harga promo, tambah/stepper) — dan **Daftar saya** — folder bookmark terjadwal (cadence mingguan/2 minggu/bulanan, tanggal berikutnya, estimasi item dan total). Kartu daftar menyediakan **Tambah semua** (langsung ke keranjang) dan **Pilih item** (checkbox + qty per baris, total terpilih, "Tambah terpilih"). **Buat daftar** membuka sheet dengan nama (wajib), jadwal, pencarian, dan pemilih produk; daftar baru tersimpan untuk sesi berjalan. Tanpa notifikasi pengingat palsu selama backend belum ada.
 - **Promo:** tab Harga Spesial / Tebus Murah / Voucher; hero kampanye + penanda berakhir (statis); 4 stat tile; kartu voucher; katalog promo dengan label persen di foto dan harga grosir.
-- **Pesanan:** tab Transaksi di Aplikasi / Transaksi di Toko; empty state masing-masing dengan CTA belanja; tanpa riwayat palsu.
+- **Pesanan:** tab Transaksi di Aplikasi / Transaksi di Toko; empty state jujur tanpa riwayat palsu, masing-masing dengan ilustrasi garis, judul, penjelasan, dan CTA belanja. Transaksi di Toko juga membuka **Kartu Kasir** sebagai jalur pembayaran di cabang. Mobile: kartu empty state bertumpuk; desktop: art 280 px di kiri, salinan dan CTA di kanan.
 - **Akun:** kartu member hijau solid (Fresh Gold, poin, voucher, level), 3 statistik, daftar menu (profil, alamat, pesanan, bantuan, pengaturan), Kartu Kasir.
 - **Checkout:** dua kolom desktop — kiri (metode, alamat, jadwal, pembayaran, catatan), kanan ringkasan lengket (subtotal, ongkir, voucher, poin, total + CTA). Mobile: kartu bertumpuk + bar total lengket. Empty cart menampilkan state kosong dengan CTA.
 - **Sheet cabang:** tab kota + daftar kartu cabang (alamat, jam, jarak, gratis ongkir) + segmented Antar/Ambil. Tanpa peta interaktif.
@@ -231,6 +231,7 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 | Layar Beranda | `web/src/components/HomeScreen.tsx` |
 | Layar Belanja + daftar rutin | `web/src/components/BelanjaScreen.tsx`, `web/src/components/RoutineListCard.tsx`, `web/src/components/RoutineSheet.tsx` |
 | Layar Promo | `web/src/components/PromoScreen.tsx` |
+| Layar Pesanan | `web/src/components/OrdersScreen.tsx` |
 | Kartu produk & flash | `web/src/components/ProductCard.tsx`, `FlashCard.tsx` |
 | Sheet cabang & Kartu Kasir | `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx` |
 | Konsep interaktif (review) | `design/concepts/fresh-phase1-concept.html` |
