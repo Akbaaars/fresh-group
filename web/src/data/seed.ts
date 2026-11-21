@@ -2,6 +2,7 @@ export type City = 'Jambi' | 'Palembang' | 'Tangerang';
 
 export interface Branch {
   id: string;
+  code: string;
   city: City;
   name: string;
   area: string;
@@ -30,6 +31,7 @@ export interface Product {
 export const BRANCHES: Branch[] = [
   {
     id: 'br-jmb-01',
+    code: 'FG-JMB-01',
     city: 'Jambi',
     name: 'Sentot Ali Basya',
     area: 'Payo Selincah',
@@ -42,6 +44,7 @@ export const BRANCHES: Branch[] = [
   },
   {
     id: 'br-jmb-02',
+    code: 'FG-JMB-02',
     city: 'Jambi',
     name: 'One Mayang',
     area: 'Simpang III Sipin',
@@ -54,6 +57,7 @@ export const BRANCHES: Branch[] = [
   },
   {
     id: 'br-plg-01',
+    code: 'FG-PLG-01',
     city: 'Palembang',
     name: 'Ulu Palembang',
     area: '7 Ulu',
@@ -66,6 +70,7 @@ export const BRANCHES: Branch[] = [
   },
   {
     id: 'br-tng-01',
+    code: 'FG-TNG-01',
     city: 'Tangerang',
     name: 'Jatiuwung',
     area: 'Cibodas',

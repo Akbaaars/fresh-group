@@ -10,7 +10,6 @@ import RoutineSheet from './RoutineSheet';
 type ShopTab = 'routine' | 'catalog';
 
 const CATEGORIES = ['Semua', ...Array.from(new Set(PRODUCTS.map((product) => product.cat)))];
-const AVAILABLE_PRODUCTS = PRODUCTS.filter((product) => !product.soldOut);
 const FREQUENT = FREQUENT_ITEMS.flatMap((entry) => {
   const product = PRODUCTS.find((candidate) => candidate.id === entry.productId);
   return product ? [{ ...entry, product }] : [];
@@ -29,6 +28,7 @@ const nextDateFor = (cadence: RoutineCadence) => {
 interface BelanjaScreenProps {
   branch: Branch;
   cart: Record<string, number>;
+  availability: Record<string, boolean>;
   lists: RoutineList[];
   query: string;
   onQueryChange: (value: string) => void;
@@ -42,6 +42,7 @@ interface BelanjaScreenProps {
 export default function BelanjaScreen({
   branch,
   cart,
+  availability,
   lists,
   query,
   onQueryChange,
@@ -141,6 +142,7 @@ export default function BelanjaScreen({
             <div className="freq-rail">
               {FREQUENT.map(({ product, timesPerMonth, lastBought }) => {
                 const qty = cart[product.id] ?? 0;
+                const isOut = availability[product.id] === false;
                 const isPromo = product.price < product.base;
                 return (
                   <article className="freq-card" key={product.id}>
@@ -161,7 +163,11 @@ export default function BelanjaScreen({
                           {money(product.price)}
                         </strong>
                       </div>
-                      {qty > 0 ? (
+                      {isOut ? (
+                        <button className="btn-add" type="button" disabled>
+                          Stok habis
+                        </button>
+                      ) : qty > 0 ? (
                         <div className="stepper" role="group" aria-label={`Jumlah ${product.name}`}>
                           <button
                             type="button"
@@ -288,6 +294,7 @@ export default function BelanjaScreen({
                   key={product.id}
                   product={product}
                   qty={cart[product.id] ?? 0}
+                  soldOut={availability[product.id] === false}
                   onAdd={onAdd}
                   onDec={onDec}
                   showTier
@@ -313,7 +320,7 @@ export default function BelanjaScreen({
 
       {listSheetOpen ? (
         <RoutineSheet
-          products={AVAILABLE_PRODUCTS}
+          products={PRODUCTS.filter((product) => availability[product.id] !== false)}
           onClose={() => setListSheetOpen(false)}
           onCreate={createList}
         />

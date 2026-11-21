@@ -128,6 +128,7 @@ Hanya **dua keluarga font**:
 - **Header lengket** putih 94% + blur, border bawah 1 px, tinggi 60 px mobile / 68 px desktop. Kiri: logo 36 px + nama cabang + `kota · Antar/Ambil · jam buka`. Desktop: nav 5 tab dengan garis bawah `fresh-600`. Kanan: chip poin (desktop) dan tombol keranjang `fresh-600` dengan jumlah `tabular-nums`.
 - **Nav bawah (mobile):** 5 tab — Beranda, Belanja, Promo, Pesanan, Akun; tinggi 58 px + safe area; ikon lucide 19 px dengan pil `fresh-50` saat aktif; label 9 px 600.
 - **Strip member:** satu bar putih ringkas di bawah pencarian; avatar inisial, nama + level + kode, statistik Poin & Voucher, tombol **Kartu Kasir** (QR, solid hijau).
+- **Mode demo:** chip gelap **Demo peran** melayang di kanan bawah (disembunyikan di checkout) dan membuka sheet tiga peran. Admin cabang dan Owner memakai header demo sendiri — logo, badge oranye "Mode demo", dan tombol **Keluar** — tanpa nav pelanggan, keranjang, atau chip poin. Berpindah peran tidak mengubah state pelanggan.
 
 ---
 
@@ -154,7 +155,9 @@ Urutan tetap dari atas ke bawah:
 - **Pesanan:** tab Transaksi di Aplikasi / Transaksi di Toko; empty state jujur tanpa riwayat palsu, masing-masing dengan ilustrasi garis, judul, penjelasan, dan CTA belanja. Transaksi di Toko juga membuka **Kartu Kasir** sebagai jalur pembayaran di cabang. Mobile: kartu empty state bertumpuk; desktop: art 280 px di kiri, salinan dan CTA di kanan.
 - **Akun:** baris profil (avatar inisial, nama, telepon, kode member `mono`, tombol QR); kartu member hijau solid dengan kode, poin, voucher, level, dan tombol **Kartu**; 3 stat tile (daftar rutin, voucher aktif, cabang). Menu nyata: Alamat & cabang, Voucher saya (deep-link tab Voucher), Belanja rutin, Kartu Kasir, Riwayat pesanan. Bantuan & garansi serta Pengaturan akun tampil sebagai baris statis berlabel **Menyusul** — tidak bisa diklik selama belum dibangun. Panel garansi segar menutup kolom kanan. Mobile: satu kolom bertumpuk; desktop: dua kolom seimbang dengan panel garansi di bawah menu kanan.
 - **Checkout:** dua kolom desktop — kiri (metode pemenuhan, alamat/lokasi, jadwal, pembayaran, catatan), kanan ringkasan lengket (progres gratis ongkir, item, voucher, poin, total + CTA). Semua pilihan adalah state nyata: segmented Antar/Ambil, slot jadwal bergilir (slot hari ini disembunyikan setelah pukul 16.00), QRIS/VA/COD/Bayar di kasir (terakhir khusus pickup), voucher dengan syarat minimum, dan tukar 2.500 poin. Mobile: kartu bertumpuk + bar total lengket di atas nav bawah. CTA membuka sheet **Periksa pesanan** berisi rekapitulasi; sheet menyatakan eksplisit bahwa PoC belum mengirim pesanan (API dan pembayaran aktif di Fase 2). Empty cart menampilkan state kosong dengan CTA belanja.
-- **Sheet cabang:** tab kota + daftar kartu cabang (alamat, jam, jarak, gratis ongkir) + segmented Antar/Ambil. Tanpa peta interaktif.
+- **Admin cabang:** header cabang bertugas (nama, kota, jam) + **Ganti cabang** yang membuka sheet kota + kartu tanpa segmented Antar/Ambil; chip isolasi menampilkan kode cabang (`FG-…`). Kartu **Antrean pesanan** berisi empty state jujur ("Belum ada pesanan masuk", API Fase 2) dan alur status Masuk → Diterima → Disiapkan → Selesai. Kartu **Stok & ketersediaan** memuat 8 produk dengan toggle Tersedia/Habis (`role="switch"`); perubahan langsung memengaruhi katalog pelanggan di cabang itu dan cabang lain tidak terpengaruh. Kolom kanan: ketentuan cabang (ongkir, gratis ongkir, syarat tebus, jam, alamat), kampanye aktif read-only, dan panel **Isolasi data cabang**. Mobile satu kolom; desktop dua kolom (1.1fr / 0.9fr) dengan stok dua kolom.
+- **Owner HQ:** header **Hanya pantau** tanpa tombol proses pesanan. Catatan eksplisit bahwa omzet/transaksi/SLA belum tersedia sampai API pesanan aktif. 4 KPI: tiga nilai `—` dan **Stok habis** dari state nyata (seed + toggle admin). Kartu **Status cabang** menghitung Buka/Tutup dari jam buka seed saat render, stok habis per cabang, dan gratis ongkir. Panel dashed **Perbandingan omzet & SLA** (menunggu data nyata), **Peringatan stok** lintas cabang per produk, panel **Tanpa aksi kasir**, dan **Kampanye grup** dengan kode voucher. Mobile satu kolom; desktop grid dua kolom.
+- **Sheet cabang:** tab kota + daftar kartu cabang (alamat, jam, jarak, gratis ongkir) + segmented Antar/Ambil. Tanpa peta interaktif. Varian admin memakai data yang sama tanpa segmented dan menegaskan batas cabang.
 - **Sheet Kartu Kasir:** kode member `font-mono`, barcode hitam-putih, poin, instruksi ke kasir.
 
 ---
@@ -234,6 +237,10 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 | Layar Pesanan | `web/src/components/OrdersScreen.tsx` |
 | Layar Akun | `web/src/components/AccountScreen.tsx` |
 | Layar Checkout | `web/src/components/CheckoutScreen.tsx` |
+| Layar Admin cabang | `web/src/components/AdminScreen.tsx` |
+| Layar Owner HQ | `web/src/components/OwnerScreen.tsx` |
+| Mode demo (switcher, header, sheet peran) | `web/src/components/DemoSwitcher.tsx`, `DemoHeader.tsx`, `web/src/components/sheets/RoleSheet.tsx` |
+| State demo, stok per cabang | `web/src/App.tsx`, `web/src/lib/stock.ts` |
 | Kartu produk & flash | `web/src/components/ProductCard.tsx`, `FlashCard.tsx` |
 | Sheet cabang & Kartu Kasir | `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx` |
 | Konsep interaktif (review) | `design/concepts/fresh-phase1-concept.html` |

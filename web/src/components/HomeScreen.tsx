@@ -38,6 +38,7 @@ interface HomeScreenProps {
   branch: Branch;
   fulfillment: Fulfillment;
   cart: Record<string, number>;
+  availability: Record<string, boolean>;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onOpenMember: () => void;
@@ -50,6 +51,7 @@ export default function HomeScreen({
   branch,
   fulfillment,
   cart,
+  availability,
   onAdd,
   onDec,
   onOpenMember,
@@ -199,6 +201,7 @@ export default function HomeScreen({
                 key={product.id}
                 product={product}
                 qty={qtyOf(product)}
+                soldOut={availability[product.id] === false}
                 onAdd={onAdd}
                 onDec={onDec}
               />
@@ -220,6 +223,7 @@ export default function HomeScreen({
                 key={product.id}
                 product={product}
                 qty={qtyOf(product)}
+                soldOut={availability[product.id] === false}
                 onAdd={onAdd}
                 onDec={onDec}
                 showLabelBar
@@ -243,6 +247,7 @@ export default function HomeScreen({
                 key={product.id}
                 product={product}
                 qty={qtyOf(product)}
+                soldOut={availability[product.id] === false}
                 onAdd={onAdd}
                 onDec={onDec}
               />

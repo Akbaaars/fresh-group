@@ -8,6 +8,7 @@ import type { Fulfillment } from '../../types';
 interface BranchSheetProps {
   branch: Branch;
   fulfillment: Fulfillment;
+  variant?: 'customer' | 'admin';
   onFulfillment: (fulfillment: Fulfillment) => void;
   onSelect: (branch: Branch) => void;
   onClose: () => void;
@@ -16,10 +17,12 @@ interface BranchSheetProps {
 export default function BranchSheet({
   branch,
   fulfillment,
+  variant = 'customer',
   onFulfillment,
   onSelect,
   onClose,
 }: BranchSheetProps) {
+  const isAdmin = variant === 'admin';
   const [city, setCity] = useState<City>(branch.city);
   const cityBranches = BRANCHES.filter((item) => item.city === city);
 
@@ -35,34 +38,40 @@ export default function BranchSheet({
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <div>
-            <h2 id="branch-sheet-title">Cabang &amp; metode</h2>
-            <p>Harga dan stok mengikuti cabang aktif.</p>
+            <h2 id="branch-sheet-title">{isAdmin ? 'Cabang bertugas' : 'Cabang & metode'}</h2>
+            <p>
+              {isAdmin
+                ? 'Simulasi login admin. Hanya data cabang terpilih yang dimuat.'
+                : 'Harga dan stok mengikuti cabang aktif.'}
+            </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="sheet-body">
-          <div className="seg" role="group" aria-label="Metode pemenuhan">
-            <button
-              type="button"
-              className={fulfillment === 'delivery' ? 'is-active' : ''}
-              aria-pressed={fulfillment === 'delivery'}
-              onClick={() => onFulfillment('delivery')}
-            >
-              <Truck size={14} aria-hidden="true" />
-              Antar
-            </button>
-            <button
-              type="button"
-              className={fulfillment === 'pickup' ? 'is-active' : ''}
-              aria-pressed={fulfillment === 'pickup'}
-              onClick={() => onFulfillment('pickup')}
-            >
-              <Store size={14} aria-hidden="true" />
-              Ambil
-            </button>
-          </div>
+          {isAdmin ? null : (
+            <div className="seg" role="group" aria-label="Metode pemenuhan">
+              <button
+                type="button"
+                className={fulfillment === 'delivery' ? 'is-active' : ''}
+                aria-pressed={fulfillment === 'delivery'}
+                onClick={() => onFulfillment('delivery')}
+              >
+                <Truck size={14} aria-hidden="true" />
+                Antar
+              </button>
+              <button
+                type="button"
+                className={fulfillment === 'pickup' ? 'is-active' : ''}
+                aria-pressed={fulfillment === 'pickup'}
+                onClick={() => onFulfillment('pickup')}
+              >
+                <Store size={14} aria-hidden="true" />
+                Ambil
+              </button>
+            </div>
+          )}
 
           <div className="city-chips" role="tablist" aria-label="Kota cabang">
             {CITIES.map((item) => (
@@ -111,9 +120,11 @@ export default function BranchSheet({
           </div>
 
           <p className="sheet-hint">
-            {fulfillment === 'delivery'
-              ? `Ongkir ${money(branch.deliveryFee)} · gratis mulai ${money(branch.freeShip)}.`
-              : 'Ambil di toko tanpa biaya kirim. Siapkan kode pesanan saat tiba.'}
+            {isAdmin
+              ? `Admin hanya melihat pesanan dan stok ${branch.name}. Cabang lain tidak dimuat.`
+              : fulfillment === 'delivery'
+                ? `Ongkir ${money(branch.deliveryFee)} · gratis mulai ${money(branch.freeShip)}.`
+                : 'Ambil di toko tanpa biaya kirim. Siapkan kode pesanan saat tiba.'}
           </p>
         </div>
       </div>

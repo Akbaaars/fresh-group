@@ -5,11 +5,18 @@ import { discountPercent, money } from '../lib/format';
 interface FlashCardProps {
   product: Product;
   qty: number;
+  soldOut?: boolean;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
 }
 
-export default function FlashCard({ product, qty, onAdd, onDec }: FlashCardProps) {
+export default function FlashCard({
+  product,
+  qty,
+  soldOut = product.soldOut ?? false,
+  onAdd,
+  onDec,
+}: FlashCardProps) {
   return (
     <article className="f-card">
       <div className="f-media">
@@ -23,7 +30,11 @@ export default function FlashCard({ product, qty, onAdd, onDec }: FlashCardProps
           <s className="tabular">{money(product.base)}</s>
           <strong className="tabular">{money(product.price)}</strong>
         </div>
-        {qty > 0 ? (
+        {soldOut ? (
+          <button className="f-add" type="button" disabled>
+            Stok habis
+          </button>
+        ) : qty > 0 ? (
           <div className="f-stepper" role="group" aria-label={`Jumlah ${product.name}`}>
             <button type="button" onClick={() => onDec(product.id)} aria-label={`Kurangi ${product.name}`}>
               <Minus size={13} aria-hidden="true" />

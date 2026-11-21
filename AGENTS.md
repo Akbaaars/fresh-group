@@ -14,10 +14,11 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 ## Fase Saat Ini (2026-11)
 
 - Enam layar pelanggan sudah dimigrasikan ke PoC `web/` (Vite + React + TypeScript): Beranda → Belanja → Promo → Pesanan → Akun → Checkout, terverifikasi pada 390 px dan 1280 px.
-- Aplikasi lama tetap berjalan di `legacy/` (`npm run dev`) dan **tidak disentuh**; panel admin cabang dan owner masih di sana. PoC `web/` belum membuat pesanan nyata.
+- Mode demo tiga peran ada di `web/`: **Admin cabang** (satu cabang, toggle stok nyata, antrean kosong sampai API pesanan) dan **Owner HQ** (read-only tanpa tombol kasir; omzet/SLA ditandai belum tersedia). Pengalih peran terpisah dari alur pelanggan.
+- Aplikasi lama tetap berjalan di `legacy/` (`npm run dev`) dan **tidak disentuh**; alur pesanan, kasir, dan owner lengkap masih di sana. PoC `web/` belum membuat pesanan nyata.
 - `backend/` dan `mobile/` berisi README target saja; kodenya baru dibuat di Fase 2 dan Fase 4. Jangan menambah modul tiruan, folder kosong, atau infrastruktur prematur.
 - `docker-compose.yml` (PostgreSQL 16 + Redis 7) disiapkan untuk Fase 2 dan belum dipakai PoC.
-- Langkah berikutnya ditentukan pemilik repo: Fase 2 backend atau migrasi dashboard admin/owner.
+- Langkah berikutnya ditentukan pemilik repo: mulai Fase 2 backend atau lanjutkan penyempurnaan PoC.
 
 ## Struktur Repo
 

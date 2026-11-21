@@ -19,6 +19,7 @@ const MAX_DISCOUNT = Math.max(...PROMO_PRODUCTS.map(discountPercent));
 interface PromoScreenProps {
   branch: Branch;
   cart: Record<string, number>;
+  availability: Record<string, boolean>;
   initialTab?: PromoTab;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
@@ -29,6 +30,7 @@ interface PromoScreenProps {
 export default function PromoScreen({
   branch,
   cart,
+  availability,
   initialTab = 'special',
   onAdd,
   onDec,
@@ -142,6 +144,7 @@ export default function PromoScreen({
                 key={product.id}
                 product={product}
                 qty={cart[product.id] ?? 0}
+                soldOut={availability[product.id] === false}
                 onAdd={onAdd}
                 onDec={onDec}
                 showTier

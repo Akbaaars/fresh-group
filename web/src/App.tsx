@@ -1,23 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AccountScreen from './components/AccountScreen';
+import AdminScreen from './components/AdminScreen';
 import AppHeader from './components/AppHeader';
 import BelanjaScreen from './components/BelanjaScreen';
 import BottomNav from './components/BottomNav';
 import CheckoutScreen from './components/CheckoutScreen';
+import DemoHeader from './components/DemoHeader';
+import DemoSwitcher from './components/DemoSwitcher';
 import HomeScreen from './components/HomeScreen';
 import OrdersScreen from './components/OrdersScreen';
+import OwnerScreen from './components/OwnerScreen';
 import PromoScreen from './components/PromoScreen';
 import type { PromoTab } from './components/PromoScreen';
 import Toast from './components/Toast';
 import BranchSheet from './components/sheets/BranchSheet';
 import MemberSheet from './components/sheets/MemberSheet';
-import type { Branch, RoutineList } from './data/seed';
-import { BRANCHES, ROUTINE_LISTS } from './data/seed';
-import type { Fulfillment, Screen, Sheet } from './types';
+import RoleSheet from './components/sheets/RoleSheet';
+import type { Branch, Product, RoutineList } from './data/seed';
+import { BRANCHES, PRODUCTS, ROUTINE_LISTS } from './data/seed';
+import type { StockState } from './lib/stock';
+import { isAvailable } from './lib/stock';
+import type { Fulfillment, Role, Screen, Sheet } from './types';
 
 export default function App() {
+  const [role, setRole] = useState<Role>('customer');
   const [screen, setScreen] = useState<Screen>('home');
   const [branchId, setBranchId] = useState(BRANCHES[0].id);
+  const [adminBranchId, setAdminBranchId] = useState(BRANCHES[0].id);
+  const [stock, setStock] = useState<StockState>({});
   const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery');
   const [cart, setCart] = useState<Record<string, number>>({ beras: 1, susu: 2 });
   const [catalogQuery, setCatalogQuery] = useState('');
@@ -28,7 +38,13 @@ export default function App() {
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
   const branch = BRANCHES.find((item) => item.id === branchId) ?? BRANCHES[0];
+  const adminBranch = BRANCHES.find((item) => item.id === adminBranchId) ?? BRANCHES[0];
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+  const availability = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const product of PRODUCTS) map[product.id] = isAvailable(stock, branchId, product);
+    return map;
+  }, [stock, branchId]);
 
   const showToast = (text: string) => setToast({ id: Date.now(), text });
 
@@ -91,6 +107,45 @@ export default function App() {
     showToast(`Cabang aktif: ${next.name}, ${next.city}.`);
   };
 
+  const enterRole = (next: Role) => {
+    setSheet(null);
+    if (next === 'admin') setAdminBranchId(branchId);
+    setRole(next);
+    setScreen('home');
+    setReturnTo('home');
+    window.scrollTo(0, 0);
+    showToast(
+      next === 'admin'
+        ? 'Mode demo admin cabang.'
+        : next === 'owner'
+          ? 'Mode demo owner: hanya pantau.'
+          : 'Tampilan pelanggan.',
+    );
+  };
+
+  const exitDemo = () => {
+    setRole('customer');
+    setScreen('home');
+    setReturnTo('home');
+    window.scrollTo(0, 0);
+    showToast('Kembali ke tampilan pelanggan.');
+  };
+
+  const selectAdminBranch = (next: Branch) => {
+    setAdminBranchId(next.id);
+    setSheet(null);
+    showToast(`Admin bertugas: ${next.name}, ${next.city}.`);
+  };
+
+  const toggleStock = (product: Product) => {
+    const available = isAvailable(stock, adminBranchId, product);
+    setStock((current) => ({
+      ...current,
+      [adminBranchId]: { ...current[adminBranchId], [product.id]: !available },
+    }));
+    showToast(`${product.name}: ${available ? 'habis' : 'tersedia'} di ${adminBranch.name}.`);
+  };
+
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 2800);
@@ -113,82 +168,111 @@ export default function App() {
 
   return (
     <div className="app">
-      <AppHeader
-        branch={branch}
-        fulfillment={fulfillment}
-        screen={screen}
-        cartCount={cartCount}
-        onOpenBranch={() => setSheet('branch')}
-        onNavigate={navigate}
-        onCheckout={openCheckout}
-      />
+      {role === 'customer' ? (
+        <>
+          <AppHeader
+            branch={branch}
+            fulfillment={fulfillment}
+            screen={screen}
+            cartCount={cartCount}
+            onOpenBranch={() => setSheet('branch')}
+            onNavigate={navigate}
+            onCheckout={openCheckout}
+          />
 
-      {screen === 'home' ? (
-        <HomeScreen
-          branch={branch}
-          fulfillment={fulfillment}
-          cart={cart}
-          onAdd={add}
-          onDec={dec}
-          onOpenMember={() => setSheet('member')}
-          onNavigate={navigate}
-          onSearch={openCatalog}
-          onToast={showToast}
-        />
-      ) : screen === 'belanja' ? (
-        <BelanjaScreen
-          branch={branch}
-          cart={cart}
-          lists={routineLists}
-          query={catalogQuery}
-          onQueryChange={setCatalogQuery}
-          onAdd={add}
-          onDec={dec}
-          onAddMany={addMany}
-          onCreateList={addRoutineList}
-          onToast={showToast}
-        />
-      ) : screen === 'promo' ? (
-        <PromoScreen
-          branch={branch}
-          cart={cart}
-          onAdd={add}
-          onDec={dec}
-          initialTab={promoEntryTab}
-          onShop={() => navigate('belanja')}
-          onToast={showToast}
-        />
-      ) : screen === 'orders' ? (
-        <OrdersScreen
-          onShop={() => navigate('belanja')}
-          onOpenMember={() => setSheet('member')}
-        />
-      ) : screen === 'checkout' ? (
-        <CheckoutScreen
-          branch={branch}
-          fulfillment={fulfillment}
-          cart={cart}
-          onFulfillment={setFulfillment}
-          onOpenBranch={() => setSheet('branch')}
-          onBack={() => navigate(returnTo)}
-          onShop={() => navigate('belanja')}
-        />
+          {screen === 'home' ? (
+            <HomeScreen
+              branch={branch}
+              fulfillment={fulfillment}
+              cart={cart}
+              availability={availability}
+              onAdd={add}
+              onDec={dec}
+              onOpenMember={() => setSheet('member')}
+              onNavigate={navigate}
+              onSearch={openCatalog}
+              onToast={showToast}
+            />
+          ) : screen === 'belanja' ? (
+            <BelanjaScreen
+              branch={branch}
+              cart={cart}
+              availability={availability}
+              lists={routineLists}
+              query={catalogQuery}
+              onQueryChange={setCatalogQuery}
+              onAdd={add}
+              onDec={dec}
+              onAddMany={addMany}
+              onCreateList={addRoutineList}
+              onToast={showToast}
+            />
+          ) : screen === 'promo' ? (
+            <PromoScreen
+              branch={branch}
+              cart={cart}
+              availability={availability}
+              onAdd={add}
+              onDec={dec}
+              initialTab={promoEntryTab}
+              onShop={() => navigate('belanja')}
+              onToast={showToast}
+            />
+          ) : screen === 'orders' ? (
+            <OrdersScreen
+              onShop={() => navigate('belanja')}
+              onOpenMember={() => setSheet('member')}
+            />
+          ) : screen === 'checkout' ? (
+            <CheckoutScreen
+              branch={branch}
+              fulfillment={fulfillment}
+              cart={cart}
+              onFulfillment={setFulfillment}
+              onOpenBranch={() => setSheet('branch')}
+              onBack={() => navigate(returnTo)}
+              onShop={() => navigate('belanja')}
+            />
+          ) : (
+            <AccountScreen
+              branch={branch}
+              fulfillment={fulfillment}
+              routineCount={routineLists.length}
+              onOpenBranch={() => setSheet('branch')}
+              onOpenMember={() => setSheet('member')}
+              onOpenPromo={openVouchers}
+              onOpenShop={() => navigate('belanja')}
+              onOpenOrders={() => navigate('orders')}
+            />
+          )}
+
+          <BottomNav screen={screen} onNavigate={navigate} />
+
+          {screen !== 'checkout' ? (
+            <DemoSwitcher onOpen={() => setSheet('roles')} />
+          ) : null}
+        </>
       ) : (
-        <AccountScreen
-          branch={branch}
-          fulfillment={fulfillment}
-          routineCount={routineLists.length}
-          onOpenBranch={() => setSheet('branch')}
-          onOpenMember={() => setSheet('member')}
-          onOpenPromo={openVouchers}
-          onOpenShop={() => navigate('belanja')}
-          onOpenOrders={() => navigate('orders')}
-        />
+        <>
+          <DemoHeader
+            role={role}
+            branch={role === 'admin' ? adminBranch : undefined}
+            onExit={exitDemo}
+          />
+          {role === 'admin' ? (
+            <AdminScreen
+              branch={adminBranch}
+              stock={stock}
+              onToggleStock={toggleStock}
+              onChangeBranch={() => setSheet('adminBranch')}
+            />
+          ) : (
+            <OwnerScreen stock={stock} />
+          )}
+        </>
       )}
 
-      <BottomNav screen={screen} onNavigate={navigate} />
-
-      {sheet === 'branch' ? (
+      {role === 'customer' && sheet === 'branch' ? (
         <BranchSheet
           branch={branch}
           fulfillment={fulfillment}
@@ -197,7 +281,22 @@ export default function App() {
           onClose={() => setSheet(null)}
         />
       ) : null}
-      {sheet === 'member' ? <MemberSheet onClose={() => setSheet(null)} /> : null}
+      {role === 'customer' && sheet === 'member' ? (
+        <MemberSheet onClose={() => setSheet(null)} />
+      ) : null}
+      {role === 'admin' && sheet === 'adminBranch' ? (
+        <BranchSheet
+          branch={adminBranch}
+          fulfillment={fulfillment}
+          variant="admin"
+          onFulfillment={setFulfillment}
+          onSelect={selectAdminBranch}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {role === 'customer' && sheet === 'roles' ? (
+        <RoleSheet role={role} onSelect={enterRole} onClose={() => setSheet(null)} />
+      ) : null}
 
       <Toast key={toast?.id ?? 'none'} message={toast?.text ?? null} />
     </div>

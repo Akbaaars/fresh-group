@@ -38,6 +38,7 @@ function QtyControl({ product, qty, onAdd, onDec }: QtyControlProps) {
 }
 
 interface ProductCardProps extends QtyControlProps {
+  soldOut?: boolean;
   showLabelBar?: boolean;
   showTier?: boolean;
 }
@@ -47,6 +48,7 @@ export default function ProductCard({
   qty,
   onAdd,
   onDec,
+  soldOut = product.soldOut ?? false,
   showLabelBar = false,
   showTier = false,
 }: ProductCardProps) {
@@ -54,7 +56,7 @@ export default function ProductCard({
   const pct = discountPercent(product);
 
   return (
-    <article className={`p-card${product.soldOut ? ' is-soldout' : ''}`}>
+    <article className={`p-card${soldOut ? ' is-soldout' : ''}`}>
       <div className="p-media">
         <img src={product.img} alt={product.name} decoding="async" />
         {isPromo ? <span className="p-disc">-{pct}%</span> : null}
@@ -83,7 +85,7 @@ export default function ProductCard({
         {showTier && isPromo ? (
           <p className="p-saving">Hemat {money(product.base - product.price)}</p>
         ) : null}
-        {product.soldOut ? (
+        {soldOut ? (
           <button className="btn-add" type="button" disabled>
             Stok habis
           </button>

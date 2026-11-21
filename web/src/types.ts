@@ -2,4 +2,6 @@ export type Screen = 'home' | 'belanja' | 'promo' | 'orders' | 'account' | 'chec
 
 export type Fulfillment = 'delivery' | 'pickup';
 
-export type Sheet = 'branch' | 'member' | null;
+export type Role = 'customer' | 'admin' | 'owner';
+
+export type Sheet = 'branch' | 'member' | 'roles' | 'adminBranch' | null;
