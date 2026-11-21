@@ -1,15 +1,10 @@
-import { Home, Receipt, Tag, User } from 'lucide-react';
+import { Home, Receipt, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Screen } from '../types';
 
-type PendingScreen = Exclude<Screen, 'home' | 'belanja'>;
+type PendingScreen = Exclude<Screen, 'home' | 'belanja' | 'promo'>;
 
 const META: Record<PendingScreen, { title: string; Icon: LucideIcon; body: string }> = {
-  promo: {
-    title: 'Promo',
-    Icon: Tag,
-    body: 'Harga Spesial, Tebus Murah, dan voucher sedang dibangun. Layar ini akan memakai kampanye JSM yang sama dengan Beranda.',
-  },
   orders: {
     title: 'Pesanan',
     Icon: Receipt,

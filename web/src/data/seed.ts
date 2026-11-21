@@ -173,6 +173,76 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
+export const TEBUS_PRODUCTS: Product[] = [
+  {
+    id: 'tebus-minyak',
+    name: 'Minyak Goreng Hemat',
+    cat: 'Kebutuhan Harian',
+    unit: 'Botol 1 L',
+    base: 19500,
+    price: 12900,
+    points: 13,
+    img: '/images/minyak.jpg',
+  },
+  {
+    id: 'tebus-gula',
+    name: 'Gula Pasir Premium',
+    cat: 'Kebutuhan Harian',
+    unit: 'Pack 1 Kg',
+    base: 17500,
+    price: 11500,
+    points: 12,
+    img: '/images/gula.jpg',
+  },
+  {
+    id: 'tebus-susu',
+    name: 'Susu UHT Sarapan',
+    cat: 'Kebutuhan Harian',
+    unit: 'Kotak 1 L',
+    base: 21500,
+    price: 13900,
+    points: 14,
+    img: '/images/susu.jpg',
+  },
+];
+
+export const PROMO_CAMPAIGN = {
+  name: 'Promo Akhir Pekan JSM',
+  kicker: 'Jumat–Minggu · Harga grosir harian',
+  description:
+    'Sembako, buah segar, dan protein pilihan dengan harga khusus akhir pekan. Stok dan harga mengikuti cabang aktif.',
+  periodLabel: '20–22 November 2026',
+  endsLabel: 'Berakhir 22 November 2026, 21.00 WIB',
+} as const;
+
+export interface Voucher {
+  code: string;
+  title: string;
+  description: string;
+  minSpend: number;
+  validUntil: string;
+  kind: 'fixed' | 'shipping';
+}
+
+export const VOUCHERS: Voucher[] = [
+  {
+    code: 'FRESHHEMAT10',
+    title: 'Potongan Belanja Rp 10.000',
+    description: 'Berlaku untuk belanja harian di semua cabang Fresh Group.',
+    minSpend: 50000,
+    validUntil: '31 Desember 2026',
+    kind: 'fixed',
+  },
+  {
+    code: 'ONGKIRGRATIS',
+    title: 'Gratis Ongkir',
+    description: 'Subsidi ongkir kurir untuk pesanan antar di cabang aktif.',
+    minSpend: 0,
+    validUntil: '31 Desember 2026',
+    kind: 'shipping',
+  },
+];
+
 export const MEMBER = {
   name: 'Budi Santoso',
   code: 'FGJ-2026-8841',

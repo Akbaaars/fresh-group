@@ -4,6 +4,7 @@ import BelanjaScreen from './components/BelanjaScreen';
 import BottomNav from './components/BottomNav';
 import ComingSoon from './components/ComingSoon';
 import HomeScreen from './components/HomeScreen';
+import PromoScreen from './components/PromoScreen';
 import Toast from './components/Toast';
 import BranchSheet from './components/sheets/BranchSheet';
 import MemberSheet from './components/sheets/MemberSheet';
@@ -120,6 +121,15 @@ export default function App() {
           onAdd={add}
           onDec={dec}
           onAddMany={addMany}
+          onToast={showToast}
+        />
+      ) : screen === 'promo' ? (
+        <PromoScreen
+          branch={branch}
+          cart={cart}
+          onAdd={add}
+          onDec={dec}
+          onShop={() => navigate('belanja')}
           onToast={showToast}
         />
       ) : (

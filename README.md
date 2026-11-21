@@ -8,12 +8,14 @@ Migrasi UI berjalan layar demi layar di [`web/`](web/), sementara prototipe lama
 | :---: | :---: |
 | <img src="web/previews/home-mobile.png" alt="Beranda mobile" width="300" /> | <img src="web/previews/home-desktop.png" alt="Beranda desktop" width="640" /> |
 | <img src="web/previews/belanja-mobile.png" alt="Belanja rutin mobile" width="300" /> | <img src="web/previews/belanja-catalog-desktop.png" alt="Katalog Belanja desktop" width="640" /> |
+| <img src="web/previews/promo-special-mobile.png" alt="Harga Spesial promo mobile" width="300" /> | <img src="web/previews/promo-special-desktop.png" alt="Harga Spesial promo desktop" width="640" /> |
+| <img src="web/previews/promo-voucher-mobile.png" alt="Voucher promo mobile" width="300" /> | <img src="web/previews/promo-tebus-desktop.png" alt="Tebus Murah desktop" width="640" /> |
 
 ## Status Proyek
 
 | Area | Status | Lokasi |
 | :--- | :--- | :--- |
-| PoC UI baru (arah A · Clean Commerce) | Beranda dan Belanja selesai serta responsif 390/1280; Belanja mencakup rutinitas, katalog, filter, pencarian, dan tambah ke keranjang. Layar Promo–Checkout menyusul. | [`web/`](web/) |
+| PoC UI baru (arah A · Clean Commerce) | Beranda, Belanja, dan Promo selesai serta responsif 390/1280. Promo mencakup Harga Spesial, Tebus Murah dengan progres syarat cabang, dan voucher dengan salin kode. Layar Pesanan–Checkout menyusul. | [`web/`](web/) |
 | Prototipe legacy | PWA + API `/v1` simulasi berjalan: katalog, keranjang, Tebus Murah, checkout, pelacakan, dashboard kasir/owner, sinkronisasi POS. Status rinci: 41 hijau · 16 merah · 20 belum. | [`legacy/`](legacy/) |
 | Backend produksi | Belum dimulai. Target: NestJS + PostgreSQL 16 + Redis 7 (Fase 2). | [`backend/`](backend/) |
 | Aplikasi native | Belum dimulai. Target: React Native + Expo (Fase 4). | [`mobile/`](mobile/) |

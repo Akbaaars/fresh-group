@@ -1,0 +1,293 @@
+import { useState } from 'react';
+import { ArrowRight, Check, Clock, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
+import type { Branch } from '../data/seed';
+import { HERO_IMAGE, PRODUCTS, PROMO_CAMPAIGN, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
+import { discountPercent, money } from '../lib/format';
+import ProductCard from './ProductCard';
+
+type PromoTab = 'special' | 'tebus' | 'voucher';
+
+const TABS = [
+  { id: 'special', label: 'Harga Spesial', Icon: Percent },
+  { id: 'tebus', label: 'Tebus Murah', Icon: Gift },
+  { id: 'voucher', label: 'Voucher', Icon: Ticket },
+] as const;
+
+const PROMO_PRODUCTS = PRODUCTS.filter((product) => product.price < product.base);
+const MAX_DISCOUNT = Math.max(...PROMO_PRODUCTS.map(discountPercent));
+
+interface PromoScreenProps {
+  branch: Branch;
+  cart: Record<string, number>;
+  onAdd: (id: string) => void;
+  onDec: (id: string) => void;
+  onShop: () => void;
+  onToast: (message: string) => void;
+}
+
+export default function PromoScreen({
+  branch,
+  cart,
+  onAdd,
+  onDec,
+  onShop,
+  onToast,
+}: PromoScreenProps) {
+  const [tab, setTab] = useState<PromoTab>('special');
+
+  const subtotal = PRODUCTS.reduce(
+    (sum, product) => sum + (cart[product.id] ?? 0) * product.price,
+    0,
+  );
+  const remaining = Math.max(0, branch.tebusMin - subtotal);
+  const unlocked = remaining === 0;
+  const progress = Math.min(100, Math.round((subtotal / branch.tebusMin) * 100));
+
+  const copyVoucher = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      onToast(`Kode ${code} disalin.`);
+    } catch {
+      onToast(`Kode ${code} siap disalin manual.`);
+    }
+  };
+
+  return (
+    <main className="app-main">
+      <div className="app-container">
+        <section className="promo-hero">
+          <div className="promo-hero-copy">
+            <span className="eyebrow">
+              <Tag size={12} aria-hidden="true" />
+              {PROMO_CAMPAIGN.kicker}
+            </span>
+            <h1>{PROMO_CAMPAIGN.name}</h1>
+            <p>{PROMO_CAMPAIGN.description}</p>
+            <span className="promo-end tabular">
+              <Clock size={12} aria-hidden="true" />
+              {PROMO_CAMPAIGN.endsLabel}
+            </span>
+            <div className="hero-cta promo-cta">
+              <button className="btn-primary" type="button" onClick={onShop}>
+                Belanja sekarang
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+              <button className="text-link" type="button" onClick={() => setTab('voucher')}>
+                Lihat voucher
+              </button>
+            </div>
+          </div>
+          <div className="promo-hero-media">
+            <img src={HERO_IMAGE} alt="Kampanye belanja akhir pekan Fresh Group" />
+          </div>
+        </section>
+
+        <div className="promo-stats" role="group" aria-label="Ringkasan promo">
+          <div className="promo-stat">
+            <strong className="tabular">{PROMO_PRODUCTS.length}</strong>
+            <span>Produk promo</span>
+          </div>
+          <div className="promo-stat is-promo">
+            <strong className="tabular">-{MAX_DISCOUNT}%</strong>
+            <span>Diskon maks.</span>
+          </div>
+          <div className="promo-stat">
+            <strong className="tabular">{VOUCHERS.length}</strong>
+            <span>Kode voucher</span>
+          </div>
+          <div className="promo-stat">
+            <strong className="is-text">{PROMO_CAMPAIGN.periodLabel}</strong>
+            <span>Periode kampanye</span>
+          </div>
+        </div>
+
+        <div className="shop-tabs promo-tabs" role="tablist" aria-label="Jenis promo">
+          {TABS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              id={`promo-tab-${id}`}
+              type="button"
+              role="tab"
+              className={tab === id ? 'is-active' : ''}
+              aria-selected={tab === id}
+              aria-controls={`promo-panel-${id}`}
+              onClick={() => setTab(id)}
+            >
+              <Icon size={15} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <section
+          className="shop-panel"
+          id="promo-panel-special"
+          role="tabpanel"
+          aria-labelledby="promo-tab-special"
+          hidden={tab !== 'special'}
+        >
+          <div className="promo-head">
+            <div>
+              <h2>Harga spesial</h2>
+              <p>{PROMO_PRODUCTS.length} produk akhir pekan di {branch.name}.</p>
+            </div>
+            <span className="promo-pill">JSM</span>
+          </div>
+
+          <div className="p-grid promo-grid">
+            {PROMO_PRODUCTS.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                qty={cart[product.id] ?? 0}
+                onAdd={onAdd}
+                onDec={onDec}
+                showTier
+              />
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="shop-panel"
+          id="promo-panel-tebus"
+          role="tabpanel"
+          aria-labelledby="promo-tab-tebus"
+          hidden={tab !== 'tebus'}
+        >
+          <div className="promo-head">
+            <div>
+              <h2>Tebus Murah</h2>
+              <p>Harga tebus di {branch.name} setelah syarat belanja terpenuhi.</p>
+            </div>
+            <span className="promo-pill">{TEBUS_PRODUCTS.length} item</span>
+          </div>
+
+          <div className={`tebus-status${unlocked ? ' is-open' : ''}`}>
+            <div className="tebus-status-head">
+              <span className="tebus-status-ico">
+                <Gift size={17} aria-hidden="true" />
+              </span>
+              <div className="tebus-status-main">
+                <span>Syarat belanja</span>
+                <strong className="tabular">{money(branch.tebusMin)}</strong>
+                <p>
+                  Subtotal keranjang <span className="tabular">{money(subtotal)}</span>
+                </p>
+              </div>
+              <span className={`tebus-state${unlocked ? ' is-open' : ''}`}>
+                {unlocked ? (
+                  <>
+                    <Check size={11} aria-hidden="true" />
+                    Terpenuhi
+                  </>
+                ) : (
+                  'Belum'
+                )}
+              </span>
+            </div>
+            <div
+              className="tebus-bar"
+              role="progressbar"
+              aria-label="Progres syarat Tebus Murah"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+            >
+              <span style={{ width: `${progress}%` }} />
+            </div>
+            <p className="tebus-hint">
+              {unlocked
+                ? `Syarat terpenuhi. Harga tebus berlaku di ${branch.name}.`
+                : `Kurang ${money(remaining)} lagi untuk membuka harga tebus.`}
+            </p>
+          </div>
+
+          <div className="tebus-list">
+            {TEBUS_PRODUCTS.map((product) => (
+              <article className="tebus-item" key={product.id}>
+                <img src={product.img} alt={product.name} decoding="async" />
+                <div className="tebus-item-main">
+                  <span className="tebus-tag">Tebus Murah</span>
+                  <h3>{product.name}</h3>
+                  <p>{product.unit}</p>
+                </div>
+                <div className="tebus-item-price">
+                  <s className="tabular">{money(product.base)}</s>
+                  <strong className="tabular">{money(product.price)}</strong>
+                  <small>Hemat {money(product.base - product.price)}</small>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <button className="btn-primary tebus-cta" type="button" onClick={onShop}>
+            {unlocked ? 'Belanja kebutuhan lain' : 'Lengkapi belanja'}
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </section>
+
+        <section
+          className="shop-panel"
+          id="promo-panel-voucher"
+          role="tabpanel"
+          aria-labelledby="promo-tab-voucher"
+          hidden={tab !== 'voucher'}
+        >
+          <div className="promo-head">
+            <div>
+              <h2>Voucher</h2>
+              <p>Salin kode kampanye, lalu gunakan sesuai syarat masing-masing.</p>
+            </div>
+            <span className="promo-pill">{VOUCHERS.length} kode</span>
+          </div>
+
+          <div className="voucher-list">
+            {VOUCHERS.map((voucher) => (
+              <article className="voucher-card" key={voucher.code}>
+                <span className="voucher-side">
+                  {voucher.kind === 'fixed' ? (
+                    <Percent size={17} aria-hidden="true" />
+                  ) : (
+                    <Truck size={17} aria-hidden="true" />
+                  )}
+                </span>
+                <div className="voucher-main">
+                  <div className="voucher-top">
+                    <span className="voucher-code mono tabular">{voucher.code}</span>
+                    <span className="voucher-kind">
+                      {voucher.kind === 'fixed' ? 'Diskon' : 'Ongkir'}
+                    </span>
+                  </div>
+                  <h3>{voucher.title}</h3>
+                  <p>{voucher.description}</p>
+                  <dl className="voucher-meta">
+                    <div>
+                      <dt>Minimum</dt>
+                      <dd className="tabular">
+                        {voucher.minSpend > 0 ? money(voucher.minSpend) : 'Tanpa minimum'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Berlaku s.d.</dt>
+                      <dd>{voucher.validUntil}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <button
+                  className="btn-copy"
+                  type="button"
+                  onClick={() => copyVoucher(voucher.code)}
+                  aria-label={`Salin kode ${voucher.code}`}
+                >
+                  <Copy size={14} aria-hidden="true" />
+                  Salin
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

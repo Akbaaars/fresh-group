@@ -229,6 +229,8 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 | Shell + state (cabang, keranjang, sheet) | `web/src/App.tsx` |
 | Header, nav bawah, strip member | `web/src/components/AppHeader.tsx`, `BottomNav.tsx`, `MemberStrip.tsx` |
 | Layar Beranda | `web/src/components/HomeScreen.tsx` |
+| Layar Belanja | `web/src/components/BelanjaScreen.tsx` |
+| Layar Promo | `web/src/components/PromoScreen.tsx` |
 | Kartu produk & flash | `web/src/components/ProductCard.tsx`, `FlashCard.tsx` |
 | Sheet cabang & Kartu Kasir | `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx` |
 | Konsep interaktif (review) | `design/concepts/fresh-phase1-concept.html` |
