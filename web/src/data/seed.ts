@@ -316,7 +316,7 @@ export const MEMBER = {
   code: 'FGJ-2026-8841',
   phone: '0812-7488-9910',
   points: 12500,
-  vouchers: 3,
+  vouchers: 2,
   level: 'Fresh Gold',
 };
 

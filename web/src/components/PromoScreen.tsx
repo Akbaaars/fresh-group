@@ -5,7 +5,7 @@ import { HERO_IMAGE, PRODUCTS, PROMO_CAMPAIGN, TEBUS_PRODUCTS, VOUCHERS } from '
 import { discountPercent, money } from '../lib/format';
 import ProductCard from './ProductCard';
 
-type PromoTab = 'special' | 'tebus' | 'voucher';
+export type PromoTab = 'special' | 'tebus' | 'voucher';
 
 const TABS = [
   { id: 'special', label: 'Harga Spesial', Icon: Percent },
@@ -19,6 +19,7 @@ const MAX_DISCOUNT = Math.max(...PROMO_PRODUCTS.map(discountPercent));
 interface PromoScreenProps {
   branch: Branch;
   cart: Record<string, number>;
+  initialTab?: PromoTab;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onShop: () => void;
@@ -28,12 +29,13 @@ interface PromoScreenProps {
 export default function PromoScreen({
   branch,
   cart,
+  initialTab = 'special',
   onAdd,
   onDec,
   onShop,
   onToast,
 }: PromoScreenProps) {
-  const [tab, setTab] = useState<PromoTab>('special');
+  const [tab, setTab] = useState<PromoTab>(initialTab);
 
   const subtotal = PRODUCTS.reduce(
     (sum, product) => sum + (cart[product.id] ?? 0) * product.price,

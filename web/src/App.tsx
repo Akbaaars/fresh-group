@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import AccountScreen from './components/AccountScreen';
 import AppHeader from './components/AppHeader';
 import BelanjaScreen from './components/BelanjaScreen';
 import BottomNav from './components/BottomNav';
-import ComingSoon from './components/ComingSoon';
 import HomeScreen from './components/HomeScreen';
 import OrdersScreen from './components/OrdersScreen';
 import PromoScreen from './components/PromoScreen';
+import type { PromoTab } from './components/PromoScreen';
 import Toast from './components/Toast';
 import BranchSheet from './components/sheets/BranchSheet';
 import MemberSheet from './components/sheets/MemberSheet';
@@ -19,6 +20,7 @@ export default function App() {
   const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery');
   const [cart, setCart] = useState<Record<string, number>>({ beras: 1, susu: 2 });
   const [catalogQuery, setCatalogQuery] = useState('');
+  const [promoEntryTab, setPromoEntryTab] = useState<PromoTab>('special');
   const [routineLists, setRoutineLists] = useState<RoutineList[]>(ROUTINE_LISTS);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
@@ -57,7 +59,14 @@ export default function App() {
 
   const navigate = (next: Screen) => {
     if (next === 'belanja') setCatalogQuery('');
+    if (next === 'promo') setPromoEntryTab('special');
     setScreen(next);
+    window.scrollTo(0, 0);
+  };
+
+  const openVouchers = () => {
+    setPromoEntryTab('voucher');
+    setScreen('promo');
     window.scrollTo(0, 0);
   };
 
@@ -136,6 +145,7 @@ export default function App() {
           cart={cart}
           onAdd={add}
           onDec={dec}
+          initialTab={promoEntryTab}
           onShop={() => navigate('belanja')}
           onToast={showToast}
         />
@@ -145,7 +155,16 @@ export default function App() {
           onOpenMember={() => setSheet('member')}
         />
       ) : (
-        <ComingSoon screen={screen} onHome={() => navigate('home')} />
+        <AccountScreen
+          branch={branch}
+          fulfillment={fulfillment}
+          routineCount={routineLists.length}
+          onOpenBranch={() => setSheet('branch')}
+          onOpenMember={() => setSheet('member')}
+          onOpenPromo={openVouchers}
+          onOpenShop={() => navigate('belanja')}
+          onOpenOrders={() => navigate('orders')}
+        />
       )}
 
       <BottomNav screen={screen} onNavigate={navigate} />

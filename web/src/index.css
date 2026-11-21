@@ -2091,6 +2091,249 @@ s {
   gap: 10px;
 }
 
+/* ---------- Akun ---------- */
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 16px;
+}
+
+.avatar-lg {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.profile-id {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-row h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.profile-row p {
+  margin: 3px 0 0;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.account-grid {
+  margin-top: 12px;
+}
+
+.account-side + .account-side {
+  margin-top: 12px;
+}
+
+.account-side > .menu-list:first-child {
+  margin-top: 0;
+}
+
+.account-member-card {
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: #fff;
+}
+
+.account-member-card::after {
+  content: '';
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 180px;
+  height: 180px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.account-member-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.account-member-top h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+
+.mc-sub {
+  margin: 2px 0 9px;
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.mc-code {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.btn-qr {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px;
+  flex: none;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--primary);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.mc-points {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 24px;
+  margin-top: 14px;
+}
+
+.mc-points span {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.mc-points strong {
+  display: block;
+  font-size: 15px;
+}
+
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.account-stat {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.account-stat span {
+  display: block;
+  font-size: 8.5px;
+  color: var(--muted);
+}
+
+.account-stat strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.menu-list {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.menu-row:last-child {
+  border-bottom: 0;
+}
+
+button.menu-row:hover {
+  background: var(--fresh-50);
+}
+
+.menu-row.is-static {
+  cursor: default;
+}
+
+.m-ico {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.m-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.m-chev {
+  flex: none;
+  margin-left: auto;
+  color: var(--stone-400);
+}
+
+.menu-soon {
+  flex: none;
+  margin-left: auto;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--stone-100);
+  color: var(--stone-500);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.account-side .assurance {
+  margin-top: 12px;
+}
+
 /* ---------- Sheets ---------- */
 .sheet-layer {
   position: fixed;
@@ -3365,6 +3608,116 @@ s {
 
   .orders-actions {
     align-items: flex-start;
+  }
+
+  .profile-row {
+    gap: 13px;
+    margin-top: 20px;
+  }
+
+  .avatar-lg {
+    width: 52px;
+    height: 52px;
+    font-size: 15px;
+  }
+
+  .profile-row h1 {
+    font-size: 26px;
+  }
+
+  .profile-row p {
+    font-size: 11.5px;
+  }
+
+  .profile-row .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .account-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+    margin-top: 16px;
+  }
+
+  .account-side + .account-side {
+    margin-top: 0;
+  }
+
+  .account-member-card {
+    padding: 18px;
+  }
+
+  .account-member-top h2 {
+    font-size: 16px;
+  }
+
+  .mc-sub {
+    font-size: 10px;
+  }
+
+  .mc-code {
+    font-size: 11px;
+  }
+
+  .btn-qr {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 10.5px;
+  }
+
+  .mc-points {
+    gap: 28px;
+    margin-top: 16px;
+  }
+
+  .mc-points span {
+    font-size: 9px;
+  }
+
+  .mc-points strong {
+    font-size: 18px;
+  }
+
+  .account-stat {
+    padding: 11px 12px;
+  }
+
+  .account-stat span {
+    font-size: 9.5px;
+  }
+
+  .account-stat strong {
+    font-size: 13px;
+  }
+
+  .menu-row {
+    padding: 13px 14px;
+    font-size: 12.5px;
+  }
+
+  .m-ico {
+    width: 34px;
+    height: 34px;
+  }
+
+  .m-ico svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .m-text small {
+    font-size: 10px;
+  }
+
+  .menu-soon {
+    font-size: 8.5px;
+  }
+
+  .account-side .assurance {
+    margin-top: 14px;
   }
 
   .promo-hero {
