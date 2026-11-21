@@ -39,6 +39,9 @@ jobs:
       - name: Build PoC
         run: npm run build:web
 
+      - name: Salin konfigurasi Static Web Apps
+        run: cp web/staticwebapp.config.json web/dist/
+
       - name: Peringatan token belum diatur
         if: env.AZURE_STATIC_WEB_APPS_API_TOKEN == ''
         run: echo "::warning::Token deploy Static Web Apps belum diatur; deploy dilewati."
@@ -50,7 +53,5 @@ jobs:
           azure_static_web_apps_api_token: ${{ env.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: upload
-          app_location: '/'
-          output_location: 'web/dist'
-          config_file_location: 'web'
+          app_location: 'web/dist'
           skip_app_build: true
