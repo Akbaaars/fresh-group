@@ -13,11 +13,11 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 
 ## Fase Saat Ini (2026-11)
 
-- Migrasi UI berjalan lewat PoC di `web/` (Vite + React + TypeScript), **satu layar per satu**.
-- Aplikasi lama dipindahkan ke `legacy/` dan dibiarkan berjalan (`npm run dev`) serta **tidak disentuh** sampai migrasi layar selesai.
+- Enam layar pelanggan sudah dimigrasikan ke PoC `web/` (Vite + React + TypeScript): Beranda → Belanja → Promo → Pesanan → Akun → Checkout, terverifikasi pada 390 px dan 1280 px.
+- Aplikasi lama tetap berjalan di `legacy/` (`npm run dev`) dan **tidak disentuh**; panel admin cabang dan owner masih di sana. PoC `web/` belum membuat pesanan nyata.
 - `backend/` dan `mobile/` berisi README target saja; kodenya baru dibuat di Fase 2 dan Fase 4. Jangan menambah modul tiruan, folder kosong, atau infrastruktur prematur.
 - `docker-compose.yml` (PostgreSQL 16 + Redis 7) disiapkan untuk Fase 2 dan belum dipakai PoC.
-- Urutan layar: Beranda → Belanja → Promo → Pesanan → Akun → Checkout.
+- Langkah berikutnya ditentukan pemilik repo: Fase 2 backend atau migrasi dashboard admin/owner.
 
 ## Struktur Repo
 

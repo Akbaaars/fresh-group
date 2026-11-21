@@ -27,7 +27,7 @@
      * Kartu omzet gabungan grup *real-time*, grafik perbandingan performa & SLA antar cabang, serta peringatan stok kritis (tanpa tombol kerja kasir).
   4. **Floating 3-Role Switcher:** Tombol pengalih cepat di sudut layar (`Pelanggan` | `Admin Cabang` | `Owner HQ`).
 * **Deliverable:** Tautan aplikasi live di Vercel/Netlify yang siap dibuka di HP Owner Fresh Group.
-  > **Revisi 2026-11:** fase ini dieksekusi bertahap satu layar per satu di `web/` (Beranda → Belanja → Promo → Pesanan → Akun → Checkout). Tampilan mengikuti `DESIGN.md`, bukan bingkai 412 px.
+  > **Revisi 2026-11:** fase ini dieksekusi bertahap satu layar per satu di `web/` (Beranda → Belanja → Promo → Pesanan → Akun → Checkout). Tampilan mengikuti `DESIGN.md`, bukan bingkai 412 px. Per 21 November 2026 keenam layar pelanggan selesai dan terverifikasi pada 390 px dan 1280 px; panel admin cabang dan owner masih berada di `legacy/`.
 
 ---
 

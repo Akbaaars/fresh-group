@@ -1,7 +1,7 @@
 # STATUS IMPLEMENTASI & RENCANA KERJA
 ## Fresh Group Omnichannel Platform
 
-> Terakhir diperbarui: **20 November 2026**
+> Terakhir diperbarui: **21 November 2026**
 > Dasar analisis: `docs/00`–`docs/06`, `DESIGN.md`, `README.md`, `legacy/server.ts`, `legacy/src/**`, dan hasil `npm run lint`, unit test, serta `npm run build`.
 > Dokumen ini adalah peta status. Target produk tetap mengacu pada PRD dan spesifikasi di dokumen 00–06.
 
@@ -29,6 +29,8 @@ Centang `[x]` hanya boleh dipakai untuk item hijau. Jika sebuah item merah sudah
 | **Total item** | **77** |
 
 Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan dan dashboard operasional. Yang belum siap produksi adalah lapisan identitas & otorisasi, database/cache nyata, validasi runtime, integrasi POS dua arah, serta pemisahan peran `branch_admin` dan `owner` yang ketat.
+
+> **Catatan 21 November 2026:** PoC UI `web/` (arah A · Clean Commerce, Vite + React + TypeScript) telah menyelesaikan enam layar pelanggan — Beranda, Belanja (termasuk daftar rutin), Promo, Pesanan, Akun, dan Checkout — serta terverifikasi pada 390 px dan 1280 px. Item bernomor di bawah tetap mengukur prototipe `legacy/`; status PoC baru dirujuk dari `README.md` dan `DESIGN.md`.
 
 ---
 
