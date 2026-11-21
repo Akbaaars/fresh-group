@@ -1,0 +1,30 @@
+---
+name: fresh-group-roles-demo
+description: Pemisahan 3 peran Fresh Group, isolasi branch_id, dan seed demo resmi. Gunakan saat membangun alur customer, admin cabang, owner, atau data simulasi pitching.
+---
+
+# Fresh Group Roles & Demo Data
+
+## 3 Peran
+
+1. **`customer`** — terikat satu `activeBranchId`. Katalog, harga, stok, ongkir, dan promo mengikuti cabang aktif.
+   - Pindah cabang saat keranjang terisi wajib memvalidasi ulang stok; tampilkan toast jujur jika ada barang habis.
+2. **`branch_admin`** — terisolasi 100% pada `branch_id` miliknya. Pesanan cabang lain tidak boleh muncul.
+3. **`owner`** — executive view read-only. Tanpa tombol proses pesanan kasir. Hanya omzet gabungan, perbandingan cabang, SLA, dan peringatan stok kritis.
+
+## Seed Resmi
+
+- Member: Budi Santoso — WhatsApp `081274001122` — kode `FGJ-2026-8841` — 12.500 poin.
+- Cabang:
+  1. `FG-JMB-01` Sentot Ali Basya — Jambi (pusat)
+  2. `FG-JMB-02` One Mayang — Jambi
+  3. `FG-PLG-01` Ulu — Palembang
+  4. `FG-TNG-01` Jatiuwung — Tangerang
+- Voucher: `FRESHHEMAT10` (potongan Rp 10.000, min. Rp 50.000) dan `ONGKIRGRATIS`.
+
+Cabang fiktif lama (mis. Kaliwungu) tidak dipakai. Nilai turunan seperti jarak, ongkir, dan stok adalah estimasi yang wajar, bukan klaim data POS nyata.
+
+## Demo
+
+- Role switcher hanya untuk demo/pitching dan harus jelas terpisah dari alur pelanggan.
+- Jangan menampilkan angka omzet atau pesanan yang tidak berasal dari seed/alur nyata.

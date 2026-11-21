@@ -23,7 +23,7 @@ Fresh Group memiliki kekuatan jaringan ritel fisik yang tersebar di berbagai kot
 
 | Peran (`Role`) | Lingkungan Akses | Ruang Lingkup Data | Tanggung Jawab Utama |
 | :--- | :--- | :--- | :--- |
-| **Pelanggan (`customer`)** | Android, iOS, Mobile Web PWA (`412px`) | Terikat pada 1 cabang aktif (`activeBranchId`) | Cek katalog & stok cabang, kumpulkan poin, scan QR Member di kasir fisik, *checkout* (*Delivery* / *Pick-up*), lacak pesanan. |
+| **Pelanggan (`customer`)** | Android, iOS, Mobile Web PWA (responsif 390→1280) | Terikat pada 1 cabang aktif (`activeBranchId`) | Cek katalog & stok cabang, kumpulkan poin, scan QR Member di kasir fisik, *checkout* (*Delivery* / *Pick-up*), lacak pesanan. |
 | **Admin Cabang (`branch_admin`)** | Web Dashboard / Tablet Kasir Toko | **Terisolasi 100% hanya pada `branch_id` miliknya** | Terima & siapkan pesanan masuk, picu notifikasi status WA otomatis, kelola ketersediaan stok harian cabang (*Out of Stock toggle*). |
 | **Owner / HQ (`owner`)** | Web Dashboard & Mobile Executive View | Lintas seluruh cabang & kota (**Read-Only Operasional**) | Pantau omzet gabungan grup, komparasi performa antar cabang, SLA pemrosesan order, dan peringatan stok menipis. |
 

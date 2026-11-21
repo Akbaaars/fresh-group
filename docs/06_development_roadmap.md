@@ -5,7 +5,7 @@
 
 ## FASE 0: Penyiapan Lingkungan & Standar Kualitas (Hari 1)
 **Tujuan:** Menyiapkan fondasi repositori, *linter*, aturan *anti-slop*, dan struktur folder agar pengembangan berjalan cepat dan konsisten.
-* [ ] Inisialisasi repositori Monorepo (`fresh-group-omnichannel`) dengan folder `/prototype`, `/backend`, `/frontend-admin`, dan `/mobile`.
+* [ ] Repositori ini memakai `poc/` untuk PoC UI. Target produksi Fase 2+: `web/` (Next.js), `backend/` (NestJS), dan `mobile/` (Expo). Jangan membuat scaffold kosong sebelum fasenya tiba.
 * [ ] Pasang konfigurasi ketat TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint (larangan `any` dan variabel tak terpakai), Prettier, dan Zod.
 * [ ] Simpan seluruh dokumen spesifikasi (`00` s/d `06`) di folder `/docs` sebagai acuan pengembangan.
 
@@ -14,7 +14,7 @@
 ## FASE 1: Prototipe Interaktif Pitching — Skenario Demo 60 Detik (Hari 2 – Hari 4)
 **Tujuan:** Membangun aplikasi web *mobile-first* interaktif berbasis tautan browser HP untuk diajukan langsung ke pemilik (**Owner**) Fresh Group melalui kontak internal.
 * **Yang Harus Di-develop:**
-  1. **Customer View (`412px` Mobile Frame):**
+  1. **Customer View (web responsif 390 px → 1280 px, tanpa bingkai ponsel):**
      * Pemilih cabang multi-kota (Sentot Ali Basya &amp; Mayang di Jambi, Ulu di Palembang, Jatiuwung di Tangerang) + *toggle* `Antar ke Alamat` vs `Ambil di Toko`.
      * *Overlapping Loyalty Wallet* (`Budi Santoso`, `12.500 Poin`, modal `QR Member` dengan QR + Barcode 1D `FGJ-2026-8841`).
      * Katalog promo harian + *stepper* kuantitas + validasi stok otomatis saat pindah cabang (dengan notifikasi *toast*).
@@ -27,6 +27,7 @@
      * Kartu omzet gabungan grup *real-time*, grafik perbandingan performa & SLA antar cabang, serta peringatan stok kritis (tanpa tombol kerja kasir).
   4. **Floating 3-Role Switcher:** Tombol pengalih cepat di sudut layar (`Pelanggan` | `Admin Cabang` | `Owner HQ`).
 * **Deliverable:** Tautan aplikasi live di Vercel/Netlify yang siap dibuka di HP Owner Fresh Group.
+  > **Revisi 2026-11:** fase ini dieksekusi bertahap satu layar per satu di `poc/` (Beranda → Belanja → Promo → Pesanan → Akun → Checkout). Tampilan mengikuti `DESIGN.md`, bukan bingkai 412 px.
 
 ---
 

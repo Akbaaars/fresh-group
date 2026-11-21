@@ -18,7 +18,7 @@
 ## 2. Aturan Arsitektur 3 Peran & Isolasi Data Ketat
 Setiap antarmuka dan *endpoint* API **wajib** mematuhi pemisahan 3 peran berikut:
 
-1. **Pelanggan (`customer`) — Viewport Mobile-First (`412px`):**
+1. **Pelanggan (`customer`) — Web Responsif Mobile-First (acuan 390 px, desktop 1280 px):**
    * Terikat pada satu cabang aktif (`activeBranchId`). Katalog, harga regional, stok, dan syarat gratis ongkir mengikuti cabang terpilih.
    * Perpindahan cabang saat keranjang terisi wajib memicu validasi ulang stok dan menampilkan *toast* transparan jika ada barang yang habis di cabang tujuan.
 2. **Admin Cabang / Kepala Toko (`branch_admin`) — Terisolasi 100% Per Cabang:**
