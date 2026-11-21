@@ -55,7 +55,8 @@ jobs:
           exit 1
 
       - name: Tampilkan target deploy
-        run: echo "App Service target: ${{ vars.AZURE_WEBAPP_NAME || 'fresh-group-api' }}"
+        run: |
+          echo "App Service target: ${{ vars.AZURE_WEBAPP_NAME || 'fresh-group-api' }}"
 
       - name: Deploy ke App Service
         uses: azure/webapps-deploy@v3
