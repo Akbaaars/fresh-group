@@ -46,8 +46,8 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 ## Kualitas & Anti-Slop
 
 - Detail: `.agents/skills/anti-slop-senior-pro/SKILL.md`.
-- Ringkas: zero TODO/stub/alert palsu; strict TypeScript tanpa `any`/`@ts-ignore`; validasi Zod di batas API saat backend ada; setiap kontrol interaktif mengubah state atau memanggil API nyata.
-- Verifikasi wajib sebelum menyatakan selesai: `npm run lint:web` + `npm run build:web` untuk PoC, lalu cek layar nyata di 390 px dan 1280 px.
+- Ringkas: zero TODO/stub/alert palsu; strict TypeScript tanpa `any`/`@ts-ignore`; validasi Zod pada input form PoC dan batas API saat backend ada; setiap kontrol interaktif mengubah state atau memanggil API nyata.
+- Verifikasi wajib sebelum menyatakan selesai: `npm run lint:web` + `npm run lint:code:web` + `npm run format:check:web` + `npm run build:web` untuk PoC, lalu cek layar nyata di 390 px dan 1280 px.
 
 ## Alur Kerja
 

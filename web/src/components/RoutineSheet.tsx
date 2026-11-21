@@ -1,9 +1,25 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Minus, Plus, Search, X } from 'lucide-react';
+import { z } from 'zod';
 import type { Product, RoutineCadence, RoutineDraft } from '../data/seed';
 import { ROUTINE_CADENCES } from '../data/seed';
 import { money } from '../lib/format';
+
+const routineDraftSchema: z.ZodType<RoutineDraft> = z.object({
+  name: z.string().trim().min(1, 'Isi nama daftar.').max(30, 'Nama maksimal 30 karakter.'),
+  cadence: z.enum(
+    ROUTINE_CADENCES.map((option) => option.id) as [RoutineCadence, ...RoutineCadence[]],
+  ),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        qty: z.number().int().min(1).max(99),
+      }),
+    )
+    .min(1, 'Pilih minimal satu produk.'),
+});
 
 interface RoutineSheetProps {
   products: Product[];
@@ -44,12 +60,15 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
     (sum, product) => sum + (selected[product.id] ?? 0) * product.price,
     0,
   );
-  const canSave = name.trim().length > 0 && itemCount > 0;
-  const hint = !name.trim()
-    ? 'Isi nama daftar.'
-    : itemCount === 0
-      ? 'Pilih minimal satu produk.'
-      : 'Estimasi harga cabang aktif.';
+  const validation = routineDraftSchema.safeParse({
+    name,
+    cadence,
+    items: Object.entries(selected).map(([productId, qty]) => ({ productId, qty })),
+  });
+  const canSave = validation.success;
+  const hint = validation.success
+    ? 'Estimasi harga cabang aktif.'
+    : (validation.error.issues[0]?.message ?? 'Periksa kembali daftar.');
 
   const toggle = (productId: string) =>
     setSelected((current) => {
@@ -70,12 +89,8 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canSave) return;
-    onCreate({
-      name: name.trim(),
-      cadence,
-      items: Object.entries(selected).map(([productId, qty]) => ({ productId, qty })),
-    });
+    if (!validation.success) return;
+    onCreate(validation.data);
   };
 
   return (
@@ -177,7 +192,11 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
                         </span>
                       </label>
                       {checked ? (
-                        <div className="pick-qty" role="group" aria-label={`Jumlah ${product.name}`}>
+                        <div
+                          className="pick-qty"
+                          role="group"
+                          aria-label={`Jumlah ${product.name}`}
+                        >
                           <button
                             type="button"
                             disabled={qty <= 1}

@@ -65,8 +65,8 @@ export default function AdminScreen({
                 </span>
                 <strong>Belum ada pesanan masuk</strong>
                 <p>
-                  Pesanan aplikasi tampil di sini setelah API pesanan aktif di Fase 2. PoC ini
-                  tidak menampilkan pesanan cabang lain.
+                  Pesanan aplikasi tampil di sini setelah API pesanan aktif di Fase 2. PoC ini tidak
+                  menampilkan pesanan cabang lain.
                 </p>
               </div>
 

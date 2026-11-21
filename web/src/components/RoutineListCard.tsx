@@ -156,12 +156,17 @@ export default function RoutineListCard({ list, onAddMany, onToast }: RoutineLis
                     <span className="rl-item-info">
                       <strong>{entry.product.name}</strong>
                       <small>
-                        {entry.product.unit} · <span className="tabular">{money(entry.product.price)}</span>
+                        {entry.product.unit} ·{' '}
+                        <span className="tabular">{money(entry.product.price)}</span>
                       </small>
                     </span>
                   </label>
                   {checked ? (
-                    <div className="rl-item-qty" role="group" aria-label={`Jumlah ${entry.product.name}`}>
+                    <div
+                      className="rl-item-qty"
+                      role="group"
+                      aria-label={`Jumlah ${entry.product.name}`}
+                    >
                       <button
                         type="button"
                         disabled={qty <= 1}

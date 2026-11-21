@@ -36,11 +36,19 @@ export default function FlashCard({
           </button>
         ) : qty > 0 ? (
           <div className="f-stepper" role="group" aria-label={`Jumlah ${product.name}`}>
-            <button type="button" onClick={() => onDec(product.id)} aria-label={`Kurangi ${product.name}`}>
+            <button
+              type="button"
+              onClick={() => onDec(product.id)}
+              aria-label={`Kurangi ${product.name}`}
+            >
               <Minus size={13} aria-hidden="true" />
             </button>
             <span className="tabular">{qty}</span>
-            <button type="button" onClick={() => onAdd(product.id)} aria-label={`Tambah ${product.name}`}>
+            <button
+              type="button"
+              onClick={() => onAdd(product.id)}
+              aria-label={`Tambah ${product.name}`}
+            >
               <Plus size={13} aria-hidden="true" />
             </button>
           </div>

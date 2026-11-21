@@ -1,0 +1,7 @@
+node_modules
+package-lock.json
+design
+legacy
+web/dist
+web/previews
+web/public

@@ -22,7 +22,7 @@ Migrasi UI berjalan layar demi layar di [`web/`](web/), sementara prototipe lama
 
 | Area | Status | Lokasi |
 | :--- | :--- | :--- |
-| PoC UI baru (arah A · Clean Commerce) | Semua layar target pelanggan selesai dan responsif 390/1280: Beranda, Belanja, Promo, Pesanan, Akun, Checkout. Belanja mencakup Sering dibeli, daftar rutin terjadwal dengan Tambah semua/Pilih item, dan sheet Buat daftar. Promo mencakup Harga Spesial, Tebus Murah dengan progres syarat cabang, dan voucher dengan salin kode. Pesanan memisahkan Transaksi di Aplikasi dan Transaksi di Toko dengan empty state jujur dan jalur Kartu Kasir. Akun menampilkan profil, kartu member, stat tile, menu nyata, serta baris jujur berlabel Menyusul. Checkout menghitung ongkir, voucher, dan poin dari cabang aktif dengan sheet Periksa pesanan; pengiriman pesanan dan pembayaran menunggu API Fase 2. Mode demo tiga peran menambahkan **Admin cabang** (antrean kosong jujur, toggle stok per cabang yang memengaruhi katalog pelanggan, isolasi `branch_id`) dan **Owner HQ** (read-only, KPI omzet/SLA ditandai belum tersedia, peringatan stok dari state nyata, tanpa tombol kasir). | [`web/`](web/) |
+| PoC UI baru (arah A · Clean Commerce) | Semua layar target pelanggan selesai dan responsif 390/1280: Beranda, Belanja, Promo, Pesanan, Akun, Checkout. Belanja mencakup Sering dibeli, daftar rutin terjadwal dengan Tambah semua/Pilih item, dan sheet Buat daftar. Promo mencakup Harga Spesial, Tebus Murah dengan progres syarat cabang, dan voucher dengan salin kode. Pesanan memisahkan Transaksi di Aplikasi dan Transaksi di Toko dengan empty state jujur dan jalur Kartu Kasir. Akun menampilkan profil, kartu member, stat tile, menu nyata, serta baris jujur berlabel Menyusul. Checkout menghitung ongkir, voucher, dan poin dari cabang aktif dengan sheet Periksa pesanan; pengiriman pesanan dan pembayaran menunggu API Fase 2. Mode demo tiga peran menambahkan **Admin cabang** (antrean kosong jujur, toggle stok per cabang yang memengaruhi katalog pelanggan, isolasi `branch_id`) dan **Owner HQ** (read-only, KPI omzet/SLA ditandai belum tersedia, peringatan stok dari state nyata, tanpa tombol kasir). Quality gate: `strict` + `noUncheckedIndexedAccess`, ESLint, Prettier, dan Zod. | [`web/`](web/) |
 | Prototipe legacy | PWA + API `/v1` simulasi berjalan: katalog, keranjang, Tebus Murah, checkout, pelacakan, dashboard kasir/owner, sinkronisasi POS. Status rinci: 41 hijau · 16 merah · 20 belum. | [`legacy/`](legacy/) |
 | Backend produksi | Belum dimulai. Target: NestJS + PostgreSQL 16 + Redis 7 (Fase 2). | [`backend/`](backend/) |
 | Aplikasi native | Belum dimulai. Target: React Native + Expo (Fase 4). | [`mobile/`](mobile/) |
@@ -96,7 +96,10 @@ Berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa di
 | :--- | :--- |
 | `npm run dev:web` | Dev server PoC baru (port 5180) |
 | `npm run dev` | Dev server prototipe legacy (port 3000) |
-| `npm run lint:web` | Typecheck PoC (`tsc --noEmit`) |
+| `npm run lint:web` | Typecheck ketat PoC (`tsc --noEmit`, `strict` + `noUncheckedIndexedAccess`) |
+| `npm run lint:code:web` | ESLint `web/` (larangan `any`, `alert`, variabel tak terpakai) |
+| `npm run format:web` | Rapikan format `web/` dengan Prettier |
+| `npm run format:check:web` | Cek format `web/` tanpa mengubah file |
 | `npm run lint` | Typecheck legacy |
 | `npm test` | Unit test legacy (order, analytics, HMAC, rate limiter) |
 | `npm run build:web` | Build produksi PoC |
@@ -108,11 +111,25 @@ Berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa di
 ## Verifikasi
 
 ```bash
-npm run lint:web && npm run build:web
+npm run lint:web && npm run lint:code:web && npm run format:check:web && npm run build:web
 npm run lint && npm test && npm run build
 ```
 
-Status terakhir: test **8/8 lolos**, kedua typecheck bersih, kedua build berhasil. Untuk perubahan UI, layar diperiksa langsung pada 390 px dan 1280 px — bukan hanya typecheck.
+Status terakhir: test **8/8 lolos**, kedua typecheck bersih, ESLint dan Prettier `web/` bersih, kedua build berhasil. Untuk perubahan UI, layar diperiksa langsung pada 390 px dan 1280 px — bukan hanya typecheck.
+
+> Tooling `web/` memakai TypeScript 7 untuk `tsc`. Karena typescript-eslint belum mendukung API TS 7, paket `typescript` di-alias ke `@typescript/typescript6` (resmi dari tim TypeScript) dan TS 7 dipasang sebagai `@typescript/native`. `npx tsc` tetap TS 7; `tsc6` tersedia untuk tooling.
+
+## Deploy PoC (Vercel)
+
+PoC `web/` adalah situs statis tanpa environment variable. [`vercel.json`](vercel.json) sudah mengatur build dari root repo: `npm install --legacy-peer-deps`, `npm run build:web`, output `web/dist`, dan fallback SPA.
+
+1. Buka [vercel.com/new](https://vercel.com/new) lalu impor repositori `Akbaaars/fresh-group`.
+2. Biarkan Root Directory di root repo; framework Vite dan perintah build diambil dari `vercel.json`.
+3. Deploy. Tidak ada env yang perlu diisi.
+
+Lewat CLI: `npx vercel login` lalu `npx vercel --prod`. Di Windows, deploy CLI membutuhkan Developer Mode untuk izin symlink; jika muncul `EPERM ... symlink`, gunakan rute dashboard atau aktifkan Developer Mode.
+
+Tautan hasil deploy dipakai untuk pitching setelah disetujui pemilik repo; PoC belum memuat pesanan atau data pelanggan nyata.
 
 ## Data Demo
 

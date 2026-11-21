@@ -7,7 +7,8 @@
 **Tujuan:** Menyiapkan fondasi repositori, *linter*, aturan *anti-slop*, dan struktur folder agar pengembangan berjalan cepat dan konsisten.
 * [x] Struktur monorepo sudah disiapkan: `web/` (PoC UI, target Next.js), `backend/` dan `mobile/` (README target), `legacy/` (prototipe lama), serta `docker-compose.yml` (PostgreSQL 16 + Redis 7 untuk Fase 2). Kode backend/native baru dibuat saat fasenya tiba.
 * [ ] Pasang konfigurasi ketat TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint (larangan `any` dan variabel tak terpakai), Prettier, dan Zod.
-* [ ] Simpan seluruh dokumen spesifikasi (`00` s/d `06`) di folder `/docs` sebagai acuan pengembangan.
+  > **Status 2026-11-21:** sudah aktif untuk `web/` (`strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint flat config, Prettier, Zod pada form daftar rutin). `legacy/` masih memakai konfigurasi longgar sampai dimigrasikan.
+* [x] Simpan seluruh dokumen spesifikasi (`00` s/d `06`) di folder `/docs` sebagai acuan pengembangan; dokumen 02 kini menjadi pointer ke `DESIGN.md`.
 
 ---
 

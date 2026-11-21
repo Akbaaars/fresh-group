@@ -116,7 +116,8 @@ export default function AccountScreen({
                 <span className="m-text">
                   Alamat &amp; cabang
                   <small>
-                    {branch.name} · {fulfillment === 'delivery' ? 'Antar ke alamat' : 'Ambil di toko'}
+                    {branch.name} ·{' '}
+                    {fulfillment === 'delivery' ? 'Antar ke alamat' : 'Ambil di toko'}
                   </small>
                 </span>
                 <ChevronRight className="m-chev" size={15} aria-hidden="true" />
@@ -194,7 +195,9 @@ export default function AccountScreen({
               </span>
               <div>
                 <strong>Garansi segar hari ini</strong>
-                <p>Produk segar diganti baru jika tidak memenuhi standar. Berlaku di semua cabang.</p>
+                <p>
+                  Produk segar diganti baru jika tidak memenuhi standar. Berlaku di semua cabang.
+                </p>
               </div>
             </div>
           </div>

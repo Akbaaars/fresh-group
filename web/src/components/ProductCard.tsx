@@ -13,11 +13,19 @@ function QtyControl({ product, qty, onAdd, onDec }: QtyControlProps) {
   if (qty > 0) {
     return (
       <div className="stepper" role="group" aria-label={`Jumlah ${product.name}`}>
-        <button type="button" onClick={() => onDec(product.id)} aria-label={`Kurangi ${product.name}`}>
+        <button
+          type="button"
+          onClick={() => onDec(product.id)}
+          aria-label={`Kurangi ${product.name}`}
+        >
           <Minus size={14} aria-hidden="true" />
         </button>
         <span className="tabular">{qty}</span>
-        <button type="button" onClick={() => onAdd(product.id)} aria-label={`Tambah ${product.name}`}>
+        <button
+          type="button"
+          onClick={() => onAdd(product.id)}
+          aria-label={`Tambah ${product.name}`}
+        >
           <Plus size={14} aria-hidden="true" />
         </button>
       </div>

@@ -148,7 +148,10 @@ export default function BelanjaScreen({
                   <article className="freq-card" key={product.id}>
                     <div className="freq-media">
                       <img src={product.img} alt={product.name} decoding="async" />
-                      <span className="freq-times tabular" aria-label={`${timesPerMonth} kali sebulan`}>
+                      <span
+                        className="freq-times tabular"
+                        aria-label={`${timesPerMonth} kali sebulan`}
+                      >
                         {timesPerMonth}×
                       </span>
                     </div>
@@ -156,9 +159,7 @@ export default function BelanjaScreen({
                       <h3>{product.name}</h3>
                       <p className="freq-meta">Terakhir {lastBought}</p>
                       <div className="freq-price">
-                        {isPromo ? (
-                          <s className="tabular">{money(product.base)}</s>
-                        ) : null}
+                        {isPromo ? <s className="tabular">{money(product.base)}</s> : null}
                         <strong className={`tabular${isPromo ? ' is-promo' : ''}`}>
                           {money(product.price)}
                         </strong>
@@ -209,11 +210,7 @@ export default function BelanjaScreen({
                 <h2>Daftar saya</h2>
                 <p>{lists.length} daftar tersimpan · atur jadwal dan pilih item.</p>
               </div>
-              <button
-                className="btn-new-list"
-                type="button"
-                onClick={() => setListSheetOpen(true)}
-              >
+              <button className="btn-new-list" type="button" onClick={() => setListSheetOpen(true)}>
                 <Plus size={14} aria-hidden="true" />
                 Buat daftar
               </button>

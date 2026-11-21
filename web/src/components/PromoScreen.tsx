@@ -133,7 +133,9 @@ export default function PromoScreen({
           <div className="promo-head">
             <div>
               <h2>Harga spesial</h2>
-              <p>{PROMO_PRODUCTS.length} produk akhir pekan di {branch.name}.</p>
+              <p>
+                {PROMO_PRODUCTS.length} produk akhir pekan di {branch.name}.
+              </p>
             </div>
             <span className="promo-pill">JSM</span>
           </div>

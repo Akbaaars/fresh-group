@@ -30,7 +30,7 @@ Centang `[x]` hanya boleh dipakai untuk item hijau. Jika sebuah item merah sudah
 
 Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan dan dashboard operasional. Yang belum siap produksi adalah lapisan identitas & otorisasi, database/cache nyata, validasi runtime, integrasi POS dua arah, serta pemisahan peran `branch_admin` dan `owner` yang ketat.
 
-> **Catatan 21 November 2026:** PoC UI `web/` (arah A · Clean Commerce, Vite + React + TypeScript) telah menyelesaikan enam layar pelanggan — Beranda, Belanja (termasuk daftar rutin), Promo, Pesanan, Akun, dan Checkout — serta terverifikasi pada 390 px dan 1280 px. Mode demo tiga peran menambahkan **Admin cabang** (terisolasi satu cabang, toggle stok yang memengaruhi katalog pelanggan, antrean kosong karena API pesanan belum ada) dan **Owner HQ** (read-only, tanpa tombol kasir, omzet/SLA ditandai belum tersedia). Item bernomor di bawah tetap mengukur prototipe `legacy/`; status PoC baru dirujuk dari `README.md` dan `DESIGN.md`.
+> **Catatan 21 November 2026:** PoC UI `web/` (arah A · Clean Commerce, Vite + React + TypeScript) telah menyelesaikan enam layar pelanggan — Beranda, Belanja (termasuk daftar rutin), Promo, Pesanan, Akun, dan Checkout — serta terverifikasi pada 390 px dan 1280 px. Mode demo tiga peran menambahkan **Admin cabang** (terisolasi satu cabang, toggle stok yang memengaruhi katalog pelanggan, antrean kosong karena API pesanan belum ada) dan **Owner HQ** (read-only, tanpa tombol kasir, omzet/SLA ditandai belum tersedia). Quality gate `web/` kini ketat: `strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint (larangan `any`/`alert`), Prettier, dan Zod pada form daftar rutin; `vercel.json` menyiapkan deploy statis. Item bernomor di bawah tetap mengukur prototipe `legacy/`; status PoC baru dirujuk dari `README.md` dan `DESIGN.md`.
 
 ---
 
@@ -138,7 +138,7 @@ Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan da
 - [x] 🟢 **Type check.** `npm run lint` (`tsc --noEmit`) lulus.
 - [x] 🟢 **Unit test.** 8 test lulus: pricing, Tebus Murah, voucher regional, status order, analitik, HMAC/replay, dan rate limit OTP.
 - [x] 🟢 **Production build.** `npm run build` menghasilkan `dist/`.
-- [ ] 🔴 **Konfigurasi TypeScript ketat.** `strict` dan `noUncheckedIndexedAccess` belum aktif; ESLint dan Prettier belum dikonfigurasi.
+- [ ] 🔴 **Konfigurasi TypeScript ketat.** `web/` sudah memakai `strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint (larangan `any`/`alert`), Prettier, dan Zod pada form; `legacy/` masih memakai konfigurasi longgar tanpa lint/format sampai dimigrasikan.
 
 ---
 

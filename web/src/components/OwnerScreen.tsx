@@ -48,9 +48,8 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
         <div className="owner-note">
           <Info size={15} aria-hidden="true" />
           <p>
-            Omzet, transaksi, dan SLA dihitung dari pesanan nyata. PoC ini belum mengirim pesanan
-            ke cabang, jadi angka tersebut ditampilkan sebagai belum tersedia — tanpa angka
-            rekaan.
+            Omzet, transaksi, dan SLA dihitung dari pesanan nyata. PoC ini belum mengirim pesanan ke
+            cabang, jadi angka tersebut ditampilkan sebagai belum tersedia — tanpa angka rekaan.
           </p>
         </div>
 
@@ -174,8 +173,8 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
               <div>
                 <strong>Tanpa aksi kasir</strong>
                 <p>
-                  Owner hanya memantau. Proses pesanan (Terima, Siapkan, Selesai) hanya tersedia
-                  di akun admin cabang.
+                  Owner hanya memantau. Proses pesanan (Terima, Siapkan, Selesai) hanya tersedia di
+                  akun admin cabang.
                 </p>
               </div>
             </section>

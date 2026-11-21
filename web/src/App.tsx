@@ -18,15 +18,18 @@ import MemberSheet from './components/sheets/MemberSheet';
 import RoleSheet from './components/sheets/RoleSheet';
 import type { Branch, Product, RoutineList } from './data/seed';
 import { BRANCHES, PRODUCTS, ROUTINE_LISTS } from './data/seed';
+import { firstOf } from './lib/collections';
 import type { StockState } from './lib/stock';
 import { isAvailable } from './lib/stock';
 import type { Fulfillment, Role, Screen, Sheet } from './types';
 
+const DEFAULT_BRANCH = firstOf(BRANCHES);
+
 export default function App() {
   const [role, setRole] = useState<Role>('customer');
   const [screen, setScreen] = useState<Screen>('home');
-  const [branchId, setBranchId] = useState(BRANCHES[0].id);
-  const [adminBranchId, setAdminBranchId] = useState(BRANCHES[0].id);
+  const [branchId, setBranchId] = useState(DEFAULT_BRANCH.id);
+  const [adminBranchId, setAdminBranchId] = useState(DEFAULT_BRANCH.id);
   const [stock, setStock] = useState<StockState>({});
   const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery');
   const [cart, setCart] = useState<Record<string, number>>({ beras: 1, susu: 2 });
@@ -37,8 +40,8 @@ export default function App() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
-  const branch = BRANCHES.find((item) => item.id === branchId) ?? BRANCHES[0];
-  const adminBranch = BRANCHES.find((item) => item.id === adminBranchId) ?? BRANCHES[0];
+  const branch = BRANCHES.find((item) => item.id === branchId) ?? DEFAULT_BRANCH;
+  const adminBranch = BRANCHES.find((item) => item.id === adminBranchId) ?? DEFAULT_BRANCH;
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
   const availability = useMemo(() => {
     const map: Record<string, boolean> = {};
@@ -48,8 +51,7 @@ export default function App() {
 
   const showToast = (text: string) => setToast({ id: Date.now(), text });
 
-  const add = (id: string) =>
-    setCart((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
+  const add = (id: string) => setCart((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
 
   const dec = (id: string) =>
     setCart((current) => {
@@ -72,8 +74,7 @@ export default function App() {
       return next;
     });
 
-  const addRoutineList = (list: RoutineList) =>
-    setRoutineLists((current) => [list, ...current]);
+  const addRoutineList = (list: RoutineList) => setRoutineLists((current) => [list, ...current]);
 
   const navigate = (next: Screen) => {
     if (next === 'belanja') setCatalogQuery('');
@@ -248,9 +249,7 @@ export default function App() {
 
           <BottomNav screen={screen} onNavigate={navigate} />
 
-          {screen !== 'checkout' ? (
-            <DemoSwitcher onOpen={() => setSheet('roles')} />
-          ) : null}
+          {screen !== 'checkout' ? <DemoSwitcher onOpen={() => setSheet('roles')} /> : null}
         </>
       ) : (
         <>

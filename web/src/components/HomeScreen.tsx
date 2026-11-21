@@ -261,7 +261,9 @@ export default function HomeScreen({
           </span>
           <div>
             <strong>Garansi 100% segar hari ini</strong>
-            <p>Sayur dan buah dipilih dari petani lokal {branch.city}. Ganti baru jika tidak segar.</p>
+            <p>
+              Sayur dan buah dipilih dari petani lokal {branch.city}. Ganti baru jika tidak segar.
+            </p>
           </div>
         </section>
       </div>

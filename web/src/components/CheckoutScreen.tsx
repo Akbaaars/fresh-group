@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { Branch, Voucher } from '../data/seed';
 import { MEMBER, PRODUCTS, VOUCHERS } from '../data/seed';
+import { firstOf } from '../lib/collections';
 import { money } from '../lib/format';
 import type { Fulfillment } from '../types';
 
@@ -26,7 +27,12 @@ type Payment = 'qris' | 'va' | 'cod' | 'store';
 
 const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof QrCode }> = [
   { id: 'qris', label: 'QRIS', hint: 'Semua e-wallet dan m-banking', Icon: QrCode },
-  { id: 'va', label: 'Virtual Account', hint: 'Transfer bank, verifikasi otomatis', Icon: CreditCard },
+  {
+    id: 'va',
+    label: 'Virtual Account',
+    hint: 'Transfer bank, verifikasi otomatis',
+    Icon: CreditCard,
+  },
   { id: 'cod', label: 'COD', hint: 'Bayar saat pesanan tiba', Icon: Banknote },
   { id: 'store', label: 'Bayar di kasir', hint: 'Bayar saat mengambil pesanan', Icon: Store },
 ];
@@ -50,7 +56,12 @@ function buildSlots(): Slot[] {
 
   const slots: Slot[] = [];
   if (now.getHours() < 16) {
-    slots.push({ id: 'today', time: '16.00–18.00', dateLabel: `Hari ini, ${dateOf(0)}`, note: 'Tercepat' });
+    slots.push({
+      id: 'today',
+      time: '16.00–18.00',
+      dateLabel: `Hari ini, ${dateOf(0)}`,
+      note: 'Tercepat',
+    });
   }
   slots.push({ id: 'tomorrow-am', time: '08.00–10.00', dateLabel: `Besok, ${dateOf(1)}` });
   slots.push({ id: 'tomorrow-pm', time: '16.00–18.00', dateLabel: `Besok, ${dateOf(1)}` });
@@ -90,10 +101,10 @@ export default function CheckoutScreen({
 
   const items = useMemo(
     () =>
-      PRODUCTS.filter((product) => (cart[product.id] ?? 0) > 0).map((product) => ({
-        product,
-        qty: cart[product.id],
-      })),
+      PRODUCTS.flatMap((product) => {
+        const qty = cart[product.id] ?? 0;
+        return qty > 0 ? [{ product, qty }] : [];
+      }),
     [cart],
   );
 
@@ -116,7 +127,7 @@ export default function CheckoutScreen({
   const total = Math.max(0, subtotal - voucherDiscount - pointsDiscount + effectiveShipping);
   const shippingFree = effectiveShipping === 0;
 
-  const activeSlot = slots.find((slot) => slot.id === slotId) ?? slots[0];
+  const activeSlot = slots.find((slot) => slot.id === slotId) ?? firstOf(slots);
   const paymentLabel = PAYMENTS.find((method) => method.id === payment)?.label ?? '';
   const voucherSummary = selectedVoucher
     ? selectedVoucher.kind === 'fixed'
@@ -489,7 +500,11 @@ export default function CheckoutScreen({
                     <strong className="tabular">{money(total)}</strong>
                   </div>
                 </div>
-                <button className="btn-primary btn-block" type="button" onClick={() => setReview(true)}>
+                <button
+                  className="btn-primary btn-block"
+                  type="button"
+                  onClick={() => setReview(true)}
+                >
                   Tinjau pesanan
                   <ArrowRight size={15} aria-hidden="true" />
                 </button>
@@ -518,15 +533,30 @@ export default function CheckoutScreen({
 
       {review ? (
         <div className="sheet-layer">
-          <button className="sheet-scrim" type="button" onClick={() => setReview(false)} aria-label="Tutup" />
-          <div className="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="review-title">
+          <button
+            className="sheet-scrim"
+            type="button"
+            onClick={() => setReview(false)}
+            aria-label="Tutup"
+          />
+          <div
+            className="sheet-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="review-title"
+          >
             <div className="sheet-grab" aria-hidden="true" />
             <div className="sheet-head">
               <div>
                 <h2 id="review-title">Periksa pesanan</h2>
                 <p>Pastikan metode, jadwal, dan pembayaran sudah benar.</p>
               </div>
-              <button className="icon-btn" type="button" onClick={() => setReview(false)} aria-label="Tutup">
+              <button
+                className="icon-btn"
+                type="button"
+                onClick={() => setReview(false)}
+                aria-label="Tutup"
+              >
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
@@ -572,11 +602,15 @@ export default function CheckoutScreen({
               <p className="review-note">
                 <Info size={14} aria-hidden="true" />
                 <span>
-                  PoC web menyiapkan tampilan dan hitungan checkout. Pesanan belum dikirim ke cabang;
-                  pembuatan pesanan dan pembayaran aktif di Fase 2.
+                  PoC web menyiapkan tampilan dan hitungan checkout. Pesanan belum dikirim ke
+                  cabang; pembuatan pesanan dan pembayaran aktif di Fase 2.
                 </span>
               </p>
-              <button className="btn-primary btn-block" type="button" onClick={() => setReview(false)}>
+              <button
+                className="btn-primary btn-block"
+                type="button"
+                onClick={() => setReview(false)}
+              >
                 Tutup
               </button>
             </div>
