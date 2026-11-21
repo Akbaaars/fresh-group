@@ -45,6 +45,7 @@ Migrasi UI berjalan layar demi layar di [`web/`](web/), prototipe lama yang masi
 ├── DESIGN.md                    # Sistem desain kanonik (arah A · Clean Commerce)
 ├── docker-compose.yml           # PostgreSQL 16 + Redis 7 (opsional; Fase 2 memakai Azure)
 ├── .agents/skills/              # Skill project: anti-slop, UI/UX, backend-POS, roles
+├── .github/workflows/           # CI: deploy Static Web Apps dan App Service API
 ├── docs/                        # Spesifikasi 00–07
 ├── design/concepts/             # Konsep arah A/B, preview, arsip eksplorasi Stitch
 ├── web/                         # PoC UI baru (Vite + React), satu layar per satu
@@ -171,6 +172,18 @@ Static Web Apps free tier tidak memakai kredit Azure for Students; simpan kredit
 Lewat CLI: `npx vercel login` lalu `npx vercel --prod`. Di Windows, deploy CLI membutuhkan Developer Mode untuk izin symlink; jika muncul `EPERM ... symlink`, gunakan rute dashboard atau aktifkan Developer Mode.
 
 Tautan hasil deploy dipakai untuk pitching setelah disetujui pemilik repo; PoC belum memuat pesanan atau data pelanggan nyata.
+
+## Deploy API (Azure App Service)
+
+API Fase 2 dideploy tanpa Docker ke **App Service Linux F1** melalui [`.github/workflows/azure-app-service-api.yml`](.github/workflows/azure-app-service-api.yml). Database tetap di PostgreSQL Flexible Server.
+
+1. Buat Web App: **Code**, **Node 22 LTS**, Linux, plan **Free F1**, region sama dengan database.
+2. Isi Application settings: `DATABASE_URL`, `DATABASE_SSL=true`, `JWT_SECRET`, `NODE_ENV=production`, `PORT=8080`, `SCM_DO_BUILD_DURING_DEPLOYMENT=false`.
+3. Set Startup Command: `node backend/dist/main.js`.
+4. Simpan publish profile App Service sebagai secret GitHub `AZURE_WEBAPP_PUBLISH_PROFILE`; opsional set variable `AZURE_WEBAPP_NAME`.
+5. Jalankan workflow **Deploy API (Azure App Service)**.
+
+Detail dan peringatan F1 ada di [`backend/README.md`](backend/README.md). Tanpa startup command, App Service akan menjalankan `npm start` root yang menyalakan prototipe legacy, bukan API baru.
 
 ## Data Demo
 

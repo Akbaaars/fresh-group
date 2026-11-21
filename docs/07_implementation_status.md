@@ -122,7 +122,8 @@ Blok ini mengukur aplikasi NestJS baru, terpisah dari 77 item legacy di atas. Da
 - [ ] ⚪ **Endpoint baca, admin, dan owner.** `GET /v1/orders`, isolasi `assigned_branch_id`, `PATCH` status/stok, dan analytics read-only belum dibuat.
 - [ ] ⚪ **Payment gateway & notifikasi WhatsApp.** Status pembayaran masih `pending`; tidak ada klaim pembayaran berhasil.
 - [ ] ⚪ **Adapter POS (`IPosAdapter`).** `StandaloneDashboardAdapter` dan mode adapter belum ada.
-- [ ] ⚪ **Integrasi PoC `web/` ke API.** PoC masih memakai seed lokal; belum memanggil endpoint backend.
+- [ ] ⚪ **Integrasi PoC `web/` ke API.** PoC masih memakai seed lokal; belum memanggil endpoint backend. CORS backend juga belum diaktifkan.
+- [ ] 🔴 **Deploy API ke App Service.** Workflow GitHub Actions dan panduan sudah tersedia; Web App F1, app settings, startup command, dan publish profile belum dibuat/diisi.
 
 ### 3.6 Integrasi Custom POS (Fase 3)
 

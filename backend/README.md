@@ -181,6 +181,58 @@ npm run build:api         # nest build -> backend/dist
 
 Hasil terakhir 21 November 2026: 31/31 test lolos, typecheck dan ESLint bersih, `nest build` berhasil. Smoke test dijalankan tanpa database hidup: `POST /v1/orders` tanpa token → `401`, body kosong dengan token → `400 VALIDATION_ERROR`, `GET /v1/health` → `503 database down` (bukan crash). Uji integrasi memakai PGlite sehingga transaksi, constraint, dan trigger SQL nyata dieksekusi tanpa Docker.
 
+## Deploy API ke Azure App Service
+
+Workflow [`.github/workflows/azure-app-service-api.yml`](../.github/workflows/azure-app-service-api.yml) membangun, menguji, dan mengemas API ke App Service Linux. Workflow sengaja tidak memakai build default App Service karena `npm start` di root repo menjalankan prototipe `legacy/`, bukan API ini.
+
+### 1. Buat Web App
+
+| Field | Nilai |
+| :--- | :--- |
+| Publish | **Code** |
+| Runtime | **Node 22 LTS**, Linux |
+| Pricing plan | **Free F1** (demo) |
+| Region | Sama dengan PostgreSQL |
+
+### 2. Application settings
+
+| Nama | Nilai |
+| :--- | :--- |
+| `DATABASE_URL` | Connection string Azure PostgreSQL |
+| `DATABASE_SSL` | `true` |
+| `JWT_SECRET` | String acak 32+ karakter, berbeda dari `.env` lokal |
+| `NODE_ENV` | `production` |
+| `PORT` | `8080` |
+| `SCM_DO_BUILD_DURING_DEPLOYMENT` | `false` |
+
+### 3. Startup Command
+
+Di **Configuration → General settings → Startup Command**:
+
+```bash
+node backend/dist/main.js
+```
+
+Jangan biarkan kosong. Tanpa startup command, App Service menjalankan `npm start` root yang menyalakan aplikasi legacy.
+
+### 4. Sambungkan GitHub
+
+1. Di App Service → **Overview → Get publish profile** / **Download publish profile**.
+2. Di repo GitHub → **Settings → Secrets and variables → Actions**:
+   - Secret `AZURE_WEBAPP_PUBLISH_PROFILE` = isi file publish profile.
+   - Variable `AZURE_WEBAPP_NAME` = nama Web App (opsional; default workflow `fresh-group-api`).
+3. Jalankan workflow **Deploy API (Azure App Service)** secara manual atau push perubahan ke `backend/`.
+
+### 5. Verifikasi
+
+```bash
+curl https://NAMA-APP.azurewebsites.net/v1/health
+```
+
+Harus `200` dengan `"database": "up"`. Request pertama bisa lambat karena F1 tidak mendukung Always On.
+
+F1 dibatasi 60 CPU menit/hari, 1 GB storage, dan tanpa custom domain. Untuk pilot dengan pemakaian nyata, naikkan plan setelah anggaran dan kebutuhan SLA disepakati.
+
 ## Belum Dibuat (Fase 2 lanjutan)
 
 1. Auth OTP WhatsApp + rate limit (butuh Redis 7 atau penyimpanan sementara tervalidasi).
@@ -188,4 +240,4 @@ Hasil terakhir 21 November 2026: 31/31 test lolos, typecheck dan ESLint bersih, 
 3. `GET /v1/owner/analytics/summary?period=`.
 4. Payment gateway QRIS/VA dan notifikasi WhatsApp.
 5. `IPosAdapter` + `POS_ADAPTER_MODE` (`StandaloneDashboardAdapter` lebih dulu).
-6. Integrasi PoC `web/` ke API ini (ganti seed lokal dengan fetch nyata) setelah endpoint baca tersedia.
+6. Integrasi PoC `web/` ke API ini (ganti seed lokal dengan fetch nyata) setelah endpoint baca tersedia; CORS backend belum diaktifkan, jadi browser dari domain Static Web Apps belum bisa memanggil API sampai konfigurasi itu ditambahkan.
