@@ -71,16 +71,7 @@ export default function AccountScreen({
               )}
             </p>
           </div>
-          {member ? (
-            <button
-              className="icon-btn"
-              type="button"
-              onClick={onOpenMember}
-              aria-label="Buka Kartu Kasir"
-            >
-              <QrCode size={18} aria-hidden="true" />
-            </button>
-          ) : (
+          {member ? null : (
             <button className="btn-inline" type="button" onClick={onLogin}>
               Masuk
             </button>
@@ -190,18 +181,6 @@ export default function AccountScreen({
 
           <div className="account-side">
             <div className="menu-list">
-              <button className="menu-row" type="button" onClick={member ? onOpenMember : onLogin}>
-                <span className="m-ico">
-                  <QrCode size={15} aria-hidden="true" />
-                </span>
-                <span className="m-text">
-                  Kartu Kasir
-                  <small>
-                    {member ? 'QR & barcode untuk kasir' : 'Masuk untuk membuka Kartu Kasir'}
-                  </small>
-                </span>
-                <ChevronRight className="m-chev" size={15} aria-hidden="true" />
-              </button>
               <button className="menu-row" type="button" onClick={member ? onOpenOrders : onLogin}>
                 <span className="m-ico">
                   <ReceiptText size={15} aria-hidden="true" />
