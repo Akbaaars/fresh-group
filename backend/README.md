@@ -142,7 +142,7 @@ Mengulang request dengan `Idempotency-Key` yang sama mengembalikan pesanan yang 
 
 | Entitas | ID |
 | :--- | :--- |
-| Member Budi Santoso | `33333333-3333-4333-8333-333333333301` |
+| Member Beta Tester | `33333333-3333-4333-8333-333333333301` |
 | Cabang Sentot Ali Basya | `22222222-2222-4222-8222-222222222201` |
 | Cabang One Mayang | `22222222-2222-4222-8222-222222222202` |
 | Cabang Ulu | `22222222-2222-4222-8222-222222222203` |

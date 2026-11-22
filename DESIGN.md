@@ -35,7 +35,7 @@ Prinsip yang mengikat:
 2. **Harga adalah bintang.** Harga promo merah, harga coret kecil di atasnya, badge persen tegas, poin sebagai metadata.
 3. **Thumb zone.** Navigasi utama, tombol tambah, dan aksi checkout berada di jangkauan ibu jari bagian bawah.
 4. **Web responsif nyata.** 390 px mobile → 1280 px desktop (kontainer 1200 px, grid 4 kolom, nav atas). Bukan bingkai ponsel 412 px.
-5. **Data nyata, tanpa kepalsuan.** Tidak ada countdown palsu, jumlah pembeli fiktif, misi/gamifikasi, atau riwayat pesanan karangan. Hanya seed Fresh yang benar (4 cabang, member Budi Santoso, katalog nyata).
+5. **Data nyata, tanpa kepalsuan.** Tidak ada countdown palsu, jumlah pembeli fiktif, misi/gamifikasi, atau riwayat pesanan karangan. Hanya seed Fresh yang benar (4 cabang, member Beta Tester, katalog nyata).
 6. **Satu layar per satu.** PoC dibangun bertahap; setiap layar disetujui sebelum lanjut.
 
 ---

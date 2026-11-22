@@ -17,7 +17,7 @@
 * **Yang Harus Di-develop:**
   1. **Customer View (web responsif 390 px → 1280 px, tanpa bingkai ponsel):**
      * Pemilih cabang multi-kota (Sentot Ali Basya &amp; Mayang di Jambi, Ulu di Palembang, Jatiuwung di Tangerang) + *toggle* `Antar ke Alamat` vs `Ambil di Toko`.
-     * *Overlapping Loyalty Wallet* (`Budi Santoso`, `12.500 Poin`, modal `QR Member` dengan QR + Barcode 1D `FGJ-2026-8841`).
+     * *Overlapping Loyalty Wallet* (`Beta Tester`, `12.500 Poin`, modal `QR Member` dengan QR + Barcode 1D `FGJ-2026-8841`).
      * Katalog promo harian + *stepper* kuantitas + validasi stok otomatis saat pindah cabang (dengan notifikasi *toast*).
      * Halaman Keranjang dengan input `Tambah Catatan` per item, bar progres *Gratis Ongkir*, dan rak `Tebus Murah` (terbuka otomatis saat subtotal $\ge$ Rp 50.000).
      * *Single-Screen Checkout* dengan voucher `FRESHHEMAT10`, *toggle* 1-klik tukar poin, dan pelacakan 4 tahap + badge konfirmasi otomatis WhatsApp.

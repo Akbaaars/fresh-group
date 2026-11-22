@@ -112,7 +112,7 @@ export default function LoginSheet({ onClose, onSuccess }: LoginSheetProps) {
                   setError(null);
                 }}
               >
-                Gunakan nomor demo Budi Santoso (0812-7400-1122)
+                Gunakan nomor demo Beta Tester (0812-7400-1122)
               </button>
               {error ? (
                 <p className="form-error" role="alert">

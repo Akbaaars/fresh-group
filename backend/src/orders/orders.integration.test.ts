@@ -6,14 +6,14 @@ import { PGlite } from '@electric-sql/pglite';
 import { HttpException } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import type { Database, DatabaseResult, Queryable } from '../database/database.types.js';
-import { applySeed, SEED_IDS, SEED_POINTS_BUDI } from '../database/seed-data.js';
+import { applySeed, SEED_IDS, SEED_POINTS_BETA } from '../database/seed-data.js';
 import { createOrderSchema, type CreateOrderInput } from './orders.schema.js';
 import { OrdersService } from './orders.service.js';
 
 const MIGRATION_PATH = fileURLToPath(new URL('../../db/migrations/001_init.sql', import.meta.url));
 
 const MEMBER: AuthUser = {
-  userId: SEED_IDS.memberBudi,
+  userId: SEED_IDS.memberBeta,
   role: 'customer',
   assignedBranchId: null,
 };
@@ -68,8 +68,8 @@ async function resetState(): Promise<void> {
   await db.query('DELETE FROM orders');
   await db.query('DELETE FROM users WHERE id = $1', [OTHER_MEMBER]);
   await db.query('UPDATE users SET points_balance = $1 WHERE id = $2', [
-    SEED_POINTS_BUDI,
-    SEED_IDS.memberBudi,
+    SEED_POINTS_BETA,
+    SEED_IDS.memberBeta,
   ]);
   await applySeed(db);
 }
@@ -77,7 +77,7 @@ async function resetState(): Promise<void> {
 async function pointsBalance(): Promise<number> {
   const result = await db.query<{ points_balance: number }>(
     'SELECT points_balance FROM users WHERE id = $1',
-    [SEED_IDS.memberBudi],
+    [SEED_IDS.memberBeta],
   );
   const row = result.rows[0];
   assert.ok(row, 'member seed harus ada');
@@ -380,7 +380,7 @@ test('riwayat pesanan kosong untuk pelanggan tanpa transaksi', async () => {
   const history = await service.listForCustomer(MEMBER, 20);
 
   assert.deepEqual(history.orders, []);
-  assert.equal(history.member.points_balance, SEED_POINTS_BUDI);
+  assert.equal(history.member.points_balance, SEED_POINTS_BETA);
 });
 
 test('riwayat pesanan menolak sesi pengguna yang tidak ada', async () => {

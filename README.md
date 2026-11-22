@@ -187,7 +187,7 @@ Detail dan peringatan F1 ada di [`backend/README.md`](backend/README.md). Tanpa 
 
 ## Data Demo
 
-- **Member:** Budi Santoso — `FGJ-2026-8841` — 12.500 poin.
+- **Member:** Beta Tester — `FGJ-2026-8841` — 12.500 poin.
 - **Cabang:** Sentot Ali Basya dan One Mayang (Jambi), Ulu (Palembang), Jatiuwung (Tangerang).
 - **Voucher:** `FRESHHEMAT10` (potongan Rp 10.000, min. Rp 50.000) dan `ONGKIRGRATIS`.
 

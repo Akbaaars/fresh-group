@@ -41,7 +41,7 @@ Setiap antarmuka dan *endpoint* API **wajib** mematuhi pemisahan 3 peran berikut
 
 ## 4. Seed Data Baku untuk Simulasi & Pitching
 Gunakan data realistis berikut agar demonstrasi di hadapan pemilik Fresh Group terasa autentik:
-* **Akun Member Demo:** Nama `Budi Santoso` | WhatsApp `081274001122` | Kode Member `FGJ-2026-8841` | Saldo `12.500 Poin`.
+* **Akun Member Demo:** Nama `Beta Tester` | WhatsApp `081274001122` | Kode Member `FGJ-2026-8841` | Saldo `12.500 Poin`.
 * **Daftar Cabang Simulasi:**
   1. `FG-JMB-01` — `Fresh Swalayan - Sentot Ali Basya` (Kota Jambi — Pusat)
   2. `FG-JMB-02` — `Fresh One Mayang` (Kota Jambi)

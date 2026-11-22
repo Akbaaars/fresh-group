@@ -63,7 +63,7 @@ Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan da
 - [x] 🟢 **PWA.** Manifest, ikon, service worker Workbox, instalasi ke perangkat, dan cache API wilayah/cabang.
 - [ ] 🔴 **Validasi ulang keranjang saat pindah cabang.** `handleSelectBranch` hanya mengganti cabang dan menampilkan toast; isi keranjang tidak divalidasi ulang terhadap stok cabang tujuan.
 - [x] 🟢 **Countdown promo.** Halaman Promo menampilkan hitung mundur sungguhan dari `endsAt` kampanye (`PROMO_CAMPAIGN` di seed) dan berganti ke label periode berakhir saat lewat; periode dari backend belum ada.
-- [ ] 🔴 **Seed member belum sesuai dokumen.** Dokumen menetapkan `Budi Santoso` / `081274001122` / `FGJ-2026-8841` / 12.500 poin; seed masih `Ibu Sari Wulandari` / `FG-2026-88412`.
+- [ ] 🔴 **Seed member belum sesuai dokumen.** Dokumen menetapkan `Beta Tester` / `081274001122` / `FGJ-2026-8841` / 12.500 poin; seed masih `Ibu Sari Wulandari` / `FG-2026-88412`.
 - [ ] ⚪ **Scan barcode kamera.** Baru berupa input manual; kamera native baru masuk Fase 4.
 
 ### 3.3 Modul B — Admin Cabang (PRD + Fase 1)
@@ -113,7 +113,7 @@ Blok ini mengukur aplikasi NestJS baru, terpisah dari 77 item legacy di atas. Da
 
 - [x] 🟢 **Scaffold NestJS 12 ESM + gate kualitas.** `strict` + `noUncheckedIndexedAccess`, ESLint, Prettier, `nest build`; env tervalidasi Zod.
 - [x] 🟢 **Skema PostgreSQL 9 tabel inti.** Migrasi `backend/db/migrations/001_init.sql` dengan constraint integritas, index, sequence nomor invoice, dan tabel infrastruktur `schema_migrations`.
-- [x] 🟢 **Seed resmi backend.** 4 cabang nyata, member Budi Santoso 12.500 poin, 11 produk (termasuk gula, ayam, sayur untuk katalog web), 2 voucher; idempoten dan tidak menimpa saldo poin.
+- [x] 🟢 **Seed resmi backend.** 4 cabang nyata, member Beta Tester 12.500 poin, 11 produk (termasuk gula, ayam, sayur untuk katalog web), 2 voucher; idempoten dan tidak menimpa saldo poin.
 - [x] 🟢 **`POST /v1/orders` atomik.** Harga/ongkir/voucher/poin dihitung ulang, stok dikunci `FOR UPDATE`, pengurangan stok, voucher, ledger, dan poin dalam satu transaksi.
 - [x] 🟢 **JWT pelanggan + Zod + idempotensi database.** Guard peran `customer`, payload Zod, `Idempotency-Key` UUID v4 dengan replay 200 dan konflik 409.
 - [x] 🟢 **Safety stock & poin konsisten.** Stok efektif = `stock_qty - buffer`; mutasi redeem/earn tercatat berurutan dengan `balance_after` yang tidak negatif.
@@ -165,7 +165,7 @@ Blok ini mengukur aplikasi NestJS baru, terpisah dari 77 item legacy di atas. Da
 ## 4. Prioritas Perbaikan (P0)
 
 1. **Pisahkan peran dan tegakkan otorisasi.** Tambahkan `branch_admin`, klaim `assigned_branch_id`, middleware JWT/RBAC, dan blokir owner dari endpoint mutasi.
-2. **Samakan seed dengan dokumen.** Ganti member demo menjadi `Budi Santoso` / `081274001122` / `FGJ-2026-8841` / 12.500 poin.
+2. **Samakan seed dengan dokumen.** Ganti member demo menjadi `Beta Tester` / `081274001122` / `FGJ-2026-8841` / 12.500 poin.
 3. **Tutup celah stok.** Implementasikan safety stock buffer dan validasi ulang keranjang saat pindah cabang.
 4. **Aktifkan validasi runtime.** Zod untuk semua payload API dan form, lalu nyalakan `strict` + `noUncheckedIndexedAccess`.
 5. **Lengkapi kontrak API.** `GET /v1/orders`, `GET /v1/admin/orders`, `/v1/owner/analytics/summary?period`, `/v1/integration/pos-sync/stock`, dan `/v1/integration/pos-loyalty/earn`.

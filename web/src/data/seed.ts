@@ -320,7 +320,7 @@ export const VOUCHERS: Voucher[] = [
 ];
 
 export const MEMBER = {
-  name: 'Budi Santoso',
+  name: 'Beta Tester',
   code: 'FGJ-2026-8841',
   phone: '0812-7400-1122',
   points: 12500,

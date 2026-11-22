@@ -12,7 +12,7 @@ export const SEED_IDS = {
     ulu: '22222222-2222-4222-8222-222222222203',
     jatiuwung: '22222222-2222-4222-8222-222222222204',
   },
-  memberBudi: '33333333-3333-4333-8333-333333333301',
+  memberBeta: '33333333-3333-4333-8333-333333333301',
   products: {
     beras: '44444444-4444-4444-8444-444444444401',
     minyak: '44444444-4444-4444-8444-444444444402',
@@ -32,7 +32,7 @@ export const SEED_IDS = {
   },
 } as const;
 
-export const SEED_POINTS_BUDI = 12500;
+export const SEED_POINTS_BETA = 12500;
 
 interface RegionSeed {
   id: string;
@@ -368,14 +368,14 @@ export async function applySeed(db: Queryable): Promise<void> {
 
   await db.query(
     `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id, points_balance)
-     VALUES ($1, '081274001122', 'Budi Santoso', 'FGJ-2026-8841', 'customer', NULL, $2)
+     VALUES ($1, '081274001122', 'Beta Tester', 'FGJ-2026-8841', 'customer', NULL, $2)
      ON CONFLICT (id) DO UPDATE SET
        phone_number = EXCLUDED.phone_number,
        full_name = EXCLUDED.full_name,
        member_code = EXCLUDED.member_code,
        role = EXCLUDED.role,
        assigned_branch_id = EXCLUDED.assigned_branch_id`,
-    [SEED_IDS.memberBudi, SEED_POINTS_BUDI],
+    [SEED_IDS.memberBeta, SEED_POINTS_BETA],
   );
 
   for (const product of PRODUCTS) {

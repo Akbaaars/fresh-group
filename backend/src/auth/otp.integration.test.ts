@@ -5,7 +5,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { HttpException } from '@nestjs/common';
 import { PGlite } from '@electric-sql/pglite';
 import type { Database, DatabaseResult, Queryable } from '../database/database.types.js';
-import { applySeed, SEED_IDS, SEED_POINTS_BUDI } from '../database/seed-data.js';
+import { applySeed, SEED_IDS, SEED_POINTS_BETA } from '../database/seed-data.js';
 import { OtpService } from './otp.service.js';
 import { verifyAccessToken } from './tokens.js';
 
@@ -123,15 +123,15 @@ test('verify OTP benar mengembalikan token pelanggan dan saldo poin', async () =
 
   assert.equal(session.token_type, 'Bearer');
   assert.equal(session.expires_in, 24 * 3600);
-  assert.equal(session.member.id, SEED_IDS.memberBudi);
-  assert.equal(session.member.full_name, 'Budi Santoso');
+  assert.equal(session.member.id, SEED_IDS.memberBeta);
+  assert.equal(session.member.full_name, 'Beta Tester');
   assert.equal(session.member.member_code, 'FGJ-2026-8841');
   assert.equal(session.member.phone_masked, '0812-****-1122');
-  assert.equal(session.member.points_balance, SEED_POINTS_BUDI);
+  assert.equal(session.member.points_balance, SEED_POINTS_BETA);
 
   const claims = verifyAccessToken(session.access_token, TEST_SECRET);
   assert.deepEqual(claims, {
-    sub: SEED_IDS.memberBudi,
+    sub: SEED_IDS.memberBeta,
     role: 'customer',
     assigned_branch_id: null,
   });

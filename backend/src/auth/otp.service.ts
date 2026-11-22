@@ -264,7 +264,7 @@ export class OtpService {
         throw new NotFoundException({
           error: 'MEMBER_NOT_FOUND',
           message:
-            'Nomor ini belum terdaftar sebagai member. Untuk demo, gunakan nomor Budi Santoso: 081274001122.',
+            'Nomor ini belum terdaftar sebagai member. Untuk demo, gunakan nomor Beta Tester: 081274001122.',
         });
       case 'forbidden_role':
         throw new ForbiddenException({

@@ -41,7 +41,7 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 
 ## Seed Baku
 
-- Member: Budi Santoso — `FGJ-2026-8841` — 12.500 poin.
+- Member: Beta Tester — `FGJ-2026-8841` — 12.500 poin.
 - 4 cabang nyata: Sentot Ali Basya (Jambi, pusat), One Mayang (Jambi), Ulu (Palembang), Jatiuwung (Tangerang). Cabang fiktif lama (mis. Kaliwungu) tidak dipakai.
 - Harga, stok, ongkir, dan promo mengikuti cabang aktif.
 
