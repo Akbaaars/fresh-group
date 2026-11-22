@@ -906,6 +906,13 @@ s {
   background: var(--canvas);
 }
 
+.p-body > .stepper,
+.p-body > .btn-add,
+.f-body > .f-stepper,
+.f-body > .f-add {
+  margin-top: auto;
+}
+
 .stepper button {
   display: grid;
   place-items: center;
