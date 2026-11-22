@@ -142,6 +142,29 @@ try {
   });
   if (process.env.DEBUG_IMAGES === '1') console.log(images.result.value);
 
+  if (process.env.SHOT_STORAGE_FILE) {
+    const entries = JSON.parse(fs.readFileSync(process.env.SHOT_STORAGE_FILE, 'utf8'));
+    const script = Object.entries(entries)
+      .map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`)
+      .join(' ');
+    await client.send('Runtime.evaluate', { expression: script });
+    await client.send('Page.navigate', { url });
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const state = await client.send('Runtime.evaluate', {
+        expression: 'document.readyState',
+        returnByValue: true,
+      });
+      if (state.result.value === 'complete') break;
+      await sleep(200);
+    }
+    await client.send('Runtime.evaluate', {
+      expression:
+        'Promise.race([Promise.all(Array.from(document.images).map((img) => img.complete ? 1 : new Promise((r) => { img.onload = img.onerror = r; }))).then(() => document.fonts.ready).then(() => true), new Promise((r) => setTimeout(() => r(true), 4000))])',
+      awaitPromise: true,
+    });
+    await sleep(500);
+  }
+
   if (process.env.SHOT_ACTION) {
     await client.send('Runtime.evaluate', { expression: process.env.SHOT_ACTION });
     await sleep(600);
