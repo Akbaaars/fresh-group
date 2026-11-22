@@ -125,9 +125,9 @@ Hanya **dua keluarga font**:
 
 ### 5.1 Shell aplikasi
 
-- **Header lengket** putih 94% + blur, border bawah 1 px, tinggi 60 px mobile / 68 px desktop. Kiri: logo 36 px + nama cabang + `kota · Antar/Ambil · jam buka`. Desktop: nav 5 tab dengan garis bawah `fresh-600`. Kanan: chip poin (desktop) dan tombol keranjang `fresh-600` dengan jumlah `tabular-nums`.
+- **Header lengket** putih 94% + blur, border bawah 1 px, tinggi 60 px mobile / 68 px desktop. Kiri: logo 36 px + nama cabang + `kota · Antar/Ambil · jam buka`. Desktop: nav 5 tab dengan garis bawah `fresh-600`. Kanan: tombol keranjang `fresh-600` dengan jumlah `tabular-nums`.
 - **Nav bawah (mobile):** 5 tab — Beranda, Belanja, Promo, Pesanan, Akun; tinggi 58 px + safe area; ikon lucide 19 px dengan pil `fresh-50` saat aktif; label 9 px 600.
-- **Strip member:** satu bar putih ringkas di bawah pencarian; avatar inisial, nama + level + kode, statistik Poin & Voucher, tombol **Kartu Kasir** (QR, solid hijau).
+- **Strip member:** satu bar putih ringkas di bawah pencarian; avatar inisial, sapaan nama, level + kode member, pill statistik berikon **Poin / Voucher / Level**, dan tombol **Kartu Kasir** (QR, solid hijau).
 - **Mode demo:** chip gelap **Demo peran** melayang di kanan bawah (disembunyikan di checkout) dan membuka sheet tiga peran. Admin cabang dan Owner memakai header demo sendiri — logo, badge oranye "Mode demo", dan tombol **Keluar** — tanpa nav pelanggan, keranjang, atau chip poin. Berpindah peran tidak mengubah state pelanggan.
 
 ---

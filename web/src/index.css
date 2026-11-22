@@ -461,14 +461,19 @@ s {
 
 /* ---------- Member strip ---------- */
 .member-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  gap: 8px;
   margin-top: 9px;
-  padding: 8px 10px;
+  padding: 9px 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
+}
+
+.member-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .member-hello {
@@ -482,8 +487,8 @@ s {
 .member-avatar {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   flex: none;
   border-radius: 999px;
   background: var(--primary-soft);
@@ -498,7 +503,7 @@ s {
 
 .member-id strong {
   display: block;
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -507,32 +512,56 @@ s {
 
 .member-id span {
   display: block;
-  font-size: 8px;
+  font-size: 8.5px;
   color: var(--muted);
   white-space: nowrap;
 }
 
 .member-stats {
-  display: flex;
-  gap: 12px;
-  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 
-.member-stats div {
+.member-pill {
   display: flex;
   flex-direction: column;
-  line-height: 1.15;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--stone-50);
 }
 
-.member-stats span {
-  font-size: 7.5px;
+.member-pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 8px;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
-.member-stats strong {
+.member-pill:nth-child(1) .member-pill-label svg {
+  color: var(--accent);
+}
+
+.member-pill:nth-child(2) .member-pill-label svg {
+  color: var(--primary);
+}
+
+.member-pill:nth-child(3) .member-pill-label svg {
+  color: var(--accent);
+}
+
+.member-pill strong {
   font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .member-qr {
@@ -4797,19 +4826,46 @@ button.menu-row:hover {
   }
 
   .member-strip {
+    display: flex;
+    align-items: center;
+    gap: 16px;
     margin-top: 12px;
     padding: 9px 13px;
   }
 
+  .member-top {
+    flex: 1;
+    min-width: 0;
+  }
+
   .member-id strong {
-    font-size: 12px;
+    font-size: 13px;
+  }
+
+  .member-id span {
+    font-size: 9px;
   }
 
   .member-stats {
-    gap: 20px;
+    display: flex;
+    gap: 8px;
+    flex: none;
   }
 
-  .member-stats strong {
+  .member-pill {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 104px;
+    padding: 6px 10px;
+  }
+
+  .member-pill-label {
+    font-size: 8.5px;
+  }
+
+  .member-pill strong {
     font-size: 13px;
   }
 
