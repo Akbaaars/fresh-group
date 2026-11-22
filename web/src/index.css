@@ -4891,7 +4891,7 @@ button.menu-row:hover {
 
   .hero-media {
     order: 0;
-    min-height: 300px;
+    height: 300px;
   }
 
   .hero-copy {
@@ -5526,6 +5526,10 @@ button.menu-row:hover {
   .promo-hero {
     grid-template-columns: 1.02fr 0.98fr;
     margin-top: 20px;
+  }
+
+  .promo-hero-media {
+    height: 300px;
   }
 
   .promo-hero-copy {

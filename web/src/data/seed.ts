@@ -329,5 +329,5 @@ export const MEMBER = {
   address: 'Jl. Kolonel Abunjani No. 12, Sipin, Kota Jambi',
 };
 
-export const HERO_IMAGE = '/images/hero.jpg';
+export const HERO_IMAGE = '/images/hero-store.png';
 export const LOGO_IMAGE = '/images/logo-fresh.jpg';
