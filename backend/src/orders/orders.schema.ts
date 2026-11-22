@@ -49,6 +49,12 @@ export const createOrderSchema = z
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
+export const listOrdersQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
+
 export const idempotencyKeySchema = z
   .string()
   .regex(

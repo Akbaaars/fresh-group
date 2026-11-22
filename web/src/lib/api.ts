@@ -1,0 +1,180 @@
+const DEFAULT_API_ORIGIN =
+  'https://freshgroup-gkh0dmbxh3ewehhh.indonesiacentral-01.azurewebsites.net';
+const API_BASE = `${(import.meta.env.VITE_API_URL ?? DEFAULT_API_ORIGIN).replace(/\/+$/, '')}/v1`;
+
+export function apiErrorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Terjadi kesalahan yang tidak terduga.';
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+export interface RequestOtpResult {
+  delivery: 'simulated';
+  masked_phone: string;
+  expires_in_seconds: number;
+  simulated_code: string;
+  notice: string;
+}
+
+export interface VerifyOtpResult {
+  access_token: string;
+  token_type: 'Bearer';
+  expires_in: number;
+  member: {
+    id: string;
+    full_name: string;
+    member_code: string;
+    phone_masked: string;
+    points_balance: number;
+    role: string;
+  };
+}
+
+export interface ApiOrderItem {
+  product_id: string;
+  name: string;
+  qty: number;
+  unit_price: number;
+  notes: string | null;
+}
+
+export interface ApiOrder {
+  id: string;
+  order_number: string;
+  branch_id: string;
+  branch_name?: string;
+  fulfillment_type: 'delivery' | 'pickup';
+  delivery_address: string | null;
+  delivery_slot: string;
+  subtotal: number;
+  discount_amount: number;
+  points_redeemed: number;
+  shipping_fee: number;
+  grand_total: number;
+  points_earned: number;
+  payment_method: string;
+  payment_status: string;
+  order_status: string;
+  pos_sync_status: string;
+  created_at: string;
+  items: ApiOrderItem[];
+}
+
+export interface CreateOrderResult {
+  order: ApiOrder;
+  member: { points_balance: number };
+  idempotent_replay?: true;
+}
+
+export interface OrderHistoryResult {
+  orders: ApiOrder[];
+  member: { points_balance: number };
+}
+
+export type ApiPaymentMethod = 'QRIS' | 'VA' | 'COD' | 'KASIR';
+
+export interface CreateOrderPayload {
+  branch_id: string;
+  fulfillment_type: 'delivery' | 'pickup';
+  delivery_address?: string;
+  delivery_slot: string;
+  payment_method: ApiPaymentMethod;
+  voucher_code?: string;
+  use_points: boolean;
+  items: Array<{ product_id: string; qty: number; notes?: string }>;
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST';
+  body?: unknown;
+  token?: string;
+  idempotencyKey?: string;
+}
+
+function errorMessageOf(body: unknown): string {
+  if (typeof body !== 'object' || body === null) return 'Permintaan ditolak server.';
+  const message = (body as { message?: unknown }).message;
+  if (typeof message === 'string') return message;
+  return 'Permintaan ditolak server.';
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.token) headers.Authorization = `Bearer ${options.token}`;
+  if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      'NETWORK_ERROR',
+      'Tidak dapat menghubungi server Fresh Group. Periksa koneksi internet.',
+    );
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const code =
+      typeof payload === 'object' &&
+      payload !== null &&
+      typeof (payload as { error?: unknown }).error === 'string'
+        ? (payload as { error: string }).error
+        : `HTTP_${response.status}`;
+    throw new ApiError(response.status, code, errorMessageOf(payload));
+  }
+
+  return payload as T;
+}
+
+export function requestOtp(phoneNumber: string): Promise<RequestOtpResult> {
+  return request<RequestOtpResult>('/auth/request-otp', {
+    method: 'POST',
+    body: { phone_number: phoneNumber },
+  });
+}
+
+export function verifyOtp(phoneNumber: string, code: string): Promise<VerifyOtpResult> {
+  return request<VerifyOtpResult>('/auth/verify-otp', {
+    method: 'POST',
+    body: { phone_number: phoneNumber, code },
+  });
+}
+
+export function fetchOrders(token: string, limit = 20): Promise<OrderHistoryResult> {
+  return request<OrderHistoryResult>(`/orders?limit=${limit}`, { token });
+}
+
+export function createOrder(
+  token: string,
+  payload: CreateOrderPayload,
+  idempotencyKey: string,
+): Promise<CreateOrderResult> {
+  return request<CreateOrderResult>('/orders', {
+    method: 'POST',
+    body: payload,
+    token,
+    idempotencyKey,
+  });
+}

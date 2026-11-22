@@ -16,6 +16,7 @@ const envSchema = z.object({
   DATABASE_SSL: z.enum(['true', 'false']).default('false'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET minimal 32 karakter.'),
   JWT_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(24),
+  CORS_ORIGINS: z.string().trim().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

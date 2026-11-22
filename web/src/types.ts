@@ -4,4 +4,4 @@ export type Fulfillment = 'delivery' | 'pickup';
 
 export type Role = 'customer' | 'admin' | 'owner';
 
-export type Sheet = 'branch' | 'member' | 'roles' | 'adminBranch' | null;
+export type Sheet = 'branch' | 'member' | 'roles' | 'adminBranch' | 'login' | null;

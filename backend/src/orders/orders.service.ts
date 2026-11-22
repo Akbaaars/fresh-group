@@ -82,6 +82,14 @@ interface ReplayOrderRow extends OrderRow {
   points_balance: number;
 }
 
+interface OrderHistoryRow extends OrderRow {
+  branch_name: string;
+}
+
+interface OrderItemWithIdRow extends OrderItemRow {
+  order_id: string;
+}
+
 interface OrderItemRow {
   product_id: string;
   name: string;
@@ -100,6 +108,15 @@ export interface OrderResponseItem {
   qty: number;
   unit_price: number;
   notes: string | null;
+}
+
+export type OrderHistoryItem = OrderResponse['order'] & {
+  branch_name: string;
+};
+
+export interface OrderHistoryResponse {
+  orders: OrderHistoryItem[];
+  member: { points_balance: number };
 }
 
 export interface OrderResponse {
@@ -188,6 +205,57 @@ export class OrdersService {
       }
       throw error;
     }
+  }
+
+  async listForCustomer(user: AuthUser, limit: number): Promise<OrderHistoryResponse> {
+    const memberResult = await this.db.query<{ points_balance: number }>(
+      'SELECT points_balance FROM users WHERE id = $1',
+      [user.userId],
+    );
+    const member = memberResult.rows[0];
+    if (!member) {
+      throw new UnauthorizedException({
+        error: 'INVALID_SESSION',
+        message: 'Sesi pengguna tidak valid. Silakan login ulang.',
+      });
+    }
+
+    const ordersResult = await this.db.query<OrderHistoryRow>(
+      `SELECT o.*, b.name AS branch_name
+       FROM orders o
+       JOIN branches b ON b.id = o.branch_id
+       WHERE o.user_id = $1
+       ORDER BY o.created_at DESC
+       LIMIT $2`,
+      [user.userId, limit],
+    );
+    const rows = ordersResult.rows;
+
+    const itemsByOrder = new Map<string, OrderItemRow[]>();
+    if (rows.length > 0) {
+      const placeholders = rows.map((_, index) => `$${index + 1}`).join(', ');
+      const itemsResult = await this.db.query<OrderItemWithIdRow>(
+        `SELECT oi.order_id, oi.product_id, p.name, oi.qty, oi.unit_price, oi.notes
+         FROM order_items oi
+         JOIN products p ON p.id = oi.product_id
+         WHERE oi.order_id IN (${placeholders})
+         ORDER BY p.name`,
+        rows.map((row) => row.id),
+      );
+      for (const item of itemsResult.rows) {
+        const list = itemsByOrder.get(item.order_id) ?? [];
+        list.push(item);
+        itemsByOrder.set(item.order_id, list);
+      }
+    }
+
+    return {
+      orders: rows.map((row) => ({
+        ...this.toOrder(row, itemsByOrder.get(row.id) ?? []),
+        branch_name: row.branch_name,
+      })),
+      member: { points_balance: member.points_balance },
+    };
   }
 
   private async findReplay(user: AuthUser, idempotencyKey: string): Promise<OrderResponse | null> {
@@ -515,6 +583,41 @@ export class OrdersService {
     }
   }
 
+  private toOrder(
+    order: OrderRow,
+    items: OrderItemRow[] | OrderResponseItem[],
+  ): OrderResponse['order'] {
+    return {
+      id: order.id,
+      order_number: order.order_number,
+      branch_id: order.branch_id,
+      fulfillment_type: order.fulfillment_type,
+      delivery_address: order.delivery_address,
+      delivery_slot: order.delivery_slot,
+      subtotal: readAmount(order.subtotal, 'subtotal'),
+      discount_amount: readAmount(order.discount_amount, 'diskon'),
+      points_redeemed: order.points_redeemed,
+      shipping_fee: readAmount(order.shipping_fee, 'ongkir'),
+      grand_total: readAmount(order.grand_total, 'grand total'),
+      points_earned: order.points_earned,
+      payment_method: order.payment_method,
+      payment_status: order.payment_status,
+      order_status: order.order_status,
+      pos_sync_status: order.pos_sync_status,
+      created_at:
+        order.created_at instanceof Date
+          ? order.created_at.toISOString()
+          : new Date(order.created_at).toISOString(),
+      items: items.map((item) => ({
+        product_id: item.product_id,
+        name: item.name,
+        qty: item.qty,
+        unit_price: readAmount(item.unit_price, 'harga item'),
+        notes: item.notes,
+      })),
+    };
+  }
+
   private toResponse(
     order: OrderRow,
     items: OrderItemRow[] | OrderResponseItem[],
@@ -522,35 +625,7 @@ export class OrdersService {
     replay: boolean,
   ): OrderResponse {
     const response: OrderResponse = {
-      order: {
-        id: order.id,
-        order_number: order.order_number,
-        branch_id: order.branch_id,
-        fulfillment_type: order.fulfillment_type,
-        delivery_address: order.delivery_address,
-        delivery_slot: order.delivery_slot,
-        subtotal: readAmount(order.subtotal, 'subtotal'),
-        discount_amount: readAmount(order.discount_amount, 'diskon'),
-        points_redeemed: order.points_redeemed,
-        shipping_fee: readAmount(order.shipping_fee, 'ongkir'),
-        grand_total: readAmount(order.grand_total, 'grand total'),
-        points_earned: order.points_earned,
-        payment_method: order.payment_method,
-        payment_status: order.payment_status,
-        order_status: order.order_status,
-        pos_sync_status: order.pos_sync_status,
-        created_at:
-          order.created_at instanceof Date
-            ? order.created_at.toISOString()
-            : new Date(order.created_at).toISOString(),
-        items: items.map((item) => ({
-          product_id: item.product_id,
-          name: item.name,
-          qty: item.qty,
-          unit_price: readAmount(item.unit_price, 'harga item'),
-          notes: item.notes,
-        })),
-      },
+      order: this.toOrder(order, items),
       member: { points_balance: pointsBalance },
     };
 

@@ -1,7 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, QrCode, ReceiptText, Store } from 'lucide-react';
+import { apiErrorMessage, fetchOrders, type ApiOrder } from '../lib/api';
+import { money } from '../lib/format';
+import type { Session } from '../lib/session';
 
 type OrderTab = 'app' | 'store';
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: 'Menunggu',
+  confirmed: 'Dikonfirmasi',
+  preparing: 'Disiapkan',
+  delivering: 'Dikirim',
+  ready_pickup: 'Siap diambil',
+  completed: 'Selesai',
+  cancelled: 'Dibatalkan',
+};
+
+const PAYMENT_LABELS: Record<string, string> = {
+  QRIS: 'QRIS',
+  VA: 'Virtual Account',
+  COD: 'COD',
+  KASIR: 'Bayar di kasir',
+};
 
 function OrderArt({ variant }: { variant: OrderTab }) {
   if (variant === 'store') {
@@ -33,13 +53,57 @@ function OrderArt({ variant }: { variant: OrderTab }) {
   );
 }
 
+function formatDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function itemCount(order: ApiOrder): number {
+  return order.items.reduce((sum, item) => sum + item.qty, 0);
+}
+
 interface OrdersScreenProps {
+  session: Session | null;
+  onLogin: () => void;
   onShop: () => void;
   onOpenMember: () => void;
 }
 
-export default function OrdersScreen({ onShop, onOpenMember }: OrdersScreenProps) {
+export default function OrdersScreen({
+  session,
+  onLogin,
+  onShop,
+  onOpenMember,
+}: OrdersScreenProps) {
   const [tab, setTab] = useState<OrderTab>('app');
+  const [orders, setOrders] = useState<ApiOrder[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (!session) return;
+
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await fetchOrders(session.token);
+        if (active) setOrders(result.orders);
+      } catch (cause) {
+        if (active) setError(apiErrorMessage(cause));
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+
+    return () => {
+      active = false;
+    };
+  }, [session, reloadKey]);
 
   return (
     <main className="app-main">
@@ -82,19 +146,93 @@ export default function OrdersScreen({ onShop, onOpenMember }: OrdersScreenProps
           aria-labelledby="orders-tab-app"
           hidden={tab !== 'app'}
         >
-          <div className="orders-empty">
-            <div className="orders-art">
-              <OrderArt variant="app" />
+          {!session ? (
+            <div className="orders-empty">
+              <div className="orders-art">
+                <OrderArt variant="app" />
+              </div>
+              <div className="orders-copy">
+                <h2>Masuk untuk melihat pesanan</h2>
+                <p>
+                  Riwayat pesanan tersimpan di akun member. Masuk dengan nomor WhatsApp yang
+                  terdaftar.
+                </p>
+                <button className="btn-primary" type="button" onClick={onLogin}>
+                  Masuk dengan OTP
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            <div className="orders-copy">
-              <h2>Belum ada pesanan</h2>
-              <p>Pesanan antar dan ambil di toko akan muncul di sini setelah Anda checkout.</p>
-              <button className="btn-primary" type="button" onClick={onShop}>
-                Mulai belanja
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
+          ) : loading ? (
+            <div className="orders-empty">
+              <p className="orders-state">Memuat riwayat pesanan…</p>
             </div>
-          </div>
+          ) : error ? (
+            <div className="orders-empty">
+              <div className="orders-copy">
+                <h2>Riwayat belum bisa dimuat</h2>
+                <p role="alert">{error}</p>
+                <button
+                  className="btn-primary"
+                  type="button"
+                  onClick={() => setReloadKey((current) => current + 1)}
+                >
+                  Coba lagi
+                </button>
+              </div>
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="orders-empty">
+              <div className="orders-art">
+                <OrderArt variant="app" />
+              </div>
+              <div className="orders-copy">
+                <h2>Belum ada pesanan</h2>
+                <p>Pesanan antar dan ambil di toko akan muncul di sini setelah Anda checkout.</p>
+                <button className="btn-primary" type="button" onClick={onShop}>
+                  Mulai belanja
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="order-list">
+              {orders.map((order) => (
+                <article className="order-card" key={order.id}>
+                  <header className="order-card-head">
+                    <div>
+                      <strong className="mono">{order.order_number}</strong>
+                      <span>{formatDate(order.created_at)}</span>
+                    </div>
+                    <span className={`order-status is-${order.order_status}`}>
+                      {STATUS_LABELS[order.order_status] ?? order.order_status}
+                    </span>
+                  </header>
+                  <p className="order-meta">
+                    {order.branch_name ?? 'Cabang Fresh'} ·{' '}
+                    {order.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Antar ke alamat'} ·{' '}
+                    {PAYMENT_LABELS[order.payment_method] ?? order.payment_method}
+                  </p>
+                  <ul className="order-items">
+                    {order.items.map((item) => (
+                      <li key={item.product_id}>
+                        <span>{item.name}</span>
+                        <span className="tabular">
+                          {item.qty}× · {money(item.unit_price * item.qty)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <footer className="order-foot">
+                    <span>
+                      {itemCount(order)} item · {order.delivery_slot}
+                    </span>
+                    <strong className="tabular">{money(order.grand_total)}</strong>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         <section
@@ -110,8 +248,8 @@ export default function OrdersScreen({ onShop, onOpenMember }: OrdersScreenProps
             <div className="orders-copy">
               <h2>Belum ada transaksi di toko</h2>
               <p>
-                Tunjukkan Kartu Kasir saat membayar di cabang, lalu transaksinya akan muncul di
-                sini.
+                Transaksi kasir belum tersinkron karena integrasi POS belum aktif. Kartu Kasir tetap
+                bisa dipakai untuk menunjukkan keanggotaan di cabang.
               </p>
               <div className="orders-actions">
                 <button className="btn-primary" type="button" onClick={onOpenMember}>

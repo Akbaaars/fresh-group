@@ -312,7 +312,7 @@ export const VOUCHERS: Voucher[] = [
     code: 'ONGKIRGRATIS',
     title: 'Gratis Ongkir',
     description: 'Subsidi ongkir kurir untuk pesanan antar di cabang aktif.',
-    minSpend: 0,
+    minSpend: 40000,
     validUntil: '31 Desember 2026',
     kind: 'shipping',
     value: 0,
@@ -322,7 +322,7 @@ export const VOUCHERS: Voucher[] = [
 export const MEMBER = {
   name: 'Budi Santoso',
   code: 'FGJ-2026-8841',
-  phone: '0812-7488-9910',
+  phone: '0812-7400-1122',
   points: 12500,
   vouchers: 2,
   level: 'Fresh Gold',

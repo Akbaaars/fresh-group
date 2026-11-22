@@ -5947,3 +5947,429 @@ button.menu-row:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Login OTP ---------- */
+.login-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.login-demo {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.login-demo:hover {
+  color: var(--primary);
+}
+
+.form-error {
+  margin: 10px 0 0;
+  padding: 9px 10px;
+  border: 1px solid var(--promo-border);
+  border-radius: 9px;
+  background: var(--promo-soft);
+  color: var(--promo-700);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.login-form .btn-primary {
+  margin-top: 14px;
+}
+
+.login-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.login-note svg {
+  margin-top: 1px;
+  flex: none;
+  color: var(--primary);
+}
+
+.otp-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--primary-100);
+  border-radius: 10px;
+  background: var(--primary-soft);
+}
+
+.otp-demo span {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.otp-demo strong {
+  font-size: 21px;
+  letter-spacing: 0.28em;
+  color: var(--text);
+}
+
+.otp-demo small {
+  font-size: 9.5px;
+  line-height: 1.45;
+  color: var(--stone-600);
+}
+
+.otp-input {
+  height: 48px;
+  font-size: 18px;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.login-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.login-actions .text-link {
+  font-size: 10.5px;
+}
+
+/* ---------- Riwayat pesanan ---------- */
+.orders-state {
+  margin: 0;
+  padding: 26px 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.order-card {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.order-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.order-card-head div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.order-card-head strong {
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+
+.order-card-head div > span {
+  margin-top: 1px;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.order-status {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--stone-100);
+  color: var(--stone-600);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.order-status.is-confirmed,
+.order-status.is-preparing,
+.order-status.is-delivering,
+.order-status.is-ready_pickup {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.order-status.is-completed {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.order-status.is-cancelled {
+  background: var(--promo-soft);
+  color: var(--promo-700);
+}
+
+.order-meta {
+  margin: 6px 0 0;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.order-items {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 9px 0 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+
+.order-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10px;
+}
+
+.order-items li span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-items li span:last-child {
+  flex: none;
+  color: var(--muted);
+}
+
+.order-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.order-foot span {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.order-foot strong {
+  font-size: 12.5px;
+}
+
+/* ---------- Checkout sukses ---------- */
+.checkout-success {
+  margin-top: 18px;
+  padding: 22px 16px;
+  text-align: center;
+}
+
+.cs-ico {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.checkout-success h1 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  letter-spacing: 0.01em;
+}
+
+.cs-meta {
+  margin: 4px 0 0;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.checkout-success .review-list {
+  margin-top: 16px;
+  text-align: left;
+}
+
+.checkout-success-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.checkout-success-actions .btn-primary {
+  width: 100%;
+}
+
+.review-cancel {
+  display: block;
+  margin: 8px auto 0;
+  color: var(--muted);
+}
+
+/* ---------- Akun tamu ---------- */
+.avatar-guest {
+  background: var(--stone-100);
+  color: var(--stone-400);
+}
+
+.btn-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.btn-inline:hover {
+  background: var(--fresh-50);
+}
+
+.account-guest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.account-guest-ico {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.account-guest h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.account-guest p {
+  max-width: 300px;
+  margin: 0 0 4px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.menu-danger,
+.menu-danger .m-ico {
+  color: var(--promo-700);
+}
+
+.menu-danger .m-ico {
+  background: var(--promo-soft);
+}
+
+button.menu-danger:hover {
+  background: var(--promo-soft);
+}
+
+/* ---------- Kartu kasir tamu ---------- */
+.kasir-guest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0 16px;
+  text-align: center;
+}
+
+.kasir-guest-ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.kasir-guest h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.kasir-guest p {
+  max-width: 300px;
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.kasir-guest-cancel {
+  display: block;
+  margin: 8px auto 0;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .order-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .order-card {
+    padding: 14px;
+  }
+
+  .checkout-success {
+    max-width: 520px;
+    margin: 28px auto 0;
+    padding: 28px;
+  }
+
+  .checkout-success-actions {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .checkout-success-actions .btn-primary {
+    width: auto;
+  }
+
+  .account-guest {
+    padding: 24px 20px;
+  }
+}

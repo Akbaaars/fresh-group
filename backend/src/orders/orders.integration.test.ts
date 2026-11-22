@@ -351,3 +351,42 @@ test('produk habis di cabang ditolak', async () => {
     'STOCK_UNAVAILABLE',
   );
 });
+
+test('riwayat pesanan pelanggan berisi transaksi terbaru dan item', async () => {
+  const first = await service.create(MEMBER, 'cccccccc-bbbb-4ccc-8ddd-cccccccccccc', orderInput());
+  const second = await service.create(
+    MEMBER,
+    'dddddddd-bbbb-4ccc-8ddd-dddddddddddd',
+    orderInput({ items: [{ product_id: SEED_IDS.products.susu, qty: 2 }] }),
+  );
+
+  const history = await service.listForCustomer(MEMBER, 20);
+  assert.equal(history.orders.length, 2);
+  assert.equal(history.orders[0]?.id, second.order.id);
+  assert.equal(history.orders[1]?.id, first.order.id);
+  assert.equal(history.orders[0]?.branch_name, 'Sentot Ali Basya');
+  assert.equal(history.orders[0]?.grand_total, second.order.grand_total);
+  assert.deepEqual(
+    history.orders[0]?.items.map((item) => [item.name, item.qty]),
+    [['Susu UHT Full Cream Keluarga', 2]],
+  );
+  assert.equal(history.member.points_balance, await pointsBalance());
+
+  const limited = await service.listForCustomer(MEMBER, 1);
+  assert.equal(limited.orders.length, 1);
+});
+
+test('riwayat pesanan kosong untuk pelanggan tanpa transaksi', async () => {
+  const history = await service.listForCustomer(MEMBER, 20);
+
+  assert.deepEqual(history.orders, []);
+  assert.equal(history.member.points_balance, SEED_POINTS_BUDI);
+});
+
+test('riwayat pesanan menolak sesi pengguna yang tidak ada', async () => {
+  await expectHttpError(
+    service.listForCustomer({ userId: OTHER_MEMBER, role: 'customer', assignedBranchId: null }, 20),
+    401,
+    'INVALID_SESSION',
+  );
+});

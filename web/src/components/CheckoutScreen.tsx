@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Banknote,
   Check,
+  CheckCircle2,
   ChevronRight,
   Coins,
   CreditCard,
@@ -18,12 +19,46 @@ import {
   X,
 } from 'lucide-react';
 import type { Branch, Voucher } from '../data/seed';
-import { MEMBER, PRODUCTS, VOUCHERS } from '../data/seed';
+import { MEMBER, PRODUCTS, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
+import {
+  apiErrorMessage,
+  createOrder,
+  type ApiOrder,
+  type ApiPaymentMethod,
+  type CreateOrderPayload,
+  type CreateOrderResult,
+} from '../lib/api';
 import { firstOf } from '../lib/collections';
 import { money } from '../lib/format';
+import { branchApiId, productApiId } from '../lib/mapping';
+import type { Session } from '../lib/session';
 import type { Fulfillment } from '../types';
 
 type Payment = 'qris' | 'va' | 'cod' | 'store';
+
+const CATALOG = [...PRODUCTS, ...TEBUS_PRODUCTS];
+const TEBUS_IDS = new Set(TEBUS_PRODUCTS.map((product) => product.id));
+const TEBUS_MIN_SPEND = 50000;
+const PAYMENT_TO_API: Record<Payment, ApiPaymentMethod> = {
+  qris: 'QRIS',
+  va: 'VA',
+  cod: 'COD',
+  store: 'KASIR',
+};
+const PAYMENT_LABELS: Record<string, string> = {
+  QRIS: 'QRIS',
+  VA: 'Virtual Account',
+  COD: 'COD',
+  KASIR: 'Bayar di kasir',
+};
+
+function paymentCopy(method: string): string {
+  if (method === 'QRIS' || method === 'VA') {
+    return 'Gateway pembayaran belum aktif, jadi pesanan tercatat sebagai menunggu pembayaran.';
+  }
+  if (method === 'COD') return 'Bayar tunai saat pesanan tiba.';
+  return 'Bayar di kasir saat mengambil pesanan.';
+}
 
 const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof QrCode }> = [
   { id: 'qris', label: 'QRIS', hint: 'Semua e-wallet dan m-banking', Icon: QrCode },
@@ -36,8 +71,6 @@ const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof Q
   { id: 'cod', label: 'COD', hint: 'Bayar saat pesanan tiba', Icon: Banknote },
   { id: 'store', label: 'Bayar di kasir', hint: 'Bayar saat mengambil pesanan', Icon: Store },
 ];
-
-const POINTS_REDEEM = 2500;
 
 interface Slot {
   id: string;
@@ -75,20 +108,28 @@ interface CheckoutScreenProps {
   branch: Branch;
   fulfillment: Fulfillment;
   cart: Record<string, number>;
+  session: Session | null;
   onFulfillment: (fulfillment: Fulfillment) => void;
   onOpenBranch: () => void;
+  onLogin: () => void;
   onBack: () => void;
   onShop: () => void;
+  onOrders: () => void;
+  onOrderCreated: (result: CreateOrderResult) => void;
 }
 
 export default function CheckoutScreen({
   branch,
   fulfillment,
   cart,
+  session,
   onFulfillment,
   onOpenBranch,
+  onLogin,
   onBack,
   onShop,
+  onOrders,
+  onOrderCreated,
 }: CheckoutScreenProps) {
   const pickup = fulfillment === 'pickup';
   const [slots] = useState<Slot[]>(buildSlots);
@@ -98,10 +139,14 @@ export default function CheckoutScreen({
   const [usePoints, setUsePoints] = useState(false);
   const [note, setNote] = useState('');
   const [review, setReview] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [createdOrder, setCreatedOrder] = useState<ApiOrder | null>(null);
+  const idempotencyKey = useMemo(() => crypto.randomUUID(), []);
 
   const items = useMemo(
     () =>
-      PRODUCTS.flatMap((product) => {
+      CATALOG.flatMap((product) => {
         const qty = cart[product.id] ?? 0;
         return qty > 0 ? [{ product, qty }] : [];
       }),
@@ -109,6 +154,12 @@ export default function CheckoutScreen({
   );
 
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
+  const regularSubtotal = items.reduce(
+    (sum, item) => (TEBUS_IDS.has(item.product.id) ? sum : sum + item.qty * item.product.price),
+    0,
+  );
+  const hasTebus = items.some((item) => TEBUS_IDS.has(item.product.id));
+  const tebusBlocked = hasTebus && regularSubtotal < TEBUS_MIN_SPEND;
   const shipping = pickup ? 0 : subtotal >= branch.freeShip ? 0 : branch.deliveryFee;
 
   const selectedVoucher = VOUCHERS.find((voucher) => voucher.code === voucherCode) ?? null;
@@ -123,9 +174,15 @@ export default function CheckoutScreen({
       ? shipping
       : 0;
   const effectiveShipping = pickup ? 0 : Math.max(0, shipping - shippingDiscount);
-  const pointsDiscount = usePoints ? Math.min(POINTS_REDEEM, subtotal - voucherDiscount) : 0;
+  const pointsBalance = session?.member.points ?? 0;
+  const pointsRedeemable = Math.min(
+    pointsBalance,
+    Math.max(0, subtotal - voucherDiscount + effectiveShipping),
+  );
+  const pointsDiscount = usePoints ? pointsRedeemable : 0;
   const total = Math.max(0, subtotal - voucherDiscount - pointsDiscount + effectiveShipping);
   const shippingFree = effectiveShipping === 0;
+  const memberName = session?.member.name ?? MEMBER.name;
 
   const activeSlot = slots.find((slot) => slot.id === slotId) ?? firstOf(slots);
   const paymentLabel = PAYMENTS.find((method) => method.id === payment)?.label ?? '';
@@ -154,6 +211,123 @@ export default function CheckoutScreen({
       window.removeEventListener('keydown', onKey);
     };
   }, [review]);
+
+  const requestReview = () => {
+    if (!session) {
+      onLogin();
+      return;
+    }
+    setSubmitError(null);
+    setReview(true);
+  };
+
+  const submitOrder = async () => {
+    if (!session || submitting) return;
+    if (tebusBlocked) {
+      setSubmitError(`Tebus Murah butuh belanja non-Tebus minimal ${money(TEBUS_MIN_SPEND)}.`);
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const payload: CreateOrderPayload = {
+        branch_id: branchApiId(branch.id),
+        fulfillment_type: fulfillment,
+        delivery_address: pickup ? undefined : MEMBER.address,
+        delivery_slot: `${activeSlot.dateLabel} · ${activeSlot.time}`,
+        payment_method: PAYMENT_TO_API[payment],
+        voucher_code: voucherCode ?? undefined,
+        use_points: usePoints && pointsBalance > 0,
+        items: items.map(({ product, qty }, index) => ({
+          product_id: productApiId(product.id),
+          qty,
+          notes: index === 0 && note.trim() ? note.trim() : undefined,
+        })),
+      };
+      const result = await createOrder(session.token, payload, idempotencyKey);
+      setCreatedOrder(result.order);
+      onOrderCreated(result);
+      setReview(false);
+      window.scrollTo(0, 0);
+    } catch (cause) {
+      setSubmitError(apiErrorMessage(cause));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (createdOrder) {
+    return (
+      <main className="app-main checkout-main">
+        <div className="app-container">
+          <section className="checkout-card checkout-success" aria-labelledby="success-title">
+            <span className="cs-ico">
+              <CheckCircle2 size={26} aria-hidden="true" />
+            </span>
+            <span className="eyebrow">Pesanan tercatat di server</span>
+            <h1 className="mono" id="success-title">
+              {createdOrder.order_number}
+            </h1>
+            <p className="cs-meta">
+              {createdOrder.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Antar ke alamat'} ·{' '}
+              {createdOrder.delivery_slot} ·{' '}
+              {PAYMENT_LABELS[createdOrder.payment_method] ?? createdOrder.payment_method}
+            </p>
+            <dl className="review-list">
+              <div>
+                <dt>Subtotal</dt>
+                <dd className="tabular">{money(createdOrder.subtotal)}</dd>
+              </div>
+              <div>
+                <dt>Ongkir</dt>
+                <dd className="tabular">
+                  {createdOrder.shipping_fee === 0 ? 'Gratis' : money(createdOrder.shipping_fee)}
+                </dd>
+              </div>
+              <div>
+                <dt>Diskon</dt>
+                <dd className="tabular">
+                  {createdOrder.discount_amount > 0
+                    ? `−${money(createdOrder.discount_amount)}`
+                    : '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>Poin dipakai</dt>
+                <dd className="tabular">
+                  {createdOrder.points_redeemed > 0
+                    ? `−${money(createdOrder.points_redeemed)}`
+                    : '—'}
+                </dd>
+              </div>
+              <div className="is-total">
+                <dt>Total</dt>
+                <dd className="tabular">{money(createdOrder.grand_total)}</dd>
+              </div>
+            </dl>
+            <p className="review-note">
+              <Info size={14} aria-hidden="true" />
+              <span>
+                {paymentCopy(createdOrder.payment_method)} Pesanan ini juga tampil di halaman
+                Pesanan.
+              </span>
+            </p>
+            <div className="checkout-success-actions">
+              <button className="btn-primary" type="button" onClick={onOrders}>
+                Lihat pesanan
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+              <button className="text-link" type="button" onClick={onShop}>
+                Belanja lagi
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="app-main checkout-main">
@@ -451,14 +625,27 @@ export default function CheckoutScreen({
                   className={`points-toggle${usePoints ? ' is-on' : ''}`}
                   type="button"
                   aria-pressed={usePoints}
+                  disabled={pointsRedeemable === 0}
                   onClick={() => setUsePoints((current) => !current)}
                 >
                   <Coins size={14} aria-hidden="true" />
                   <span className="pt-copy">
-                    <strong>Tukar {POINTS_REDEEM.toLocaleString('id-ID')} poin</strong>
-                    <small>Saldo {MEMBER.points.toLocaleString('id-ID')} poin</small>
+                    <strong>
+                      {pointsRedeemable > 0
+                        ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} poin`
+                        : 'Poin belum bisa ditukar'}
+                    </strong>
+                    <small>
+                      {pointsBalance > 0
+                        ? `Saldo ${pointsBalance.toLocaleString('id-ID')} poin`
+                        : session
+                          ? 'Poin bertambah setelah pesanan selesai'
+                          : 'Masuk untuk memakai poin'}
+                    </small>
                   </span>
-                  <span className="pt-value tabular">−{money(POINTS_REDEEM)}</span>
+                  <span className="pt-value tabular">
+                    {pointsDiscount > 0 ? `−${money(pointsDiscount)}` : '—'}
+                  </span>
                   <span className="switch" aria-hidden="true" />
                 </button>
               </div>
@@ -500,17 +687,13 @@ export default function CheckoutScreen({
                     <strong className="tabular">{money(total)}</strong>
                   </div>
                 </div>
-                <button
-                  className="btn-primary btn-block"
-                  type="button"
-                  onClick={() => setReview(true)}
-                >
+                <button className="btn-primary btn-block" type="button" onClick={requestReview}>
                   Tinjau pesanan
                   <ArrowRight size={15} aria-hidden="true" />
                 </button>
                 <p className="trust-line">
                   <ShieldCheck size={12} aria-hidden="true" />
-                  Total mengikuti cabang aktif. Pesanan belum dikirim ke server.
+                  Stok, harga, ongkir, dan poin dihitung ulang di server saat pesanan dibuat.
                 </p>
               </div>
             </aside>
@@ -524,7 +707,7 @@ export default function CheckoutScreen({
             <span>Total</span>
             <strong className="tabular">{money(total)}</strong>
           </div>
-          <button className="btn-primary" type="button" onClick={() => setReview(true)}>
+          <button className="btn-primary" type="button" onClick={requestReview}>
             Tinjau pesanan
             <ArrowRight size={15} aria-hidden="true" />
           </button>
@@ -570,7 +753,7 @@ export default function CheckoutScreen({
                 </div>
                 <div>
                   <dt>{pickup ? 'Lokasi' : 'Alamat'}</dt>
-                  <dd>{pickup ? branch.address : `${MEMBER.name} · ${MEMBER.address}`}</dd>
+                  <dd>{pickup ? branch.address : `${memberName} · ${MEMBER.address}`}</dd>
                 </div>
                 <div>
                   <dt>Jadwal</dt>
@@ -590,28 +773,54 @@ export default function CheckoutScreen({
                   <dt>Poin</dt>
                   <dd>
                     {pointsDiscount > 0
-                      ? `Tukar ${POINTS_REDEEM.toLocaleString('id-ID')} poin`
+                      ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} poin · −${money(pointsDiscount)}`
                       : 'Tidak dipakai'}
                   </dd>
                 </div>
+                {note.trim() ? (
+                  <div>
+                    <dt>Catatan</dt>
+                    <dd>{note.trim()}</dd>
+                  </div>
+                ) : null}
                 <div className="is-total">
                   <dt>Total</dt>
                   <dd className="tabular">{money(total)}</dd>
                 </div>
               </dl>
+              {tebusBlocked ? (
+                <p className="form-error" role="alert">
+                  Tebus Murah butuh belanja non-Tebus minimal {money(TEBUS_MIN_SPEND)}.
+                </p>
+              ) : null}
+              {submitError ? (
+                <p className="form-error" role="alert">
+                  {submitError}
+                </p>
+              ) : null}
               <p className="review-note">
                 <Info size={14} aria-hidden="true" />
                 <span>
-                  PoC web menyiapkan tampilan dan hitungan checkout. Pesanan belum dikirim ke
-                  cabang; pembuatan pesanan dan pembayaran aktif di Fase 2.
+                  Pesanan dibuat di server. Stok, harga, ongkir, voucher, dan poin dihitung ulang
+                  sehingga total akhir bisa berbeda sedikit dari ringkasan ini.
                 </span>
               </p>
               <button
                 className="btn-primary btn-block"
                 type="button"
-                onClick={() => setReview(false)}
+                onClick={() => void submitOrder()}
+                disabled={submitting || tebusBlocked}
               >
-                Tutup
+                {submitting ? 'Membuat pesanan…' : 'Buat pesanan'}
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+              <button
+                className="text-link review-cancel"
+                type="button"
+                onClick={() => setReview(false)}
+                disabled={submitting}
+              >
+                Kembali ubah pesanan
               </button>
             </div>
           </div>

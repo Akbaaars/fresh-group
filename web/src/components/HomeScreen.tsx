@@ -20,6 +20,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { HERO_IMAGE, PRODUCTS } from '../data/seed';
 import { money } from '../lib/format';
+import type { SessionMember } from '../lib/session';
 import type { Fulfillment, Screen } from '../types';
 import FlashCard from './FlashCard';
 import MemberStrip from './MemberStrip';
@@ -39,9 +40,11 @@ interface HomeScreenProps {
   fulfillment: Fulfillment;
   cart: Record<string, number>;
   availability: Record<string, boolean>;
+  member: SessionMember | null;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onOpenMember: () => void;
+  onLogin: () => void;
   onNavigate: (screen: Screen) => void;
   onSearch: (query: string) => void;
   onToast: (message: string) => void;
@@ -52,9 +55,11 @@ export default function HomeScreen({
   fulfillment,
   cart,
   availability,
+  member,
   onAdd,
   onDec,
   onOpenMember,
+  onLogin,
   onNavigate,
   onSearch,
   onToast,
@@ -107,7 +112,7 @@ export default function HomeScreen({
           </button>
         </form>
 
-        <MemberStrip onOpenMember={onOpenMember} />
+        <MemberStrip member={member} onOpenMember={onOpenMember} onLogin={onLogin} />
 
         <section className="hero" aria-label="Sorotan belanja">
           <div className="hero-copy">
