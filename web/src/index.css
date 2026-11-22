@@ -889,9 +889,13 @@ s {
 }
 
 .btn-add {
-  border: 1px solid var(--primary-200);
-  background: var(--primary-soft);
-  color: var(--primary);
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.btn-add:not(:disabled):hover {
+  background: var(--stone-100);
 }
 
 .btn-add:disabled {
@@ -1092,9 +1096,13 @@ s {
 }
 
 .f-add {
-  border: 1px solid var(--primary-200);
-  background: var(--primary-soft);
-  color: var(--primary);
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.f-add:not(:disabled):hover {
+  background: var(--stone-100);
 }
 
 .f-add:disabled {
