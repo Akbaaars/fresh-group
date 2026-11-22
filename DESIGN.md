@@ -136,7 +136,7 @@ Hanya **dua keluarga font**:
 
 Urutan tetap dari atas ke bawah:
 
-1. **Pencarian** — input 46 px, tombol **Scan** tanpa latar di luar bidang (ikon + label hijau), dan tombol favorit 46 px. Fokus border `fresh-600` + ring `fresh-600/15`.
+1. **Pencarian** — input 46 px, tombol **Scan** ikon (kotak berbingkai seperti tombol favorit) di luar bidang, dan tombol favorit 46 px. Fokus border `fresh-600` + ring `fresh-600/15`.
 2. **Strip member** — lihat 5.1. Di desktop tombol QR menampilkan label "Kartu Kasir".
 3. **Hero** — foto nyata, tint `fresh-50`, eyebrow oranye/hijau "Festival Segar · 20–22 November", judul 16 px mobile / 32 px desktop, deskripsi ongkir mengikuti cabang aktif, CTA hijau **Mulai belanja** + tautan **Lihat promo JSM**. Mobile: media 104 px di kiri; desktop: dua kolom dengan media 300 px di kanan.
 4. **Trust row** (desktop) — gratis ongkir, garansi segar, siap diambil.

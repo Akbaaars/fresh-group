@@ -97,9 +97,10 @@ export default function HomeScreen({
             className="scan-btn"
             type="button"
             onClick={() => onToast('Scan barcode belum tersedia di PoC web.')}
+            aria-label="Scan barcode"
+            title="Scan barcode"
           >
-            <ScanLine size={15} aria-hidden="true" />
-            Scan
+            <ScanLine size={18} aria-hidden="true" />
           </button>
           <button
             className="fav-btn"
