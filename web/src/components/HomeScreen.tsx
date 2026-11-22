@@ -140,7 +140,7 @@ export default function HomeScreen({
           <div className="hero-media">
             <img
               src={HERO_IMAGE}
-              alt="Meja kasir dan lorong belanja Fresh Swalayan"
+              alt="Rak buah dan sayuran segar di Fresh Swalayan"
               fetchPriority="high"
             />
           </div>
