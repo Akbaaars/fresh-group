@@ -693,8 +693,8 @@ s {
 /* ---------- Product cards ---------- */
 .p-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
 }
 
 .promo-row {
@@ -721,7 +721,7 @@ s {
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface);
 }
 
@@ -744,26 +744,26 @@ s {
 
 .p-disc {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 2px 6px;
-  border-radius: 5px;
+  top: 6px;
+  left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
   background: var(--promo);
   color: #fff;
-  font-size: 10px;
+  font-size: 8.5px;
   font-weight: 700;
 }
 
 .p-jsm {
   position: absolute;
-  top: 7px;
-  right: 7px;
-  padding: 2px 5px;
+  top: 6px;
+  right: 6px;
+  padding: 1px 4px;
   border: 1px solid var(--promo-border);
   border-radius: 4px;
   background: #fff;
   color: var(--promo);
-  font-size: 9px;
+  font-size: 7.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
@@ -773,10 +773,10 @@ s {
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 3px 4px;
+  padding: 2px 3px;
   background: var(--promo);
   color: #fff;
-  font-size: 8px;
+  font-size: 7px;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-align: center;
@@ -790,12 +790,12 @@ s {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  padding: 8px 9px 10px;
+  padding: 6px 7px 8px;
 }
 
 .p-meta {
   margin: 0;
-  font-size: 8.5px;
+  font-size: 8px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -804,8 +804,8 @@ s {
 
 .p-body h3 {
   margin: 2px 0 0;
-  height: 30px;
-  font-size: 11.5px;
+  height: 26px;
+  font-size: 10px;
   line-height: 1.3;
   font-weight: 600;
   display: -webkit-box;
@@ -815,25 +815,25 @@ s {
 }
 
 .p-price {
-  min-height: 42px;
-  margin-top: 4px;
+  min-height: 36px;
+  margin-top: 3px;
 }
 
 .p-price s {
   display: block;
-  font-size: 9px;
+  font-size: 8px;
   color: var(--muted);
 }
 
 .p-normal {
   display: block;
-  font-size: 9px;
+  font-size: 8px;
   color: var(--muted);
 }
 
 .p-price strong {
   display: block;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -845,7 +845,7 @@ s {
 .p-points {
   display: block;
   margin-top: 1px;
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -855,21 +855,21 @@ s {
   align-items: center;
   align-self: flex-start;
   gap: 3px;
-  margin-top: 4px;
-  padding: 2px 5px;
+  margin-top: 3px;
+  padding: 1px 4px;
   border: 1px solid var(--accent-200);
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 8px;
+  font-size: 7px;
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .p-saving {
-  margin: 3px 0 0;
-  font-size: 9px;
+  margin: 2px 0 0;
+  font-size: 8px;
   font-weight: 600;
   color: var(--primary);
 }
@@ -881,10 +881,10 @@ s {
   justify-content: center;
   gap: 4px;
   width: 100%;
-  min-height: 38px;
-  margin-top: 7px;
-  border-radius: 9px;
-  font-size: 11px;
+  min-height: 30px;
+  margin-top: 6px;
+  border-radius: 8px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -920,9 +920,9 @@ s {
 .stepper button {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   color: var(--text);
 }
 
@@ -932,9 +932,9 @@ s {
 
 .stepper span {
   flex: 1;
-  min-width: 20px;
+  min-width: 16px;
   text-align: center;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -4903,39 +4903,39 @@ button.menu-row:hover {
 
   .p-grid {
     grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
+    gap: 10px;
   }
 
   .p-body {
-    padding: 10px 11px 12px;
+    padding: 8px 9px 10px;
   }
 
   .p-body h3 {
-    height: 34px;
-    font-size: 13px;
+    height: 28px;
+    font-size: 11px;
   }
 
   .p-meta {
-    font-size: 10px;
+    font-size: 8.5px;
   }
 
   .p-price strong {
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .p-points {
-    font-size: 10px;
+    font-size: 8.5px;
   }
 
   .p-tier {
-    font-size: 9px;
-    padding: 3px 6px;
+    font-size: 7.5px;
+    padding: 2px 5px;
   }
 
   .btn-add,
   .stepper {
-    min-height: 40px;
-    font-size: 12px;
+    min-height: 34px;
+    font-size: 11px;
   }
 
   .f-grid {
