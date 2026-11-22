@@ -28,11 +28,11 @@ Centang `[x]` hanya boleh dipakai untuk item hijau. Jika sebuah item merah sudah
 | ⚪ Belum dibuat | **20** |
 | **Total item** | **77** |
 
-Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan dan dashboard operasional. Backend Fase 2 baru sudah menyediakan PostgreSQL nyata, validasi Zod, JWT pelanggan, dan checkout atomik; yang belum siap produksi adalah OTP WhatsApp, RBAC `branch_admin`/`owner`, Redis, integrasi POS dua arah, payment gateway, serta integrasi PoC `web/` ke API.
+Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan dan dashboard operasional. Backend Fase 2 menyediakan PostgreSQL nyata, validasi Zod, auth OTP, JWT pelanggan, checkout atomik, dan riwayat pesanan; PoC `web/` sudah memakai API tersebut untuk login, checkout, dan riwayat. Yang belum siap produksi adalah pengiriman OTP WhatsApp nyata, RBAC `branch_admin`/`owner`, Redis, integrasi POS dua arah, dan payment gateway.
 
 > **Catatan 21 November 2026:** PoC UI `web/` (arah A · Clean Commerce, Vite + React + TypeScript) telah menyelesaikan enam layar pelanggan — Beranda, Belanja (termasuk daftar rutin), Promo, Pesanan, Akun, dan Checkout — serta terverifikasi pada 390 px dan 1280 px. Mode demo tiga peran menambahkan **Admin cabang** (terisolasi satu cabang, toggle stok yang memengaruhi katalog pelanggan, antrean kosong karena API pesanan belum ada) dan **Owner HQ** (read-only, tanpa tombol kasir, omzet/SLA ditandai belum tersedia). Quality gate `web/` kini ketat: `strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint (larangan `any`/`alert`), Prettier, dan Zod pada form daftar rutin; `vercel.json` serta workflow Azure Static Web Apps menyiapkan deploy statis. Item bernomor di bawah tetap mengukur prototipe `legacy/`; status PoC baru dirujuk dari `README.md` dan `DESIGN.md`.
 >
-> **Backend Fase 2 juga dimulai 21 November 2026 tanpa Docker:** scaffold NestJS 12 ESM, migrasi PostgreSQL 9 tabel + seed, `GET /v1/health`, dan `POST /v1/orders` atomik (JWT `customer`, Zod, `Idempotency-Key` unik di database, safety stock, ledger poin). 31 test lolos (20 unit + 11 integrasi PGlite). Statusnya dirinci di §3.5b dan **tidak** dihitung dalam angka 77 item legacy.
+> **Backend Fase 2 juga dimulai 21 November 2026 tanpa Docker:** scaffold NestJS 12 ESM, migrasi PostgreSQL 9 tabel + seed, `GET /v1/health`, dan `POST /v1/orders` atomik (JWT `customer`, Zod, `Idempotency-Key` unik di database, safety stock, ledger poin). Per 22 November 2026 ditambah auth OTP PostgreSQL (HMAC, TTL 5 menit, rate limit 3/nomor/10 menit dan 10/IP/jam), `GET /v1/orders`, CORS untuk SWA, serta seed produk yang dipakai katalog `web/`. 46 test lolos (auth, pricing, orders, riwayat). Statusnya dirinci di §3.5b dan **tidak** dihitung dalam angka 77 item legacy.
 
 ---
 
@@ -113,17 +113,17 @@ Blok ini mengukur aplikasi NestJS baru, terpisah dari 77 item legacy di atas. Da
 
 - [x] 🟢 **Scaffold NestJS 12 ESM + gate kualitas.** `strict` + `noUncheckedIndexedAccess`, ESLint, Prettier, `nest build`; env tervalidasi Zod.
 - [x] 🟢 **Skema PostgreSQL 9 tabel inti.** Migrasi `backend/db/migrations/001_init.sql` dengan constraint integritas, index, sequence nomor invoice, dan tabel infrastruktur `schema_migrations`.
-- [x] 🟢 **Seed resmi backend.** 4 cabang nyata, member Budi Santoso 12.500 poin, 8 produk, 2 voucher; idempoten dan tidak menimpa saldo poin.
+- [x] 🟢 **Seed resmi backend.** 4 cabang nyata, member Budi Santoso 12.500 poin, 11 produk (termasuk gula, ayam, sayur untuk katalog web), 2 voucher; idempoten dan tidak menimpa saldo poin.
 - [x] 🟢 **`POST /v1/orders` atomik.** Harga/ongkir/voucher/poin dihitung ulang, stok dikunci `FOR UPDATE`, pengurangan stok, voucher, ledger, dan poin dalam satu transaksi.
 - [x] 🟢 **JWT pelanggan + Zod + idempotensi database.** Guard peran `customer`, payload Zod, `Idempotency-Key` UUID v4 dengan replay 200 dan konflik 409.
 - [x] 🟢 **Safety stock & poin konsisten.** Stok efektif = `stock_qty - buffer`; mutasi redeem/earn tercatat berurutan dengan `balance_after` yang tidak negatif.
-- [ ] 🔴 **OTP WhatsApp nyata & rate limit.** Endpoint auth belum ada; `token:dev` hanya alat pengembangan.
-- [ ] ⚪ **Redis 7.** Rate limit, cache stok, dan TTL idempotensi 24 jam belum ada; idempotensi saat ini permanen di database (lebih ketat, tetapi tanpa pembersihan).
-- [ ] ⚪ **Endpoint baca, admin, dan owner.** `GET /v1/orders`, isolasi `assigned_branch_id`, `PATCH` status/stok, dan analytics read-only belum dibuat.
+- [x] 🟢 **OTP PostgreSQL + rate limit.** `POST /v1/auth/request-otp` dan `POST /v1/auth/verify-otp` menyimpan kode sebagai HMAC-SHA256, TTL 5 menit, maksimal 3 permintaan per nomor per 10 menit dan 10 per IP per jam, kunci 5 menit setelah 5 percobaan salah. Pengiriman WhatsApp masih simulasi: kode dikembalikan di respons dan dicatat log dengan nomor disamarkan.
+- [ ] ⚪ **Redis 7.** Rate limit, cache stok, dan TTL idempotensi 24 jam belum ada; rate limit OTP saat ini memakai hitungan di PostgreSQL dan idempotensi permanen (lebih ketat, tetapi tanpa pembersihan).
+- [x] 🟢 **`GET /v1/orders`.** Riwayat pesanan pelanggan dengan nama cabang dan item, `limit` 1–50; endpoint admin/owner (`PATCH` status/stok, analytics read-only) tetap belum ada.
 - [ ] ⚪ **Payment gateway & notifikasi WhatsApp.** Status pembayaran masih `pending`; tidak ada klaim pembayaran berhasil.
 - [ ] ⚪ **Adapter POS (`IPosAdapter`).** `StandaloneDashboardAdapter` dan mode adapter belum ada.
-- [ ] ⚪ **Integrasi PoC `web/` ke API.** PoC masih memakai seed lokal; belum memanggil endpoint backend. CORS backend juga belum diaktifkan.
-- [ ] 🔴 **Deploy API ke App Service.** Workflow GitHub Actions dan panduan sudah tersedia; Web App F1, app settings, startup command, dan publish profile belum dibuat/diisi.
+- [x] 🟢 **Integrasi PoC `web/` ke API.** Login OTP, checkout dengan `Idempotency-Key`, dan layar Pesanan memakai endpoint backend; sesi JWT disimpan di localStorage dan CORS mengizinkan origin SWA serta `localhost:5173`.
+- [x] 🟢 **Deploy Azure.** SWA melayani `web/dist` dan App Service F1 `FreshGroup` menjalankan API lewat GitHub Actions; health dan endpoint auth/orders dapat diakses publik. Connection string dan `JWT_SECRET` tetap di `backend/.env` dan App settings, di luar repo.
 
 ### 3.6 Integrasi Custom POS (Fase 3)
 

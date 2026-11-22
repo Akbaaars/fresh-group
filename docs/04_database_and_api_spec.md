@@ -128,7 +128,7 @@ CREATE TABLE point_ledgers (
 );
 ```
 
-> **Status implementasi Fase 2 (21 November 2026).** Skema di atas dijalankan oleh `backend/db/migrations/001_init.sql`. Implementasi menambahkan kolom `delivery_fee` pada `branches`, sequence `order_number_seq`, constraint integritas (mis. `KASIR` hanya untuk pickup, delivery wajib alamat, stok/poin non-negatif), index query, dan tabel infrastruktur `schema_migrations` — di luar 9 tabel domain. Endpoint yang sudah live: `GET /v1/health` dan `POST /v1/orders`; sisanya pada bagian 2 masih target.
+> **Status implementasi Fase 2 (22 November 2026).** Skema dijalankan oleh `backend/db/migrations/001_init.sql` dan `002_auth_otp.sql`. Implementasi menambahkan kolom `delivery_fee` pada `branches`, sequence `order_number_seq`, constraint integritas (mis. `KASIR` hanya untuk pickup, delivery wajib alamat, stok/poin non-negatif), index query, serta tabel infrastruktur `schema_migrations` dan `otp_challenges` — di luar 9 tabel domain. Endpoint yang sudah live: `GET /v1/health`, `POST /v1/auth/request-otp`, `POST /v1/auth/verify-otp`, `POST /v1/orders`, dan `GET /v1/orders`; sisanya pada bagian 2 masih target.
 
 ---
 

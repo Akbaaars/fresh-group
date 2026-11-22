@@ -15,9 +15,9 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 
 - Enam layar pelanggan sudah dimigrasikan ke PoC `web/` (Vite + React + TypeScript): Beranda → Belanja → Promo → Pesanan → Akun → Checkout, terverifikasi pada 390 px dan 1280 px.
 - Mode demo tiga peran ada di `web/`: **Admin cabang** (satu cabang, toggle stok nyata, antrean kosong sampai API pesanan) dan **Owner HQ** (read-only tanpa tombol kasir; omzet/SLA ditandai belum tersedia). Pengalih peran terpisah dari alur pelanggan.
-- Aplikasi lama tetap berjalan di `legacy/` (`npm run dev`) dan **tidak disentuh**; alur pesanan, kasir, dan owner lengkap masih di sana. PoC `web/` belum membuat pesanan nyata.
-- Fase 2 backend sudah dimulai di `backend/` **tanpa Docker**: NestJS 12 ESM, env & payload Zod, migrasi PostgreSQL 9 tabel + seed, `GET /v1/health`, dan `POST /v1/orders` atomik (JWT pelanggan, `Idempotency-Key`, safety stock, ledger poin). Database memakai PostgreSQL Azure lewat `DATABASE_URL` di `backend/.env` (di luar repo).
-- Fitur backend yang belum ada: Redis/OTP, `GET /v1/orders`, endpoint admin/owner, payment gateway, WhatsApp, dan adapter POS. Jangan menambah endpoint atau modul tiruan.
+- Aplikasi lama tetap berjalan di `legacy/` (`npm run dev`) dan **tidak disentuh**; alur pesanan, kasir, dan owner lengkap masih di sana. PoC `web/` kini memakai API nyata untuk login OTP, checkout (`Idempotency-Key`), dan riwayat pesanan.
+- Fase 2 backend sudah berjalan di `backend/` **tanpa Docker**: NestJS 12 ESM, env & payload Zod, migrasi PostgreSQL 9 tabel + `otp_challenges` + seed, `GET /v1/health`, auth OTP PostgreSQL (HMAC, TTL, rate limit per nomor dan per IP), `POST /v1/orders` atomik, `GET /v1/orders`, dan CORS untuk SWA. Database memakai PostgreSQL Azure lewat `DATABASE_URL` di `backend/.env` (di luar repo); API live di App Service `FreshGroup`.
+- Fitur backend yang belum ada: Redis, endpoint admin/owner, payment gateway, pengiriman WhatsApp nyata (kode OTP masih ditampilkan sebagai simulasi), dan adapter POS. Jangan menambah endpoint atau modul tiruan.
 - `mobile/` berisi README target saja; kodenya baru dibuat di Fase 4.
 - `docker-compose.yml` (PostgreSQL 16 + Redis 7) tetap tersedia untuk lokal, tetapi bukan prasyarat Fase 2 saat ini.
 - Langkah berikutnya ditentukan pemilik repo: menyambungkan database Azure, melengkapi endpoint baca/admin/owner, atau menyempurnakan PoC.
