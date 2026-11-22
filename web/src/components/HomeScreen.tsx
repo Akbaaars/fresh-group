@@ -92,15 +92,15 @@ export default function HomeScreen({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-            <button
-              className="scan-btn"
-              type="button"
-              onClick={() => onToast('Scan barcode belum tersedia di PoC web.')}
-            >
-              <ScanLine size={15} aria-hidden="true" />
-              Scan
-            </button>
           </div>
+          <button
+            className="scan-btn"
+            type="button"
+            onClick={() => onToast('Scan barcode belum tersedia di PoC web.')}
+          >
+            <ScanLine size={15} aria-hidden="true" />
+            Scan
+          </button>
           <button
             className="fav-btn"
             type="button"
