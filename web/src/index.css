@@ -2217,6 +2217,10 @@ s {
   margin-top: 14px;
 }
 
+.mc-points > div {
+  text-align: center;
+}
+
 .mc-points span {
   display: block;
   font-size: 8px;
