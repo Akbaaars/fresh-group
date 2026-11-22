@@ -902,8 +902,8 @@ s {
 
 .stepper {
   padding: 0 3px;
-  border: 1px solid var(--primary-200);
-  background: var(--primary-soft);
+  border: 1px solid var(--line);
+  background: var(--canvas);
 }
 
 .stepper button {
@@ -912,15 +912,15 @@ s {
   width: 30px;
   height: 30px;
   border-radius: 7px;
-  color: var(--primary);
+  color: var(--text);
 }
 
-.stepper button:last-child {
-  background: var(--primary);
-  color: #fff;
+.stepper button:hover {
+  background: var(--stone-100);
 }
 
 .stepper span {
+  flex: 1;
   min-width: 20px;
   text-align: center;
   font-size: 11px;
@@ -1098,8 +1098,8 @@ s {
 
 .f-stepper {
   padding: 0 2px;
-  border: 1px solid var(--primary-200);
-  background: var(--primary-soft);
+  border: 1px solid var(--line);
+  background: var(--canvas);
 }
 
 .f-stepper button {
@@ -1107,16 +1107,16 @@ s {
   place-items: center;
   width: 24px;
   height: 24px;
-  color: var(--primary);
+  border-radius: 5px;
+  color: var(--text);
 }
 
-.f-stepper button:last-child {
-  border-radius: 5px;
-  background: var(--primary);
-  color: #fff;
+.f-stepper button:hover {
+  background: var(--stone-100);
 }
 
 .f-stepper span {
+  flex: 1;
   min-width: 16px;
   text-align: center;
   font-size: 10px;
