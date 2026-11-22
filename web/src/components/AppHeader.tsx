@@ -1,6 +1,6 @@
-import { ChevronDown, Coins, ShoppingCart } from 'lucide-react';
+import { ChevronDown, ShoppingCart } from 'lucide-react';
 import type { Branch } from '../data/seed';
-import { LOGO_IMAGE, MEMBER } from '../data/seed';
+import { LOGO_IMAGE } from '../data/seed';
 import type { Fulfillment, Screen } from '../types';
 
 const NAV: Array<{ id: Screen; label: string }> = [
@@ -68,10 +68,6 @@ export default function AppHeader({
         </nav>
 
         <div className="head-actions">
-          <span className="points-chip">
-            <Coins size={14} aria-hidden="true" />
-            {MEMBER.points.toLocaleString('id-ID')} poin
-          </span>
           <button
             className="cart-btn"
             type="button"

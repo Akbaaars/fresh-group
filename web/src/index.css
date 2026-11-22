@@ -233,20 +233,6 @@ s {
   flex: none;
 }
 
-.points-chip {
-  display: none;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 10px;
-  border: 1px solid var(--accent-200);
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .cart-btn {
   display: inline-flex;
   align-items: center;
@@ -4767,10 +4753,6 @@ button.menu-row:hover {
 
   .app-nav {
     display: flex;
-  }
-
-  .points-chip {
-    display: inline-flex;
   }
 
   .cart-text {
