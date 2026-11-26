@@ -121,7 +121,7 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
         <div className="sheet-head">
           <div>
             <h2 id="list-sheet-title">Buat daftar belanja</h2>
-            <p>Simpan kombinasi produk dan jadwal belanja.</p>
+            <p>Pilih produk dan atur jadwal. Daftar aktif selama sesi ini.</p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />
@@ -250,7 +250,7 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
               </small>
             </div>
             <button className="btn-primary" type="submit" disabled={!canSave}>
-              Simpan daftar
+              Buat daftar
             </button>
           </div>
         </form>

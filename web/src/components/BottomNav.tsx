@@ -1,14 +1,14 @@
 import { motion } from 'framer-motion';
-import { Home, Receipt, ShoppingBasket, Tag, User } from 'lucide-react';
+import { House, Receipt, SealPercent, Storefront, UserCircle } from '@phosphor-icons/react';
 import { quick, spring, tap } from '../lib/motion';
 import type { Screen } from '../types';
 
 const ITEMS = [
-  { id: 'home', label: 'Beranda', Icon: Home },
-  { id: 'belanja', label: 'Belanja', Icon: ShoppingBasket },
-  { id: 'promo', label: 'Promo', Icon: Tag },
+  { id: 'home', label: 'Beranda', Icon: House },
+  { id: 'belanja', label: 'Belanja', Icon: Storefront },
+  { id: 'promo', label: 'Promo', Icon: SealPercent },
   { id: 'orders', label: 'Pesanan', Icon: Receipt },
-  { id: 'account', label: 'Akun', Icon: User },
+  { id: 'account', label: 'Akun', Icon: UserCircle },
 ] as const;
 
 interface BottomNavProps {
@@ -31,15 +31,15 @@ export default function BottomNav({ screen, onNavigate }: BottomNavProps) {
             whileTap={tap}
             transition={quick}
           >
+            {active ? (
+              <motion.span
+                className="nav-indicator"
+                layoutId="bottom-nav-indicator"
+                transition={spring}
+              />
+            ) : null}
             <span className="nav-ico">
-              {active ? (
-                <motion.span
-                  className="nav-active-bg"
-                  layoutId="bottom-nav-active"
-                  transition={spring}
-                />
-              ) : null}
-              <Icon size={19} aria-hidden="true" />
+              <Icon size={21} weight={active ? 'fill' : 'regular'} aria-hidden="true" />
             </span>
             <span>{label}</span>
           </motion.button>

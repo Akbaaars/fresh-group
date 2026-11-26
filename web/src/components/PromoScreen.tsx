@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Check, Clock, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
+import { ArrowRight, Check, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
 import type { Branch } from '../data/seed';
-import { HERO_IMAGE, PRODUCTS, PROMO_CAMPAIGN, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
+import { PRODUCTS, PROMO_CAMPAIGN, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
 import ProductCard from './ProductCard';
@@ -16,7 +16,9 @@ const TABS = [
 ] as const;
 
 const PROMO_PRODUCTS = PRODUCTS.filter((product) => product.price < product.base);
+const HERO_PICKS = PROMO_PRODUCTS.slice(0, 4);
 const MAX_DISCOUNT = Math.max(...PROMO_PRODUCTS.map(discountPercent));
+const MAX_SAVING = Math.max(...PROMO_PRODUCTS.map((product) => product.base - product.price));
 
 interface PromoScreenProps {
   branch: Branch;
@@ -40,6 +42,7 @@ export default function PromoScreen({
   onToast,
 }: PromoScreenProps) {
   const [tab, setTab] = useState<PromoTab>(initialTab);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const subtotal = PRODUCTS.reduce(
     (sum, product) => sum + (cart[product.id] ?? 0) * product.price,
@@ -49,14 +52,43 @@ export default function PromoScreen({
   const unlocked = remaining === 0;
   const progress = Math.min(100, Math.round((subtotal / branch.tebusMin) * 100));
 
-  const copyVoucher = async (code: string) => {
+  const copyText = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      onToast(`Kode ${code} disalin.`);
+      return true;
     } catch {
+      const area = document.createElement('textarea');
+      area.value = code;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '-1000px';
+      document.body.append(area);
+      try {
+        area.select();
+        return document.execCommand('copy');
+      } catch {
+        return false;
+      } finally {
+        area.remove();
+      }
+    }
+  };
+
+  const copyVoucher = async (code: string) => {
+    const copied = await copyText(code);
+    if (copied) {
+      setCopiedCode(code);
+      onToast(`Kode ${code} disalin.`);
+    } else {
       onToast(`Kode ${code} siap disalin manual.`);
     }
   };
+
+  useEffect(() => {
+    if (!copiedCode) return;
+    const timer = window.setTimeout(() => setCopiedCode(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copiedCode]);
 
   return (
     <main className="app-main">
@@ -69,10 +101,6 @@ export default function PromoScreen({
             </span>
             <h1>{PROMO_CAMPAIGN.name}</h1>
             <p>{PROMO_CAMPAIGN.description}</p>
-            <span className="promo-end tabular">
-              <Clock size={12} aria-hidden="true" />
-              {PROMO_CAMPAIGN.endsLabel}
-            </span>
             <div className="hero-cta promo-cta">
               <button className="btn-primary" type="button" onClick={onShop}>
                 Belanja sekarang
@@ -83,8 +111,22 @@ export default function PromoScreen({
               </button>
             </div>
           </div>
-          <div className="promo-hero-media">
-            <img src={HERO_IMAGE} alt="Kampanye belanja akhir pekan Fresh Group" />
+          <div
+            className="promo-hero-media promo-collage"
+            role="group"
+            aria-label="Produk promo pilihan"
+          >
+            {HERO_PICKS.map((product) => (
+              <figure key={product.id}>
+                <img src={product.img} alt={product.name} decoding="async" />
+                <figcaption
+                  className="tabular"
+                  aria-label={`Diskon ${discountPercent(product)} persen`}
+                >
+                  -{discountPercent(product)}%
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </section>
 
@@ -98,12 +140,12 @@ export default function PromoScreen({
             <span>Diskon maks.</span>
           </div>
           <div className="promo-stat">
-            <strong className="tabular">{VOUCHERS.length}</strong>
-            <span>Kode voucher</span>
+            <strong className="tabular">{money(MAX_SAVING)}</strong>
+            <span>Hemat maks.</span>
           </div>
           <div className="promo-stat">
-            <strong className="is-text">{PROMO_CAMPAIGN.periodLabel}</strong>
-            <span>Periode kampanye</span>
+            <strong className="tabular">{VOUCHERS.length}</strong>
+            <span>Kode voucher</span>
           </div>
         </div>
 
@@ -124,7 +166,7 @@ export default function PromoScreen({
               {tab === id ? (
                 <motion.span
                   className="tab-ind"
-                  layoutId="shop-tab-indicator"
+                  layoutId="promo-tab-indicator"
                   transition={spring}
                 />
               ) : null}
@@ -145,10 +187,10 @@ export default function PromoScreen({
             <div>
               <h2>Harga spesial</h2>
               <p>
-                {PROMO_PRODUCTS.length} produk akhir pekan di {branch.name}.
+                {PROMO_PRODUCTS.length} produk dengan harga di bawah normal di {branch.name}.
               </p>
             </div>
-            <span className="promo-pill">JSM</span>
+            <span className="promo-pill">Diskon s.d. {MAX_DISCOUNT}%</span>
           </div>
 
           <div className="p-grid promo-grid">
@@ -176,7 +218,10 @@ export default function PromoScreen({
           <div className="promo-head">
             <div>
               <h2>Tebus Murah</h2>
-              <p>Harga tebus di {branch.name} setelah syarat belanja terpenuhi.</p>
+              <p>
+                Harga tebus di {branch.name} setelah syarat belanja terpenuhi. Ditukar di kasir
+                dengan kartu member.
+              </p>
             </div>
             <span className="promo-pill">{TEBUS_PRODUCTS.length} item</span>
           </div>
@@ -224,7 +269,7 @@ export default function PromoScreen({
             </div>
             <p className="tebus-hint">
               {unlocked
-                ? `Syarat terpenuhi. Harga tebus berlaku di ${branch.name}.`
+                ? `Syarat terpenuhi. Tunjukkan kartu member di kasir ${branch.name}.`
                 : `Kurang ${money(remaining)} lagi untuk membuka harga tebus.`}
             </p>
           </motion.div>
@@ -234,7 +279,7 @@ export default function PromoScreen({
               <article className="tebus-item" key={product.id}>
                 <img src={product.img} alt={product.name} decoding="async" />
                 <div className="tebus-item-main">
-                  <span className="tebus-tag">Tebus Murah</span>
+                  <span className="tebus-tag">Tebus di kasir</span>
                   <h3>{product.name}</h3>
                   <p>{product.unit}</p>
                 </div>
@@ -263,7 +308,7 @@ export default function PromoScreen({
           <div className="promo-head">
             <div>
               <h2>Voucher</h2>
-              <p>Salin kode kampanye, lalu gunakan sesuai syarat masing-masing.</p>
+              <p>Salin kode, lalu pilih saat checkout sesuai syarat masing-masing.</p>
             </div>
             <span className="promo-pill">{VOUCHERS.length} kode</span>
           </div>
@@ -273,7 +318,7 @@ export default function PromoScreen({
               <article className="voucher-card" key={voucher.code}>
                 <span className="voucher-side">
                   {voucher.kind === 'fixed' ? (
-                    <Percent size={17} aria-hidden="true" />
+                    <Tag size={17} aria-hidden="true" />
                   ) : (
                     <Truck size={17} aria-hidden="true" />
                   )}
@@ -304,10 +349,23 @@ export default function PromoScreen({
                   className="btn-copy"
                   type="button"
                   onClick={() => copyVoucher(voucher.code)}
-                  aria-label={`Salin kode ${voucher.code}`}
+                  aria-label={
+                    copiedCode === voucher.code
+                      ? `Kode ${voucher.code} tersalin`
+                      : `Salin kode ${voucher.code}`
+                  }
                 >
-                  <Copy size={14} aria-hidden="true" />
-                  Salin
+                  {copiedCode === voucher.code ? (
+                    <>
+                      <Check size={14} aria-hidden="true" />
+                      Tersalin
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={14} aria-hidden="true" />
+                      Salin
+                    </>
+                  )}
                 </button>
               </article>
             ))}

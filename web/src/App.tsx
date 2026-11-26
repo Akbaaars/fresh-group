@@ -38,6 +38,8 @@ export default function App() {
   const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery');
   const [cart, setCart] = useState<Record<string, number>>({ beras: 1, susu: 2 });
   const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogCategory, setCatalogCategory] = useState('Semua');
+  const [catalogOnEntry, setCatalogOnEntry] = useState(false);
   const [promoEntryTab, setPromoEntryTab] = useState<PromoTab>('special');
   const [routineLists, setRoutineLists] = useState<RoutineList[]>(ROUTINE_LISTS);
   const [returnTo, setReturnTo] = useState<Screen>('home');
@@ -83,7 +85,11 @@ export default function App() {
   const addRoutineList = (list: RoutineList) => setRoutineLists((current) => [list, ...current]);
 
   const navigate = (next: Screen) => {
-    if (next === 'belanja') setCatalogQuery('');
+    if (next === 'belanja') {
+      setCatalogQuery('');
+      setCatalogCategory('Semua');
+      setCatalogOnEntry(false);
+    }
     if (next === 'promo') setPromoEntryTab('special');
     if (next !== 'checkout') setReturnTo(next);
     setScreen(next);
@@ -143,6 +149,16 @@ export default function App() {
 
   const openCatalog = (query: string) => {
     setCatalogQuery(query);
+    setCatalogCategory('Semua');
+    setCatalogOnEntry(true);
+    setScreen('belanja');
+    window.scrollTo(0, 0);
+  };
+
+  const openCategory = (category: string) => {
+    setCatalogQuery('');
+    setCatalogCategory(category);
+    setCatalogOnEntry(true);
     setScreen('belanja');
     window.scrollTo(0, 0);
   };
@@ -240,7 +256,9 @@ export default function App() {
               onLogin={() => setSheet('login')}
               onNavigate={navigate}
               onSearch={openCatalog}
+              onCategory={openCategory}
               onToast={showToast}
+              onFulfillment={setFulfillment}
             />
           ) : screen === 'belanja' ? (
             <BelanjaScreen
@@ -249,11 +267,16 @@ export default function App() {
               availability={availability}
               lists={routineLists}
               query={catalogQuery}
+              category={catalogCategory}
+              entryCatalog={catalogOnEntry}
+              signedIn={Boolean(session)}
               onQueryChange={setCatalogQuery}
+              onCategoryChange={setCatalogCategory}
               onAdd={add}
               onDec={dec}
               onAddMany={addMany}
               onCreateList={addRoutineList}
+              onLogin={() => setSheet('login')}
               onToast={showToast}
             />
           ) : screen === 'promo' ? (
@@ -292,7 +315,7 @@ export default function App() {
             <AccountScreen
               branch={branch}
               fulfillment={fulfillment}
-              routineCount={routineLists.length}
+              routineCount={session ? routineLists.length : 0}
               member={session?.member ?? null}
               onOpenBranch={() => setSheet('branch')}
               onOpenMember={() => setSheet('member')}

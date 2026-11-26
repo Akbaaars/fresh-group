@@ -1,40 +1,55 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import {
+  Basket,
+  Bread,
+  Carrot,
+  Fish,
+  Grains,
+  SealPercent,
+  type Icon as PhosphorIcon,
+} from '@phosphor-icons/react';
+import {
   ArrowRight,
   Clock,
-  Fish,
-  Heart,
   Leaf,
-  Milk,
-  Percent,
-  ScanLine,
+  MapPin,
   Search,
   ShieldCheck,
-  ShoppingBasket,
-  Timer,
+  Store,
   Truck,
-  Wheat,
   Zap,
+  type LucideIcon,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { HERO_IMAGE, PRODUCTS } from '../data/seed';
 import { money } from '../lib/format';
-import { quick, tap } from '../lib/motion';
+import { quick, spring, tap } from '../lib/motion';
 import type { SessionMember } from '../lib/session';
 import type { Fulfillment, Screen } from '../types';
 import FlashCard from './FlashCard';
 import MemberStrip from './MemberStrip';
 import ProductCard from './ProductCard';
 
-const CATEGORIES: Array<{ key: string; label: string; Icon: LucideIcon; promo?: boolean }> = [
-  { key: 'Sayur & Buah', label: 'Sayur', Icon: Leaf },
-  { key: 'Sembako', label: 'Sembako', Icon: Wheat },
+interface Category {
+  key: string;
+  label: string;
+  Icon: PhosphorIcon;
+  promo?: boolean;
+}
+
+const CATEGORIES: Category[] = [
+  { key: 'Sayur & Buah', label: 'Sayur', Icon: Carrot },
+  { key: 'Sembako', label: 'Sembako', Icon: Grains },
   { key: 'Daging & Ikan', label: 'Daging', Icon: Fish },
-  { key: 'Susu & Sarapan', label: 'Susu', Icon: Milk },
-  { key: 'Kebutuhan Harian', label: 'Harian', Icon: ShoppingBasket },
-  { key: 'Promo JSM', label: 'Promo', Icon: Percent, promo: true },
+  { key: 'Susu & Sarapan', label: 'Sarapan', Icon: Bread },
+  { key: 'Semua', label: 'Semua', Icon: Basket },
+  { key: 'Promo JSM', label: 'Promo', Icon: SealPercent, promo: true },
+];
+
+const MODES: Array<{ id: Fulfillment; label: string; Icon: LucideIcon }> = [
+  { id: 'delivery', label: 'Antar', Icon: Truck },
+  { id: 'pickup', label: 'Ambil', Icon: Store },
 ];
 
 interface HomeScreenProps {
@@ -49,7 +64,9 @@ interface HomeScreenProps {
   onLogin: () => void;
   onNavigate: (screen: Screen) => void;
   onSearch: (query: string) => void;
+  onCategory: (category: string) => void;
   onToast: (message: string) => void;
+  onFulfillment: (fulfillment: Fulfillment) => void;
 }
 
 export default function HomeScreen({
@@ -64,11 +81,13 @@ export default function HomeScreen({
   onLogin,
   onNavigate,
   onSearch,
+  onCategory,
   onToast,
+  onFulfillment,
 }: HomeScreenProps) {
   const [query, setQuery] = useState('');
   const flashProducts = PRODUCTS.filter((product) => product.jsm).slice(0, 4);
-  const bestOffers = PRODUCTS.slice(4, 8);
+  const branchProducts = PRODUCTS.slice(4, 8);
   const qtyOf = (product: Product) => cart[product.id] ?? 0;
 
   const submitSearch = (event: FormEvent) => {
@@ -84,40 +103,58 @@ export default function HomeScreen({
   return (
     <main className="app-main">
       <div className="app-container">
-        <form className="home-search" role="search" onSubmit={submitSearch}>
-          <div className="search-box">
-            <Search size={16} className="search-ico" aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Cari beras, sayur, susu…"
-              aria-label="Cari produk"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+        <section className="home-band" aria-label={`Belanja di ${branch.name}`}>
+          <span className="home-band-kicker">
+            <MapPin size={12} aria-hidden="true" />
+            {branch.name} · {branch.city}
+          </span>
+          <h1>Belanja segar, hemat tiap hari.</h1>
+          <p>
+            {fulfillment === 'delivery'
+              ? `Antar dari ${branch.name}. Gratis ongkir min. ${money(branch.freeShip)}.`
+              : `Ambil di ${branch.name}. Siap diambil hari ini.`}
+          </p>
+
+          <form className="home-search" role="search" onSubmit={submitSearch}>
+            <div className="search-box">
+              <Search size={16} className="search-ico" aria-hidden="true" />
+              <input
+                type="search"
+                placeholder="Cari beras, minyak, daging…"
+                aria-label="Cari produk"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
+          </form>
+
+          <div className="home-mode" role="group" aria-label="Metode pemenuhan">
+            {MODES.map(({ id, label, Icon }) => {
+              const active = fulfillment === id;
+              return (
+                <motion.button
+                  key={id}
+                  type="button"
+                  className={active ? 'is-active' : ''}
+                  aria-pressed={active}
+                  onClick={() => onFulfillment(id)}
+                  whileTap={tap}
+                  transition={quick}
+                >
+                  {active ? (
+                    <motion.span
+                      className="home-mode-bg"
+                      layoutId="home-mode-bg"
+                      transition={spring}
+                    />
+                  ) : null}
+                  <Icon size={14} aria-hidden="true" />
+                  <span>{label}</span>
+                </motion.button>
+              );
+            })}
           </div>
-          <motion.button
-            className="scan-btn"
-            type="button"
-            onClick={() => onToast('Scan barcode belum tersedia di PoC web.')}
-            aria-label="Scan barcode"
-            title="Scan barcode"
-            whileTap={tap}
-            transition={quick}
-          >
-            <ScanLine size={18} aria-hidden="true" />
-          </motion.button>
-          <motion.button
-            className="fav-btn"
-            type="button"
-            onClick={() => onNavigate('belanja')}
-            aria-label="Buka belanja favorit"
-            title="Belanja favorit"
-            whileTap={tap}
-            transition={quick}
-          >
-            <Heart size={18} aria-hidden="true" />
-          </motion.button>
-        </form>
+        </section>
 
         <MemberStrip member={member} onOpenMember={onOpenMember} onLogin={onLogin} />
 
@@ -125,13 +162,13 @@ export default function HomeScreen({
           <div className="hero-copy">
             <span className="eyebrow">
               <Leaf size={11} aria-hidden="true" />
-              Festival Segar · 20–22 November
+              Harga cabang aktif
             </span>
-            <h1>Harga akhir pekan untuk belanja harian.</h1>
+            <h1>Harga hemat untuk belanja harian.</h1>
             <p>
               {fulfillment === 'delivery'
-                ? `Diskon hingga 22% dan gratis ongkir min. ${money(branch.freeShip)} di ${branch.name}, ${branch.city}.`
-                : `Diskon hingga 22%. Pesan sekarang dan ambil hari ini di ${branch.name}, ${branch.city}.`}
+                ? `Sembako, buah, dan protein pilihan dengan harga cabang ${branch.name}. Gratis ongkir min. ${money(branch.freeShip)}.`
+                : `Sembako, buah, dan protein pilihan dengan harga cabang ${branch.name}. Pesan sekarang, ambil hari ini.`}
             </p>
             <div className="hero-cta">
               <button className="btn-primary" type="button" onClick={() => onNavigate('belanja')}>
@@ -139,7 +176,7 @@ export default function HomeScreen({
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
               <button className="text-link" type="button" onClick={() => onNavigate('promo')}>
-                Lihat promo JSM
+                Lihat promo
                 <ArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
@@ -171,10 +208,6 @@ export default function HomeScreen({
         <section className="section" aria-labelledby="cat-title">
           <div className="sec-head">
             <h2 id="cat-title">Kategori</h2>
-            <button className="text-link" type="button" onClick={() => onNavigate('belanja')}>
-              Semua produk
-              <ArrowRight size={14} aria-hidden="true" />
-            </button>
           </div>
           <div className="cat-row">
             {CATEGORIES.map(({ key, label, Icon, promo }) => (
@@ -183,12 +216,12 @@ export default function HomeScreen({
                 className={`cat${promo ? ' cat--promo' : ''}`}
                 type="button"
                 aria-label={key}
-                onClick={() => onNavigate(promo ? 'promo' : 'belanja')}
+                onClick={() => (promo ? onNavigate('promo') : onCategory(key))}
                 whileTap={tap}
                 transition={quick}
               >
                 <span className="cat-ico">
-                  <Icon size={17} aria-hidden="true" />
+                  <Icon size={22} weight="duotone" aria-hidden="true" />
                 </span>
                 <span>{label}</span>
               </motion.button>
@@ -204,10 +237,10 @@ export default function HomeScreen({
               </span>
               Harga Super
             </h2>
-            <span className="countdown">
-              <Timer size={11} aria-hidden="true" />
-              Berakhir <b className="tabular">21.00</b> WIB
-            </span>
+            <button className="text-link" type="button" onClick={() => onNavigate('promo')}>
+              Semua promo
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
           </div>
           <div className="f-grid">
             {flashProducts.map((product) => (
@@ -223,40 +256,16 @@ export default function HomeScreen({
           </div>
         </section>
 
-        <section className="section" aria-labelledby="promo-title">
+        <section className="section" aria-labelledby="branch-title">
           <div className="sec-head">
-            <h2 id="promo-title">Promo akhir pekan</h2>
-            <button className="text-link" type="button" onClick={() => onNavigate('promo')}>
-              Lihat semua
-              <ArrowRight size={14} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="promo-row">
-            {flashProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                qty={qtyOf(product)}
-                soldOut={availability[product.id] === false}
-                onAdd={onAdd}
-                onDec={onDec}
-                showLabelBar
-                showTier
-              />
-            ))}
-          </div>
-        </section>
-
-        <section className="section" aria-labelledby="all-title">
-          <div className="sec-head">
-            <h2 id="all-title">Penawaran terbaik</h2>
-            <button className="text-link" type="button" onClick={() => onNavigate('belanja')}>
+            <h2 id="branch-title">Stok cabang</h2>
+            <button className="text-link" type="button" onClick={() => onCategory('Semua')}>
               Semua produk
               <ArrowRight size={14} aria-hidden="true" />
             </button>
           </div>
           <div className="p-grid">
-            {bestOffers.map((product) => (
+            {branchProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}

@@ -181,15 +181,14 @@ export const PRODUCTS: Product[] = [
 export interface FrequentItem {
   productId: string;
   timesPerMonth: number;
-  lastBought: string;
 }
 
 export const FREQUENT_ITEMS: FrequentItem[] = [
-  { productId: 'sayur', timesPerMonth: 8, lastBought: 'kemarin' },
-  { productId: 'susu', timesPerMonth: 6, lastBought: '3 hari lalu' },
-  { productId: 'beras', timesPerMonth: 4, lastBought: '5 hari lalu' },
-  { productId: 'apel', timesPerMonth: 3, lastBought: '1 minggu lalu' },
-  { productId: 'minyak', timesPerMonth: 2, lastBought: '2 minggu lalu' },
+  { productId: 'sayur', timesPerMonth: 8 },
+  { productId: 'susu', timesPerMonth: 6 },
+  { productId: 'beras', timesPerMonth: 4 },
+  { productId: 'apel', timesPerMonth: 3 },
+  { productId: 'minyak', timesPerMonth: 2 },
 ];
 
 export const ROUTINE_CADENCES = [
@@ -280,12 +279,11 @@ export const TEBUS_PRODUCTS: Product[] = [
 ];
 
 export const PROMO_CAMPAIGN = {
-  name: 'Promo Akhir Pekan JSM',
-  kicker: 'Jumat–Minggu · Harga grosir harian',
+  name: 'Harga Spesial JSM',
+  kicker: 'Harga cabang aktif',
   description:
-    'Sembako, buah segar, dan protein pilihan dengan harga khusus akhir pekan. Stok dan harga mengikuti cabang aktif.',
-  periodLabel: '20–22 November 2026',
-  endsLabel: 'Berakhir 22 November 2026, 21.00 WIB',
+    'Sembako, buah segar, dan protein pilihan dengan harga khusus. Stok dan harga mengikuti cabang aktif.',
+  periodLabel: 'Berjalan di cabang aktif',
 } as const;
 
 export interface Voucher {

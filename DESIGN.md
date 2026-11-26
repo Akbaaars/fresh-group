@@ -27,7 +27,7 @@
 
 ## 2. Arah & Prinsip
 
-Arah A **Clean Commerce** menang: kanvas putih, border 1 px, kepadatan terstruktur, harga sebagai fokus. Struktur mengacu pada **Alfagift/Klik Indomaret** (nav bawah 5 tab, pencarian dengan scan, strip member, pintasan kategori, flash sale 3 kolom, daftar belanja rutin, tab Pesanan aplikasi/toko), tetapi **identitas tetap Fresh**: hijau aksi, oranye loyalitas, merah promo, netral hangat `stone`.
+Arah A **Clean Commerce** menang: kanvas putih, border 1 px, kepadatan terstruktur, harga sebagai fokus. Struktur mengacu pada **Alfagift/Klik Indomaret** (nav bawah 5 tab, band hijau dengan pencarian, kartu member menumpuk, pintasan kategori, shelf Harga Super 2 kolom, daftar belanja rutin, tab Pesanan aplikasi/toko), tetapi **identitas tetap Fresh**: hijau aksi, oranye loyalitas, merah promo, netral hangat `stone`.
 
 Prinsip yang mengikat:
 
@@ -46,40 +46,40 @@ Palet adalah **brand asli**, bukan usulan hijau/emas/coral dari brainstorming. T
 
 ### 3.1 Skala brand
 
-| Token | Hex | Peran |
-| :--- | :--- | :--- |
-| `fresh-50` | `#F2FAEE` | Surface CTA `Tambah`, tile kategori aktif, ringkasan |
-| `fresh-100` | `#E2F4D8` | Hover tint, badge lembut |
-| `fresh-200` | `#C6E9B2` | Border lembut stepper/state aktif |
-| `fresh-300` | `#9DDA7D` | Border chip aktif |
-| `fresh-400` | `#6EC44B` | Aksen dekoratif di latar gelap |
-| `fresh-500` | `#4CAF2C` | Aksen daun |
+| Token       | Hex       | Peran                                                        |
+| :---------- | :-------- | :----------------------------------------------------------- |
+| `fresh-50`  | `#F2FAEE` | Surface CTA `Tambah`, tile kategori aktif, ringkasan         |
+| `fresh-100` | `#E2F4D8` | Hover tint, badge lembut                                     |
+| `fresh-200` | `#C6E9B2` | Border lembut stepper/state aktif                            |
+| `fresh-300` | `#9DDA7D` | Border chip aktif                                            |
+| `fresh-400` | `#6EC44B` | Aksen dekoratif di latar gelap                               |
+| `fresh-500` | `#4CAF2C` | Aksen daun                                                   |
 | `fresh-600` | `#2E7D1E` | **CTA primer**, tombol solid, indikator aktif (putih 5.16:1) |
-| `fresh-700` | `#26661A` | Teks hijau di atas putih (7.00:1), hover |
-| `fresh-800` | `#215318` | Teks di atas `fresh-50`, pressed |
-| `fresh-900` | `#1D4517` | Angka qty pada stepper |
-| `brand-50` | `#FFF7EB` | Surface loyalitas, poin, Tebus Murah |
-| `brand-200` | `#FFD48A` | Border surface brand |
-| `brand-500` | `#F5820B` | Wordmark, aksen brand non-teks |
-| `brand-600` | `#D96A00` | Wordmark besar (≥18.66 px bold) |
-| `brand-700` | `#B35400` | **Teks poin**, label loyalitas (5.02:1) |
-| `brand-800` | `#8F4300` | Teks di atas `brand-50` |
-| `promo-50` | `#FEF1F2` | Latar peringatan ringan |
-| `promo-600` | `#D7192D` | **Badge diskon, harga promo, error** (putih 5.16:1) |
-| `promo-700` | `#B31122` | Hover/tekan aksi destruktif |
+| `fresh-700` | `#26661A` | Teks hijau di atas putih (7.00:1), hover                     |
+| `fresh-800` | `#215318` | Teks di atas `fresh-50`, pressed                             |
+| `fresh-900` | `#1D4517` | Angka qty pada stepper                                       |
+| `brand-50`  | `#FFF7EB` | Surface loyalitas, poin, Tebus Murah                         |
+| `brand-200` | `#FFD48A` | Border surface brand                                         |
+| `brand-500` | `#F5820B` | Wordmark, aksen brand non-teks                               |
+| `brand-600` | `#D96A00` | Wordmark besar (≥18.66 px bold)                              |
+| `brand-700` | `#B35400` | **Teks poin**, label loyalitas (5.02:1)                      |
+| `brand-800` | `#8F4300` | Teks di atas `brand-50`                                      |
+| `promo-50`  | `#FEF1F2` | Latar peringatan ringan                                      |
+| `promo-600` | `#D7192D` | **Badge diskon, harga promo, error** (putih 5.16:1)          |
+| `promo-700` | `#B31122` | Hover/tekan aksi destruktif                                  |
 
 ### 3.2 Netral hangat
 
-| Token | Hex | Peran |
-| :--- | :--- | :--- |
-| `stone-50` | `#FAFAF9` | Kanvas halaman |
+| Token       | Hex       | Peran                                     |
+| :---------- | :-------- | :---------------------------------------- |
+| `stone-50`  | `#FAFAF9` | Kanvas halaman                            |
 | `stone-100` | `#F5F5F4` | Placeholder, latar foto, kontrol nonaktif |
-| `stone-200` | `#E7E5E4` | Border 1 px, pemisah |
-| `stone-300` | `#D6D3D1` | Border input |
-| `stone-400` | `#A8A29E` | Harga coret, placeholder, ikon pasif |
-| `stone-500` | `#78716C` | Teks sekunder (4.80:1) |
-| `stone-600` | `#57534E` | Teks sekunder kuat (7.4:1) |
-| `stone-900` | `#1C1917` | Teks utama, toast |
+| `stone-200` | `#E7E5E4` | Border 1 px, pemisah                      |
+| `stone-300` | `#D6D3D1` | Border input                              |
+| `stone-400` | `#A8A29E` | Harga coret, placeholder, ikon pasif      |
+| `stone-500` | `#78716C` | Teks sekunder (4.80:1)                    |
+| `stone-600` | `#57534E` | Teks sekunder kuat (7.4:1)                |
+| `stone-900` | `#1C1917` | Teks utama, toast                         |
 
 Netral wajib **warm** (`stone`), bukan `slate`/`zinc` yang kebiruan.
 
@@ -98,11 +98,11 @@ Netral wajib **warm** (`stone`), bukan `slate`/`zinc` yang kebiruan.
 
 Hanya **dua keluarga font**:
 
-| Peran | Font | Ukuran/Berat | Catatan |
-| :--- | :--- | :--- | :--- |
-| Wordmark & display | **Plus Jakarta Sans** | 20–32 px, 700 | Hanya hero, judul layar, total |
-| UI & body | **Plus Jakarta Sans** | 11–14 px, 400–600 | Default antarmuka |
-| Kode & nomor | **JetBrains Mono** | 10–13 px, 500–600 | Kode member, invoice, OTP |
+| Peran              | Font                  | Ukuran/Berat      | Catatan                        |
+| :----------------- | :-------------------- | :---------------- | :----------------------------- |
+| Wordmark & display | **Plus Jakarta Sans** | 20–32 px, 700     | Hanya hero, judul layar, total |
+| UI & body          | **Plus Jakarta Sans** | 11–14 px, 400–600 | Default antarmuka              |
+| Kode & nomor       | **JetBrains Mono**    | 10–13 px, 500–600 | Kode member, invoice, OTP      |
 
 - Skala: 10 / 11 / 12 / 13 / 14 / 16 / 18 / 20 / 24 / 32 px.
 - Bobot maksimum **700**, hanya hero dan total pembayaran. Jangan 800/900.
@@ -116,19 +116,19 @@ Hanya **dua keluarga font**:
 
 - **Mobile:** 390 px acuan, padding kontainer 16 px.
 - **Desktop:** breakpoint 900 px, kontainer `max-width: 1200px`, padding 24 px, grid produk 4 kolom, nav atas menggantikan nav bawah.
-- Grid produk: **2 → 4 kolom**; rail promo horizontal di mobile → grid 4 kolom di desktop; flash sale 3 kolom mobile → 4 kolom desktop.
+- Grid produk katalog: **3 → 4 kolom**; shelf Harga Super Beranda **2 → 4 kolom**; kartu flash kompak, bukan grid 3 kolom.
 - Spasi basis 4 px. Jarak antar-section 22 px mobile / 28 px desktop. Padding kartu 9–16 px. Gap grid 8–12 px.
 - Radius: kontrol 8–10 px, kartu 14 px, hero 16 px, sheet 18 px, pil penuh.
-- Elevasi: border 1 px + `0 1px 2px rgba(28,25,23,.05)`. Tanpa drop-shadow tebal atau glow.
+- Elevasi: border 1 px + `0 1px 2px rgba(28,25,23,.05)`; kartu member Beranda memakai `0 12px 26px rgba(28,25,23,.1)` untuk efek menumpuk. Tanpa drop-shadow tebal atau glow.
 - Safe area: `viewport-fit=cover`; nav bawah dan footer sheet memakai `env(safe-area-inset-bottom)`.
 - Target sentuh minimal 40 px; aksi utama 44–48 px.
 
 ### 5.1 Shell aplikasi
 
 - **Header lengket** putih 94% + blur, border bawah 1 px, tinggi 60 px mobile / 68 px desktop. Kiri: logo 36 px + nama cabang + `kota · Antar/Ambil · jam buka`. Desktop: nav 5 tab dengan garis bawah `fresh-600`. Kanan: tombol keranjang `fresh-600` dengan jumlah `tabular-nums`.
-- **Nav bawah (mobile):** 5 tab — Beranda, Belanja, Promo, Pesanan, Akun; tinggi 58 px + safe area; ikon lucide 19 px dengan pil `fresh-50` saat aktif; label 9 px 600.
-- **Strip member:** satu bar putih ringkas di bawah pencarian; avatar inisial, sapaan nama, level + kode member, pill statistik berikon **Poin / Voucher / Level**, dan tombol **Kartu Kasir** (QR, solid hijau).
-- **Mode demo:** chip gelap **Demo peran** melayang di kanan bawah (disembunyikan di checkout) dan membuka sheet tiga peran. Admin cabang dan Owner memakai header demo sendiri — logo, badge oranye "Mode demo", dan tombol **Keluar** — tanpa nav pelanggan, keranjang, atau chip poin. Berpindah peran tidak mengubah state pelanggan.
+- **Nav bawah (mobile):** 5 tab — Beranda, Belanja, Promo, Pesanan, Akun; tinggi 58 px + safe area; ikon Phosphor 21 px `regular` → `fill` saat aktif, indikator garis atas `fresh-600`; label 9 px 600.
+- **Strip member:** kartu putih yang menumpuk −26 px (mobile) / −24 px (desktop) di tepi bawah band hijau Beranda; avatar inisial, sapaan nama, level + kode member, pill statistik berikon **Poin / Voucher / Level**, dan tombol **Kartu Kasir** (QR, solid hijau).
+- **Mode demo:** tombol utilitas **Demo peran** di header pelanggan (ikon labu; label tampil ≥640 px, disembunyikan di checkout) membuka sheet tiga peran. Admin cabang dan Owner memakai header demo sendiri — logo, badge oranye "Mode demo", dan tombol **Keluar** — tanpa nav pelanggan, keranjang, atau chip poin. Berpindah peran tidak mengubah state pelanggan.
 
 ---
 
@@ -136,22 +136,21 @@ Hanya **dua keluarga font**:
 
 Urutan tetap dari atas ke bawah:
 
-1. **Pencarian** — input 46 px, tombol **Scan** ikon (kotak berbingkai seperti tombol favorit) di luar bidang, dan tombol favorit 46 px. Fokus border `fresh-600` + ring `fresh-600/15`.
-2. **Strip member** — lihat 5.1. Di desktop tombol QR menampilkan label "Kartu Kasir".
-3. **Hero** — foto nyata, tint `fresh-50`, eyebrow oranye/hijau "Festival Segar · 20–22 November", judul 16 px mobile / 32 px desktop, deskripsi ongkir mengikuti cabang aktif, CTA hijau **Mulai belanja** + tautan **Lihat promo JSM**. Mobile: media 104 px di kiri; desktop: dua kolom dengan media 300 px di kanan.
+1. **Band beranda** — panel hijau solid `fresh-600` radius 18/22 px, berisi kicker cabang + kota, judul 23/32 px, copy gratis ongkir/ambil sesuai cabang, pencarian putih 46/50 px, dan segmented **Antar/Ambil** dengan indikator `layoutId`. Desktop: dua kolom (copy kiri, pencarian + toggle kanan). Tanpa tombol scan/favorit yang belum berfungsi.
+2. **Strip member** — kartu putih menumpuk di tepi bawah band (lihat 5.1). Di desktop tombol QR menampilkan label "Kartu Kasir".
+3. **Hero** — foto nyata, tint `fresh-50`, eyebrow "Harga cabang aktif" tanpa tanggal kampanye, judul 19 px mobile / 32 px desktop, copy harga cabang aktif, CTA hijau **Mulai belanja** + tautan **Lihat promo**. Mobile: media 16:7 penuh di atas copy; desktop: dua kolom dengan media 300 px di kanan.
 4. **Trust row** (desktop) — gratis ongkir, garansi segar, siap diambil.
-5. **Pintasan kategori** — 6 item: Sayur, Sembako, Daging, Susu, Harian, Promo. Mobile: rail horizontal 62 px; desktop: grid 6 dengan border. Tile Promo memakai surface `promo-50` + ikon `promo-600`.
-6. **Harga Super** — judul dengan bolt merah; penanda "Berakhir 21.00 WIB" statis (tanpa timer palsu); kartu 3 kolom mobile (item ke-4 disembunyikan) / 4 kolom desktop; foto 1:1, label kategori di bawah foto, harga coret + harga promo + stepper.
-7. **Promo akhir pekan** — rail horizontal kartu 70% lebar, snap; desktop grid 4 kolom; kartu dengan badge `-22%`, label kategori di foto, harga grosir "Beli 2 · Rp …/pcs", "Hemat Rp …".
-8. **Penawaran terbaik** — grid 2/4 kolom dengan variasi promo, non-promo, dan stok habis (disabled + label alasan).
-9. **Garansi segar** — panel `fresh-50` + border `fresh-100`, ikon perisai, copy garansi dari petani lokal cabang aktif.
+5. **Pintasan kategori** — grid 6 kolom penuh (bukan rail): Sayur, Sembako, Daging, Sarapan, Semua, Promo. Ikon Phosphor `duotone` 24/26 px dalam wadah radius 14 px `fresh-50`; tile Promo memakai surface `promo-50` + ikon `promo-600`. Desktop menambah border kartu. Setiap tile membuka Katalog dengan filter kategori aktif; tile **Semua** menampilkan seluruh katalog.
+6. **Harga Super** — judul dengan bolt merah dan tautan **Semua promo**; tanpa hitung mundur/penanda waktu rekaan; kartu kompak **2 kolom mobile / 4 kolom desktop** (keempat item tampil); foto 1:1, label kategori merah di bawah foto, harga coret + harga promo + tombol keranjang/stepper.
+7. **Stok cabang** — grid 3/4 kolom berisi produk lintas kategori dengan badge diskon/JSM, harga cabang, dan state **Stok habis** yang jujur (disabled + alasan).
+8. **Garansi segar** — panel `fresh-50` + border `fresh-100`, ikon perisai, copy garansi dari petani lokal cabang aktif.
 
 ---
 
 ## 7. Layar Lain (spesifikasi lanjutan)
 
-- **Belanja:** tab **Belanja Rutin** dan **Katalog** (chip kategori + grid). Mobile 2 kolom, desktop 4. Belanja Rutin berisi **Sering dibeli** — rail kartu produk dari frekuensi transaksi akun (badge `N×`, terakhir dibeli, harga promo, tambah/stepper) — dan **Daftar saya** — folder bookmark terjadwal (cadence mingguan/2 minggu/bulanan, tanggal berikutnya, estimasi item dan total). Kartu daftar menyediakan **Tambah semua** (langsung ke keranjang) dan **Pilih item** (checkbox + qty per baris, total terpilih, "Tambah terpilih"). **Buat daftar** membuka sheet dengan nama (wajib), jadwal, pencarian, dan pemilih produk; daftar baru tersimpan untuk sesi berjalan. Tanpa notifikasi pengingat palsu selama backend belum ada.
-- **Promo:** tab Harga Spesial / Tebus Murah / Voucher; hero kampanye + penanda berakhir (statis); 4 stat tile; kartu voucher; katalog promo dengan label persen di foto dan harga grosir.
+- **Belanja:** tamu mendarat di tab **Katalog**; tab **Belanja Rutin** khusus member yang masuk dan menampilkan panel masuk untuk tamu (tanpa data personalisasi palsu). Belanja Rutin berisi **Sering dibeli** — rail kartu dari frekuensi akun (badge `N×`, kategori/unit, harga promo, tambah/stepper; tanpa label tanggal "terakhir dibeli" rekaan) — dan **Daftar saya** — folder bookmark terjadwal (cadence mingguan/2 minggu/bulanan, tanggal berikutnya, estimasi item dan total). Copy menegaskan daftar hanya aktif selama sesi ini, bukan klaim tersimpan permanen. Kartu daftar menyediakan **Tambah semua** (langsung ke keranjang) dan **Pilih item** (checkbox + qty per baris, total terpilih, "Tambah terpilih"). **Buat daftar** membuka sheet dengan nama (wajib), jadwal, pencarian, dan pemilih produk; tombol serta toast memakai "Buat daftar", bukan "Simpan". Katalog memakai pencarian, chip kategori berlabel pendek (Sayur, Sembako, Daging, Sarapan) dengan jumlah per chip di desktop dan jumlah hasil aktif di meta, grid 3 kolom mobile / 4 desktop, serta empty state "Hapus filter". Tanpa notifikasi pengingat palsu selama backend belum ada.
+- **Promo:** tab Harga Spesial / Tebus Murah / Voucher; hero promo dengan kolase empat produk nyata tanpa tanggal kampanye rekaan; 4 stat tile dihitung dari seed (produk promo, diskon maks., hemat maks., kode voucher); katalog promo dengan label persen di foto dan harga grosir; Tebus Murah menampilkan progres syarat dari subtotal keranjang dan menegaskan penukaran di kasir dengan kartu member; kartu voucher dengan salin kode berstatus.
 - **Pesanan:** tab Transaksi di Aplikasi / Transaksi di Toko; empty state jujur tanpa riwayat palsu, masing-masing dengan ilustrasi garis, judul, penjelasan, dan CTA belanja. Transaksi di Toko juga membuka **Kartu Kasir** sebagai jalur pembayaran di cabang. Mobile: kartu empty state bertumpuk; desktop: art 280 px di kiri, salinan dan CTA di kanan.
 - **Akun:** baris profil (avatar inisial, nama, telepon, kode member `mono`, tombol QR); kartu member hijau solid dengan kode, poin, voucher, level, dan tombol **Kartu**; 3 stat tile (daftar rutin, voucher aktif, cabang). Menu nyata: Alamat & cabang, Voucher saya (deep-link tab Voucher), Belanja rutin, Kartu Kasir, Riwayat pesanan. Bantuan & garansi serta Pengaturan akun tampil sebagai baris statis berlabel **Menyusul** — tidak bisa diklik selama belum dibangun. Panel garansi segar menutup kolom kanan. Mobile: satu kolom bertumpuk; desktop: dua kolom seimbang dengan panel garansi di bawah menu kanan.
 - **Checkout:** dua kolom desktop — kiri (metode pemenuhan, alamat/lokasi, jadwal, pembayaran, catatan), kanan ringkasan lengket (progres gratis ongkir, item, voucher, poin, total + CTA). Semua pilihan adalah state nyata: segmented Antar/Ambil, slot jadwal bergilir (slot hari ini disembunyikan setelah pukul 16.00), QRIS/VA/COD/Bayar di kasir (terakhir khusus pickup), voucher dengan syarat minimum, dan tukar 2.500 poin. Mobile: kartu bertumpuk + bar total lengket di atas nav bawah. CTA membuka sheet **Periksa pesanan** berisi rekapitulasi; sheet menyatakan eksplisit bahwa PoC belum mengirim pesanan (API dan pembayaran aktif di Fase 2). Empty cart menampilkan state kosong dengan CTA belanja.
@@ -165,18 +164,23 @@ Urutan tetap dari atas ke bawah:
 ## 8. Komponen Kunci
 
 ### 8.1 Kartu produk
+
 Foto 1:1 latar `stone-100`; badge diskon kiri atas `promo-600`; meta satuan 10–11 px; nama maksimal 2 baris; harga coret `stone-400` di atas harga promo `promo-600` (non-promo `stone-900`); poin `brand-700`; CTA `Tambah` surface `fresh-50` + teks `fresh-700` min 38 px; setelah masuk keranjang menjadi stepper `fresh-50` + border `fresh-200` dengan tombol +/−. Stok habis: disabled `stone-100`, teks alasan.
 
 ### 8.2 Kartu flash
-Versi kompak 3 kolom: foto 1:1, label kategori merah di bawah foto, harga coret + harga promo, tombol tambah/stepper mini. Tanpa poin (poin tampil di kartu besar).
+
+Versi kompak shelf 2 kolom mobile / 4 kolom desktop: foto 1:1, label kategori merah di bawah foto, harga coret + harga promo, tombol tambah/stepper. Tanpa poin (poin tampil di kartu besar).
 
 ### 8.3 Sheet & modal
+
 Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di desktop; header dengan judul + tutup; isi dapat menggulir; tutup lewat ESC, scrim, atau tombol. Fokus tidak keluar panel.
 
 ### 8.4 Toast
+
 `stone-900`, teks putih 12 px, radius 10 px, di atas nav bawah (mobile) / bawah tengah (desktop), `role="status"`, hilang otomatis ±2.8 detik.
 
 ### 8.5 Empty, loading, error
+
 - Empty: kartu putih + judul tegas + penjelasan + CTA hijau.
 - Loading: skeleton `stone-100` pulse meniru bentuk kartu; tanpa spinner.
 - Error: teks `promo-600` + pesan spesifik + aksi coba lagi.
@@ -186,7 +190,7 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 
 ## 9. Ikon & Gerak
 
-- Ikon `lucide-react`, `strokeWidth={1.75}`, ukuran 14–20 px. Tanpa emoji.
+- Ikon hybrid: `@phosphor-icons/react` hanya untuk 5 tab nav bawah (`regular`/`fill`) dan 6 kategori Beranda (`duotone`); sisanya `lucide-react` dengan `strokeWidth={1.75}`. Ukuran 14–26 px. Tanpa emoji.
 - Transisi 150–200 ms; sheet slide-up 180 ms; tanpa parallax/confetti.
 - Hormati `prefers-reduced-motion`.
 
@@ -210,42 +214,42 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 
 ### Do / Don't
 
-| Do | Don't |
-| :--- | :--- |
-| Hijau untuk aksi utama | Oranye untuk semua tombol |
-| Harga promo merah + badge persen | Menyembunyikan besaran diskon |
-| Border tipis & bayangan halus | Glassmorphism, glow, gradient dekoratif |
-| Foto produk 1:1 latar bersih | Foto campur rasio / ilustrasi |
-| 5 tab nav di mobile | Menu tersembunyi tanpa jalan masuk |
-| Kepadatan ala Alfagift | Whitespace berlebihan ala SaaS |
-| Netral `stone` hangat | Abu kebiruan `slate`/`zinc` |
-| Bobot maksimum 700 | `font-extrabold` di banyak elemen |
+| Do                               | Don't                                   |
+| :------------------------------- | :-------------------------------------- |
+| Hijau untuk aksi utama           | Oranye untuk semua tombol               |
+| Harga promo merah + badge persen | Menyembunyikan besaran diskon           |
+| Border tipis & bayangan halus    | Glassmorphism, glow, gradient dekoratif |
+| Foto produk 1:1 latar bersih     | Foto campur rasio / ilustrasi           |
+| 5 tab nav di mobile              | Menu tersembunyi tanpa jalan masuk      |
+| Kepadatan ala Alfagift           | Whitespace berlebihan ala SaaS          |
+| Netral `stone` hangat            | Abu kebiruan `slate`/`zinc`             |
+| Bobot maksimum 700               | `font-extrabold` di banyak elemen       |
 
 ---
 
 ## 12. Pemetaan Implementasi
 
-| Konsep | Implementasi |
-| :--- | :--- |
-| Token warna & tipe | `web/src/index.css` (CSS variables `--fresh-*`, `--brand-*`, `--promo-*`, `--stone-*`) |
-| Seed cabang/produk/member | `web/src/data/seed.ts` |
-| Shell + state (cabang, keranjang, sheet) | `web/src/App.tsx` |
-| Header, nav bawah, strip member | `web/src/components/AppHeader.tsx`, `BottomNav.tsx`, `MemberStrip.tsx` |
-| Layar Beranda | `web/src/components/HomeScreen.tsx` |
-| Layar Belanja + daftar rutin | `web/src/components/BelanjaScreen.tsx`, `web/src/components/RoutineListCard.tsx`, `web/src/components/RoutineSheet.tsx` |
-| Layar Promo | `web/src/components/PromoScreen.tsx` |
-| Layar Pesanan | `web/src/components/OrdersScreen.tsx` |
-| Layar Akun | `web/src/components/AccountScreen.tsx` |
-| Layar Checkout | `web/src/components/CheckoutScreen.tsx` |
-| Layar Admin cabang | `web/src/components/AdminScreen.tsx` |
-| Layar Owner HQ | `web/src/components/OwnerScreen.tsx` |
-| Mode demo (switcher, header, sheet peran) | `web/src/components/DemoSwitcher.tsx`, `DemoHeader.tsx`, `web/src/components/sheets/RoleSheet.tsx` |
-| State demo, stok per cabang | `web/src/App.tsx`, `web/src/lib/stock.ts` |
-| Kartu produk & flash | `web/src/components/ProductCard.tsx`, `FlashCard.tsx` |
-| Sheet cabang & Kartu Kasir | `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx` |
-| Konsep interaktif (review) | `design/concepts/fresh-phase1-concept.html` |
-| Preview konsep | `design/concepts/previews/*.png` |
-| Aset foto & logo PoC | `web/public/images/` |
+| Konsep                                    | Implementasi                                                                                                            |
+| :---------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| Token warna & tipe                        | `web/src/index.css` (CSS variables `--fresh-*`, `--brand-*`, `--promo-*`, `--stone-*`)                                  |
+| Seed cabang/produk/member                 | `web/src/data/seed.ts`                                                                                                  |
+| Shell + state (cabang, keranjang, sheet)  | `web/src/App.tsx`                                                                                                       |
+| Header, nav bawah, strip member           | `web/src/components/AppHeader.tsx`, `BottomNav.tsx`, `MemberStrip.tsx`                                                  |
+| Layar Beranda                             | `web/src/components/HomeScreen.tsx`                                                                                     |
+| Layar Belanja + daftar rutin              | `web/src/components/BelanjaScreen.tsx`, `web/src/components/RoutineListCard.tsx`, `web/src/components/RoutineSheet.tsx` |
+| Layar Promo                               | `web/src/components/PromoScreen.tsx`                                                                                    |
+| Layar Pesanan                             | `web/src/components/OrdersScreen.tsx`                                                                                   |
+| Layar Akun                                | `web/src/components/AccountScreen.tsx`                                                                                  |
+| Layar Checkout                            | `web/src/components/CheckoutScreen.tsx`                                                                                 |
+| Layar Admin cabang                        | `web/src/components/AdminScreen.tsx`                                                                                    |
+| Layar Owner HQ                            | `web/src/components/OwnerScreen.tsx`                                                                                    |
+| Mode demo (switcher, header, sheet peran) | `web/src/components/DemoSwitcher.tsx`, `DemoHeader.tsx`, `web/src/components/sheets/RoleSheet.tsx`                      |
+| State demo, stok per cabang               | `web/src/App.tsx`, `web/src/lib/stock.ts`                                                                               |
+| Kartu produk & flash                      | `web/src/components/ProductCard.tsx`, `FlashCard.tsx`                                                                   |
+| Sheet cabang & Kartu Kasir                | `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx`                                                          |
+| Konsep interaktif (review)                | `design/concepts/fresh-phase1-concept.html`                                                                             |
+| Preview konsep                            | `design/concepts/previews/*.png`                                                                                        |
+| Aset foto & logo PoC                      | `web/public/images/`                                                                                                    |
 
 Layar berikutnya ditambahkan ke `web/src/components/` satu per satu; jangan membuat layar palsu/pengganti. Setiap perubahan token memperbarui dokumen ini.
 

@@ -166,13 +166,15 @@ export default function AccountScreen({
                 </span>
                 <ChevronRight className="m-chev" size={15} aria-hidden="true" />
               </button>
-              <button className="menu-row" type="button" onClick={onOpenShop}>
+              <button className="menu-row" type="button" onClick={member ? onOpenShop : onLogin}>
                 <span className="m-ico">
                   <ListChecks size={15} aria-hidden="true" />
                 </span>
                 <span className="m-text">
                   Belanja rutin
-                  <small>{routineCount} daftar terjadwal</small>
+                  <small>
+                    {member ? `${routineCount} daftar terjadwal` : 'Masuk untuk mengatur daftar'}
+                  </small>
                 </span>
                 <ChevronRight className="m-chev" size={15} aria-hidden="true" />
               </button>
