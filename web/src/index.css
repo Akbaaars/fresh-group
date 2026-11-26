@@ -148,10 +148,6 @@ s {
   padding-bottom: calc(var(--nav-h) + 26px);
 }
 
-.checkout-main {
-  padding-bottom: calc(var(--nav-h) + 84px);
-}
-
 /* ---------- Header ---------- */
 .app-head {
   position: sticky;
@@ -4962,8 +4958,7 @@ button.menu-row:hover {
     padding: 0 24px;
   }
 
-  .app-main,
-  .checkout-main {
+  .app-main {
     padding-bottom: 40px;
   }
 
