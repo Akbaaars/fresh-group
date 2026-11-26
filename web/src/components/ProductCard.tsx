@@ -1,6 +1,8 @@
+import { motion } from 'framer-motion';
 import { Minus, Plus } from 'lucide-react';
 import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
+import { quick, tap } from '../lib/motion';
 
 interface QtyControlProps {
   product: Product;
@@ -13,35 +15,49 @@ function QtyControl({ product, qty, onAdd, onDec }: QtyControlProps) {
   if (qty > 0) {
     return (
       <div className="stepper" role="group" aria-label={`Jumlah ${product.name}`}>
-        <button
+        <motion.button
           type="button"
           onClick={() => onDec(product.id)}
           aria-label={`Kurangi ${product.name}`}
+          whileTap={tap}
+          transition={quick}
         >
           <Minus size={14} aria-hidden="true" />
-        </button>
-        <span className="tabular">{qty}</span>
-        <button
+        </motion.button>
+        <motion.span
+          key={qty}
+          className="tabular"
+          initial={{ scale: 0.82, opacity: 0.5 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.15 }}
+        >
+          {qty}
+        </motion.span>
+        <motion.button
           type="button"
           onClick={() => onAdd(product.id)}
           aria-label={`Tambah ${product.name}`}
+          whileTap={tap}
+          transition={quick}
         >
           <Plus size={14} aria-hidden="true" />
-        </button>
+        </motion.button>
       </div>
     );
   }
 
   return (
-    <button
+    <motion.button
       className="btn-add"
       type="button"
       onClick={() => onAdd(product.id)}
       aria-label={`Tambah ${product.name} ke keranjang`}
+      whileTap={tap}
+      transition={quick}
     >
       <Plus size={14} aria-hidden="true" />
       <span>Tambah</span>
-    </button>
+    </motion.button>
   );
 }
 

@@ -1,6 +1,10 @@
+import { motion } from 'framer-motion';
 import { QrCode, X } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { LOGO_IMAGE, MEMBER } from '../../data/seed';
+import { spring } from '../../lib/motion';
 import type { SessionMember } from '../../lib/session';
+import Barcode from '../Barcode';
 
 interface MemberSheetProps {
   member: SessionMember | null;
@@ -11,12 +15,25 @@ interface MemberSheetProps {
 export default function MemberSheet({ member, onLogin, onClose }: MemberSheetProps) {
   return (
     <div className="sheet-layer">
-      <button className="sheet-scrim" type="button" onClick={onClose} aria-label="Tutup" />
-      <div
+      <motion.button
+        className="sheet-scrim"
+        type="button"
+        onClick={onClose}
+        aria-label="Tutup"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.18 }}
+      />
+      <motion.div
         className="sheet-panel member-sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby="member-sheet-title"
+        initial={{ y: 36, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 28, opacity: 0 }}
+        transition={spring}
       >
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
@@ -31,29 +48,53 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
         <div className="sheet-body">
           {member ? (
             <>
-              <div className="kasir-card">
-                <div className="kasir-top">
-                  <img src={LOGO_IMAGE} alt="" />
-                  <div>
+              <motion.div
+                className="kasir-card"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...spring, delay: 0.05 }}
+              >
+                <div className="kasir-band">
+                  <span className="kasir-logo-pill">
+                    <img src={LOGO_IMAGE} alt="" />
+                  </span>
+                  <div className="kasir-band-text">
                     <strong>Fresh Swalayan</strong>
-                    <span>{MEMBER.level}</span>
+                    <span>Kartu Kasir</span>
                   </div>
-                  <span className="kasir-level">Gold</span>
+                  <span className="kasir-level">{MEMBER.level}</span>
                 </div>
-                <p className="kasir-name">{member.name}</p>
-                <p className="kasir-code mono">{member.memberCode}</p>
-                <div className="barcode" aria-hidden="true" />
-                <div className="kasir-stats">
-                  <div>
-                    <span>Poin</span>
-                    <strong className="tabular">{member.points.toLocaleString('id-ID')}</strong>
+                <div className="kasir-body">
+                  <p className="kasir-name">{member.name}</p>
+                  <p className="kasir-code mono">{member.memberCode}</p>
+                  <div className="kasir-scan">
+                    <div className="kasir-qr">
+                      <QRCodeSVG
+                        value={member.memberCode}
+                        size={140}
+                        level="M"
+                        marginSize={0}
+                        bgColor="#ffffff"
+                        fgColor="#1c1917"
+                        role="img"
+                        aria-label={`QR member ${member.memberCode}`}
+                      />
+                    </div>
+                    <Barcode value={member.memberCode} />
                   </div>
-                  <div>
-                    <span>Voucher</span>
-                    <strong className="tabular">{MEMBER.vouchers}</strong>
+                  <p className="kasir-scan-hint">Pindai QR atau barcode di kasir cabang.</p>
+                  <div className="kasir-stats">
+                    <div>
+                      <span>Poin</span>
+                      <strong className="tabular">{member.points.toLocaleString('id-ID')}</strong>
+                    </div>
+                    <div>
+                      <span>Voucher</span>
+                      <strong className="tabular">{MEMBER.vouchers}</strong>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
               <p className="kasir-hint">
                 Poin diperbarui dari server setelah pesanan dibuat. Kartu ini milik akun yang sedang
                 masuk di perangkat ini.
@@ -80,7 +121,7 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
             </>
           )}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

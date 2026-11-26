@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Clock,
@@ -20,6 +21,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { HERO_IMAGE, PRODUCTS } from '../data/seed';
 import { money } from '../lib/format';
+import { quick, tap } from '../lib/motion';
 import type { SessionMember } from '../lib/session';
 import type { Fulfillment, Screen } from '../types';
 import FlashCard from './FlashCard';
@@ -93,24 +95,28 @@ export default function HomeScreen({
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
-          <button
+          <motion.button
             className="scan-btn"
             type="button"
             onClick={() => onToast('Scan barcode belum tersedia di PoC web.')}
             aria-label="Scan barcode"
             title="Scan barcode"
+            whileTap={tap}
+            transition={quick}
           >
             <ScanLine size={18} aria-hidden="true" />
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             className="fav-btn"
             type="button"
             onClick={() => onNavigate('belanja')}
             aria-label="Buka belanja favorit"
             title="Belanja favorit"
+            whileTap={tap}
+            transition={quick}
           >
             <Heart size={18} aria-hidden="true" />
-          </button>
+          </motion.button>
         </form>
 
         <MemberStrip member={member} onOpenMember={onOpenMember} onLogin={onLogin} />
@@ -172,18 +178,20 @@ export default function HomeScreen({
           </div>
           <div className="cat-row">
             {CATEGORIES.map(({ key, label, Icon, promo }) => (
-              <button
+              <motion.button
                 key={key}
                 className={`cat${promo ? ' cat--promo' : ''}`}
                 type="button"
                 aria-label={key}
                 onClick={() => onNavigate(promo ? 'promo' : 'belanja')}
+                whileTap={tap}
+                transition={quick}
               >
                 <span className="cat-ico">
                   <Icon size={17} aria-hidden="true" />
                 </span>
                 <span>{label}</span>
-              </button>
+              </motion.button>
             ))}
           </div>
         </section>

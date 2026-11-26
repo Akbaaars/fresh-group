@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowRight, Check, Clock, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
 import type { Branch } from '../data/seed';
 import { HERO_IMAGE, PRODUCTS, PROMO_CAMPAIGN, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
+import { quick, spring, tap } from '../lib/motion';
 import ProductCard from './ProductCard';
 
 export type PromoTab = 'special' | 'tebus' | 'voucher';
@@ -107,7 +109,7 @@ export default function PromoScreen({
 
         <div className="shop-tabs promo-tabs" role="tablist" aria-label="Jenis promo">
           {TABS.map(({ id, label, Icon }) => (
-            <button
+            <motion.button
               key={id}
               id={`promo-tab-${id}`}
               type="button"
@@ -116,10 +118,19 @@ export default function PromoScreen({
               aria-selected={tab === id}
               aria-controls={`promo-panel-${id}`}
               onClick={() => setTab(id)}
+              whileTap={tap}
+              transition={quick}
             >
+              {tab === id ? (
+                <motion.span
+                  className="tab-ind"
+                  layoutId="shop-tab-indicator"
+                  transition={spring}
+                />
+              ) : null}
               <Icon size={15} aria-hidden="true" />
-              {label}
-            </button>
+              <span>{label}</span>
+            </motion.button>
           ))}
         </div>
 
@@ -170,7 +181,11 @@ export default function PromoScreen({
             <span className="promo-pill">{TEBUS_PRODUCTS.length} item</span>
           </div>
 
-          <div className={`tebus-status${unlocked ? ' is-open' : ''}`}>
+          <motion.div
+            className={`tebus-status${unlocked ? ' is-open' : ''}`}
+            layout
+            transition={spring}
+          >
             <div className="tebus-status-head">
               <span className="tebus-status-ico">
                 <Gift size={17} aria-hidden="true" />
@@ -201,14 +216,18 @@ export default function PromoScreen({
               aria-valuemax={100}
               aria-valuenow={progress}
             >
-              <span style={{ width: `${progress}%` }} />
+              <motion.span
+                initial={false}
+                animate={{ width: `${progress}%` }}
+                transition={spring}
+              />
             </div>
             <p className="tebus-hint">
               {unlocked
                 ? `Syarat terpenuhi. Harga tebus berlaku di ${branch.name}.`
                 : `Kurang ${money(remaining)} lagi untuk membuka harga tebus.`}
             </p>
-          </div>
+          </motion.div>
 
           <div className="tebus-list">
             {TEBUS_PRODUCTS.map((product) => (

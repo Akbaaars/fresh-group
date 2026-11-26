@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,6 +32,7 @@ import {
 import { firstOf } from '../lib/collections';
 import { money } from '../lib/format';
 import { branchApiId, productApiId } from '../lib/mapping';
+import { quick, spring, tap } from '../lib/motion';
 import type { Session } from '../lib/session';
 import type { Fulfillment } from '../types';
 
@@ -182,6 +184,9 @@ export default function CheckoutScreen({
   const pointsDiscount = usePoints ? pointsRedeemable : 0;
   const total = Math.max(0, subtotal - voucherDiscount - pointsDiscount + effectiveShipping);
   const shippingFree = effectiveShipping === 0;
+  const shipPct = shippingFree
+    ? 100
+    : Math.min(100, Math.round((subtotal / branch.freeShip) * 100));
   const memberName = session?.member.name ?? MEMBER.name;
 
   const activeSlot = slots.find((slot) => slot.id === slotId) ?? firstOf(slots);
@@ -381,26 +386,44 @@ export default function CheckoutScreen({
                   <ChevronRight className="pb-chev" size={15} aria-hidden="true" />
                 </button>
                 <div className="seg" role="radiogroup" aria-label="Metode pemenuhan">
-                  <button
+                  <motion.button
                     type="button"
                     role="radio"
                     aria-checked={!pickup}
                     className={!pickup ? 'is-active' : ''}
                     onClick={() => changeFulfillment('delivery')}
+                    whileTap={tap}
+                    transition={quick}
                   >
+                    {!pickup ? (
+                      <motion.span
+                        className="tab-ind"
+                        layoutId="checkout-fulfillment"
+                        transition={spring}
+                      />
+                    ) : null}
                     <Truck size={14} aria-hidden="true" />
-                    Antar ke alamat
-                  </button>
-                  <button
+                    <span>Antar ke alamat</span>
+                  </motion.button>
+                  <motion.button
                     type="button"
                     role="radio"
                     aria-checked={pickup}
                     className={pickup ? 'is-active' : ''}
                     onClick={() => changeFulfillment('pickup')}
+                    whileTap={tap}
+                    transition={quick}
                   >
+                    {pickup ? (
+                      <motion.span
+                        className="tab-ind"
+                        layoutId="checkout-fulfillment"
+                        transition={spring}
+                      />
+                    ) : null}
                     <Store size={14} aria-hidden="true" />
-                    Ambil di toko
-                  </button>
+                    <span>Ambil di toko</span>
+                  </motion.button>
                 </div>
               </section>
 
@@ -533,20 +556,12 @@ export default function CheckoutScreen({
                       aria-label="Progres gratis ongkir"
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      aria-valuenow={
-                        shippingFree
-                          ? 100
-                          : Math.min(100, Math.round((subtotal / branch.freeShip) * 100))
-                      }
+                      aria-valuenow={shipPct}
                     >
-                      <span
-                        style={{
-                          width: `${
-                            shippingFree
-                              ? 100
-                              : Math.min(100, Math.round((subtotal / branch.freeShip) * 100))
-                          }%`,
-                        }}
+                      <motion.span
+                        initial={false}
+                        animate={{ width: `${shipPct}%` }}
+                        transition={spring}
                       />
                     </div>
                   </div>
@@ -707,125 +722,143 @@ export default function CheckoutScreen({
             <span>Total</span>
             <strong className="tabular">{money(total)}</strong>
           </div>
-          <button className="btn-primary" type="button" onClick={requestReview}>
+          <motion.button
+            className="btn-primary"
+            type="button"
+            onClick={requestReview}
+            whileTap={tap}
+            transition={quick}
+          >
             Tinjau pesanan
             <ArrowRight size={15} aria-hidden="true" />
-          </button>
+          </motion.button>
         </div>
       ) : null}
 
-      {review ? (
-        <div className="sheet-layer">
-          <button
-            className="sheet-scrim"
-            type="button"
-            onClick={() => setReview(false)}
-            aria-label="Tutup"
-          />
-          <div
-            className="sheet-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="review-title"
-          >
-            <div className="sheet-grab" aria-hidden="true" />
-            <div className="sheet-head">
-              <div>
-                <h2 id="review-title">Periksa pesanan</h2>
-                <p>Pastikan metode, jadwal, dan pembayaran sudah benar.</p>
+      <AnimatePresence>
+        {review ? (
+          <div className="sheet-layer">
+            <motion.button
+              className="sheet-scrim"
+              type="button"
+              onClick={() => setReview(false)}
+              aria-label="Tutup"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+            />
+            <motion.div
+              className="sheet-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="review-title"
+              initial={{ y: 36, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 28, opacity: 0 }}
+              transition={spring}
+            >
+              <div className="sheet-grab" aria-hidden="true" />
+              <div className="sheet-head">
+                <div>
+                  <h2 id="review-title">Periksa pesanan</h2>
+                  <p>Pastikan metode, jadwal, dan pembayaran sudah benar.</p>
+                </div>
+                <button
+                  className="icon-btn"
+                  type="button"
+                  onClick={() => setReview(false)}
+                  aria-label="Tutup"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-              <button
-                className="icon-btn"
-                type="button"
-                onClick={() => setReview(false)}
-                aria-label="Tutup"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="sheet-body">
-              <dl className="review-list">
-                <div>
-                  <dt>Metode</dt>
-                  <dd>
-                    {pickup ? 'Ambil di toko' : 'Antar ke alamat'} · {branch.name}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{pickup ? 'Lokasi' : 'Alamat'}</dt>
-                  <dd>{pickup ? branch.address : `${memberName} · ${MEMBER.address}`}</dd>
-                </div>
-                <div>
-                  <dt>Jadwal</dt>
-                  <dd>
-                    {activeSlot.time} · {activeSlot.dateLabel}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Pembayaran</dt>
-                  <dd>{paymentLabel}</dd>
-                </div>
-                <div>
-                  <dt>Voucher</dt>
-                  <dd>{voucherSummary}</dd>
-                </div>
-                <div>
-                  <dt>Poin</dt>
-                  <dd>
-                    {pointsDiscount > 0
-                      ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} poin · −${money(pointsDiscount)}`
-                      : 'Tidak dipakai'}
-                  </dd>
-                </div>
-                {note.trim() ? (
+              <div className="sheet-body">
+                <dl className="review-list">
                   <div>
-                    <dt>Catatan</dt>
-                    <dd>{note.trim()}</dd>
+                    <dt>Metode</dt>
+                    <dd>
+                      {pickup ? 'Ambil di toko' : 'Antar ke alamat'} · {branch.name}
+                    </dd>
                   </div>
+                  <div>
+                    <dt>{pickup ? 'Lokasi' : 'Alamat'}</dt>
+                    <dd>{pickup ? branch.address : `${memberName} · ${MEMBER.address}`}</dd>
+                  </div>
+                  <div>
+                    <dt>Jadwal</dt>
+                    <dd>
+                      {activeSlot.time} · {activeSlot.dateLabel}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Pembayaran</dt>
+                    <dd>{paymentLabel}</dd>
+                  </div>
+                  <div>
+                    <dt>Voucher</dt>
+                    <dd>{voucherSummary}</dd>
+                  </div>
+                  <div>
+                    <dt>Poin</dt>
+                    <dd>
+                      {pointsDiscount > 0
+                        ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} poin · −${money(pointsDiscount)}`
+                        : 'Tidak dipakai'}
+                    </dd>
+                  </div>
+                  {note.trim() ? (
+                    <div>
+                      <dt>Catatan</dt>
+                      <dd>{note.trim()}</dd>
+                    </div>
+                  ) : null}
+                  <div className="is-total">
+                    <dt>Total</dt>
+                    <dd className="tabular">{money(total)}</dd>
+                  </div>
+                </dl>
+                {tebusBlocked ? (
+                  <p className="form-error" role="alert">
+                    Tebus Murah butuh belanja non-Tebus minimal {money(TEBUS_MIN_SPEND)}.
+                  </p>
                 ) : null}
-                <div className="is-total">
-                  <dt>Total</dt>
-                  <dd className="tabular">{money(total)}</dd>
-                </div>
-              </dl>
-              {tebusBlocked ? (
-                <p className="form-error" role="alert">
-                  Tebus Murah butuh belanja non-Tebus minimal {money(TEBUS_MIN_SPEND)}.
+                {submitError ? (
+                  <p className="form-error" role="alert">
+                    {submitError}
+                  </p>
+                ) : null}
+                <p className="review-note">
+                  <Info size={14} aria-hidden="true" />
+                  <span>
+                    Pesanan dibuat di server. Stok, harga, ongkir, voucher, dan poin dihitung ulang
+                    sehingga total akhir bisa berbeda sedikit dari ringkasan ini.
+                  </span>
                 </p>
-              ) : null}
-              {submitError ? (
-                <p className="form-error" role="alert">
-                  {submitError}
-                </p>
-              ) : null}
-              <p className="review-note">
-                <Info size={14} aria-hidden="true" />
-                <span>
-                  Pesanan dibuat di server. Stok, harga, ongkir, voucher, dan poin dihitung ulang
-                  sehingga total akhir bisa berbeda sedikit dari ringkasan ini.
-                </span>
-              </p>
-              <button
-                className="btn-primary btn-block"
-                type="button"
-                onClick={() => void submitOrder()}
-                disabled={submitting || tebusBlocked}
-              >
-                {submitting ? 'Membuat pesanan…' : 'Buat pesanan'}
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
-              <button
-                className="text-link review-cancel"
-                type="button"
-                onClick={() => setReview(false)}
-                disabled={submitting}
-              >
-                Kembali ubah pesanan
-              </button>
-            </div>
+                <motion.button
+                  className="btn-primary btn-block"
+                  type="button"
+                  onClick={() => void submitOrder()}
+                  disabled={submitting || tebusBlocked}
+                  whileTap={tap}
+                  transition={quick}
+                >
+                  {submitting ? 'Membuat pesanan…' : 'Buat pesanan'}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </motion.button>
+                <button
+                  className="text-link review-cancel"
+                  type="button"
+                  onClick={() => setReview(false)}
+                  disabled={submitting}
+                >
+                  Kembali ubah pesanan
+                </button>
+              </div>
+            </motion.div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </AnimatePresence>
     </main>
   );
 }

@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { LayoutGrid, ListChecks, Minus, Plus, Search, X } from 'lucide-react';
 import type { Branch, RoutineCadence, RoutineDraft, RoutineList } from '../data/seed';
 import { FREQUENT_ITEMS, PRODUCTS, ROUTINE_CADENCES } from '../data/seed';
 import { money } from '../lib/format';
+import { quick, spring, tap } from '../lib/motion';
 import ProductCard from './ProductCard';
 import RoutineListCard from './RoutineListCard';
 import RoutineSheet from './RoutineSheet';
@@ -97,7 +99,7 @@ export default function BelanjaScreen({
         </div>
 
         <div className="shop-tabs" role="tablist" aria-label="Mode belanja">
-          <button
+          <motion.button
             id="shop-tab-routine"
             type="button"
             role="tab"
@@ -105,11 +107,16 @@ export default function BelanjaScreen({
             aria-selected={tab === 'routine'}
             aria-controls="shop-panel-routine"
             onClick={() => setTab('routine')}
+            whileTap={tap}
+            transition={quick}
           >
+            {tab === 'routine' ? (
+              <motion.span className="tab-ind" layoutId="shop-tab-indicator" transition={spring} />
+            ) : null}
             <ListChecks size={15} aria-hidden="true" />
-            Belanja Rutin
-          </button>
-          <button
+            <span>Belanja Rutin</span>
+          </motion.button>
+          <motion.button
             id="shop-tab-catalog"
             type="button"
             role="tab"
@@ -117,10 +124,15 @@ export default function BelanjaScreen({
             aria-selected={tab === 'catalog'}
             aria-controls="shop-panel-catalog"
             onClick={() => setTab('catalog')}
+            whileTap={tap}
+            transition={quick}
           >
+            {tab === 'catalog' ? (
+              <motion.span className="tab-ind" layoutId="shop-tab-indicator" transition={spring} />
+            ) : null}
             <LayoutGrid size={15} aria-hidden="true" />
-            Katalog
-          </button>
+            <span>Katalog</span>
+          </motion.button>
         </div>
 
         <section
@@ -264,17 +276,19 @@ export default function BelanjaScreen({
                   ? PRODUCTS.length
                   : PRODUCTS.filter((product) => product.cat === item).length;
               return (
-                <button
+                <motion.button
                   key={item}
                   type="button"
                   className={`chip${category === item ? ' is-active' : ''}`}
                   aria-label={`${item}, ${count} produk`}
                   aria-pressed={category === item}
                   onClick={() => setCategory(item)}
+                  whileTap={tap}
+                  transition={quick}
                 >
                   {item}
                   <span className="chip-count tabular">{count}</span>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -315,13 +329,16 @@ export default function BelanjaScreen({
         </section>
       </div>
 
-      {listSheetOpen ? (
-        <RoutineSheet
-          products={PRODUCTS.filter((product) => availability[product.id] !== false)}
-          onClose={() => setListSheetOpen(false)}
-          onCreate={createList}
-        />
-      ) : null}
+      <AnimatePresence>
+        {listSheetOpen ? (
+          <RoutineSheet
+            key="routine-sheet"
+            products={PRODUCTS.filter((product) => availability[product.id] !== false)}
+            onClose={() => setListSheetOpen(false)}
+            onCreate={createList}
+          />
+        ) : null}
+      </AnimatePresence>
     </main>
   );
 }

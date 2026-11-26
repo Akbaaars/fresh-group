@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import AccountScreen from './components/AccountScreen';
 import AdminScreen from './components/AdminScreen';
 import AppHeader from './components/AppHeader';
@@ -327,46 +328,52 @@ export default function App() {
         </>
       )}
 
-      {role === 'customer' && sheet === 'branch' ? (
-        <BranchSheet
-          branch={branch}
-          fulfillment={fulfillment}
-          onFulfillment={setFulfillment}
-          onSelect={selectBranch}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
-      {role === 'customer' && sheet === 'member' ? (
-        <MemberSheet
-          member={session?.member ?? null}
-          onLogin={() => setSheet('login')}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
-      {role === 'customer' && sheet === 'login' ? (
-        <LoginSheet
-          onClose={() => {
-            setSheet(null);
-            setPendingCheckout(false);
-          }}
-          onSuccess={completeLogin}
-        />
-      ) : null}
-      {role === 'admin' && sheet === 'adminBranch' ? (
-        <BranchSheet
-          branch={adminBranch}
-          fulfillment={fulfillment}
-          variant="admin"
-          onFulfillment={setFulfillment}
-          onSelect={selectAdminBranch}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
-      {role === 'customer' && sheet === 'roles' ? (
-        <RoleSheet role={role} onSelect={enterRole} onClose={() => setSheet(null)} />
-      ) : null}
+      <AnimatePresence>
+        {role === 'customer' && sheet === 'branch' ? (
+          <BranchSheet
+            key="branch"
+            branch={branch}
+            fulfillment={fulfillment}
+            onFulfillment={setFulfillment}
+            onSelect={selectBranch}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+        {role === 'customer' && sheet === 'member' ? (
+          <MemberSheet
+            key="member"
+            member={session?.member ?? null}
+            onLogin={() => setSheet('login')}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+        {role === 'customer' && sheet === 'login' ? (
+          <LoginSheet
+            key="login"
+            onClose={() => {
+              setSheet(null);
+              setPendingCheckout(false);
+            }}
+            onSuccess={completeLogin}
+          />
+        ) : null}
+        {role === 'admin' && sheet === 'adminBranch' ? (
+          <BranchSheet
+            key="admin-branch"
+            branch={adminBranch}
+            fulfillment={fulfillment}
+            variant="admin"
+            onFulfillment={setFulfillment}
+            onSelect={selectAdminBranch}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+        {role === 'customer' && sheet === 'roles' ? (
+          <RoleSheet key="roles" role={role} onSelect={enterRole} onClose={() => setSheet(null)} />
+        ) : null}
+      </AnimatePresence>
 
-      <Toast key={toast?.id ?? 'none'} message={toast?.text ?? null} />
+      <Toast id={toast?.id ?? 0} message={toast?.text ?? null} />
     </div>
   );
 }

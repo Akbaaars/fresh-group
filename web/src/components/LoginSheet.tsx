@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ShieldCheck, X } from 'lucide-react';
 import { apiErrorMessage, requestOtp, verifyOtp, type RequestOtpResult } from '../lib/api';
+import { spring } from '../lib/motion';
 import type { Session } from '../lib/session';
 
 const DEMO_PHONE = '081274001122';
@@ -63,12 +65,25 @@ export default function LoginSheet({ onClose, onSuccess }: LoginSheetProps) {
 
   return (
     <div className="sheet-layer">
-      <button className="sheet-scrim" type="button" onClick={onClose} aria-label="Tutup" />
-      <div
+      <motion.button
+        className="sheet-scrim"
+        type="button"
+        onClick={onClose}
+        aria-label="Tutup"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.18 }}
+      />
+      <motion.div
         className="sheet-panel login-sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-title"
+        initial={{ y: 36, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 28, opacity: 0 }}
+        transition={spring}
       >
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
@@ -196,7 +211,7 @@ export default function LoginSheet({ onClose, onSuccess }: LoginSheetProps) {
             </form>
           )}
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

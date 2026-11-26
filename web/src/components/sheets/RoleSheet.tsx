@@ -1,4 +1,6 @@
+import { motion } from 'framer-motion';
 import { Check, Eye, Store, UserRound, X } from 'lucide-react';
+import { quick, spring } from '../../lib/motion';
 import type { Role } from '../../types';
 
 const ROLES = [
@@ -31,12 +33,25 @@ interface RoleSheetProps {
 export default function RoleSheet({ role, onSelect, onClose }: RoleSheetProps) {
   return (
     <div className="sheet-layer">
-      <button className="sheet-scrim" type="button" onClick={onClose} aria-label="Tutup" />
-      <div
+      <motion.button
+        className="sheet-scrim"
+        type="button"
+        onClick={onClose}
+        aria-label="Tutup"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.18 }}
+      />
+      <motion.div
         className="sheet-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="role-sheet-title"
+        initial={{ y: 36, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 28, opacity: 0 }}
+        transition={spring}
       >
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
@@ -53,11 +68,13 @@ export default function RoleSheet({ role, onSelect, onClose }: RoleSheetProps) {
             {ROLES.map(({ id, label, hint, Icon }) => {
               const active = role === id;
               return (
-                <button
+                <motion.button
                   key={id}
                   type="button"
                   className={`role-row${active ? ' is-active' : ''}`}
                   aria-pressed={active}
+                  whileTap={{ scale: 0.98 }}
+                  transition={quick}
                   onClick={() => onSelect(id)}
                 >
                   <span className="role-ico">
@@ -72,7 +89,7 @@ export default function RoleSheet({ role, onSelect, onClose }: RoleSheetProps) {
                       <Check size={15} aria-hidden="true" />
                     </span>
                   ) : null}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -81,7 +98,7 @@ export default function RoleSheet({ role, onSelect, onClose }: RoleSheetProps) {
             pesanan. Data pelanggan tidak berubah saat berpindah peran.
           </p>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

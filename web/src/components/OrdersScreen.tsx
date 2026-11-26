@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowRight, QrCode, ReceiptText, Store } from 'lucide-react';
 import { apiErrorMessage, fetchOrders, type ApiOrder } from '../lib/api';
 import { money } from '../lib/format';
+import { quick, spring, tap } from '../lib/motion';
 import type { Session } from '../lib/session';
 
 type OrderTab = 'app' | 'store';
@@ -114,7 +116,7 @@ export default function OrdersScreen({
         </div>
 
         <div className="shop-tabs" role="tablist" aria-label="Jenis transaksi">
-          <button
+          <motion.button
             id="orders-tab-app"
             type="button"
             role="tab"
@@ -122,11 +124,16 @@ export default function OrdersScreen({
             aria-selected={tab === 'app'}
             aria-controls="orders-panel-app"
             onClick={() => setTab('app')}
+            whileTap={tap}
+            transition={quick}
           >
+            {tab === 'app' ? (
+              <motion.span className="tab-ind" layoutId="shop-tab-indicator" transition={spring} />
+            ) : null}
             <ReceiptText size={15} aria-hidden="true" />
-            Transaksi di Aplikasi
-          </button>
-          <button
+            <span>Transaksi di Aplikasi</span>
+          </motion.button>
+          <motion.button
             id="orders-tab-store"
             type="button"
             role="tab"
@@ -134,10 +141,15 @@ export default function OrdersScreen({
             aria-selected={tab === 'store'}
             aria-controls="orders-panel-store"
             onClick={() => setTab('store')}
+            whileTap={tap}
+            transition={quick}
           >
+            {tab === 'store' ? (
+              <motion.span className="tab-ind" layoutId="shop-tab-indicator" transition={spring} />
+            ) : null}
             <Store size={15} aria-hidden="true" />
-            Transaksi di Toko
-          </button>
+            <span>Transaksi di Toko</span>
+          </motion.button>
         </div>
 
         <section
@@ -164,8 +176,21 @@ export default function OrdersScreen({
               </div>
             </div>
           ) : loading ? (
-            <div className="orders-empty">
-              <p className="orders-state">Memuat riwayat pesanan…</p>
+            <div className="order-list" role="status" aria-label="Memuat riwayat pesanan">
+              {[0, 1, 2].map((row) => (
+                <div className="order-card order-skeleton" key={row} aria-hidden="true">
+                  <div className="sk-row">
+                    <span className="sk sk-line sk-w-40" />
+                    <span className="sk sk-pill" />
+                  </div>
+                  <span className="sk sk-line sk-w-70" />
+                  <span className="sk sk-line sk-w-90" />
+                  <div className="sk-row">
+                    <span className="sk sk-line sk-w-25" />
+                    <span className="sk sk-line sk-w-20" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : error ? (
             <div className="orders-empty">

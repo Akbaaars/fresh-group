@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { motion } from 'framer-motion';
 import { Minus, Plus, Search, X } from 'lucide-react';
 import { z } from 'zod';
 import type { Product, RoutineCadence, RoutineDraft } from '../data/seed';
 import { ROUTINE_CADENCES } from '../data/seed';
 import { money } from '../lib/format';
+import { spring } from '../lib/motion';
 
 const routineDraftSchema: z.ZodType<RoutineDraft> = z.object({
   name: z.string().trim().min(1, 'Isi nama daftar.').max(30, 'Nama maksimal 30 karakter.'),
@@ -95,12 +97,25 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
 
   return (
     <div className="sheet-layer">
-      <button className="sheet-scrim" type="button" onClick={onClose} aria-label="Tutup" />
-      <div
+      <motion.button
+        className="sheet-scrim"
+        type="button"
+        onClick={onClose}
+        aria-label="Tutup"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.18 }}
+      />
+      <motion.div
         className="sheet-panel list-sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby="list-sheet-title"
+        initial={{ y: 36, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 28, opacity: 0 }}
+        transition={spring}
       >
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
@@ -239,7 +254,7 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
             </button>
           </div>
         </form>
-      </div>
+      </motion.div>
     </div>
   );
 }
