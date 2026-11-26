@@ -4,6 +4,7 @@ import type { Branch } from '../data/seed';
 import { LOGO_IMAGE } from '../data/seed';
 import { quick, spring, tap } from '../lib/motion';
 import type { Fulfillment, Screen } from '../types';
+import DemoSwitcher from './DemoSwitcher';
 
 const NAV: Array<{ id: Screen; label: string }> = [
   { id: 'home', label: 'Beranda' },
@@ -21,6 +22,7 @@ interface AppHeaderProps {
   onOpenBranch: () => void;
   onNavigate: (screen: Screen) => void;
   onCheckout: () => void;
+  onOpenRoles: () => void;
 }
 
 export default function AppHeader({
@@ -31,6 +33,7 @@ export default function AppHeader({
   onOpenBranch,
   onNavigate,
   onCheckout,
+  onOpenRoles,
 }: AppHeaderProps) {
   const mode = fulfillment === 'delivery' ? 'Antar' : 'Ambil';
 
@@ -81,6 +84,7 @@ export default function AppHeader({
         </nav>
 
         <div className="head-actions">
+          {screen !== 'checkout' ? <DemoSwitcher onOpen={onOpenRoles} /> : null}
           <motion.button
             className="cart-btn"
             type="button"

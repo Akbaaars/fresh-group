@@ -55,6 +55,14 @@
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Stack order, low to high. Every fixed layer uses one of these. */
+  --z-header: 20;
+  --z-nav: 30;
+  --z-checkout: 35;
+  --z-sheet: 50;
+  --z-toast: 60;
+  --nav-h: 58px;
 }
 
 * {
@@ -63,10 +71,12 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
 }
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--canvas);
   color: var(--text);
   font-family: var(--font-sans);
@@ -135,14 +145,18 @@ s {
 
 .app-main {
   flex: 1;
-  padding-bottom: 84px;
+  padding-bottom: calc(var(--nav-h) + 26px);
+}
+
+.checkout-main {
+  padding-bottom: calc(var(--nav-h) + 84px);
 }
 
 /* ---------- Header ---------- */
 .app-head {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-header);
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
@@ -279,7 +293,7 @@ s {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 50;
+  z-index: var(--z-nav);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   background: rgba(255, 255, 255, 0.92);
@@ -357,6 +371,7 @@ s {
 .cat,
 .role-row,
 .branch-card,
+.demo-switch,
 .shop-tabs button,
 .seg button,
 .bottom-nav button {
@@ -3030,8 +3045,8 @@ button.menu-row:hover {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(58px + env(safe-area-inset-bottom));
-  z-index: 45;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  z-index: var(--z-checkout);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3158,27 +3173,37 @@ button.menu-row:hover {
 
 /* ---------- Demo roles ---------- */
 .demo-switch {
-  position: fixed;
-  right: 14px;
-  bottom: calc(58px + env(safe-area-inset-bottom) + 12px);
-  z-index: 45;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  height: 40px;
-  padding: 0 13px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(28, 25, 23, 0.84);
-  backdrop-filter: blur(10px);
-  color: #fff;
-  font-size: 11px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--stone-700);
+  font-size: 11.5px;
   font-weight: 600;
-  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.22);
+}
+
+.demo-switch:hover {
+  border-color: var(--line-strong);
+  background: var(--stone-50);
 }
 
 .demo-switch svg {
-  color: var(--brand-200);
+  color: var(--brand-600);
+}
+
+.demo-switch-text {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .demo-switch-text {
+    display: inline;
+  }
 }
 
 .demo-brand {
@@ -4003,7 +4028,8 @@ button.menu-row:hover {
 .sheet-layer {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: var(--z-sheet);
+  isolation: isolate;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -4013,11 +4039,12 @@ button.menu-row:hover {
   position: absolute;
   inset: 0;
   background: rgba(28, 25, 23, 0.55);
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(3px);
 }
 
 .sheet-panel {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -4061,6 +4088,7 @@ button.menu-row:hover {
 
 .sheet-body {
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px 16px 20px;
 }
 
@@ -4904,12 +4932,17 @@ button.menu-row:hover {
 }
 
 /* ---------- Toast ---------- */
+/* Keep toasts clear of the checkout bar, which stacks above the nav. */
+.app:has(.checkout-bar) .toast {
+  bottom: calc(var(--nav-h) + 84px + env(safe-area-inset-bottom));
+}
+
 .toast {
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(74px + env(safe-area-inset-bottom));
-  z-index: 90;
+  bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
+  z-index: var(--z-toast);
   width: fit-content;
   max-width: calc(100% - 32px);
   margin: 0 auto;
@@ -4929,7 +4962,8 @@ button.menu-row:hover {
     padding: 0 24px;
   }
 
-  .app-main {
+  .app-main,
+  .checkout-main {
     padding-bottom: 40px;
   }
 
@@ -5833,13 +5867,6 @@ button.menu-row:hover {
 }
 
 @media (min-width: 900px) {
-  .demo-switch {
-    right: 20px;
-    bottom: 20px;
-    height: 40px;
-    font-size: 11.5px;
-  }
-
   .demo-exit {
     height: 40px;
     padding: 0 13px;

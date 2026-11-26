@@ -7,7 +7,6 @@ import BelanjaScreen from './components/BelanjaScreen';
 import BottomNav from './components/BottomNav';
 import CheckoutScreen from './components/CheckoutScreen';
 import DemoHeader from './components/DemoHeader';
-import DemoSwitcher from './components/DemoSwitcher';
 import HomeScreen from './components/HomeScreen';
 import LoginSheet from './components/LoginSheet';
 import OrdersScreen from './components/OrdersScreen';
@@ -225,6 +224,7 @@ export default function App() {
             onOpenBranch={() => setSheet('branch')}
             onNavigate={navigate}
             onCheckout={openCheckout}
+            onOpenRoles={() => setSheet('roles')}
           />
 
           {screen === 'home' ? (
@@ -305,8 +305,6 @@ export default function App() {
           )}
 
           <BottomNav screen={screen} onNavigate={navigate} />
-
-          {screen !== 'checkout' ? <DemoSwitcher onOpen={() => setSheet('roles')} /> : null}
         </>
       ) : (
         <>

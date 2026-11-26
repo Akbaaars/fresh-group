@@ -13,11 +13,12 @@ export default function DemoSwitcher({ onOpen }: DemoSwitcherProps) {
       type="button"
       onClick={onOpen}
       aria-label="Buka pengalih peran mode demo"
+      title="Ganti peran demo"
       whileTap={tap}
       transition={quick}
     >
       <FlaskConical size={14} aria-hidden="true" />
-      Demo peran
+      <span className="demo-switch-text">Demo peran</span>
     </motion.button>
   );
 }
