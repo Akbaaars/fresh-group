@@ -62,7 +62,7 @@
   --z-checkout: 35;
   --z-sheet: 50;
   --z-toast: 60;
-  --nav-h: 58px;
+  --nav-h: 59px;
 }
 
 * {
@@ -145,7 +145,7 @@ s {
 
 .app-main {
   flex: 1;
-  padding-bottom: calc(var(--nav-h) + 26px);
+  padding-bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
 }
 
 /* ---------- Header ---------- */
