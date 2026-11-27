@@ -235,6 +235,9 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
           <img className="boot-logo" src={LOGO_IMAGE} alt="" />
           <span className="boot-spinner" aria-hidden="true" />
           <p>Menyiapkan keranjang akun…</p>
+          <button className="boot-retry" type="button" onClick={() => window.location.reload()}>
+            Muat ulang halaman
+          </button>
         </div>
         <Toast id={toast?.id ?? 0} message={toast?.text ?? null} />
       </div>

@@ -1,6 +1,7 @@
 const DEFAULT_API_ORIGIN =
   'https://freshgroup-gkh0dmbxh3ewehhh.indonesiacentral-01.azurewebsites.net';
 const API_BASE = `${(import.meta.env.VITE_API_URL ?? DEFAULT_API_ORIGIN).replace(/\/+$/, '')}/v1`;
+const REQUEST_TIMEOUT_MS = 12_000;
 
 export function apiErrorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Terjadi kesalahan yang tidak terduga.';
@@ -124,18 +125,26 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
   let response: Response;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal,
     });
-  } catch {
+  } catch (cause) {
+    const timedOut = cause instanceof DOMException && cause.name === 'AbortError';
     throw new ApiError(
       0,
-      'NETWORK_ERROR',
-      'Tidak dapat menghubungi server Fresh Group. Periksa koneksi internet.',
+      timedOut ? 'TIMEOUT' : 'NETWORK_ERROR',
+      timedOut
+        ? 'Server belum merespons setelah 12 detik. Periksa koneksi lalu coba lagi.'
+        : 'Tidak dapat menghubungi server Fresh Group. Periksa koneksi internet.',
     );
+  } finally {
+    window.clearTimeout(timer);
   }
 
   let payload: unknown;
