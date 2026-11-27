@@ -84,7 +84,9 @@ export default function BelanjaScreen({
       !term ||
       product.name.toLowerCase().includes(term) ||
       product.cat.toLowerCase().includes(term) ||
-      product.unit.toLowerCase().includes(term);
+      product.unit.toLowerCase().includes(term) ||
+      product.sku.toLowerCase().includes(term) ||
+      product.barcode.includes(term);
     return inCategory && matchesTerm;
   });
 

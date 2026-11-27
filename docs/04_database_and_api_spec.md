@@ -128,7 +128,7 @@ CREATE TABLE point_ledgers (
 );
 ```
 
-> **Status implementasi Fase 2 (22 November 2026).** Skema dijalankan oleh `backend/db/migrations/001_init.sql` dan `002_auth_otp.sql`. Implementasi menambahkan kolom `delivery_fee` pada `branches`, sequence `order_number_seq`, constraint integritas (mis. `KASIR` hanya untuk pickup, delivery wajib alamat, stok/poin non-negatif), index query, serta tabel infrastruktur `schema_migrations` dan `otp_challenges` — di luar 9 tabel domain. Endpoint yang sudah live: `GET /v1/health`, `POST /v1/auth/request-otp`, `POST /v1/auth/verify-otp`, `POST /v1/orders`, dan `GET /v1/orders`; sisanya pada bagian 2 masih target.
+> **Status implementasi Fase 2 (27 November 2026).** Skema dijalankan oleh `backend/db/migrations/001_init.sql`, `002_auth_otp.sql`, dan `003_cart.sql`. Implementasi menambahkan kolom `delivery_fee` pada `branches`, sequence `order_number_seq`, constraint integritas (mis. `KASIR` hanya untuk pickup, delivery wajib alamat, stok/poin non-negatif), index query, serta tabel infrastruktur `schema_migrations`, `otp_challenges`, dan `member_cart_items` — di luar 9 tabel domain. Endpoint yang sudah live: `GET /v1/health`, `POST /v1/auth/request-otp`, `POST /v1/auth/verify-otp`, `POST /v1/orders`, `GET /v1/orders`, dan `GET`/`PUT /v1/cart`; sisanya pada bagian 2 masih target.
 
 ---
 
@@ -141,6 +141,8 @@ CREATE TABLE point_ledgers (
 * `GET /v1/branches/{branch_id}/products?category={cat}&search={q}` — Katalog produk cabang beserta stok efektif (`stock_qty - safety_stock_buffer`).
 
 ### B. Transaksi Pelanggan
+* `GET /v1/cart` — Isi keranjang akun member (`{ items, updated_at }`), terikat pada akun sehingga tetap sama lintas perangkat.
+* `PUT /v1/cart` — Mengganti seluruh isi keranjang dalam satu transaksi (qty 1–99, produk tak dikenal ditolak). Keranjang tidak menyimpan harga; total dihitung ulang saat checkout.
 * `POST /v1/orders` *(Header wajib: `Idempotency-Key`)*
   * Menjalankan transaksi database atomik: validasi stok cabang, validasi voucher & saldo poin, pengurangan stok, penulisan `point_ledgers`, pembuatan nomor invoice, dan pemicu notifikasi WhatsApp otomatis.
 * `GET /v1/orders` — Riwayat dan status pelacakan pesanan milik pelanggan.

@@ -5,13 +5,13 @@ description: Target backend produksi Fresh Group — PostgreSQL 9 tabel, REST /v
 
 # Fresh Group Backend & Custom POS
 
-Target produksi, **belum diimplementasikan**. Detail kontrak ada di `docs/03` dan `docs/04`.
+Target produksi. **Fase 2 sudah berjalan di `backend/`**: NestJS 12 ESM, PostgreSQL 9 tabel inti + `otp_challenges` + `member_cart_items`, auth OTP, checkout atomik, riwayat pesanan, dan keranjang akun. Yang belum: Redis, katalog, admin/owner, payment gateway, WhatsApp nyata, dan adapter POS. Detail kontrak ada di `docs/03` dan `docs/04`.
 
 ## Prinsip
 
 - Node.js + TypeScript, validasi Zod di setiap batas API.
-- PostgreSQL 16 dengan 9 tabel inti; Redis 7 untuk rate limit OTP, idempotency key, dan cache stok.
-- REST `/v1` dengan JWT + RBAC: `customer`, `branch_admin`, `owner`.
+- PostgreSQL 16 dengan 9 tabel inti; Redis 7 untuk rate limit OTP, idempotency key, dan cache stok. Selama Redis belum ada, rate limit OTP memakai PostgreSQL.
+- REST `/v1` dengan JWT + RBAC: `customer`, `branch_admin`, `owner`. Guard `customer` sudah ada; guard `branch_admin`/`owner` masih target.
 - Isolasi cabang ketat: setiap query admin difilter `branch_id` lewat `BranchIsolationGuard`.
 - Checkout atomik dengan header `Idempotency-Key`. Harga, ongkir, voucher, dan poin dihitung ulang di server.
 - Tidak mengganggu Custom POS internal Fresh Group. Integrasi lewat `IPosAdapter`:
@@ -21,6 +21,6 @@ Target produksi, **belum diimplementasikan**. Detail kontrak ada di `docs/03` da
 
 ## Larangan
 
-- Jangan membuat scaffold `backend/`, `web/`, `mobile/`, Prisma, atau docker-compose sebelum Fase 2 dimulai.
+- Jangan menambah endpoint atau modul tiruan/stub yang mengembalikan data palsu; hanya tambah endpoint yang benar-benar diimplementasikan dan diuji.
 - Jangan mengubah penamaan adapter/endpoint tanpa memperbarui `docs/03` dan `docs/04`.
 - Jangan menaruh skema SQL di prompt pembuatan UI.

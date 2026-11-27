@@ -59,6 +59,7 @@
   /* Stack order, low to high. Every fixed layer uses one of these. */
   --z-header: 20;
   --z-float: 25;
+  --z-sticky: 40;
   --z-nav: 30;
   --z-checkout: 35;
   --z-sheet: 50;
@@ -240,6 +241,23 @@ s {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.bell-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  margin-left: auto;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  transition: background-color 0.15s ease;
+}
+
+.bell-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 .app-nav {
@@ -496,107 +514,104 @@ s {
   color: var(--muted);
 }
 
-/* ---------- Home band ---------- */
+/* ---------- Home band & two-tier search ---------- */
 .home-main {
   background: linear-gradient(
       180deg,
       var(--primary) 0,
-      var(--primary) 62px,
-      rgba(46, 125, 30, 0) 150px
+      var(--primary) 74px,
+      rgba(46, 125, 30, 0) 178px
     )
-    no-repeat top center / 100% 150px;
+    no-repeat top center / 100% 178px;
+}
+
+/* Bilah pencarian menempel di tepi atas; sebelum menyentuh tepi ia masih
+   transparan di atas band hijau, sesudahnya menjadi bilah putih penuh. */
+.home-sticky {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  padding: 8px 0 10px;
+  background: transparent;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+  border-bottom: 1px solid transparent;
+}
+
+.home-sticky.is-stuck {
+  background: #fff;
+  border-bottom: 1px solid var(--stone-200);
+  box-shadow: 0 6px 16px rgba(28, 25, 23, 0.06);
+}
+
+.home-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-box--tools {
+  height: 44px;
+  border-color: transparent;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.12);
+}
+
+.search-box--tools .search-ico {
+  color: var(--primary);
+}
+
+.home-sticky.is-stuck .search-box--tools {
+  background: var(--stone-100);
+  box-shadow: none;
+}
+
+.home-sticky.is-stuck .search-box--tools .search-ico {
+  color: var(--stone-700);
+}
+
+.home-sticky.is-stuck .search-box--tools input {
+  color: var(--stone-900);
+}
+
+.tool-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.15);
+  color: #fff;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.tool-btn:hover {
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.home-sticky.is-stuck .tool-btn {
+  background: var(--stone-100);
+  color: var(--stone-700);
+}
+
+.home-sticky.is-stuck .tool-btn:hover {
+  background: var(--stone-200);
 }
 
 .home-band {
   margin-top: 0;
-  padding: 6px 0 36px;
+  padding: 34px 0 30px;
   background: transparent;
-  color: #fff;
-}
-
-.home-pin {
-  --plate: 0;
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: var(--z-header);
-  padding: 6px 0 0;
-  background: rgba(255, 255, 255, var(--plate));
-  pointer-events: none;
-}
-
-/* Satu kotak sederhana: putih pekat tanpa gradien, dengan bayangan tipis yang
-   menyala bersama platnya supaya tidak ada garis asing saat masih di atas band. */
-.home-pin::after {
-  content: '';
-  position: absolute;
-  inset: 100% 0 auto;
-  height: 10px;
-  background: linear-gradient(rgba(28, 25, 23, 0.07), rgba(28, 25, 23, 0));
-  opacity: var(--plate);
-  pointer-events: none;
-}
-
-.home-pin .home-search {
-  pointer-events: auto;
-}
-
-.home-pin .search-box {
-  border-color: transparent;
-  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.14);
-}
-
-.home-pin .search-ico {
-  color: var(--primary);
-}
-
-.home-search--ghost {
-  visibility: hidden;
-}
-
-/* ---------- Search ---------- */
-.home-search {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: 0;
-}
-
-.search-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-  height: 46px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: #fff;
-}
-
-.search-box:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(46, 125, 30, 0.14);
-}
-
-.home-band .search-box {
-  border-color: transparent;
-  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.14);
-}
-
-.home-band .search-box:focus-within {
-  border-color: var(--primary);
-  box-shadow:
-    0 0 0 3px rgba(255, 255, 255, 0.28),
-    0 6px 18px rgba(28, 25, 23, 0.14);
-}
-
-.search-ico {
-  color: var(--muted);
-}
-
-.home-band .search-ico {
-  color: var(--primary);
 }
 
 .search-box input {
@@ -611,6 +626,194 @@ s {
 
 .search-box input::placeholder {
   color: var(--stone-400);
+}
+
+/* Saran pencarian di bawah input */
+.search-suggest {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: var(--z-sticky);
+  max-height: min(60dvh, 380px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 16px 32px rgba(28, 25, 23, 0.16);
+}
+
+.suggest-label {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.suggest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.suggest-chip {
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--stone-50);
+  color: var(--stone-700);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.suggest-chip:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.suggest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.suggest-clear {
+  font-size: 11px;
+}
+
+.suggest-history {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggest-history-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 6px;
+  border-radius: 8px;
+  color: var(--stone-700);
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.suggest-history-btn:hover {
+  background: var(--stone-50);
+}
+
+.suggest-history-btn svg {
+  color: var(--stone-400);
+}
+
+.suggest-products {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggest-product {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 6px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.suggest-product:hover {
+  background: var(--stone-50);
+}
+
+.suggest-product img {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.suggest-product-txt {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.suggest-product-txt strong {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.suggest-product-txt small {
+  overflow: hidden;
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.suggest-product-price {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  flex: none;
+}
+
+.suggest-product-price strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary-strong);
+}
+
+.suggest-product-price small {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.suggest-product-price em {
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--promo);
+}
+
+.suggest-empty {
+  margin: 8px 4px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.suggest-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 38px;
+  margin-top: 6px;
+  padding: 0 8px;
+  border-top: 1px solid var(--line);
+  color: var(--primary-strong);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 /* ---------- Member strip ---------- */
@@ -2665,6 +2868,27 @@ button.menu-row:hover {
   color: var(--stone-400);
 }
 
+.pickup-branch.is-locked {
+  cursor: default;
+}
+
+.pb-lock {
+  margin-left: auto;
+  flex: none;
+  color: var(--stone-400);
+}
+
+.lock-hint {
+  display: flex;
+  gap: 5px;
+}
+
+.lock-hint svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--stone-400);
+}
+
 .checkout-card .seg {
   margin-top: 8px;
 }
@@ -4301,136 +4525,73 @@ button.menu-row:hover {
   color: var(--primary);
 }
 
-/* ---------- Branch page (Cara belanja) ---------- */
-.branch-page {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-sheet);
-  display: flex;
-  flex-direction: column;
-  background: var(--stone-50);
+.branch-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.bp-head {
+.branch-card:disabled .b-ico {
+  background: var(--stone-100);
+  color: var(--muted);
+}
+
+.branch-lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid var(--brand-200);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.branch-lock .bl-ico {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: rgba(245, 130, 11, 0.14);
+  color: var(--accent);
+}
+
+.branch-lock strong {
+  display: block;
+  font-size: 12px;
+  color: var(--stone-900);
+}
+
+.branch-lock div span {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--stone-600);
+}
+
+.branch-unlock {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.branch-unlock p {
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.unlock-actions {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: none;
-  padding: calc(10px + env(safe-area-inset-top)) 14px 12px;
-  background: var(--primary);
-  color: #fff;
 }
 
-.bp-close {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-}
-
-.bp-close:hover {
-  background: rgba(255, 255, 255, 0.26);
-}
-
-.bp-head h1 {
-  margin: 0;
-  font-size: 16.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.bp-scroll {
+.unlock-actions .btn-primary {
   flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.bp-inner {
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
-}
-
-.bp-seg button {
-  min-height: 42px;
-  font-size: 12.5px;
-}
-
-.bp-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  margin-top: 12px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--muted);
-}
-
-.bp-search:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(46, 125, 30, 0.14);
-}
-
-.bp-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-}
-
-.bp-search input::placeholder {
-  color: var(--stone-400);
-}
-
-.bp-search input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.bp-sub {
-  margin: 16px 0 0;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.branch-page .branch-card {
-  padding: 12px;
-}
-
-.bp-empty {
-  margin: 12px 0 0;
-  padding: 18px 14px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface);
-  font-size: 12px;
-  line-height: 1.45;
-  text-align: center;
-  color: var(--muted);
-}
-
-@media (min-width: 900px) {
-  .bp-head {
-    padding: 16px max(24px, calc((100% - 760px) / 2));
-  }
-
-  .bp-inner {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 24px 24px 40px;
-  }
 }
 
 /* ---------- Member sheet ---------- */
@@ -5156,6 +5317,317 @@ button.menu-row:hover {
   color: var(--muted);
 }
 
+/* ---------- Scan barcode ---------- */
+.scan-form {
+  display: grid;
+  gap: 6px;
+}
+
+.scan-row {
+  display: flex;
+  gap: 8px;
+}
+
+.scan-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.scan-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+
+.scan-result {
+  margin-top: 12px;
+}
+
+.scan-idle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.scan-hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--stone-50);
+}
+
+.scan-hit img {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.scan-hit-copy {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.scan-hit-copy strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.scan-hit-copy small {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.scan-stock {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.scan-stock.is-out {
+  background: var(--promo-soft);
+  color: var(--promo);
+}
+
+.scan-hit-price {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--primary-strong);
+}
+
+.scan-miss {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--promo-border);
+  border-radius: 12px;
+  background: var(--promo-soft);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--promo-700);
+}
+
+.scan-label {
+  margin-top: 14px;
+}
+
+.scan-samples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.scan-sample {
+  display: grid;
+  gap: 1px;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+}
+
+.scan-sample:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.scan-sample span {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--primary-strong);
+}
+
+.scan-sample small {
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Favorit & belanja rutin ---------- */
+.fav-rows {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.fav-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.fav-row img {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.fav-row-copy {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fav-row-copy strong {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fav-row-copy small {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.fav-row-price {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary-strong);
+}
+
+.fav-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+  padding: 0 10px;
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.fav-add:hover {
+  background: var(--primary-100);
+}
+
+.fav-out {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--promo-soft);
+  color: var(--promo);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.fav-lists-label {
+  margin-top: 14px;
+}
+
+.fav-list {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--stone-50);
+}
+
+.fav-list-ico {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.fav-list-add {
+  flex: none;
+  min-height: 36px;
+  padding: 0 11px;
+  font-size: 11px;
+}
+
+.fav-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+/* ---------- Notifikasi ---------- */
+.notice-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 14px 20px;
+  text-align: center;
+}
+
+.notice-empty-ico {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.notice-empty h3 {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.notice-empty p {
+  margin: 0;
+  max-width: 30ch;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 /* ---------- Toast ---------- */
 /* Keep toasts clear of the checkout bar, which stacks above the nav. */
 .app:has(.checkout-bar) .toast {
@@ -5222,10 +5694,6 @@ button.menu-row:hover {
     min-height: 68px;
   }
 
-  .home-pin {
-    padding-top: 10px;
-  }
-
   .app-nav {
     display: flex;
   }
@@ -5234,17 +5702,22 @@ button.menu-row:hover {
     display: none;
   }
 
-  .home-band {
-    padding: 10px 0 40px;
+  .home-sticky {
+    padding: 10px 0 12px;
   }
 
-  .home-search {
-    max-width: 640px;
-    margin-top: 0;
+  .home-tools {
+    max-width: 720px;
+    margin: 0 auto;
   }
 
-  .search-box {
+  .catalog-search,
+  .list-search {
     height: 50px;
+  }
+
+  .home-band {
+    padding: 40px 0 34px;
   }
 
   .member-strip {
@@ -6674,6 +7147,147 @@ button.menu-row:hover {
 .gate-foot svg {
   margin-top: 1px;
   color: var(--primary);
+}
+
+/* ---------- Gerbang lokasi ---------- */
+.loc-card {
+  max-width: 460px;
+}
+
+.loc-card .eyebrow {
+  margin-bottom: 4px;
+}
+
+.loc-seg {
+  margin-top: 16px;
+}
+
+.loc-branches .branch-card {
+  cursor: pointer;
+}
+
+.loc-hint {
+  margin: 12px 0 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--stone-50);
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.loc-cta {
+  margin-top: 14px;
+}
+
+.loc-confirm {
+  margin-top: 14px;
+  padding: 11px;
+  border: 1px solid var(--brand-200);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.loc-confirm p {
+  margin: 0 0 9px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--stone-700);
+}
+
+.loc-confirm .text-link {
+  color: var(--stone-600);
+}
+
+/* ---------- Saran lokasi terdekat ---------- */
+.loc-geo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--stone-50);
+}
+
+.loc-near {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--primary);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--primary-strong);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.loc-near:hover:not(:disabled) {
+  background: var(--primary-soft);
+}
+
+.loc-near:disabled {
+  cursor: progress;
+  opacity: 0.72;
+}
+
+.loc-geo-note {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.loc-geo.is-ok .loc-geo-note {
+  color: var(--primary-strong);
+}
+
+.loc-geo.is-error {
+  border-color: var(--brand-200);
+  background: var(--accent-soft);
+}
+
+.loc-geo.is-error .loc-geo-note {
+  color: var(--accent);
+}
+
+.loc-spin {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid rgba(46, 125, 30, 0.22);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: loc-spin 0.7s linear infinite;
+}
+
+@keyframes loc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.b-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.b-near {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .login-head {

@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
+import { Bell, ChevronDown, Lock } from 'lucide-react';
 import type { Branch } from '../data/seed';
 import { LOGO_IMAGE } from '../data/seed';
 import { quick, spring, tap } from '../lib/motion';
-import type { Screen } from '../types';
+import type { Fulfillment, Screen } from '../types';
 
 const NAV: Array<{ id: Screen; label: string }> = [
   { id: 'home', label: 'Beranda' },
@@ -22,30 +22,59 @@ const TITLE: Record<Screen, string> = {
   checkout: 'Checkout',
 };
 
+const METHOD_LABEL: Record<Fulfillment, string> = {
+  delivery: 'Antar ke Alamat',
+  pickup: 'Ambil di Toko',
+};
+
 interface AppHeaderProps {
   branch: Branch;
+  branchLocked: boolean;
   screen: Screen;
+  fulfillment: Fulfillment;
   onOpenBranch: () => void;
+  onOpenNotices: () => void;
   onNavigate: (screen: Screen) => void;
 }
 
-export default function AppHeader({ branch, screen, onOpenBranch, onNavigate }: AppHeaderProps) {
+export default function AppHeader({
+  branch,
+  branchLocked,
+  screen,
+  fulfillment,
+  onOpenBranch,
+  onOpenNotices,
+  onNavigate,
+}: AppHeaderProps) {
   return (
-    <header className="app-head">
+    <header className={screen === 'home' ? 'app-head app-head--home' : 'app-head'}>
       <div className="app-container head-row">
         {screen === 'home' ? (
           <motion.button
             className="branch-btn"
             type="button"
             onClick={onOpenBranch}
-            aria-label={`Ganti cabang. Aktif ${branch.name}, ${branch.city}`}
+            aria-label={
+              branchLocked
+                ? `Cabang terkunci. Aktif ${branch.name}, ${branch.city}, ${METHOD_LABEL[fulfillment]}. Kosongkan keranjang untuk pindah cabang`
+                : `Ganti cabang dan metode. Aktif ${branch.name}, ${branch.city}, ${METHOD_LABEL[fulfillment]}`
+            }
             whileTap={{ scale: 0.98 }}
             transition={quick}
           >
             <img className="brand-logo" src={LOGO_IMAGE} alt="" />
-            <span className="branch-top">
-              <span className="branch-name">{branch.name}</span>
-              <ChevronDown size={13} aria-hidden="true" />
+            <span className="branch-txt">
+              <span className="branch-top">
+                <span className="branch-name">{branch.name}</span>
+                {branchLocked ? (
+                  <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={13} aria-hidden="true" />
+                )}
+              </span>
+              <span className="branch-sub">
+                {METHOD_LABEL[fulfillment]} · {branch.city}
+              </span>
             </span>
           </motion.button>
         ) : (
@@ -74,6 +103,19 @@ export default function AppHeader({ branch, screen, onOpenBranch, onNavigate }: 
             </motion.button>
           ))}
         </nav>
+
+        {screen === 'home' ? (
+          <motion.button
+            className="bell-btn"
+            type="button"
+            onClick={onOpenNotices}
+            aria-label="Buka notifikasi"
+            whileTap={tap}
+            transition={quick}
+          >
+            <Bell size={19} strokeWidth={1.75} aria-hidden="true" />
+          </motion.button>
+        ) : null}
       </div>
     </header>
   );

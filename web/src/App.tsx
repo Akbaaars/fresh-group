@@ -5,11 +5,11 @@ import AdminScreen from './components/AdminScreen';
 import AppHeader from './components/AppHeader';
 import BelanjaScreen from './components/BelanjaScreen';
 import BottomNav from './components/BottomNav';
-import BranchPage from './components/BranchPage';
 import CheckoutScreen from './components/CheckoutScreen';
 import DemoHeader from './components/DemoHeader';
 import FloatingActions from './components/FloatingActions';
 import HomeScreen from './components/HomeScreen';
+import LocationGate from './components/LocationGate';
 import LoginGate from './components/LoginGate';
 import LoginSheet from './components/LoginSheet';
 import OrdersScreen from './components/OrdersScreen';
@@ -18,11 +18,15 @@ import PromoScreen from './components/PromoScreen';
 import type { PromoTab } from './components/PromoScreen';
 import Toast from './components/Toast';
 import BranchSheet from './components/sheets/BranchSheet';
+import FavoriteSheet from './components/sheets/FavoriteSheet';
 import MemberSheet from './components/sheets/MemberSheet';
+import NoticeSheet from './components/sheets/NoticeSheet';
 import RoleSheet from './components/sheets/RoleSheet';
+import ScanSheet from './components/sheets/ScanSheet';
 import type { Branch, Product, RoutineList } from './data/seed';
 import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS } from './data/seed';
 import type { CreateOrderResult } from './lib/api';
+import { readBranchPref, saveBranchPref } from './lib/branchPref';
 import { firstOf } from './lib/collections';
 import type { Session } from './lib/session';
 import { clearSession, loadSession, saveSession } from './lib/session';
@@ -44,10 +48,12 @@ interface CustomerAppProps {
 function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   const [role, setRole] = useState<Role>('customer');
   const [screen, setScreen] = useState<Screen>('home');
-  const [branchId, setBranchId] = useState(DEFAULT_BRANCH.id);
+  const [branchId, setBranchId] = useState<string | null>(() => readBranchPref()?.branchId ?? null);
   const [adminBranchId, setAdminBranchId] = useState(DEFAULT_BRANCH.id);
   const [stock, setStock] = useState<StockState>({});
-  const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery');
+  const [fulfillment, setFulfillment] = useState<Fulfillment>(
+    () => readBranchPref()?.fulfillment ?? 'delivery',
+  );
   const [catalogQuery, setCatalogQuery] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('Semua');
   const [catalogOnEntry, setCatalogOnEntry] = useState(false);
@@ -73,11 +79,12 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   });
 
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+  const branchLocked = cartCount > 0;
   const availability = useMemo(() => {
     const map: Record<string, boolean> = {};
-    for (const product of PRODUCTS) map[product.id] = isAvailable(stock, branchId, product);
+    for (const product of PRODUCTS) map[product.id] = isAvailable(stock, branch.id, product);
     return map;
-  }, [stock, branchId]);
+  }, [stock, branch.id]);
 
   const add = (id: string) =>
     setCart((current) => ({
@@ -163,15 +170,27 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     window.scrollTo(0, 0);
   };
 
+  const changeFulfillment = (next: Fulfillment) => {
+    setFulfillment(next);
+    if (branchId) saveBranchPref({ branchId, fulfillment: next });
+  };
+
   const selectBranch = (next: Branch) => {
+    if (branchLocked && next.id !== branch.id) return;
     setBranchId(next.id);
+    saveBranchPref({ branchId: next.id, fulfillment });
     setSheet(null);
     showToast(`Cabang aktif: ${next.name}, ${next.city}.`);
   };
 
+  const clearCartForBranchChange = () => {
+    setCart({});
+    showToast('Keranjang dikosongkan. Sekarang cabang bisa diganti.');
+  };
+
   const enterRole = (next: Role) => {
     setSheet(null);
-    if (next === 'admin') setAdminBranchId(branchId);
+    if (next === 'admin') setAdminBranchId(branch.id);
     setRole(next);
     setScreen('home');
     setReturnTo('home');
@@ -244,14 +263,36 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     );
   }
 
+  if (!branchId) {
+    return (
+      <div className="app">
+        <LocationGate
+          fulfillment={fulfillment}
+          cartCount={cartCount}
+          onConfirm={(next, method) => {
+            setBranchId(next.id);
+            setFulfillment(method);
+            saveBranchPref({ branchId: next.id, fulfillment: method });
+            showToast(`Lokasi belanja: ${next.name}, ${next.city}.`);
+          }}
+          onClearCart={clearCartForBranchChange}
+        />
+        <Toast id={toast?.id ?? 0} message={toast?.text ?? null} />
+      </div>
+    );
+  }
+
   return (
     <div className={screen === 'home' ? 'app app--home' : 'app'}>
       {role === 'customer' ? (
         <>
           <AppHeader
             branch={branch}
+            branchLocked={branchLocked}
             screen={screen}
+            fulfillment={fulfillment}
             onOpenBranch={() => setSheet('branch')}
+            onOpenNotices={() => setSheet('notices')}
             onNavigate={navigate}
           />
 
@@ -266,10 +307,11 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               onDec={dec}
               onOpenMember={() => setSheet('member')}
               onLogin={() => setSheet('login')}
+              onOpenScan={() => setSheet('scan')}
+              onOpenFavorites={() => setSheet('favorites')}
               onNavigate={navigate}
               onSearch={openCatalog}
               onCategory={openCategory}
-              onToast={showToast}
             />
           ) : screen === 'belanja' ? (
             <BelanjaScreen
@@ -314,8 +356,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               fulfillment={fulfillment}
               cart={cart}
               session={session}
-              onFulfillment={setFulfillment}
-              onOpenBranch={() => setSheet('branch')}
+              onFulfillment={changeFulfillment}
               onLogin={() => setSheet('login')}
               onBack={() => navigate(returnTo)}
               onShop={() => navigate('belanja')}
@@ -370,12 +411,51 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
 
       <AnimatePresence>
         {role === 'customer' && sheet === 'branch' ? (
-          <BranchPage
+          <BranchSheet
             key="branch"
             branch={branch}
             fulfillment={fulfillment}
-            onFulfillment={setFulfillment}
+            variant="customer"
+            locked={branchLocked}
+            onFulfillment={changeFulfillment}
             onSelect={selectBranch}
+            onClearCart={clearCartForBranchChange}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+        {role === 'customer' && sheet === 'scan' ? (
+          <ScanSheet
+            key="scan"
+            branch={branch}
+            availability={availability}
+            onAdd={add}
+            onToast={showToast}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+        {role === 'customer' && sheet === 'favorites' ? (
+          <FavoriteSheet
+            key="favorites"
+            cart={cart}
+            availability={availability}
+            lists={routineLists}
+            onAdd={add}
+            onAddMany={addMany}
+            onToast={showToast}
+            onOpenRoutine={() => {
+              setSheet(null);
+              navigate('belanja');
+            }}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+        {role === 'customer' && sheet === 'notices' ? (
+          <NoticeSheet
+            key="notices"
+            onOpenOrders={() => {
+              setSheet(null);
+              navigate('orders');
+            }}
             onClose={() => setSheet(null)}
           />
         ) : null}

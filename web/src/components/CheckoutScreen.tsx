@@ -6,10 +6,10 @@ import {
   Banknote,
   Check,
   CheckCircle2,
-  ChevronRight,
   Coins,
   CreditCard,
   Info,
+  Lock,
   MapPin,
   QrCode,
   ShieldCheck,
@@ -112,7 +112,6 @@ interface CheckoutScreenProps {
   cart: Record<string, number>;
   session: Session | null;
   onFulfillment: (fulfillment: Fulfillment) => void;
-  onOpenBranch: () => void;
   onLogin: () => void;
   onBack: () => void;
   onShop: () => void;
@@ -126,7 +125,6 @@ export default function CheckoutScreen({
   cart,
   session,
   onFulfillment,
-  onOpenBranch,
   onLogin,
   onBack,
   onShop,
@@ -367,7 +365,7 @@ export default function CheckoutScreen({
             <div className="checkout-col">
               <section className="checkout-card" aria-labelledby="co-fulfill">
                 <h2 id="co-fulfill">Metode pemenuhan</h2>
-                <button className="pickup-branch" type="button" onClick={onOpenBranch}>
+                <div className="pickup-branch is-locked">
                   <span className="pb-ico">
                     {pickup ? (
                       <Store size={15} aria-hidden="true" />
@@ -382,8 +380,17 @@ export default function CheckoutScreen({
                       {branch.hours}
                     </small>
                   </span>
-                  <ChevronRight className="pb-chev" size={15} aria-hidden="true" />
-                </button>
+                  <span className="pb-lock">
+                    <Lock size={14} aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="field-hint lock-hint">
+                  <Lock size={11} aria-hidden="true" />
+                  <span>
+                    Harga dan stok mengikuti cabang ini. Cabang dikunci selama keranjang berisi;
+                    ganti cabang dari Beranda setelah keranjang dikosongkan.
+                  </span>
+                </p>
                 <div className="seg" role="radiogroup" aria-label="Metode pemenuhan">
                   <motion.button
                     type="button"

@@ -34,8 +34,9 @@ Fresh Group memiliki kekuatan jaringan ritel fisik yang tersebar di berbagai kot
 ### Modul A: Aplikasi Pelanggan (Customer App)
 1. **Autentikasi Cepat 1-Langkah:** Login/registrasi menggunakan nomor WhatsApp dan verifikasi kode OTP (tanpa formulir panjang).
 2. **Pemilihan Cabang & Mode Pemenuhan:**
-   * Deteksi cabang terdekat berdasarkan jarak (km) atau pemilihan manual lintas kota.
+   * Deteksi cabang terdekat berdasarkan jarak (km) hanya setelah izin lokasi eksplisit dari pengguna, atau pemilihan manual lintas kota. Lokasi dipilih sebelum katalog tampil; koordinat tidak disimpan/dikirim dan jarak ditampilkan sebagai perkiraan.
    * Segmented toggle jelas di bagian atas: **`Antar ke Alamat (Delivery)`** atau **`Ambil di Toko (Pick-up)`**.
+   * Cabang terkunci selama keranjang berisi agar harga tidak tertukar antar cabang; pindah cabang memerlukan pengosongan keranjang dengan konfirmasi.
 3. **Omnichannel Loyalty Wallet:**
    * Kartu saldo poin (`1 Poin = Rp 1`) dan jumlah voucher aktif di halaman utama.
    * Modal **`QR Member`** yang menampilkan QR Code dan Barcode 1D (`FGJ-2026-8841`) untuk dipindai oleh *scanner* meja kasir saat pelanggan berbelanja langsung di toko fisik.

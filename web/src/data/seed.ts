@@ -7,7 +7,11 @@ export interface Branch {
   name: string;
   area: string;
   hours: string;
+  /** Jarak contoh saat lokasi perangkat tidak tersedia. */
   distance: string;
+  /** Titik perkiraan cabang untuk saran "lokasi terdekat" (haversine). */
+  lat: number;
+  lng: number;
   freeShip: number;
   deliveryFee: number;
   tebusMin: number;
@@ -16,6 +20,8 @@ export interface Branch {
 
 export interface Product {
   id: string;
+  sku: string;
+  barcode: string;
   name: string;
   cat: string;
   unit: string;
@@ -37,6 +43,8 @@ export const BRANCHES: Branch[] = [
     area: 'Payo Selincah',
     hours: '08.00–21.00',
     distance: '1,2 km',
+    lat: -1.6039,
+    lng: 103.6302,
     freeShip: 75000,
     deliveryFee: 8000,
     tebusMin: 50000,
@@ -50,6 +58,8 @@ export const BRANCHES: Branch[] = [
     area: 'Simpang III Sipin',
     hours: '08.00–21.00',
     distance: '3,4 km',
+    lat: -1.6109,
+    lng: 103.5741,
     freeShip: 75000,
     deliveryFee: 8000,
     tebusMin: 50000,
@@ -63,6 +73,8 @@ export const BRANCHES: Branch[] = [
     area: '7 Ulu',
     hours: '09.00–21.00',
     distance: '1,8 km',
+    lat: -3.0083,
+    lng: 104.7552,
     freeShip: 85000,
     deliveryFee: 10000,
     tebusMin: 55000,
@@ -76,6 +88,8 @@ export const BRANCHES: Branch[] = [
     area: 'Cibodas',
     hours: '08.00–21.30',
     distance: '4,2 km',
+    lat: -6.1548,
+    lng: 106.5825,
     freeShip: 80000,
     deliveryFee: 9000,
     tebusMin: 50000,
@@ -88,6 +102,8 @@ export const CITIES: City[] = ['Jambi', 'Palembang', 'Tangerang'];
 export const PRODUCTS: Product[] = [
   {
     id: 'beras',
+    sku: 'FG-SMB-001',
+    barcode: '8992761110012',
     name: 'Beras Pulen Wangi Keluarga',
     cat: 'Sembako',
     unit: '5 Kg',
@@ -100,6 +116,8 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'minyak',
+    sku: 'FG-SMB-002',
+    barcode: '8992761110029',
     name: 'Minyak Goreng Sawit Jernih',
     cat: 'Sembako',
     unit: 'Pouch 2 L',
@@ -112,6 +130,8 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'apel',
+    sku: 'FG-SYR-003',
+    barcode: '8992761110036',
     name: 'Apel Fuji & Jeruk Mandarin',
     cat: 'Sayur & Buah',
     unit: '1 Kg',
@@ -123,6 +143,8 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'susu',
+    sku: 'FG-SSU-007',
+    barcode: '8992761110074',
     name: 'Susu UHT Full Cream Keluarga',
     cat: 'Susu & Sarapan',
     unit: 'Kotak 1 L',
@@ -135,6 +157,8 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'telur',
+    sku: 'FG-DGN-006',
+    barcode: '8992761110067',
     name: 'Telur Ayam Negeri Segar',
     cat: 'Daging & Ikan',
     unit: 'Tray 1 Kg',
@@ -146,6 +170,8 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'gula',
+    sku: 'FG-SMB-008',
+    barcode: '8992761110081',
     name: 'Gula Pasir Tebu Putih Alami',
     cat: 'Sembako',
     unit: 'Pack 1 Kg',
@@ -157,6 +183,8 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'ayam',
+    sku: 'FG-DGN-005',
+    barcode: '8992761110050',
     name: 'Dada Ayam Fillet Segar',
     cat: 'Daging & Ikan',
     unit: '500 g',
@@ -168,6 +196,8 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'sayur',
+    sku: 'FG-SYR-004',
+    barcode: '8992761110043',
     name: 'Paket Sayur Hijau & Cabai',
     cat: 'Sayur & Buah',
     unit: 'Ikat 500 g',
@@ -248,6 +278,8 @@ export const ROUTINE_LISTS: RoutineList[] = [
 export const TEBUS_PRODUCTS: Product[] = [
   {
     id: 'tebus-minyak',
+    sku: 'FG-TM-010',
+    barcode: '8992761110104',
     name: 'Minyak Goreng Hemat',
     cat: 'Kebutuhan Harian',
     unit: 'Botol 1 L',
@@ -258,6 +290,8 @@ export const TEBUS_PRODUCTS: Product[] = [
   },
   {
     id: 'tebus-gula',
+    sku: 'FG-TM-011',
+    barcode: '8992761110111',
     name: 'Gula Pasir Premium',
     cat: 'Kebutuhan Harian',
     unit: 'Pack 1 Kg',
@@ -268,6 +302,8 @@ export const TEBUS_PRODUCTS: Product[] = [
   },
   {
     id: 'tebus-susu',
+    sku: 'FG-TM-012',
+    barcode: '8992761110128',
     name: 'Susu UHT Sarapan',
     cat: 'Kebutuhan Harian',
     unit: 'Kotak 1 L',

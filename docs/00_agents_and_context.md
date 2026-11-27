@@ -20,7 +20,8 @@ Setiap antarmuka dan *endpoint* API **wajib** mematuhi pemisahan 3 peran berikut
 
 1. **Pelanggan (`customer`) — Web Responsif Mobile-First (acuan 390 px, desktop 1280 px):**
    * Terikat pada satu cabang aktif (`activeBranchId`). Katalog, harga regional, stok, dan syarat gratis ongkir mengikuti cabang terpilih.
-   * Perpindahan cabang saat keranjang terisi wajib memicu validasi ulang stok dan menampilkan *toast* transparan jika ada barang yang habis di cabang tujuan.
+   * Lokasi belanja dipilih **sebelum** katalog tampil, manual (chip kota + kartu cabang) atau lewat saran **lokasi terdekat** yang hanya meminta izin browser saat pengguna menekan tombol; koordinat perangkat tidak disimpan atau dikirim ke server, dan jarak ditampilkan sebagai perkiraan (`±`).
+   * Selama keranjang berisi, cabang **terkunci** agar harga yang dilihat saat memilih barang tidak tertukar di checkout. Pindah cabang hanya lewat **Kosongkan keranjang & ganti cabang** dengan konfirmasi eksplisit; checkout menampilkan cabang sebagai baris statis tanpa aksi ganti.
 2. **Admin Cabang / Kepala Toko (`branch_admin`) — Terisolasi 100% Per Cabang:**
    * Layar kerja operasional harian toko.
    * **STRICT BRANCH ISOLATION:** Admin cabang **hanya** dapat melihat dan memproses pesanan serta stok milik cabangnya sendiri (`branch_id`). Pesanan cabang Palembang **dilarang keras** muncul di layar admin cabang Jambi.

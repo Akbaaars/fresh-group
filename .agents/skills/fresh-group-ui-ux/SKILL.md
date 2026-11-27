@@ -36,7 +36,7 @@ Dilarang: emerald `#059669`, amber `#F59E0B`, orange `#EA580C`, gradient ungu, g
 
 ## Shell
 
-- Header: logo, pemilih cabang (nama + kota · mode · jam buka), poin, keranjang.
+- Header dua tingkat: baris 1 hijau berisi logo, pemilih cabang (nama + kota · mode · jam buka, berganti ikon kunci saat keranjang berisi), dan notifikasi; baris 2 pencarian lengket + tombol Scan dan Favorit.
 - Bottom nav: Beranda, Belanja, Promo, Pesanan, Akun.
 - Target sentuh minimum 44 px. Fokus keyboard terlihat. `prefers-reduced-motion` dihormati.
 
@@ -48,7 +48,7 @@ Pencarian + Scan + favorit → strip member → hero → baris kepercayaan → 6
 
 - Tombol "+ Tambah" berubah menjadi stepper saat qty > 0. Produk habis: tombol nonaktif bertuliskan "Stok habis".
 - Harga promo selalu menampilkan harga asli dicoret dan persentase diskon.
-- Pemilih cabang: chip kota + kartu daftar (alamat, jarak, jam, gratis ongkir). Tanpa peta/D3.
+- Pemilih cabang: chip kota + kartu daftar (alamat, jarak, jam, gratis ongkir). Tanpa peta/D3. Gerbang **Pilih lokasi** tampil sebelum katalog; tombol **Gunakan lokasi terdekat** meminta izin browser eksplisit dan jarak ditulis `±`; cabang terkunci selama keranjang berisi.
 - Sheet: scrim, tutup dengan ESC, kunci scroll body.
 - Jangan menampilkan fitur yang belum berfungsi; gunakan placeholder jujur "tahap PoC".
 

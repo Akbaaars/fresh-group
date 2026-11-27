@@ -8,13 +8,14 @@ description: Pemisahan 3 peran Fresh Group, isolasi branch_id, dan seed demo res
 ## 3 Peran
 
 1. **`customer`** — terikat satu `activeBranchId`. Katalog, harga, stok, ongkir, dan promo mengikuti cabang aktif.
-   - Pindah cabang saat keranjang terisi wajib memvalidasi ulang stok; tampilkan toast jujur jika ada barang habis.
+   - Lokasi dipilih sebelum katalog lewat gerbang **Pilih lokasi**; saran lokasi terdekat hanya setelah izin browser eksplisit, dan koordinat tidak disimpan/dikirim.
+   - Selama keranjang berisi, cabang terkunci (header berganti ikon kunci, cabang lain `disabled`). Pindah cabang hanya lewat **Kosongkan keranjang & ganti cabang** dengan konfirmasi; checkout menampilkan cabang statis.
 2. **`branch_admin`** — terisolasi 100% pada `branch_id` miliknya. Pesanan cabang lain tidak boleh muncul.
 3. **`owner`** — executive view read-only. Tanpa tombol proses pesanan kasir. Hanya omzet gabungan, perbandingan cabang, SLA, dan peringatan stok kritis.
 
 ## Seed Resmi
 
-- Member: Budi Santoso — WhatsApp `081274001122` — kode `FGJ-2026-8841` — 12.500 poin.
+- Member: Beta Tester — WhatsApp `081274001122` — kode `FGJ-2026-8841` — 12.500 poin.
 - Cabang:
   1. `FG-JMB-01` Sentot Ali Basya — Jambi (pusat)
   2. `FG-JMB-02` One Mayang — Jambi

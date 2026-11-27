@@ -11,7 +11,7 @@
 - **Tipografi:** Plus Jakarta Sans (UI) + JetBrains Mono (kode member, angka tabular). Bobot maksimum 700.
 - **Responsif:** mobile acuan 390 px, desktop 1280 px (kontainer 1200 px, grid 4 kolom, nav atas). Bukan bingkai ponsel 412 px.
 - **Shell:** header sticky (logo, pemilih cabang, poin, keranjang), bottom nav 5 tab (Beranda, Belanja, Promo, Pesanan, Akun).
-- **Pemilih cabang:** chip kota + kartu daftar (alamat, jarak, jam buka, gratis ongkir). Tanpa peta interaktif.
+- **Pemilih cabang:** chip kota + kartu daftar (alamat, jarak, jam buka, gratis ongkir). Tanpa peta interaktif. Lokasi dipilih lewat gerbang penuh sebelum katalog; tombol **Gunakan lokasi terdekat** meminta izin browser eksplisit, dan cabang terkunci selama keranjang berisi.
 
 ## Rujukan Per Bagian
 

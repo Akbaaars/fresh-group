@@ -15,6 +15,7 @@ Migrasi UI berjalan layar demi layar di [`web/`](web/), prototipe lama yang masi
 | <img src="web/previews/orders-store-mobile.png" alt="Transaksi toko mobile" width="300" /> | <img src="web/previews/orders-store-desktop.png" alt="Transaksi toko desktop" width="640" /> |
 | <img src="web/previews/account-mobile.png" alt="Akun mobile" width="300" /> | <img src="web/previews/account-desktop.png" alt="Akun desktop" width="640" /> |
 | <img src="web/previews/checkout-mobile.png" alt="Checkout mobile" width="300" /> | <img src="web/previews/checkout-desktop.png" alt="Checkout desktop" width="640" /> |
+| <img src="web/previews/location-mobile.png" alt="Gerbang pilih lokasi mobile" width="300" /> | <img src="web/previews/location-desktop.png" alt="Gerbang pilih lokasi desktop" width="640" /> |
 | <img src="web/previews/admin-mobile.png" alt="Admin cabang mobile" width="300" /> | <img src="web/previews/admin-desktop.png" alt="Admin cabang desktop" width="640" /> |
 | <img src="web/previews/owner-mobile.png" alt="Owner HQ mobile" width="300" /> | <img src="web/previews/owner-desktop.png" alt="Owner HQ desktop" width="640" /> |
 
@@ -22,9 +23,9 @@ Migrasi UI berjalan layar demi layar di [`web/`](web/), prototipe lama yang masi
 
 | Area | Status | Lokasi |
 | :--- | :--- | :--- |
-| PoC UI baru (arah A · Clean Commerce) | Semua layar target pelanggan selesai dan responsif 390/1280: Beranda, Belanja, Promo, Pesanan, Akun, Checkout. Belanja mencakup Sering dibeli, daftar rutin terjadwal dengan Tambah semua/Pilih item, dan sheet Buat daftar. Promo mencakup Harga Spesial, Tebus Murah dengan progres syarat cabang, dan voucher dengan salin kode. Pesanan memisahkan Transaksi di Aplikasi dan Transaksi di Toko dengan empty state jujur dan jalur Kartu Kasir. Akun menampilkan profil, kartu member, stat tile, menu nyata, serta baris jujur berlabel Menyusul. Checkout menghitung ongkir, voucher, dan poin dari cabang aktif dengan sheet Periksa pesanan; pengiriman pesanan dan pembayaran menunggu integrasi ke API Fase 2. Mode demo tiga peran menambahkan **Admin cabang** (antrean kosong jujur, toggle stok per cabang yang memengaruhi katalog pelanggan, isolasi `branch_id`) dan **Owner HQ** (read-only, KPI omzet/SLA ditandai belum tersedia, peringatan stok dari state nyata, tanpa tombol kasir). Quality gate: `strict` + `noUncheckedIndexedAccess`, ESLint, Prettier, dan Zod. | [`web/`](web/) |
+| PoC UI baru (arah A · Clean Commerce) | Semua layar target pelanggan selesai dan responsif 390/1280: Beranda, Belanja, Promo, Pesanan, Akun, Checkout. Wajib masuk lewat OTP sebelum katalog tampil; keranjang menempel di akun (`GET/PUT /v1/cart`), bukan localStorage. Setelah masuk, gerbang **Pilih lokasi** muncul sekali per perangkat (`fresh-group.branch.v1`) dengan segmented Antar/Ambil, chip kota, dan kartu cabang; tombol **Gunakan lokasi terdekat** meminta izin browser secara eksplisit lalu memilih cabang terdekat dari jarak haversine `±x,x km` (koordinat perkiraan, tidak disimpan/dikirim). Selama keranjang berisi, cabang terkunci: chevron header berganti ikon kunci, cabang lain `disabled`, dan pindah hanya lewat **Kosongkan keranjang & ganti cabang**; Checkout menampilkan cabang sebagai baris statis. Header dua tingkat dengan pencarian lengket, saran populer/riwayat/produk, scan barcode, favorit, dan notifikasi. Belanja mencakup Sering dibeli, daftar rutin terjadwal dengan Tambah semua/Pilih item, dan sheet Buat daftar. Promo mencakup Harga Spesial, Tebus Murah dengan progres syarat cabang, dan voucher dengan salin kode. Pesanan memisahkan Transaksi di Aplikasi dan Transaksi di Toko dengan empty state jujur dan jalur Kartu Kasir. Akun menampilkan profil, kartu member, stat tile, menu nyata, serta baris jujur berlabel Menyusul. Checkout menghitung ongkir, voucher, dan poin dari cabang aktif dengan sheet Periksa pesanan; pengiriman pesanan dan pembayaran menunggu integrasi ke API Fase 2. Mode demo tiga peran menambahkan **Admin cabang** (antrean kosong jujur, toggle stok per cabang yang memengaruhi katalog pelanggan, isolasi `branch_id`) dan **Owner HQ** (read-only, KPI omzet/SLA ditandai belum tersedia, peringatan stok dari state nyata, tanpa tombol kasir). Quality gate: `strict` + `noUncheckedIndexedAccess`, ESLint, Prettier, dan Zod. | [`web/`](web/) |
 | Prototipe legacy | PWA + API `/v1` simulasi berjalan: katalog, keranjang, Tebus Murah, checkout, pelacakan, dashboard kasir/owner, sinkronisasi POS. Status rinci: 41 hijau · 16 merah · 20 belum. | [`legacy/`](legacy/) |
-| Backend produksi | Fase 2 dimulai (21 Nov 2026) tanpa Docker: scaffold NestJS 12 ESM, migrasi PostgreSQL 9 tabel + seed, dan `POST /v1/orders` atomik (JWT pelanggan, Zod, `Idempotency-Key`, safety stock, ledger poin). 31 test (20 unit + 11 integrasi PGlite) lolos. Database target Azure PostgreSQL; Redis, OTP, endpoint baca/admin/owner, payment gateway, dan adapter POS belum dibuat. | [`backend/`](backend/) |
+| Backend produksi | Fase 2 berjalan tanpa Docker: NestJS 12 ESM, migrasi PostgreSQL 9 tabel inti + `otp_challenges` + `member_cart_items`, seed demo, `GET /v1/health`, `POST/GET /v1/orders` (JWT pelanggan, Zod, `Idempotency-Key`, safety stock, ledger poin), `POST /v1/auth/request-otp` + `verify-otp` (HMAC, TTL 5 menit, rate limit di PostgreSQL), `GET/PUT /v1/cart`, dan CORS untuk SWA. 59 test (unit + integrasi PGlite) lolos. Database target Azure PostgreSQL; Redis, katalog, endpoint admin/owner, payment gateway, WhatsApp nyata, dan adapter POS belum dibuat. | [`backend/`](backend/) |
 | Aplikasi native | Belum dimulai. Target: React Native + Expo (Fase 4). | [`mobile/`](mobile/) |
 
 > `mobile/` masih berisi README target. Kode dibuat saat fasenya dimulai. Backend sudah berisi kode nyata; status rinci ada di [`backend/README.md`](backend/README.md).
@@ -82,7 +83,7 @@ npm install --legacy-peer-deps
 npm run dev:web
 ```
 
-Berjalan di `http://localhost:5180`. Data demo berasal dari [`web/src/data/seed.ts`](web/src/data/seed.ts) dan mengikuti [`DESIGN.md`](DESIGN.md).
+Berjalan di `http://localhost:5180`. Data katalog berasal dari [`web/src/data/seed.ts`](web/src/data/seed.ts) dan mengikuti [`DESIGN.md`](DESIGN.md). Login OTP, keranjang akun, checkout, dan riwayat memakai API backend: secara default PoC memanggil API Azure yang sudah live, dan `VITE_API_URL` dapat diarahkan ke API lokal (`VITE_API_URL=http://localhost:3001 npm run dev:web` setelah `npm run dev:api`). Tanpa API terjangkau, layar masuk menampilkan pesan "Tidak dapat menghubungi server Fresh Group" — bukan sesi palsu.
 
 ### Prototipe legacy
 
@@ -106,7 +107,7 @@ npm run token:dev                      # token JWT untuk member FGJ-2026-8841
 npm run dev:api                        # http://localhost:3001/v1/health
 ```
 
-`backend/.env` tidak di-commit. Detail kontrak, contoh `curl` checkout, ID seed, dan daftar yang belum dibuat ada di [`backend/README.md`](backend/README.md).
+`backend/.env` tidak di-commit. Migrasi juga dijalankan otomatis saat API boot (advisory lock) sehingga App Service tidak bergantung pada langkah manual. Detail kontrak, contoh `curl` checkout, ID seed, dan daftar yang belum dibuat ada di [`backend/README.md`](backend/README.md).
 
 ## Script
 
@@ -143,7 +144,7 @@ npm run lint && npm test && npm run build
 npm run verify:api
 ```
 
-Status terakhir (21 November 2026): test legacy **8/8** dan backend **31/31** lolos, semua typecheck bersih, ESLint dan Prettier `web/` serta `backend/` bersih, ketiga build berhasil. Untuk perubahan UI, layar diperiksa langsung pada 390 px dan 1280 px — bukan hanya typecheck. Smoke test backend tanpa database hidup mengembalikan `401`/`400`/`503` sesuai kontrak, bukan crash.
+Status terakhir (27 November 2026): test legacy **8/8** dan backend **59/59** lolos, semua typecheck bersih, ESLint dan Prettier `web/` serta `backend/` bersih, ketiga build berhasil. Untuk perubahan UI, layar diperiksa langsung pada 390 px dan 1280 px — bukan hanya typecheck. Smoke test backend tanpa database hidup mengembalikan `401`/`400`/`503` sesuai kontrak, bukan crash.
 
 > Tooling `web/` memakai TypeScript 7 untuk `tsc`. Karena typescript-eslint belum mendukung API TS 7, paket `typescript` di-alias ke `@typescript/typescript6` (resmi dari tim TypeScript) dan TS 7 dipasang sebagai `@typescript/native`. `npx tsc` tetap TS 7; `tsc6` tersedia untuk tooling.
 
@@ -191,7 +192,7 @@ Detail dan peringatan F1 ada di [`backend/README.md`](backend/README.md). Tanpa 
 - **Cabang:** Sentot Ali Basya dan One Mayang (Jambi), Ulu (Palembang), Jatiuwung (Tangerang).
 - **Voucher:** `FRESHHEMAT10` (potongan Rp 10.000, min. Rp 50.000) dan `ONGKIRGRATIS`.
 
-Jarak, ongkir, dan stok pada data demo adalah estimasi yang wajar, bukan tarikan langsung dari POS.
+Jarak, ongkir, dan stok pada data demo adalah estimasi yang wajar, bukan tarikan langsung dari POS. Koordinat cabang juga titik perkiraan untuk saran **lokasi terdekat**; karena itu jarak ditampilkan dengan awalan `±`. Cabang terkunci selama keranjang berisi agar harga dan total tidak tertukar antar cabang.
 
 ## API Backend Fase 2
 
@@ -200,9 +201,14 @@ Berjalan di `backend/` (NestJS, prefix `/v1`). Kontrak lengkap dan contoh reques
 | Method | Endpoint | Keterangan |
 | :--- | :--- | :--- |
 | `GET` | `/v1/health` | Status API dan koneksi PostgreSQL |
+| `POST` | `/v1/auth/request-otp` | Kirim OTP (simulasi WhatsApp); rate limit 3/nomor/10 menit + 10/IP/jam di PostgreSQL |
+| `POST` | `/v1/auth/verify-otp` | Verifikasi OTP (HMAC, TTL 5 menit), terbitkan JWT pelanggan |
 | `POST` | `/v1/orders` | Checkout atomik; Bearer JWT `customer` + `Idempotency-Key` UUID v4 |
+| `GET` | `/v1/orders` | Riwayat pesanan pelanggan (`limit` 1–50) |
+| `GET` | `/v1/cart` | Isi keranjang akun member |
+| `PUT` | `/v1/cart` | Ganti seluruh isi keranjang akun dalam satu transaksi |
 
-Endpoint OTP, katalog, riwayat, admin cabang, owner, dan integrasi POS **belum dibuat** dan tidak disimulasikan di API baru.
+Endpoint katalog, admin cabang, owner, dan integrasi POS **belum dibuat** dan tidak disimulasikan di API baru. PoC `web/` masih memakai katalog seed sampai endpoint katalog tersedia.
 
 ## API Prototipe Legacy
 
@@ -249,7 +255,7 @@ Arah **A · Clean Commerce**: kanvas putih, border 1 px, radius kecil, kepadatan
 ## Roadmap Ringkas
 
 1. **Fase 1 — Prototipe & PoC UI.** Migrasi layar di `web/`: Beranda → Belanja → Promo → Pesanan → Akun → Checkout.
-2. **Fase 2 — Backend produksi & pilot.** Berjalan tanpa Docker: NestJS (ESM), PostgreSQL Azure, migrasi 9 tabel, checkout atomik `/v1/orders`. Berikutnya Redis/OTP, endpoint baca & admin/owner, lalu `StandaloneDashboardAdapter` dan go-live terbatas.
+2. **Fase 2 — Backend produksi & pilot.** Berjalan tanpa Docker: NestJS (ESM), PostgreSQL Azure, migrasi 9 tabel inti + `otp_challenges` + `member_cart_items`, auth OTP PostgreSQL, checkout atomik `/v1/orders`, riwayat pesanan, dan keranjang akun. Berikutnya Redis, endpoint katalog & admin/owner, lalu `StandaloneDashboardAdapter` dan go-live terbatas.
 3. **Fase 3 — Integrasi Custom POS.** Sinkronisasi stok/harga dua arah, pesanan masuk antrean kasir, earn poin offline.
 4. **Fase 4 — Native Android/iOS.** Expo, kamera scan, push notification, rilis store.
 

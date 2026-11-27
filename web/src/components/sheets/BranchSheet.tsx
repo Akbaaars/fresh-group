@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, MapPin, Store, Truck, X } from 'lucide-react';
+import { Check, Lock, MapPin, Store, Truck, X } from 'lucide-react';
 import type { Branch, City } from '../../data/seed';
 import { BRANCHES, CITIES } from '../../data/seed';
 import { money } from '../../lib/format';
@@ -11,8 +11,10 @@ interface BranchSheetProps {
   branch: Branch;
   fulfillment: Fulfillment;
   variant?: 'customer' | 'admin';
+  locked?: boolean;
   onFulfillment: (fulfillment: Fulfillment) => void;
   onSelect: (branch: Branch) => void;
+  onClearCart?: () => void;
   onClose: () => void;
 }
 
@@ -20,13 +22,17 @@ export default function BranchSheet({
   branch,
   fulfillment,
   variant = 'customer',
+  locked = false,
   onFulfillment,
   onSelect,
+  onClearCart,
   onClose,
 }: BranchSheetProps) {
   const isAdmin = variant === 'admin';
   const [city, setCity] = useState<City>(branch.city);
+  const [confirmClear, setConfirmClear] = useState(false);
   const cityBranches = BRANCHES.filter((item) => item.city === city);
+  const branchLocked = locked && !isAdmin;
 
   return (
     <div className="sheet-layer">
@@ -57,7 +63,9 @@ export default function BranchSheet({
             <p>
               {isAdmin
                 ? 'Simulasi login admin. Hanya data cabang terpilih yang dimuat.'
-                : 'Harga dan stok mengikuti cabang aktif.'}
+                : branchLocked
+                  ? 'Cabang terkunci karena keranjang sudah berisi.'
+                  : 'Harga dan stok mengikuti cabang aktif.'}
             </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
@@ -65,6 +73,21 @@ export default function BranchSheet({
           </button>
         </div>
         <div className="sheet-body">
+          {branchLocked ? (
+            <div className="branch-lock" role="status">
+              <span className="bl-ico">
+                <Lock size={14} aria-hidden="true" />
+              </span>
+              <div>
+                <strong>Cabang terkunci</strong>
+                <span>
+                  Keranjang sudah berisi, jadi harga dan stok dihitung dari cabang ini. Kosongkan
+                  keranjang dulu kalau mau pindah cabang.
+                </span>
+              </div>
+            </div>
+          ) : null}
+
           {isAdmin ? null : (
             <div className="seg" role="group" aria-label="Metode pemenuhan">
               <motion.button
@@ -126,14 +149,18 @@ export default function BranchSheet({
           <div className="branch-list">
             {cityBranches.map((item) => {
               const active = item.id === branch.id;
+              const disabled = branchLocked && !active;
               return (
                 <motion.button
                   key={item.id}
                   type="button"
                   className={`branch-card${active ? ' is-active' : ''}`}
-                  onClick={() => onSelect(item)}
+                  onClick={() => {
+                    if (!disabled) onSelect(item);
+                  }}
+                  disabled={disabled}
                   aria-pressed={active}
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={disabled ? undefined : { scale: 0.98 }}
                   transition={quick}
                 >
                   <span className="b-ico">
@@ -155,6 +182,41 @@ export default function BranchSheet({
               );
             })}
           </div>
+
+          {branchLocked ? (
+            <div className="branch-unlock">
+              {confirmClear ? (
+                <>
+                  <p>Isi keranjang akan dihapus dari akun, lalu cabang bisa diganti.</p>
+                  <div className="unlock-actions">
+                    <button
+                      className="text-link"
+                      type="button"
+                      onClick={() => setConfirmClear(false)}
+                    >
+                      Batal
+                    </button>
+                    <motion.button
+                      className="btn-primary"
+                      type="button"
+                      onClick={() => {
+                        setConfirmClear(false);
+                        onClearCart?.();
+                      }}
+                      whileTap={tap}
+                      transition={quick}
+                    >
+                      Ya, kosongkan keranjang
+                    </motion.button>
+                  </div>
+                </>
+              ) : (
+                <button className="text-link" type="button" onClick={() => setConfirmClear(true)}>
+                  Kosongkan keranjang & ganti cabang
+                </button>
+              )}
+            </div>
+          ) : null}
 
           <p className="sheet-hint">
             {isAdmin
