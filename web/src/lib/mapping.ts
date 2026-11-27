@@ -30,3 +30,9 @@ export function productApiId(productId: string): string {
   if (!id) throw new Error(`Produk ${productId} belum dipetakan ke API.`);
   return id;
 }
+
+/** Kebalikan dari productApiId; null bila produk tidak dikenal di katalog web. */
+export function productSlug(apiId: string): string | null {
+  const entry = Object.entries(PRODUCT_API_IDS).find(([, id]) => id === apiId);
+  return entry ? entry[0] : null;
+}

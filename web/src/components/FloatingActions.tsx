@@ -36,15 +36,17 @@ export default function FloatingActions({
         transition={quick}
       >
         <ShoppingCart size={20} aria-hidden="true" />
-        <motion.span
-          key={cartCount}
-          className="float-cart-count tabular"
-          initial={{ scale: 0.7, opacity: 0.4 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={spring}
-        >
-          {cartCount}
-        </motion.span>
+        {cartCount > 0 ? (
+          <motion.span
+            key={cartCount}
+            className="float-cart-count tabular"
+            initial={{ scale: 0.7, opacity: 0.4 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={spring}
+          >
+            {cartCount}
+          </motion.span>
+        ) : null}
       </motion.button>
     </div>
   );

@@ -131,6 +131,12 @@ Hanya **dua keluarga font**:
 - **Strip member:** kartu putih kompak yang menumpuk −26 px (mobile) / −24 px (desktop) di tepi bawah band hijau Beranda; padding 8/9 px, avatar inisial 25/28 px, sapaan 11,5/12,5 px, level + kode member 8/8,5 px, tombol **Kartu Kasir** 28/32 px. Pill statistik **Poin / Voucher / Level** (label 8,5 px, nilai 11/12 px) tersusun sebagai rail geser horizontal satu baris—pill `flex: 1 0 auto` selebar isinya, menambah menu baru cukup menambah pill dan rail menggeser ke kiri tanpa memotong teks. Desktop: sapaan kiri, rail dibatasi 62% lebar kartu agar tetap bisa di-scroll.
 - **Mode demo:** tombol utilitas **Demo peran** kini **mengambang** (ikon labu 40 px, border putus-putus) tepat di atas tombol keranjang kanan bawah, disembunyikan di checkout; membuka sheet tiga peran. Admin cabang dan Owner memakai header demo sendiri — logo, badge oranye "Mode demo", dan tombol **Keluar** — tanpa nav pelanggan, keranjang, atau chip poin. Berpindah peran tidak mengubah state pelanggan.
 
+### 5.2 Gerbang masuk & keranjang akun
+
+- **Wajib masuk:** tanpa sesi, seluruh aplikasi pelanggan diganti satu layar penuh `.login-gate` — kartu 412/440 px di latar `stone-50`, logo 34 px, judul 23/26 px 800, tiga poin manfaat 17 px, lalu formulir OTP yang sama dengan sheet. Tidak ada header, nav, dock, atau konten toko sebelum masuk; sesi kedaluwarsa mengembalikan layar ini dengan catatan oranye "Sesi kamu berakhir".
+- **Penyimpanan sesi:** `localStorage` hanya menyimpan token + ringkasan member (`fresh-group.session.v1`) agar tidak perlu masuk ulang tiap muat. **Keranjang tidak pernah ditulis ke localStorage/sessionStorage.** Setelah masuk, `GET /v1/cart` memuat isi akun; setiap perubahan dikirim `PUT /v1/cart` (replace-all, debounce 600 ms) dan keluar menghentikan sinkronisasi sehingga tampilan kosong sementara isi tetap di akun.
+- **Kejujuran status:** selama keranjang akun dimuat tampil splash logo + spinner "Menyiapkan keranjang akun…"; bila endpoint gagal, keranjang tampil kosong dan toast menyebut belum bisa dimuat/tersimpan — tidak ada klaim tersimpan palsu.
+
 ---
 
 ## 6. Layar Beranda
@@ -236,6 +242,8 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 | Token warna & tipe                        | `web/src/index.css` (CSS variables `--fresh-*`, `--brand-*`, `--promo-*`, `--stone-*`)                                  |
 | Seed cabang/produk/member                 | `web/src/data/seed.ts`                                                                                                  |
 | Shell + state (cabang, keranjang, sheet)  | `web/src/App.tsx`                                                                                                       |
+| Gerbang masuk + formulir OTP             | `web/src/components/LoginGate.tsx`, `OtpForm.tsx`, `LoginSheet.tsx`                                                     |
+| Sinkronisasi keranjang akun               | `web/src/lib/useAccountCart.ts`, `web/src/lib/api.ts`, `web/src/lib/mapping.ts`                                        |
 | Header, dock mengambang, nav, strip       | `web/src/components/AppHeader.tsx`, `FloatingActions.tsx`, `BottomNav.tsx`, `MemberStrip.tsx`                          |
 | Layar Beranda                             | `web/src/components/HomeScreen.tsx`                                                                                     |
 | Layar Belanja + daftar rutin              | `web/src/components/BelanjaScreen.tsx`, `web/src/components/RoutineListCard.tsx`, `web/src/components/RoutineSheet.tsx` |

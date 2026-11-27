@@ -80,6 +80,16 @@ export interface OrderHistoryResult {
   member: { points_balance: number };
 }
 
+export interface CartItemPayload {
+  product_id: string;
+  qty: number;
+}
+
+export interface CartResult {
+  items: CartItemPayload[];
+  updated_at: string | null;
+}
+
 export type ApiPaymentMethod = 'QRIS' | 'VA' | 'COD' | 'KASIR';
 
 export interface CreateOrderPayload {
@@ -94,7 +104,7 @@ export interface CreateOrderPayload {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PUT';
   body?: unknown;
   token?: string;
   idempotencyKey?: string;
@@ -164,6 +174,14 @@ export function verifyOtp(phoneNumber: string, code: string): Promise<VerifyOtpR
 
 export function fetchOrders(token: string, limit = 20): Promise<OrderHistoryResult> {
   return request<OrderHistoryResult>(`/orders?limit=${limit}`, { token });
+}
+
+export function fetchCart(token: string): Promise<CartResult> {
+  return request<CartResult>('/cart', { token });
+}
+
+export function saveCart(token: string, items: CartItemPayload[]): Promise<CartResult> {
+  return request<CartResult>('/cart', { method: 'PUT', body: { items }, token });
 }
 
 export function createOrder(

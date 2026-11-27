@@ -10,6 +10,7 @@ import CheckoutScreen from './components/CheckoutScreen';
 import DemoHeader from './components/DemoHeader';
 import FloatingActions from './components/FloatingActions';
 import HomeScreen from './components/HomeScreen';
+import LoginGate from './components/LoginGate';
 import LoginSheet from './components/LoginSheet';
 import OrdersScreen from './components/OrdersScreen';
 import OwnerScreen from './components/OwnerScreen';
@@ -20,25 +21,33 @@ import BranchSheet from './components/sheets/BranchSheet';
 import MemberSheet from './components/sheets/MemberSheet';
 import RoleSheet from './components/sheets/RoleSheet';
 import type { Branch, Product, RoutineList } from './data/seed';
-import { BRANCHES, PRODUCTS, ROUTINE_LISTS } from './data/seed';
+import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS } from './data/seed';
 import type { CreateOrderResult } from './lib/api';
 import { firstOf } from './lib/collections';
 import type { Session } from './lib/session';
 import { clearSession, loadSession, saveSession } from './lib/session';
 import type { StockState } from './lib/stock';
 import { isAvailable } from './lib/stock';
+import { useAccountCart } from './lib/useAccountCart';
 import type { Fulfillment, Role, Screen, Sheet } from './types';
 
 const DEFAULT_BRANCH = firstOf(BRANCHES);
 
-export default function App() {
+type LogoutReason = 'manual' | 'expired';
+
+interface CustomerAppProps {
+  session: Session;
+  onSession: (session: Session) => void;
+  onLogout: (reason: LogoutReason) => void;
+}
+
+function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   const [role, setRole] = useState<Role>('customer');
   const [screen, setScreen] = useState<Screen>('home');
   const [branchId, setBranchId] = useState(DEFAULT_BRANCH.id);
   const [adminBranchId, setAdminBranchId] = useState(DEFAULT_BRANCH.id);
   const [stock, setStock] = useState<StockState>({});
   const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery');
-  const [cart, setCart] = useState<Record<string, number>>({ beras: 1, susu: 2 });
   const [catalogQuery, setCatalogQuery] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('Semua');
   const [catalogOnEntry, setCatalogOnEntry] = useState(false);
@@ -47,11 +56,22 @@ export default function App() {
   const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
-  const [session, setSession] = useState<Session | null>(() => loadSession());
-  const [pendingCheckout, setPendingCheckout] = useState(false);
 
   const branch = BRANCHES.find((item) => item.id === branchId) ?? DEFAULT_BRANCH;
   const adminBranch = BRANCHES.find((item) => item.id === adminBranchId) ?? DEFAULT_BRANCH;
+
+  const showToast = (text: string) => setToast({ id: Date.now(), text });
+
+  const {
+    cart,
+    setCart,
+    ready: cartReady,
+  } = useAccountCart({
+    token: session.token,
+    onExpired: () => onLogout('expired'),
+    onNotice: showToast,
+  });
+
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
   const availability = useMemo(() => {
     const map: Record<string, boolean> = {};
@@ -59,9 +79,11 @@ export default function App() {
     return map;
   }, [stock, branchId]);
 
-  const showToast = (text: string) => setToast({ id: Date.now(), text });
-
-  const add = (id: string) => setCart((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
+  const add = (id: string) =>
+    setCart((current) => ({
+      ...current,
+      [id]: Math.min(99, (current[id] ?? 0) + 1),
+    }));
 
   const dec = (id: string) =>
     setCart((current) => {
@@ -79,7 +101,7 @@ export default function App() {
     setCart((current) => {
       const next = { ...current };
       for (const item of items) {
-        if (item.qty > 0) next[item.id] = (next[item.id] ?? 0) + item.qty;
+        if (item.qty > 0) next[item.id] = Math.min(99, (next[item.id] ?? 0) + item.qty);
       }
       return next;
     });
@@ -99,46 +121,22 @@ export default function App() {
   };
 
   const openCheckout = () => {
-    if (!session) {
-      setPendingCheckout(true);
-      setSheet('login');
-      showToast('Masuk dulu untuk membuat pesanan.');
-      return;
-    }
     if (screen !== 'checkout') setReturnTo(screen);
     setScreen('checkout');
     window.scrollTo(0, 0);
   };
 
   const completeLogin = (next: Session) => {
-    saveSession(next);
-    setSession(next);
+    onSession(next);
     setSheet(null);
     showToast(`Masuk sebagai ${next.member.name}.`);
-    if (pendingCheckout) {
-      setPendingCheckout(false);
-      setReturnTo(screen);
-      setScreen('checkout');
-      window.scrollTo(0, 0);
-    }
-  };
-
-  const logout = () => {
-    clearSession();
-    setSession(null);
-    showToast('Sesi di perangkat ini diakhiri.');
   };
 
   const handleOrderCreated = (result: CreateOrderResult) => {
     setCart({});
-    setSession((current) => {
-      if (!current) return current;
-      const next: Session = {
-        ...current,
-        member: { ...current.member, points: result.member.points_balance },
-      };
-      saveSession(next);
-      return next;
+    onSession({
+      ...session,
+      member: { ...session.member, points: result.member.points_balance },
     });
     showToast(`Pesanan ${result.order.order_number} tersimpan.`);
   };
@@ -230,6 +228,19 @@ export default function App() {
     };
   }, [sheet]);
 
+  if (!cartReady) {
+    return (
+      <div className="app app--boot">
+        <div className="boot-splash" role="status" aria-live="polite">
+          <img className="boot-logo" src={LOGO_IMAGE} alt="" />
+          <span className="boot-spinner" aria-hidden="true" />
+          <p>Menyiapkan keranjang akun…</p>
+        </div>
+        <Toast id={toast?.id ?? 0} message={toast?.text ?? null} />
+      </div>
+    );
+  }
+
   return (
     <div className={screen === 'home' ? 'app app--home' : 'app'}>
       {role === 'customer' ? (
@@ -247,7 +258,7 @@ export default function App() {
               fulfillment={fulfillment}
               cart={cart}
               availability={availability}
-              member={session?.member ?? null}
+              member={session.member}
               onAdd={add}
               onDec={dec}
               onOpenMember={() => setSheet('member')}
@@ -266,7 +277,7 @@ export default function App() {
               query={catalogQuery}
               category={catalogCategory}
               entryCatalog={catalogOnEntry}
-              signedIn={Boolean(session)}
+              signedIn
               onQueryChange={setCatalogQuery}
               onCategoryChange={setCatalogCategory}
               onAdd={add}
@@ -312,15 +323,15 @@ export default function App() {
             <AccountScreen
               branch={branch}
               fulfillment={fulfillment}
-              routineCount={session ? routineLists.length : 0}
-              member={session?.member ?? null}
+              routineCount={routineLists.length}
+              member={session.member}
               onOpenBranch={() => setSheet('branch')}
               onOpenMember={() => setSheet('member')}
               onOpenPromo={openVouchers}
               onOpenShop={() => navigate('belanja')}
               onOpenOrders={() => navigate('orders')}
               onLogin={() => setSheet('login')}
-              onLogout={logout}
+              onLogout={() => onLogout('manual')}
             />
           )}
 
@@ -368,20 +379,13 @@ export default function App() {
         {role === 'customer' && sheet === 'member' ? (
           <MemberSheet
             key="member"
-            member={session?.member ?? null}
+            member={session.member}
             onLogin={() => setSheet('login')}
             onClose={() => setSheet(null)}
           />
         ) : null}
         {role === 'customer' && sheet === 'login' ? (
-          <LoginSheet
-            key="login"
-            onClose={() => {
-              setSheet(null);
-              setPendingCheckout(false);
-            }}
-            onSuccess={completeLogin}
-          />
+          <LoginSheet key="login" onClose={() => setSheet(null)} onSuccess={completeLogin} />
         ) : null}
         {role === 'admin' && sheet === 'adminBranch' ? (
           <BranchSheet
@@ -402,4 +406,27 @@ export default function App() {
       <Toast id={toast?.id ?? 0} message={toast?.text ?? null} />
     </div>
   );
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(() => loadSession());
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const applySession = (next: Session) => {
+    saveSession(next);
+    setSession(next);
+    setNotice(null);
+  };
+
+  const endSession = (reason: LogoutReason) => {
+    clearSession();
+    setSession(null);
+    setNotice(reason === 'expired' ? 'Sesi kamu berakhir. Masuk lagi untuk melanjutkan.' : null);
+  };
+
+  if (!session) {
+    return <LoginGate notice={notice} onSuccess={applySession} />;
+  }
+
+  return <CustomerApp session={session} onSession={applySession} onLogout={endSession} />;
 }
