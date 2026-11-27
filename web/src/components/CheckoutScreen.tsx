@@ -343,7 +343,6 @@ export default function CheckoutScreen({
           </button>
           <div>
             <span className="eyebrow">Ringkasan belanja</span>
-            <h1>Checkout</h1>
           </div>
           <span className="checkout-secure">
             <ShieldCheck size={13} aria-hidden="true" />

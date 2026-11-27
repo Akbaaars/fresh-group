@@ -98,14 +98,14 @@ Netral wajib **warm** (`stone`), bukan `slate`/`zinc` yang kebiruan.
 
 Hanya **dua keluarga font**:
 
-| Peran              | Font                  | Ukuran/Berat      | Catatan                        |
-| :----------------- | :-------------------- | :---------------- | :----------------------------- |
-| Wordmark & display | **Plus Jakarta Sans** | 20–32 px, 700     | Hanya hero, judul layar, total |
-| UI & body          | **Plus Jakarta Sans** | 11–14 px, 400–600 | Default antarmuka              |
-| Kode & nomor       | **JetBrains Mono**    | 10–13 px, 500–600 | Kode member, invoice, OTP      |
+| Peran              | Font                  | Ukuran/Berat        | Catatan                        |
+| :----------------- | :-------------------- | :------------------ | :----------------------------- |
+| Wordmark & display | **Plus Jakarta Sans** | 24–34 px, 700       | Hanya hero, judul layar, total |
+| UI & body          | **Plus Jakarta Sans** | 11,5–16 px, 500–600 | Body dasar 15 px / 500         |
+| Kode & nomor       | **JetBrains Mono**    | 10,5–13,5 px, 500–600 | Kode member, invoice, OTP    |
 
-- Skala: 10 / 11 / 12 / 13 / 14 / 16 / 18 / 20 / 24 / 32 px.
-- Bobot maksimum **700**, hanya hero dan total pembayaran. Jangan 800/900.
+- Skala 0,5 px: **8–15 px** untuk UI kecil (label, meta, nav), **16–21 px** untuk judul blok, **24–34 px** untuk display. Tidak ada teks di bawah 7,5 px (badge grosir `.p-tier` di kartu sempit).
+- Teks body mewarisi **15 px / 500**; 600 untuk penekanan, label, dan tombol; **700** hanya hero, judul layar, dan total pembayaran. Jangan 800/900.
 - Sentence case; uppercase hanya untuk badge pendek.
 - **Wajib `tabular-nums`** pada semua Rupiah, qty, poin, kode, tanggal, invoice.
 - Line-height 1.4–1.6 paragraf; 1.15–1.25 judul.
@@ -125,10 +125,11 @@ Hanya **dua keluarga font**:
 
 ### 5.1 Shell aplikasi
 
-- **Header lengket** putih 94% + blur, border bawah 1 px, tinggi 60 px mobile / 68 px desktop. Kiri: logo 36 px + nama cabang + `kota · Antar/Ambil · jam buka`. Desktop: nav 5 tab dengan garis bawah `fresh-600`. Kanan: tombol keranjang `fresh-600` dengan jumlah `tabular-nums`.
-- **Nav bawah (mobile):** 5 tab — Beranda, Belanja, Promo, Pesanan, Akun; tinggi 58 px + safe area; ikon Phosphor 21 px `regular` → `fill` saat aktif, indikator garis atas `fresh-600`; label 9 px 600.
-- **Strip member:** kartu putih yang menumpuk −26 px (mobile) / −24 px (desktop) di tepi bawah band hijau Beranda; avatar inisial, sapaan nama, level + kode member, pill statistik berikon **Poin / Voucher / Level**, dan tombol **Kartu Kasir** (QR, solid hijau).
-- **Mode demo:** tombol utilitas **Demo peran** di header pelanggan (ikon labu; label tampil ≥640 px, disembunyikan di checkout) membuka sheet tiga peran. Admin cabang dan Owner memakai header demo sendiri — logo, badge oranye "Mode demo", dan tombol **Keluar** — tanpa nav pelanggan, keranjang, atau chip poin. Berpindah peran tidak mengubah state pelanggan.
+- **Header** hijau solid `fresh-600` tanpa blur, tinggi 60 px mobile / 68 px desktop, **polos dan hanya berisi teks di kiri** — tanpa keranjang atau tombol demo; nav tab hanya muncul di desktop dan duduk di kiri setelah judul. Judulnya mengikuti layar: Beranda menampilkan logo 36 px + nama cabang + chevron (tap = ganti cabang), layar lain judul pendek 16/17 px 700 — `Belanja`, `Promo`, `Riwayat Pesanan`, `Akun`, `Checkout` — sehingga judul di dalam konten tidak diulang. Header **ikut tergulir** di Beranda — pencarian yang naik dari band menggantikannya sebagai baris atas (lihat §6); di layar lain **lengket di atas** (`position: sticky`) agar judul dan konteks tetap terbaca. Teks putih (teks kecil ≥92% putih agar kontras AA). Desktop: nav 5 tab duduk di kiri setelah judul, dipisah garis putih 1 px tipis agar judul tidak terbaca sebagai tab pertama.
+- **Nav bawah (mobile):** 5 tab — Beranda, Belanja, Promo, Pesanan, Akun; tinggi 58 px + safe area; ikon Phosphor 21 px `regular` → `fill` saat aktif, indikator garis atas `fresh-600`; label 9,5 px 600.
+- **Dock mengambang (pelanggan):** keranjang bulat 52 px putih dengan ikon hijau + badge jumlah hijau di kanan bawah — 12 px di atas nav bawah (mobile) / 24 px dari tepi (desktop) — dan tombol **Demo peran** 40 px 10 px di atasnya. `z-float` (25): di atas konten, di bawah nav, sheet, dan toast; disembunyikan di checkout yang sudah punya bar total sendiri. Konten diberi ruang bawah ekstra (`--nav-h` + 84 px) agar kartu terakhir tidak tertutup dock.
+- **Strip member:** kartu putih kompak yang menumpuk −26 px (mobile) / −24 px (desktop) di tepi bawah band hijau Beranda; padding 8/9 px, avatar inisial 25/28 px, sapaan 11,5/12,5 px, level + kode member 8/8,5 px, tombol **Kartu Kasir** 28/32 px. Pill statistik **Poin / Voucher / Level** (label 8,5 px, nilai 11/12 px) tersusun sebagai rail geser horizontal satu baris—pill `flex: 1 0 auto` selebar isinya, menambah menu baru cukup menambah pill dan rail menggeser ke kiri tanpa memotong teks. Desktop: sapaan kiri, rail dibatasi 62% lebar kartu agar tetap bisa di-scroll.
+- **Mode demo:** tombol utilitas **Demo peran** kini **mengambang** (ikon labu 40 px, border putus-putus) tepat di atas tombol keranjang kanan bawah, disembunyikan di checkout; membuka sheet tiga peran. Admin cabang dan Owner memakai header demo sendiri — logo, badge oranye "Mode demo", dan tombol **Keluar** — tanpa nav pelanggan, keranjang, atau chip poin. Berpindah peran tidak mengubah state pelanggan.
 
 ---
 
@@ -136,9 +137,9 @@ Hanya **dua keluarga font**:
 
 Urutan tetap dari atas ke bawah:
 
-1. **Band beranda** — panel hijau solid `fresh-600` radius 18/22 px, berisi kicker cabang + kota, judul 23/32 px, copy gratis ongkir/ambil sesuai cabang, pencarian putih 46/50 px, dan segmented **Antar/Ambil** dengan indikator `layoutId`. Desktop: dua kolom (copy kiri, pencarian + toggle kanan). Tanpa tombol scan/favorit yang belum berfungsi.
+1. **Band pencarian beranda** — hanya pencarian produk, rapat di bawah header (6 px mobile / 10 px desktop). Latar `fresh-600` memanjang dari header lalu memudar ke transparan (gradien ±150 px/176 px) di area strip member. Saat halaman digulir, **header ikut tergulir** dan pencarian di band naik bersama halaman, menumpuk di atas header; begitu mencapai puncak, bar itu **berhenti di `top: 0`** dan menjadi baris atas — satu kontrol `.home-pin` (`position: fixed`) yang `top`-nya dihitung tiap frame dari posisi kotak band ditambah padding bar, sementara form di band menjadi spacer `visibility: hidden` yang hanya menjaga tata letak — **tidak pernah ada dua kotak pencarian di layar**. Plat putih di belakang bar (`--plate`) adalah **kotak putih pekat tanpa gradien** yang menyala 0 → 1 sepanjang **56 px gulir pertama** dengan kurva ease-in, jadi bar berubah dari kotak di atas band hijau menjadi bar putih penuh tepat ketika header hilang, ditambah bayangan tipis 10 px yang ikut menyala bersama platnya. Bar ini **satu-satunya pencarian yang bisa ditekan** di semua posisi gulir — kotak di band hanya spacer `visibility: hidden` — sehingga tidak pernah ada bar yang terlihat tapi mati. Mobile: kotak 46 px lebar penuh; desktop: 50 px, maks. 640 px, sejajar dengan band. Input band dan bar melayang berbagi `query` yang sama. Tanpa judul, kicker, copy, segmented Antar/Ambil, atau tombol scan/favorit.
 2. **Strip member** — kartu putih menumpuk di tepi bawah band (lihat 5.1). Di desktop tombol QR menampilkan label "Kartu Kasir".
-3. **Hero** — foto nyata, tint `fresh-50`, eyebrow "Harga cabang aktif" tanpa tanggal kampanye, judul 19 px mobile / 32 px desktop, copy harga cabang aktif, CTA hijau **Mulai belanja** + tautan **Lihat promo**. Mobile: media 16:7 penuh di atas copy; desktop: dua kolom dengan media 300 px di kanan.
+3. **Hero** — foto nyata, tint `fresh-50`, eyebrow "Harga cabang aktif" tanpa tanggal kampanye, judul 20 px mobile / 33,5 px desktop, copy harga cabang aktif, CTA hijau **Mulai belanja** + tautan **Lihat promo**. Mobile: media 16:7 penuh di atas copy; desktop: dua kolom dengan media 300 px di kanan.
 4. **Trust row** (desktop) — gratis ongkir, garansi segar, siap diambil.
 5. **Pintasan kategori** — grid 6 kolom penuh (bukan rail): Sayur, Sembako, Daging, Sarapan, Semua, Promo. Ikon Phosphor `duotone` 24/26 px dalam wadah radius 14 px `fresh-50`; tile Promo memakai surface `promo-50` + ikon `promo-600`. Desktop menambah border kartu. Setiap tile membuka Katalog dengan filter kategori aktif; tile **Semua** menampilkan seluruh katalog.
 6. **Harga Super** — judul dengan bolt merah dan tautan **Semua promo**; tanpa hitung mundur/penanda waktu rekaan; kartu kompak **2 kolom mobile / 4 kolom desktop** (keempat item tampil); foto 1:1, label kategori merah di bawah foto, harga coret + harga promo + tombol keranjang/stepper.
@@ -156,7 +157,8 @@ Urutan tetap dari atas ke bawah:
 - **Checkout:** dua kolom desktop — kiri (metode pemenuhan, alamat/lokasi, jadwal, pembayaran, catatan), kanan ringkasan lengket (progres gratis ongkir, item, voucher, poin, total + CTA). Semua pilihan adalah state nyata: segmented Antar/Ambil, slot jadwal bergilir (slot hari ini disembunyikan setelah pukul 16.00), QRIS/VA/COD/Bayar di kasir (terakhir khusus pickup), voucher dengan syarat minimum, dan tukar 2.500 poin. Mobile: kartu bertumpuk + bar total lengket di atas nav bawah. CTA membuka sheet **Periksa pesanan** berisi rekapitulasi; sheet menyatakan eksplisit bahwa PoC belum mengirim pesanan (API dan pembayaran aktif di Fase 2). Empty cart menampilkan state kosong dengan CTA belanja.
 - **Admin cabang:** header cabang bertugas (nama, kota, jam) + **Ganti cabang** yang membuka sheet kota + kartu tanpa segmented Antar/Ambil; chip isolasi menampilkan kode cabang (`FG-…`). Kartu **Antrean pesanan** berisi empty state jujur ("Belum ada pesanan masuk", API Fase 2) dan alur status Masuk → Diterima → Disiapkan → Selesai. Kartu **Stok & ketersediaan** memuat 8 produk dengan toggle Tersedia/Habis (`role="switch"`); perubahan langsung memengaruhi katalog pelanggan di cabang itu dan cabang lain tidak terpengaruh. Kolom kanan: ketentuan cabang (ongkir, gratis ongkir, syarat tebus, jam, alamat), kampanye aktif read-only, dan panel **Isolasi data cabang**. Mobile satu kolom; desktop dua kolom (1.1fr / 0.9fr) dengan stok dua kolom.
 - **Owner HQ:** header **Hanya pantau** tanpa tombol proses pesanan. Catatan eksplisit bahwa omzet/transaksi/SLA belum tersedia sampai API pesanan aktif. 4 KPI: tiga nilai `—` dan **Stok habis** dari state nyata (seed + toggle admin). Kartu **Status cabang** menghitung Buka/Tutup dari jam buka seed saat render, stok habis per cabang, dan gratis ongkir. Panel dashed **Perbandingan omzet & SLA** (menunggu data nyata), **Peringatan stok** lintas cabang per produk, panel **Tanpa aksi kasir**, dan **Kampanye grup** dengan kode voucher. Mobile satu kolom; desktop grid dua kolom.
-- **Sheet cabang:** tab kota + daftar kartu cabang (alamat, jam, jarak, gratis ongkir) + segmented Antar/Ambil. Tanpa peta interaktif. Varian admin memakai data yang sama tanpa segmented dan menegaskan batas cabang.
+- **Halaman Cara belanja (pelanggan):** dibuka dari nama cabang di header (bukan sheet). Halaman penuh dengan bar hijau + tombol tutup, segmented **Antar/Ambil** 42 px, pencarian nama/alamat cabang, chip kota, dan kartu cabang (alamat, jam, jarak, gratis ongkir) dengan tanda aktif; hint ongkir atau instruksi ambil di bawah daftar, empty state saat pencarian kosong. Memilih cabang menutup halaman dan menampilkan toast.
+- **Sheet cabang (admin):** tab kota + daftar kartu cabang (alamat, jam, jarak, gratis ongkir) untuk **Ganti cabang** admin, tanpa segmented dan menegaskan batas cabang.
 - **Sheet Kartu Kasir:** kode member `font-mono`, barcode hitam-putih, poin, instruksi ke kasir.
 
 ---
@@ -191,7 +193,7 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 ## 9. Ikon & Gerak
 
 - Ikon hybrid: `@phosphor-icons/react` hanya untuk 5 tab nav bawah (`regular`/`fill`) dan 6 kategori Beranda (`duotone`); sisanya `lucide-react` dengan `strokeWidth={1.75}`. Ukuran 14–26 px. Tanpa emoji.
-- Transisi 150–200 ms; sheet slide-up 180 ms; tanpa parallax/confetti.
+- Transisi 150–200 ms; sheet slide-up 180 ms; tanpa parallax/confetti. Satu pengecualian: plat pencarian Beranda (`--plate`) dinyalakan oleh gulir lewat rAF tanpa animasi CSS — ease-in 0 → 1 sepanjang 56 px pertama — supaya bar yang naik dari band lalu berhenti sebagai baris atas terasa menyatu dengan jari.
 - Hormati `prefers-reduced-motion`.
 
 ---
@@ -234,7 +236,7 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 | Token warna & tipe                        | `web/src/index.css` (CSS variables `--fresh-*`, `--brand-*`, `--promo-*`, `--stone-*`)                                  |
 | Seed cabang/produk/member                 | `web/src/data/seed.ts`                                                                                                  |
 | Shell + state (cabang, keranjang, sheet)  | `web/src/App.tsx`                                                                                                       |
-| Header, nav bawah, strip member           | `web/src/components/AppHeader.tsx`, `BottomNav.tsx`, `MemberStrip.tsx`                                                  |
+| Header, dock mengambang, nav, strip       | `web/src/components/AppHeader.tsx`, `FloatingActions.tsx`, `BottomNav.tsx`, `MemberStrip.tsx`                          |
 | Layar Beranda                             | `web/src/components/HomeScreen.tsx`                                                                                     |
 | Layar Belanja + daftar rutin              | `web/src/components/BelanjaScreen.tsx`, `web/src/components/RoutineListCard.tsx`, `web/src/components/RoutineSheet.tsx` |
 | Layar Promo                               | `web/src/components/PromoScreen.tsx`                                                                                    |
@@ -243,10 +245,10 @@ Scrim 55% + blur ringan; panel bawah radius 18 px di mobile, terpusat 480 px di 
 | Layar Checkout                            | `web/src/components/CheckoutScreen.tsx`                                                                                 |
 | Layar Admin cabang                        | `web/src/components/AdminScreen.tsx`                                                                                    |
 | Layar Owner HQ                            | `web/src/components/OwnerScreen.tsx`                                                                                    |
-| Mode demo (switcher, header, sheet peran) | `web/src/components/DemoSwitcher.tsx`, `DemoHeader.tsx`, `web/src/components/sheets/RoleSheet.tsx`                      |
+| Mode demo (pengalih, header, sheet peran) | `web/src/components/FloatingActions.tsx`, `DemoHeader.tsx`, `web/src/components/sheets/RoleSheet.tsx`                  |
 | State demo, stok per cabang               | `web/src/App.tsx`, `web/src/lib/stock.ts`                                                                               |
 | Kartu produk & flash                      | `web/src/components/ProductCard.tsx`, `FlashCard.tsx`                                                                   |
-| Sheet cabang & Kartu Kasir                | `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx`                                                          |
+| Sheet cabang & Kartu Kasir                | `web/src/components/BranchPage.tsx`, `web/src/components/sheets/BranchSheet.tsx`, `MemberSheet.tsx`                     |
 | Konsep interaktif (review)                | `design/concepts/fresh-phase1-concept.html`                                                                             |
 | Preview konsep                            | `design/concepts/previews/*.png`                                                                                        |
 | Aset foto & logo PoC                      | `web/public/images/`                                                                                                    |

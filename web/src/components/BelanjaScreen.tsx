@@ -110,7 +110,6 @@ export default function BelanjaScreen({
     <main className="app-main">
       <div className="app-container">
         <div className="shop-head">
-          <h1>Belanja</h1>
           <p>
             {signedIn
               ? `Rutinitas dan katalog ${branch.name}, ${branch.city}.`

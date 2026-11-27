@@ -58,6 +58,7 @@
 
   /* Stack order, low to high. Every fixed layer uses one of these. */
   --z-header: 20;
+  --z-float: 25;
   --z-nav: 30;
   --z-checkout: 35;
   --z-sheet: 50;
@@ -80,7 +81,8 @@ body {
   background: var(--canvas);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 500;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
@@ -145,17 +147,24 @@ s {
 
 .app-main {
   flex: 1;
-  padding-bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
+  /* ruang untuk nav bawah + tombol keranjang mengambang */
+  padding-bottom: calc(var(--nav-h) + 84px + env(safe-area-inset-bottom));
 }
 
 /* ---------- Header ---------- */
 .app-head {
+  position: relative;
+  z-index: var(--z-header);
+  background: var(--primary);
+  color: #fff;
+}
+
+/* Beranda: header ikut tergulir, karena pencariannya yang naik jadi baris atas.
+   Layar lain tidak punya bar itu, jadi header tetap lengket agar identitas
+   cabang, metode, dan keranjang tidak hilang saat digulir. */
+.app:not(.app--home) .app-head {
   position: sticky;
   top: 0;
-  z-index: var(--z-header);
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
 }
 
 .head-row {
@@ -165,6 +174,19 @@ s {
   min-height: 60px;
 }
 
+/* Header polos: hanya judul halaman di kiri. Aksi (keranjang, mode demo) turun
+   jadi tombol mengambang di kanan bawah. */
+.head-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .branch-btn {
   display: flex;
   align-items: center;
@@ -172,7 +194,7 @@ s {
   min-width: 0;
   padding: 6px 0;
   text-align: left;
-  color: var(--text);
+  color: #fff;
 }
 
 .brand-logo {
@@ -193,23 +215,28 @@ s {
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 13px;
+  min-width: 0;
+  font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.branch-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .branch-top svg {
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.92);
   width: 13px;
   height: 13px;
 }
 
 .branch-sub {
   display: block;
-  font-size: 10px;
-  color: var(--muted);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.92);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -225,14 +252,18 @@ s {
 .app-nav button {
   position: relative;
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.92);
   border-bottom: 2px solid transparent;
 }
 
+.app-nav button:hover {
+  color: #fff;
+}
+
 .app-nav button.is-active {
-  color: var(--primary);
+  color: #fff;
   border-bottom-color: transparent;
 }
 
@@ -243,44 +274,70 @@ s {
   bottom: 0;
   height: 2px;
   border-radius: 2px;
-  background: var(--primary);
+  background: #fff;
 }
 
-.head-actions {
-  margin-left: auto;
+/* ---------- Floating dock (keranjang + mode demo) ---------- */
+.float-dock {
+  position: fixed;
+  right: 14px;
+  bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));
+  z-index: var(--z-float);
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
 }
 
-.cart-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  background: var(--primary);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.cart-count {
+.float-cart {
+  position: relative;
   display: grid;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--primary);
-  font-size: 10px;
+  box-shadow: 0 10px 24px rgba(28, 25, 23, 0.16);
+}
+
+.float-cart:hover {
+  background: var(--fresh-50);
+}
+
+.float-cart-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
-.cart-text {
-  display: none;
+.float-demo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--stone-500);
+  box-shadow: 0 6px 16px rgba(28, 25, 23, 0.1);
+}
+
+.float-demo:hover {
+  border-color: var(--accent-200);
+  color: var(--accent);
 }
 
 /* ---------- Bottom navigation ---------- */
@@ -309,7 +366,7 @@ s {
   min-height: 58px;
   padding: 5px 0 6px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 600;
 }
 
@@ -344,7 +401,7 @@ s {
   border-radius: 10px;
   background: var(--primary);
   color: #fff;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
@@ -356,12 +413,10 @@ s {
 .btn-add,
 .f-add,
 .icon-btn,
-.cart-btn,
 .chip,
 .cat,
 .role-row,
 .branch-card,
-.demo-switch,
 .shop-tabs button,
 .seg button,
 .bottom-nav button {
@@ -382,7 +437,7 @@ s {
   gap: 4px;
   padding: 4px;
   color: var(--primary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 
@@ -401,7 +456,7 @@ s {
 
 .sec-head h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.015em;
 }
@@ -416,7 +471,7 @@ s {
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -440,88 +495,60 @@ s {
 }
 
 /* ---------- Home band ---------- */
+.home-main {
+  background: linear-gradient(
+      180deg,
+      var(--primary) 0,
+      var(--primary) 62px,
+      rgba(46, 125, 30, 0) 150px
+    )
+    no-repeat top center / 100% 150px;
+}
+
 .home-band {
-  margin-top: 12px;
-  padding: 16px 16px 38px;
-  border-radius: 18px;
-  background: var(--primary);
+  margin-top: 0;
+  padding: 6px 0 36px;
+  background: transparent;
   color: #fff;
 }
 
-.home-band-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--primary-100);
+.home-pin {
+  --plate: 0;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-header);
+  padding: 6px 0 0;
+  background: rgba(255, 255, 255, var(--plate));
+  pointer-events: none;
 }
 
-.home-band h1 {
-  max-width: 24ch;
-  margin: 6px 0 4px;
-  font-size: 23px;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 700;
+/* Satu kotak sederhana: putih pekat tanpa gradien, dengan bayangan tipis yang
+   menyala bersama platnya supaya tidak ada garis asing saat masih di atas band. */
+.home-pin::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 10px;
+  background: linear-gradient(rgba(28, 25, 23, 0.07), rgba(28, 25, 23, 0));
+  opacity: var(--plate);
+  pointer-events: none;
 }
 
-.home-band p {
-  max-width: 44ch;
-  margin: 0;
-  font-size: 10.5px;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.78);
+.home-pin .home-search {
+  pointer-events: auto;
 }
 
-.home-mode {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin-top: 10px;
-  padding: 3px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  isolation: isolate;
+.home-pin .search-box {
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.14);
 }
 
-.home-mode button {
-  position: relative;
-  z-index: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 40px;
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.home-mode button svg {
-  position: relative;
-  z-index: 1;
-}
-
-.home-mode button > span:not(.home-mode-bg) {
-  position: relative;
-  z-index: 1;
-}
-
-.home-mode button.is-active {
+.home-pin .search-ico {
   color: var(--primary);
 }
 
-.home-mode-bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.12);
+.home-search--ghost {
+  visibility: hidden;
 }
 
 /* ---------- Search ---------- */
@@ -529,7 +556,7 @@ s {
   display: flex;
   align-items: stretch;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 0;
 }
 
 .search-box {
@@ -576,7 +603,8 @@ s {
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 12.5px;
+  color: var(--text);
+  font-size: 13px;
 }
 
 .search-box input::placeholder {
@@ -588,11 +616,11 @@ s {
   position: relative;
   z-index: 2;
   display: grid;
-  gap: 8px;
+  gap: 6px;
   margin: -26px 12px 0;
-  padding: 10px 11px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 12px 26px rgba(28, 25, 23, 0.1);
 }
@@ -600,13 +628,13 @@ s {
 .member-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .member-hello {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex: 1;
   min-width: 0;
 }
@@ -614,13 +642,13 @@ s {
 .member-avatar {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 25px;
+  height: 25px;
   flex: none;
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
 }
 
@@ -630,7 +658,7 @@ s {
 
 .member-id strong {
   display: block;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -645,19 +673,27 @@ s {
 }
 
 .member-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  gap: 5px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.member-stats::-webkit-scrollbar {
+  display: none;
 }
 
 .member-pill {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  padding: 5px 8px 6px;
+  gap: 0;
+  flex: 1 0 auto;
+  padding: 3px 7px 4px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--stone-50);
 }
 
@@ -665,13 +701,16 @@ s {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--muted);
   white-space: nowrap;
 }
 
-.member-pill:nth-child(1) .member-pill-label svg {
+.member-pill-label svg {
+  width: 9px;
+  height: 9px;
   color: var(--accent);
 }
 
@@ -679,25 +718,19 @@ s {
   color: var(--primary);
 }
 
-.member-pill:nth-child(3) .member-pill-label svg {
-  color: var(--accent);
-}
-
 .member-pill strong {
   font-size: 11px;
   line-height: 1.25;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .member-qr {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   flex: none;
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--primary);
   color: #fff;
 }
@@ -725,7 +758,7 @@ s {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -734,7 +767,7 @@ s {
 
 .hero h1 {
   margin: 5px 0 4px;
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.18;
   letter-spacing: -0.015em;
   font-weight: 700;
@@ -742,7 +775,7 @@ s {
 
 .hero p {
   margin: 0;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.45;
   color: var(--muted);
   display: -webkit-box;
@@ -762,11 +795,11 @@ s {
 .hero-cta .btn-primary {
   min-height: 40px;
   padding: 0 12px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .hero-cta .text-link {
-  font-size: 10.5px;
+  font-size: 11px;
   padding: 4px;
 }
 
@@ -788,7 +821,7 @@ s {
   flex-wrap: wrap;
   gap: 10px 14px;
   padding: 12px 2px 0;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
 }
 
@@ -818,7 +851,7 @@ s {
   padding: 6px 1px;
   border-radius: 10px;
   color: var(--text);
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
@@ -909,7 +942,7 @@ s {
   border-radius: 4px;
   background: var(--promo);
   color: #fff;
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -922,7 +955,7 @@ s {
   border-radius: 4px;
   background: #fff;
   color: var(--promo);
-  font-size: 7.5px;
+  font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
@@ -935,7 +968,7 @@ s {
   padding: 2px 3px;
   background: var(--promo);
   color: #fff;
-  font-size: 7px;
+  font-size: 7.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-align: center;
@@ -954,7 +987,7 @@ s {
 
 .p-meta {
   margin: 0;
-  font-size: 8px;
+  font-size: 8.5px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -964,7 +997,7 @@ s {
 .p-body h3 {
   margin: 2px 0 0;
   height: 26px;
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.3;
   font-weight: 600;
   display: -webkit-box;
@@ -980,19 +1013,19 @@ s {
 
 .p-price s {
   display: block;
-  font-size: 8px;
+  font-size: 8.5px;
   color: var(--muted);
 }
 
 .p-normal {
   display: block;
-  font-size: 8px;
+  font-size: 8.5px;
   color: var(--muted);
 }
 
 .p-price strong {
   display: block;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -1004,7 +1037,7 @@ s {
 .p-points {
   display: block;
   margin-top: 1px;
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -1020,7 +1053,7 @@ s {
   border-radius: 4px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 7px;
+  font-size: 7.5px;
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1028,7 +1061,7 @@ s {
 
 .p-saving {
   margin: 2px 0 0;
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 600;
   color: var(--primary);
 }
@@ -1043,7 +1076,7 @@ s {
   min-height: 30px;
   margin-top: 6px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -1093,7 +1126,7 @@ s {
   flex: 1;
   min-width: 16px;
   text-align: center;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -1111,7 +1144,7 @@ s {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.015em;
 }
@@ -1162,7 +1195,7 @@ s {
   border-radius: 4px;
   background: var(--promo);
   color: #fff;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
 }
 
@@ -1174,7 +1207,7 @@ s {
   padding: 3px 4px;
   background: var(--promo);
   color: #fff;
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 700;
   text-align: center;
   white-space: nowrap;
@@ -1192,7 +1225,7 @@ s {
 .f-body h3 {
   margin: 0;
   height: 32px;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.35;
   font-weight: 600;
   display: -webkit-box;
@@ -1207,13 +1240,13 @@ s {
 
 .f-price s {
   display: block;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
 .f-price strong {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
   color: var(--promo);
@@ -1228,7 +1261,7 @@ s {
   min-height: 34px;
   margin-top: 5px;
   border-radius: 7px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -1271,7 +1304,7 @@ s {
   flex: 1;
   min-width: 16px;
   text-align: center;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -1300,12 +1333,12 @@ s {
 
 .assurance strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .assurance p {
   margin: 2px 0 0;
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -1315,17 +1348,10 @@ s {
   margin-top: 16px;
 }
 
-.shop-head h1 {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
 .shop-head p {
   max-width: 560px;
   margin: 3px 0 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -1351,7 +1377,7 @@ s {
   min-height: 42px;
   border-radius: 9px;
   color: var(--stone-600);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 
@@ -1378,14 +1404,14 @@ s {
 
 .routine-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.015em;
 }
 
 .routine-head p {
   margin: 2px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -1397,7 +1423,7 @@ s {
   border-radius: 999px;
   background: var(--stone-50);
   color: var(--stone-600);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -1421,7 +1447,7 @@ s {
   border-radius: 9px;
   background: var(--primary-soft);
   color: var(--primary-strong);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -1457,7 +1483,7 @@ s {
 
 .routine-guest h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.3;
   letter-spacing: -0.015em;
 }
@@ -1465,7 +1491,7 @@ s {
 .routine-guest p {
   max-width: 520px;
   margin: 3px 0 0;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -1481,7 +1507,7 @@ s {
 .routine-guest-actions .btn-primary,
 .routine-guest-actions .btn-outline {
   min-height: 44px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .freq-rail {
@@ -1531,7 +1557,7 @@ s {
   border-radius: 5px;
   background: var(--surface);
   color: var(--primary-strong);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -1545,7 +1571,7 @@ s {
 .freq-body h3 {
   height: 28px;
   margin: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.35;
   font-weight: 600;
   display: -webkit-box;
@@ -1557,7 +1583,7 @@ s {
 .freq-meta {
   margin: 2px 0 0;
   overflow: hidden;
-  font-size: 8.5px;
+  font-size: 9px;
   color: var(--muted);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1572,12 +1598,12 @@ s {
 }
 
 .freq-price s {
-  font-size: 8.5px;
+  font-size: 9px;
   color: var(--stone-400);
 }
 
 .freq-price strong {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -1637,7 +1663,7 @@ s {
 .rl-head h3 {
   margin: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.25;
   font-weight: 600;
   white-space: nowrap;
@@ -1646,7 +1672,7 @@ s {
 
 .rl-head p {
   margin: 2px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
@@ -1660,7 +1686,7 @@ s {
   border-radius: 999px;
   background: var(--stone-50);
   color: var(--stone-600);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1713,7 +1739,7 @@ s {
   place-items: center;
   margin-left: -7px;
   color: var(--stone-600);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -1723,14 +1749,14 @@ s {
 
 .rl-total span {
   display: block;
-  font-size: 8.5px;
+  font-size: 9px;
   color: var(--muted);
 }
 
 .rl-total strong {
   display: block;
   margin-top: 1px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -1744,7 +1770,7 @@ s {
 .rl-add-all {
   min-height: 44px;
   padding: 0 12px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .btn-outline {
@@ -1758,7 +1784,7 @@ s {
   border-radius: 10px;
   background: var(--surface);
   color: var(--stone-600);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -1821,7 +1847,7 @@ s {
 .rl-item-info strong {
   display: block;
   overflow: hidden;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1830,7 +1856,7 @@ s {
 .rl-item-info small {
   display: block;
   margin-top: 1px;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
@@ -1857,7 +1883,7 @@ s {
 
 .rl-item-qty span {
   text-align: center;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -1875,13 +1901,13 @@ s {
 
 .rl-expand-foot span {
   display: block;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
 .rl-expand-foot strong {
   display: block;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -1889,13 +1915,13 @@ s {
   flex: none;
   min-height: 40px;
   padding: 0 12px;
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 .field-label {
   display: block;
   margin: 12px 0 5px;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1914,7 +1940,7 @@ s {
   border-radius: 9px;
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 .list-cadence {
@@ -1923,7 +1949,7 @@ s {
 
 .list-cadence button {
   min-height: 40px;
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 .pick-head {
@@ -1932,7 +1958,7 @@ s {
   justify-content: space-between;
   gap: 10px;
   margin: 14px 0 6px;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -1995,7 +2021,7 @@ s {
 .pick-info strong {
   display: block;
   overflow: hidden;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2004,7 +2030,7 @@ s {
 .pick-info small {
   display: block;
   margin-top: 1px;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
@@ -2032,7 +2058,7 @@ s {
 
 .pick-qty span {
   text-align: center;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -2042,7 +2068,7 @@ s {
   border: 1px dashed var(--line-strong);
   border-radius: 10px;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 11px;
   text-align: center;
 }
 
@@ -2071,21 +2097,21 @@ s {
 
 .list-sheet-total > span {
   display: block;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
 .list-sheet-total strong {
   display: block;
   margin-top: 1px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .list-sheet-total small {
   display: block;
   margin-top: 1px;
-  font-size: 8.5px;
+  font-size: 9px;
   color: var(--muted);
 }
 
@@ -2096,7 +2122,7 @@ s {
 .list-sheet-foot .btn-primary {
   min-height: 44px;
   padding: 0 14px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .btn-primary:disabled {
@@ -2143,7 +2169,7 @@ s {
 
 .shop-chips .chip-count {
   display: none;
-  font-size: 9px;
+  font-size: 9.5px;
   opacity: 0.72;
 }
 
@@ -2153,7 +2179,7 @@ s {
   justify-content: space-between;
   gap: 10px;
   margin: 12px 0 10px;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
 }
 
@@ -2181,14 +2207,14 @@ s {
 
 .catalog-empty h2 {
   margin: 10px 0 0;
-  font-size: 16px;
+  font-size: 17px;
   letter-spacing: -0.01em;
 }
 
 .catalog-empty p {
   max-width: 360px;
   margin: 3px 0 14px;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -2274,14 +2300,14 @@ s {
 
 .orders-empty h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   letter-spacing: -0.01em;
 }
 
 .orders-empty p {
   max-width: 340px;
   margin: 5px 0 16px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--muted);
 }
@@ -2310,7 +2336,7 @@ s {
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 
@@ -2321,14 +2347,14 @@ s {
 
 .profile-row h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
 .profile-row p {
   margin: 3px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -2376,18 +2402,18 @@ s {
 
 .account-member-top h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 0.01em;
 }
 
 .mc-sub {
   margin: 2px 0 9px;
-  font-size: 9px;
+  font-size: 9.5px;
   color: rgba(255, 255, 255, 0.78);
 }
 
 .mc-code {
-  font-size: 10px;
+  font-size: 10.5px;
   letter-spacing: 0.06em;
 }
 
@@ -2401,7 +2427,7 @@ s {
   border-radius: 8px;
   background: #fff;
   color: var(--primary);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -2423,7 +2449,7 @@ s {
 
 .mc-points span {
   display: block;
-  font-size: 8px;
+  font-size: 8.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.78);
@@ -2432,7 +2458,7 @@ s {
 .mc-points strong {
   display: block;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .account-stats {
@@ -2452,14 +2478,14 @@ s {
 
 .account-stat span {
   display: block;
-  font-size: 8.5px;
+  font-size: 9px;
   color: var(--muted);
 }
 
 .account-stat strong {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -2481,7 +2507,7 @@ s {
   border-bottom: 1px solid var(--line);
   text-align: left;
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -2516,8 +2542,8 @@ button.menu-row:hover {
 .m-text small {
   display: block;
   margin-top: 2px;
-  font-size: 9px;
-  font-weight: 400;
+  font-size: 9.5px;
+  font-weight: 500;
   line-height: 1.35;
   color: var(--muted);
 }
@@ -2535,7 +2561,7 @@ button.menu-row:hover {
   border-radius: 5px;
   background: var(--stone-100);
   color: var(--stone-500);
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2555,13 +2581,6 @@ button.menu-row:hover {
   align-items: center;
   gap: 10px;
   margin-top: 14px;
-}
-
-.checkout-head h1 {
-  margin: 1px 0 0;
-  font-size: 22px;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
 }
 
 .checkout-secure {
@@ -2590,13 +2609,13 @@ button.menu-row:hover {
 
 .checkout-card h2 {
   margin: 0 0 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: -0.005em;
 }
 
 .co-muted {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -2629,13 +2648,13 @@ button.menu-row:hover {
 
 .pb-info strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .pb-info small {
   display: block;
   margin-top: 1px;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
@@ -2659,19 +2678,19 @@ button.menu-row:hover {
 
 .address-card strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .address-card p {
   margin: 2px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.45;
   color: var(--muted);
 }
 
 .field-hint {
   margin: 8px 0 0;
-  font-size: 9px;
+  font-size: 9.5px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -2720,14 +2739,14 @@ button.menu-row:hover {
 
 .slot-txt strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
 .slot-txt small {
   display: block;
   margin-top: 1px;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
@@ -2737,7 +2756,7 @@ button.menu-row:hover {
   border-radius: 5px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2786,13 +2805,13 @@ button.menu-row:hover {
 
 .pay-txt strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .pay-txt small {
   display: block;
   margin-top: 1px;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
@@ -2822,7 +2841,7 @@ button.menu-row:hover {
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   resize: vertical;
 }
@@ -2847,7 +2866,7 @@ button.menu-row:hover {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.45;
   color: var(--fresh-700);
 }
@@ -2910,7 +2929,7 @@ button.menu-row:hover {
 .si-info strong {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
   -webkit-box-orient: vertical;
@@ -2920,13 +2939,13 @@ button.menu-row:hover {
 .si-info span {
   display: block;
   margin-top: 1px;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
 .sum-item b {
   flex: none;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -2940,7 +2959,7 @@ button.menu-row:hover {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -2976,14 +2995,14 @@ button.menu-row:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
 .vpick-main small {
   display: block;
   margin-top: 1px;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
@@ -3022,20 +3041,20 @@ button.menu-row:hover {
 
 .pt-copy strong {
   display: block;
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
 .pt-copy small {
   display: block;
   margin-top: 1px;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
 .pt-value {
   margin-left: auto;
   color: var(--primary);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -3086,7 +3105,7 @@ button.menu-row:hover {
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
 }
 
@@ -3105,12 +3124,12 @@ button.menu-row:hover {
   padding-top: 8px;
   border-top: 1px dashed var(--line);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .sum-row.is-total strong {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 
@@ -3123,7 +3142,7 @@ button.menu-row:hover {
   align-items: flex-start;
   gap: 5px;
   margin: 8px 0 0;
-  font-size: 8.5px;
+  font-size: 9px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -3151,13 +3170,13 @@ button.menu-row:hover {
 
 .checkout-bar-total span {
   display: block;
-  font-size: 8.5px;
+  font-size: 9px;
   color: var(--muted);
 }
 
 .checkout-bar-total strong {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -3166,7 +3185,7 @@ button.menu-row:hover {
   margin-left: auto;
   min-height: 42px;
   padding: 0 14px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .checkout-empty {
@@ -3188,13 +3207,13 @@ button.menu-row:hover {
 
 .checkout-empty h2 {
   margin: 12px 0 0;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .checkout-empty p {
   max-width: 300px;
   margin: 4px auto 14px;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -3216,13 +3235,13 @@ button.menu-row:hover {
 }
 
 .review-list dt {
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
 .review-list dd {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
 }
 
@@ -3236,7 +3255,7 @@ button.menu-row:hover {
 }
 
 .review-list .is-total dd {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
@@ -3250,7 +3269,7 @@ button.menu-row:hover {
   border-radius: 9px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.5;
 }
 
@@ -3264,40 +3283,6 @@ button.menu-row:hover {
 }
 
 /* ---------- Demo roles ---------- */
-.demo-switch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--stone-700);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.demo-switch:hover {
-  border-color: var(--line-strong);
-  background: var(--stone-50);
-}
-
-.demo-switch svg {
-  color: var(--brand-600);
-}
-
-.demo-switch-text {
-  display: none;
-}
-
-@media (min-width: 640px) {
-  .demo-switch-text {
-    display: inline;
-  }
-}
-
 .demo-brand {
   display: flex;
   align-items: center;
@@ -3312,7 +3297,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -3329,7 +3314,7 @@ button.menu-row:hover {
   border-radius: 9px;
   background: var(--surface);
   color: var(--stone-700);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
@@ -3378,13 +3363,13 @@ button.menu-row:hover {
 
 .role-text strong {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .role-text small {
   display: block;
   margin-top: 1px;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
 }
 
@@ -3406,7 +3391,7 @@ button.menu-row:hover {
 .admin-head h1,
 .owner-head h1 {
   margin: 3px 0 0;
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
@@ -3414,7 +3399,7 @@ button.menu-row:hover {
 .admin-head p,
 .owner-head p {
   margin: 3px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -3429,7 +3414,7 @@ button.menu-row:hover {
   border-radius: 9px;
   background: var(--surface);
   color: var(--stone-700);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
@@ -3443,7 +3428,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary-strong);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -3475,13 +3460,13 @@ button.menu-row:hover {
 
 .admin-card-head h2 {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   letter-spacing: -0.01em;
 }
 
 .admin-card-head p {
   margin: 2px 0 0;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
 }
 
@@ -3492,7 +3477,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--stone-50);
   color: var(--stone-600);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -3522,13 +3507,13 @@ button.menu-row:hover {
 }
 
 .admin-empty strong {
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .admin-empty p {
   max-width: 330px;
   margin: 0;
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -3539,7 +3524,7 @@ button.menu-row:hover {
 
 .flow-label {
   display: block;
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -3563,7 +3548,7 @@ button.menu-row:hover {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--stone-600);
 }
@@ -3577,13 +3562,13 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
 }
 
 .flow-note {
   margin: 7px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
@@ -3621,14 +3606,14 @@ button.menu-row:hover {
 
 .stock-info strong {
   display: block;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.3;
 }
 
 .stock-info small {
   display: block;
   margin-top: 1px;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
@@ -3650,7 +3635,7 @@ button.menu-row:hover {
 }
 
 .stock-state {
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   color: var(--promo);
 }
@@ -3687,7 +3672,7 @@ button.menu-row:hover {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--stone-50);
-  font-size: 9px;
+  font-size: 9.5px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -3717,13 +3702,13 @@ button.menu-row:hover {
 
 .rules-list dt {
   flex: none;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
 }
 
 .rules-list dd {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   text-align: right;
 }
@@ -3738,14 +3723,14 @@ button.menu-row:hover {
 
 .campaign-line strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--brand-800);
 }
 
 .campaign-line span {
   display: block;
   margin-top: 1px;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--brand-700);
 }
 
@@ -3780,13 +3765,13 @@ button.menu-row:hover {
 .isolation-note strong,
 .owner-readonly strong {
   display: block;
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 .isolation-note p,
 .owner-readonly p {
   margin: 2px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -3802,7 +3787,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--stone-50);
   color: var(--stone-700);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -3825,7 +3810,7 @@ button.menu-row:hover {
 
 .owner-note p {
   margin: 0;
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.5;
 }
 
@@ -3845,7 +3830,7 @@ button.menu-row:hover {
 
 .owner-kpi span {
   display: block;
-  font-size: 8.5px;
+  font-size: 9px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
@@ -3854,7 +3839,7 @@ button.menu-row:hover {
 .owner-kpi strong {
   display: block;
   margin-top: 2px;
-  font-size: 17px;
+  font-size: 18px;
   letter-spacing: -0.01em;
 }
 
@@ -3865,7 +3850,7 @@ button.menu-row:hover {
 .owner-kpi small {
   display: block;
   margin-top: 1px;
-  font-size: 8.5px;
+  font-size: 9px;
   color: var(--muted);
 }
 
@@ -3910,12 +3895,12 @@ button.menu-row:hover {
 
 .owner-card-head h2 {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .owner-card-head p {
   margin: 2px 0 0;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
 }
 
@@ -3944,18 +3929,18 @@ button.menu-row:hover {
 
 .bt-branch strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .bt-branch small {
   display: block;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
 .bt-cell span {
   display: block;
-  font-size: 8px;
+  font-size: 8.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
@@ -3966,7 +3951,7 @@ button.menu-row:hover {
   align-items: center;
   gap: 4px;
   margin-top: 1px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -3993,7 +3978,7 @@ button.menu-row:hover {
   margin: 9px 0 0;
   padding-top: 8px;
   border-top: 1px solid var(--line);
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
 }
 
@@ -4019,12 +4004,12 @@ button.menu-row:hover {
 
 .owner-empty-panel h3 {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .owner-empty-panel p {
   margin: 2px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -4066,13 +4051,13 @@ button.menu-row:hover {
 
 .alert-row strong {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .alert-row small {
   display: block;
   margin-top: 1px;
-  font-size: 9px;
+  font-size: 9.5px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -4084,7 +4069,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--promo-soft);
   color: var(--promo);
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 700;
 }
 
@@ -4095,7 +4080,7 @@ button.menu-row:hover {
   border-radius: 9px;
   background: var(--stone-50);
   text-align: center;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
 }
 
@@ -4111,7 +4096,7 @@ button.menu-row:hover {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
-  font-size: 8.5px;
+  font-size: 9px;
   letter-spacing: 0.03em;
   color: var(--stone-600);
 }
@@ -4167,14 +4152,14 @@ button.menu-row:hover {
 
 .sheet-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .sheet-head p {
   margin: 2px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -4190,7 +4175,7 @@ button.menu-row:hover {
   border-radius: 9px;
   background: var(--stone-50);
   border: 1px solid var(--line);
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -4215,7 +4200,7 @@ button.menu-row:hover {
   min-height: 36px;
   border-radius: 7px;
   color: var(--stone-600);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -4294,13 +4279,13 @@ button.menu-row:hover {
 
 .b-info strong {
   display: block;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .b-info small {
   display: block;
   margin-top: 1px;
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -4312,6 +4297,138 @@ button.menu-row:hover {
 .b-check {
   flex: none;
   color: var(--primary);
+}
+
+/* ---------- Branch page (Cara belanja) ---------- */
+.branch-page {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  background: var(--stone-50);
+}
+
+.bp-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 12px;
+  background: var(--primary);
+  color: #fff;
+}
+
+.bp-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.bp-close:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.bp-head h1 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.bp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.bp-inner {
+  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+}
+
+.bp-seg button {
+  min-height: 42px;
+  font-size: 12.5px;
+}
+
+.bp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.bp-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(46, 125, 30, 0.14);
+}
+
+.bp-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.bp-search input::placeholder {
+  color: var(--stone-400);
+}
+
+.bp-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.bp-sub {
+  margin: 16px 0 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.branch-page .branch-card {
+  padding: 12px;
+}
+
+.bp-empty {
+  margin: 12px 0 0;
+  padding: 18px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .bp-head {
+    padding: 16px max(24px, calc((100% - 760px) / 2));
+  }
+
+  .bp-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 24px 40px;
+  }
 }
 
 /* ---------- Member sheet ---------- */
@@ -4384,12 +4501,12 @@ button.menu-row:hover {
 
 .kasir-band-text strong {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .kasir-band-text span {
   display: block;
-  font-size: 9.5px;
+  font-size: 10px;
   color: rgba(255, 255, 255, 0.8);
 }
 
@@ -4399,7 +4516,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: #fff;
   color: var(--primary-strong);
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -4412,13 +4529,13 @@ button.menu-row:hover {
 
 .kasir-name {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
 .kasir-code {
   margin: 1px 0 0;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--muted);
   letter-spacing: 0.03em;
 }
@@ -4453,7 +4570,7 @@ button.menu-row:hover {
 
 .kasir-scan-hint {
   margin: 7px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
   text-align: center;
 }
@@ -4468,7 +4585,7 @@ button.menu-row:hover {
 
 .kasir-stats span {
   display: block;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -4477,13 +4594,13 @@ button.menu-row:hover {
 .kasir-stats strong {
   display: block;
   margin-top: 1px;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
 }
 
 .kasir-hint {
   margin: 12px 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -4510,7 +4627,7 @@ button.menu-row:hover {
 .promo-hero h1 {
   margin: 5px 0 4px;
   max-width: 24ch;
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.16;
   letter-spacing: -0.02em;
   font-weight: 700;
@@ -4518,7 +4635,7 @@ button.menu-row:hover {
 
 .promo-hero p {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.4;
   color: var(--muted);
   display: -webkit-box;
@@ -4563,7 +4680,7 @@ button.menu-row:hover {
   border-radius: 6px;
   background: var(--promo);
   color: #fff;
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -4584,7 +4701,7 @@ button.menu-row:hover {
 
 .promo-stat strong {
   display: block;
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -4594,7 +4711,7 @@ button.menu-row:hover {
 .promo-stat span {
   display: block;
   margin-top: 2px;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -4614,7 +4731,7 @@ button.menu-row:hover {
 
 .promo-tabs button {
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .promo-head {
@@ -4626,7 +4743,7 @@ button.menu-row:hover {
 
 .promo-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.015em;
 }
@@ -4634,7 +4751,7 @@ button.menu-row:hover {
 .promo-head p {
   max-width: 60ch;
   margin: 2px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -4646,7 +4763,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--promo-soft);
   color: var(--promo);
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
@@ -4716,7 +4833,7 @@ button.menu-row:hover {
 
 .tebus-status-main > span {
   display: block;
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4729,14 +4846,14 @@ button.menu-row:hover {
 
 .tebus-status-main strong {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.25;
   font-weight: 700;
 }
 
 .tebus-status-main p {
   margin: 1px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--stone-600);
 }
 
@@ -4749,7 +4866,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--stone-100);
   color: var(--stone-600);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -4786,7 +4903,7 @@ button.menu-row:hover {
 
 .tebus-hint {
   margin: 7px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.45;
   color: var(--stone-600);
 }
@@ -4822,7 +4939,7 @@ button.menu-row:hover {
 
 .tebus-tag {
   display: block;
-  font-size: 8px;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4831,14 +4948,14 @@ button.menu-row:hover {
 
 .tebus-item-main h3 {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.3;
   font-weight: 600;
 }
 
 .tebus-item-main p {
   margin: 2px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
@@ -4848,20 +4965,20 @@ button.menu-row:hover {
 
 .tebus-item-price s {
   display: block;
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--stone-400);
 }
 
 .tebus-item-price strong {
   display: block;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--promo);
 }
 
 .tebus-item-price small {
   display: block;
   margin-top: 1px;
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 600;
   color: var(--primary-strong);
 }
@@ -4920,13 +5037,13 @@ button.menu-row:hover {
   border-radius: 5px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
 
 .voucher-kind {
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4935,14 +5052,14 @@ button.menu-row:hover {
 
 .voucher-main h3 {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.3;
   font-weight: 600;
 }
 
 .voucher-main > p {
   margin: 2px 0 0;
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -4957,7 +5074,7 @@ button.menu-row:hover {
 .voucher-meta div {
   display: flex;
   gap: 3px;
-  font-size: 9px;
+  font-size: 9.5px;
 }
 
 .voucher-meta dt {
@@ -4980,7 +5097,7 @@ button.menu-row:hover {
   border-radius: 9px;
   background: var(--primary-soft);
   color: var(--primary-strong);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 
@@ -5018,7 +5135,7 @@ button.menu-row:hover {
   border-radius: 6px;
   background: var(--stone-100);
   color: var(--stone-600);
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -5026,13 +5143,13 @@ button.menu-row:hover {
 
 .coming h1 {
   margin: 10px 0 0;
-  font-size: 24px;
+  font-size: 25px;
   letter-spacing: -0.02em;
 }
 
 .coming p {
   margin: 6px 0 16px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   color: var(--muted);
 }
@@ -5056,7 +5173,7 @@ button.menu-row:hover {
   border-radius: 10px;
   background: var(--stone-900);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   text-align: center;
   box-shadow: 0 8px 24px rgba(28, 25, 23, 0.18);
@@ -5068,20 +5185,47 @@ button.menu-row:hover {
     padding: 0 24px;
   }
 
+  .home-main {
+    background: linear-gradient(
+        180deg,
+        var(--primary) 0,
+        var(--primary) 76px,
+        rgba(46, 125, 30, 0) 176px
+      )
+      no-repeat top center / 100% 176px;
+  }
+
   .app-main {
-    padding-bottom: 40px;
+    padding-bottom: 132px;
+  }
+
+  .head-title {
+    font-size: 17px;
+  }
+
+  /* Judul halaman dan nav desktop dipisah garis tipis supaya judul tidak
+     terbaca sebagai tab pertama. */
+  .head-title + .app-nav {
+    margin-left: 14px;
+    padding-left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+  }
+
+  .float-dock {
+    right: 24px;
+    bottom: 24px;
   }
 
   .head-row {
     min-height: 68px;
   }
 
-  .app-nav {
-    display: flex;
+  .home-pin {
+    padding-top: 10px;
   }
 
-  .cart-text {
-    display: inline;
+  .app-nav {
+    display: flex;
   }
 
   .bottom-nav {
@@ -5089,53 +5233,11 @@ button.menu-row:hover {
   }
 
   .home-band {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
-    grid-template-areas:
-      'kicker search'
-      'title search'
-      'copy mode';
-    align-items: center;
-    column-gap: 44px;
-    margin-top: 16px;
-    padding: 26px 30px 46px;
-    border-radius: 22px;
-  }
-
-  .home-band-kicker {
-    grid-area: kicker;
-    align-self: end;
-  }
-
-  .home-band h1 {
-    grid-area: title;
-    max-width: 20ch;
-    margin-top: 8px;
-    font-size: 32px;
-  }
-
-  .home-band p {
-    grid-area: copy;
-    align-self: start;
-    font-size: 12.5px;
-  }
-
-  .home-mode {
-    grid-area: mode;
-    align-self: start;
-    max-width: none;
-    margin-top: 10px;
-  }
-
-  .home-mode button {
-    min-height: 44px;
-    font-size: 12px;
+    padding: 10px 0 40px;
   }
 
   .home-search {
-    grid-area: search;
-    align-self: end;
-    max-width: none;
+    max-width: 640px;
     margin-top: 0;
   }
 
@@ -5146,15 +5248,21 @@ button.menu-row:hover {
   .member-strip {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
     margin: -24px 24px 0;
-    padding: 12px 16px;
-    border-radius: 16px;
+    padding: 9px 14px;
+    border-radius: 14px;
   }
 
   .member-top {
     flex: 1;
     min-width: 0;
+  }
+
+  .member-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 9px;
   }
 
   .member-id strong {
@@ -5166,18 +5274,20 @@ button.menu-row:hover {
   }
 
   .member-stats {
-    display: flex;
-    gap: 8px;
-    flex: none;
+    flex: 0 1 auto;
+    max-width: 62%;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
   }
 
   .member-pill {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    min-width: 104px;
-    padding: 6px 10px;
+    gap: 8px;
+    min-width: 88px;
+    padding: 4px 9px;
   }
 
   .member-pill-label {
@@ -5185,7 +5295,7 @@ button.menu-row:hover {
   }
 
   .member-pill strong {
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .member-qr {
@@ -5193,8 +5303,8 @@ button.menu-row:hover {
     align-items: center;
     gap: 6px;
     width: auto;
-    height: 38px;
-    padding: 0 12px;
+    height: 32px;
+    padding: 0 11px;
   }
 
   .member-qr span {
@@ -5220,12 +5330,12 @@ button.menu-row:hover {
   }
 
   .hero h1 {
-    font-size: 32px;
+    font-size: 33.5px;
     line-height: 1.12;
   }
 
   .hero p {
-    font-size: 13px;
+    font-size: 13.5px;
     -webkit-line-clamp: 4;
   }
 
@@ -5237,11 +5347,11 @@ button.menu-row:hover {
   .hero-cta .btn-primary {
     min-height: 44px;
     padding: 0 16px;
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .hero-cta .text-link {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .trust-row {
@@ -5253,7 +5363,7 @@ button.menu-row:hover {
   }
 
   .sec-head h2 {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .cat-row {
@@ -5266,7 +5376,7 @@ button.menu-row:hover {
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--surface);
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .cat-ico {
@@ -5290,30 +5400,30 @@ button.menu-row:hover {
 
   .p-body h3 {
     height: 28px;
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .p-meta {
-    font-size: 8.5px;
+    font-size: 9px;
   }
 
   .p-price strong {
-    font-size: 14px;
+    font-size: 14.5px;
   }
 
   .p-points {
-    font-size: 8.5px;
+    font-size: 9px;
   }
 
   .p-tier {
-    font-size: 7.5px;
+    font-size: 8px;
     padding: 2px 5px;
   }
 
   .btn-add,
   .stepper {
     min-height: 34px;
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .f-grid {
@@ -5323,11 +5433,11 @@ button.menu-row:hover {
 
   .f-body h3 {
     height: 32px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .f-price strong {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .f-add,
@@ -5344,12 +5454,8 @@ button.menu-row:hover {
     margin-top: 20px;
   }
 
-  .shop-head h1 {
-    font-size: 28px;
-  }
-
   .shop-head p {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .shop-tabs {
@@ -5359,7 +5465,7 @@ button.menu-row:hover {
 
   .shop-tabs button {
     min-height: 44px;
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .shop-panel {
@@ -5371,13 +5477,13 @@ button.menu-row:hover {
   }
 
   .routine-head h2 {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .btn-new-list {
     min-height: 44px;
     padding: 0 12px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .routine-guest {
@@ -5393,11 +5499,11 @@ button.menu-row:hover {
   }
 
   .routine-guest h2 {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .routine-guest p {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .routine-guest-actions {
@@ -5409,7 +5515,7 @@ button.menu-row:hover {
   .routine-guest-actions .btn-primary,
   .routine-guest-actions .btn-outline {
     padding: 0 16px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .freq-rail {
@@ -5426,15 +5532,15 @@ button.menu-row:hover {
 
   .freq-body h3 {
     height: 32px;
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .freq-meta {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .freq-price strong {
-    font-size: 14px;
+    font-size: 14.5px;
   }
 
   .routine-lists {
@@ -5448,15 +5554,15 @@ button.menu-row:hover {
   }
 
   .rl-head h3 {
-    font-size: 14px;
+    font-size: 14.5px;
   }
 
   .rl-head p {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .rl-due {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .rl-thumbs img,
@@ -5466,12 +5572,12 @@ button.menu-row:hover {
   }
 
   .rl-total strong {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .btn-outline {
     padding: 0 14px;
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .rl-item-main img {
@@ -5480,24 +5586,24 @@ button.menu-row:hover {
   }
 
   .rl-item-info strong {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .rl-item-info small {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .rl-expand-foot .btn-primary {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .field-input {
     height: 46px;
-    font-size: 14px;
+    font-size: 14.5px;
   }
 
   .list-cadence button {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .pick-main img {
@@ -5506,11 +5612,11 @@ button.menu-row:hover {
   }
 
   .pick-info strong {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .pick-info small {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .list-sheet-foot {
@@ -5518,11 +5624,11 @@ button.menu-row:hover {
   }
 
   .list-sheet-total strong {
-    font-size: 17px;
+    font-size: 18px;
   }
 
   .list-sheet-foot .btn-primary {
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .catalog-search {
@@ -5539,7 +5645,7 @@ button.menu-row:hover {
   }
 
   .catalog-meta {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .catalog-empty {
@@ -5565,13 +5671,13 @@ button.menu-row:hover {
   }
 
   .orders-empty h2 {
-    font-size: 20px;
+    font-size: 21px;
   }
 
   .orders-empty p {
     max-width: 48ch;
     margin: 6px 0 18px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .orders-actions {
@@ -5586,15 +5692,15 @@ button.menu-row:hover {
   .avatar-lg {
     width: 52px;
     height: 52px;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .profile-row h1 {
-    font-size: 26px;
+    font-size: 27.5px;
   }
 
   .profile-row p {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .profile-row .icon-btn {
@@ -5619,21 +5725,21 @@ button.menu-row:hover {
   }
 
   .account-member-top h2 {
-    font-size: 16px;
+    font-size: 17px;
   }
 
   .mc-sub {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .mc-code {
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .btn-qr {
     height: 36px;
     padding: 0 11px;
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .mc-points {
@@ -5642,11 +5748,11 @@ button.menu-row:hover {
   }
 
   .mc-points span {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .mc-points strong {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .account-stat {
@@ -5654,16 +5760,16 @@ button.menu-row:hover {
   }
 
   .account-stat span {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .account-stat strong {
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .menu-row {
     padding: 13px 14px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .m-ico {
@@ -5677,11 +5783,11 @@ button.menu-row:hover {
   }
 
   .m-text small {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .menu-soon {
-    font-size: 8.5px;
+    font-size: 9px;
   }
 
   .account-side .assurance {
@@ -5703,7 +5809,7 @@ button.menu-row:hover {
   }
 
   .checkout-head h1 {
-    font-size: 26px;
+    font-size: 27.5px;
   }
 
   .checkout-secure {
@@ -5716,7 +5822,7 @@ button.menu-row:hover {
     border-radius: 999px;
     background: var(--fresh-50);
     color: var(--primary);
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 600;
   }
 
@@ -5737,7 +5843,7 @@ button.menu-row:hover {
 
   .checkout-card h2 {
     margin-bottom: 12px;
-    font-size: 13.5px;
+    font-size: 14px;
   }
 
   .pickup-branch {
@@ -5750,23 +5856,23 @@ button.menu-row:hover {
   }
 
   .pb-info strong {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .pb-info small {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .address-card strong {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .address-card p {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .field-hint {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .slot,
@@ -5776,16 +5882,16 @@ button.menu-row:hover {
 
   .slot-txt strong,
   .pay-txt strong {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .slot-txt small,
   .pay-txt small {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .checkout-note {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .checkout-summary {
@@ -5799,51 +5905,51 @@ button.menu-row:hover {
   }
 
   .si-info strong {
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .si-info span {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .sum-item b {
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .vpick-main strong {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .vpick-main small {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .pt-copy strong {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .pt-copy small {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .pt-value {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .sum-row {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .sum-row.is-total {
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .sum-row.is-total strong {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .trust-line {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .checkout-bar {
@@ -5856,12 +5962,12 @@ button.menu-row:hover {
   }
 
   .checkout-empty h2 {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .checkout-empty p {
     max-width: 360px;
-    font-size: 12px;
+    font-size: 12.5px;
     margin-bottom: 16px;
   }
 
@@ -5876,12 +5982,12 @@ button.menu-row:hover {
   }
 
   .promo-hero h1 {
-    font-size: 30px;
+    font-size: 31.5px;
     line-height: 1.12;
   }
 
   .promo-hero p {
-    font-size: 13px;
+    font-size: 13.5px;
     -webkit-line-clamp: 4;
   }
 
@@ -5892,11 +5998,11 @@ button.menu-row:hover {
   .promo-cta .btn-primary {
     min-height: 44px;
     padding: 0 16px;
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .promo-cta .text-link {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .promo-hero-media {
@@ -5927,11 +6033,11 @@ button.menu-row:hover {
   }
 
   .promo-stat strong {
-    font-size: 20px;
+    font-size: 21px;
   }
 
   .promo-stat span {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .promo-tabs {
@@ -5940,15 +6046,15 @@ button.menu-row:hover {
   }
 
   .promo-tabs button {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .promo-head h2 {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .promo-head p {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .promo-grid {
@@ -5961,7 +6067,7 @@ button.menu-row:hover {
   }
 
   .tebus-status-main strong {
-    font-size: 18px;
+    font-size: 19px;
   }
 
   .tebus-list {
@@ -6031,7 +6137,7 @@ button.menu-row:hover {
   }
 
   .coming h1 {
-    font-size: 28px;
+    font-size: 29.5px;
   }
 }
 
@@ -6039,7 +6145,7 @@ button.menu-row:hover {
   .demo-exit {
     height: 40px;
     padding: 0 13px;
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .demo-brand .brand-logo {
@@ -6049,7 +6155,7 @@ button.menu-row:hover {
 
   .demo-badge {
     padding: 3px 7px;
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .admin-main,
@@ -6064,22 +6170,22 @@ button.menu-row:hover {
 
   .admin-head h1,
   .owner-head h1 {
-    font-size: 26px;
+    font-size: 27.5px;
   }
 
   .admin-head p,
   .owner-head p {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .iso-chip {
     padding: 6px 11px;
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .btn-outline {
     min-height: 40px;
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .admin-grid,
@@ -6108,17 +6214,17 @@ button.menu-row:hover {
 
   .admin-card-head h2,
   .owner-card-head h2 {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .admin-card-head p,
   .owner-card-head p {
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .count-chip {
     padding: 5px 9px;
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .admin-empty {
@@ -6126,11 +6232,11 @@ button.menu-row:hover {
   }
 
   .admin-empty strong {
-    font-size: 14px;
+    font-size: 14.5px;
   }
 
   .admin-empty p {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .flow-steps {
@@ -6140,15 +6246,15 @@ button.menu-row:hover {
 
   .flow-steps li {
     padding: 8px;
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .flow-label {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .flow-note {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .stock-list {
@@ -6175,11 +6281,11 @@ button.menu-row:hover {
   }
 
   .stock-info strong {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .stock-info small {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .stock-toggle {
@@ -6189,7 +6295,7 @@ button.menu-row:hover {
 
   .stock-note {
     padding: 8px 9px;
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .rules-list {
@@ -6201,11 +6307,11 @@ button.menu-row:hover {
   }
 
   .rules-list dt {
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .rules-list dd {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .campaign-line {
@@ -6214,11 +6320,11 @@ button.menu-row:hover {
   }
 
   .campaign-line strong {
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .campaign-line span {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .isolation-note,
@@ -6229,12 +6335,12 @@ button.menu-row:hover {
 
   .isolation-note strong,
   .owner-readonly strong {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .isolation-note p,
   .owner-readonly p {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .owner-note {
@@ -6243,12 +6349,12 @@ button.menu-row:hover {
   }
 
   .owner-note p {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .readonly-chip {
     padding: 7px 11px;
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .owner-kpis {
@@ -6262,15 +6368,15 @@ button.menu-row:hover {
   }
 
   .owner-kpi span {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .owner-kpi strong {
-    font-size: 23px;
+    font-size: 24px;
   }
 
   .owner-kpi small {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .bt-row {
@@ -6285,25 +6391,25 @@ button.menu-row:hover {
   }
 
   .bt-branch strong {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .bt-branch small {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .bt-cell span {
-    font-size: 8.5px;
+    font-size: 9px;
   }
 
   .bt-cell strong {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .owner-table-note {
     margin-top: 10px;
     padding-top: 9px;
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .owner-empty-panel {
@@ -6311,11 +6417,11 @@ button.menu-row:hover {
   }
 
   .owner-empty-panel h3 {
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .owner-empty-panel p {
-    font-size: 10px;
+    font-size: 10.5px;
   }
 
   .alert-row {
@@ -6323,16 +6429,16 @@ button.menu-row:hover {
   }
 
   .alert-row strong {
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .alert-row small {
-    font-size: 9.5px;
+    font-size: 10px;
   }
 
   .campaign-codes span {
     padding: 5px 8px;
-    font-size: 9px;
+    font-size: 9.5px;
   }
 }
 
@@ -6358,7 +6464,7 @@ button.menu-row:hover {
   margin-top: 6px;
   padding: 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
   text-align: left;
 }
@@ -6374,7 +6480,7 @@ button.menu-row:hover {
   border-radius: 9px;
   background: var(--promo-soft);
   color: var(--promo-700);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
 }
 
@@ -6388,7 +6494,7 @@ button.menu-row:hover {
   gap: 6px;
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.5;
 }
 
@@ -6410,7 +6516,7 @@ button.menu-row:hover {
 }
 
 .otp-demo span {
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -6418,20 +6524,20 @@ button.menu-row:hover {
 }
 
 .otp-demo strong {
-  font-size: 21px;
+  font-size: 22px;
   letter-spacing: 0.28em;
   color: var(--text);
 }
 
 .otp-demo small {
-  font-size: 9.5px;
+  font-size: 10px;
   line-height: 1.45;
   color: var(--stone-600);
 }
 
 .otp-input {
   height: 48px;
-  font-size: 18px;
+  font-size: 19px;
   letter-spacing: 0.4em;
   text-align: center;
 }
@@ -6445,7 +6551,7 @@ button.menu-row:hover {
 }
 
 .login-actions .text-link {
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 /* ---------- Riwayat pesanan ---------- */
@@ -6453,7 +6559,7 @@ button.menu-row:hover {
   margin: 0;
   padding: 26px 0;
   text-align: center;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--muted);
 }
 
@@ -6545,13 +6651,13 @@ button.menu-row:hover {
 }
 
 .order-card-head strong {
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.02em;
 }
 
 .order-card-head div > span {
   margin-top: 1px;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
@@ -6561,7 +6667,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--stone-100);
   color: var(--stone-600);
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -6586,7 +6692,7 @@ button.menu-row:hover {
 
 .order-meta {
   margin: 6px 0 0;
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
@@ -6605,7 +6711,7 @@ button.menu-row:hover {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
 .order-items li span:first-child {
@@ -6629,12 +6735,12 @@ button.menu-row:hover {
 }
 
 .order-foot span {
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--muted);
 }
 
 .order-foot strong {
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* ---------- Checkout sukses ---------- */
@@ -6657,13 +6763,13 @@ button.menu-row:hover {
 
 .checkout-success h1 {
   margin: 4px 0 0;
-  font-size: 20px;
+  font-size: 21px;
   letter-spacing: 0.01em;
 }
 
 .cs-meta {
   margin: 4px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -6706,7 +6812,7 @@ button.menu-row:hover {
   border-radius: 999px;
   background: var(--surface);
   color: var(--primary);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
@@ -6738,13 +6844,13 @@ button.menu-row:hover {
 
 .account-guest h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 .account-guest p {
   max-width: 300px;
   margin: 0 0 4px;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -6785,13 +6891,13 @@ button.menu-danger:hover {
 
 .kasir-guest h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 .kasir-guest p {
   max-width: 300px;
   margin: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.5;
   color: var(--muted);
 }

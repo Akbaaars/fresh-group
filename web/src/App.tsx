@@ -5,8 +5,10 @@ import AdminScreen from './components/AdminScreen';
 import AppHeader from './components/AppHeader';
 import BelanjaScreen from './components/BelanjaScreen';
 import BottomNav from './components/BottomNav';
+import BranchPage from './components/BranchPage';
 import CheckoutScreen from './components/CheckoutScreen';
 import DemoHeader from './components/DemoHeader';
+import FloatingActions from './components/FloatingActions';
 import HomeScreen from './components/HomeScreen';
 import LoginSheet from './components/LoginSheet';
 import OrdersScreen from './components/OrdersScreen';
@@ -229,18 +231,14 @@ export default function App() {
   }, [sheet]);
 
   return (
-    <div className="app">
+    <div className={screen === 'home' ? 'app app--home' : 'app'}>
       {role === 'customer' ? (
         <>
           <AppHeader
             branch={branch}
-            fulfillment={fulfillment}
             screen={screen}
-            cartCount={cartCount}
             onOpenBranch={() => setSheet('branch')}
             onNavigate={navigate}
-            onCheckout={openCheckout}
-            onOpenRoles={() => setSheet('roles')}
           />
 
           {screen === 'home' ? (
@@ -258,7 +256,6 @@ export default function App() {
               onSearch={openCatalog}
               onCategory={openCategory}
               onToast={showToast}
-              onFulfillment={setFulfillment}
             />
           ) : screen === 'belanja' ? (
             <BelanjaScreen
@@ -327,6 +324,14 @@ export default function App() {
             />
           )}
 
+          {screen !== 'checkout' ? (
+            <FloatingActions
+              cartCount={cartCount}
+              onCheckout={openCheckout}
+              onOpenRoles={() => setSheet('roles')}
+            />
+          ) : null}
+
           <BottomNav screen={screen} onNavigate={navigate} />
         </>
       ) : (
@@ -351,7 +356,7 @@ export default function App() {
 
       <AnimatePresence>
         {role === 'customer' && sheet === 'branch' ? (
-          <BranchSheet
+          <BranchPage
             key="branch"
             branch={branch}
             fulfillment={fulfillment}

@@ -111,7 +111,6 @@ export default function OrdersScreen({
     <main className="app-main">
       <div className="app-container">
         <div className="shop-head">
-          <h1>Pesanan</h1>
           <p>Transaksi aplikasi dan toko tersimpan di sini.</p>
         </div>
 
