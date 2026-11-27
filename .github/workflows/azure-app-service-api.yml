@@ -46,6 +46,7 @@ jobs:
           node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.scripts={start:'node backend/dist/main.js'};fs.writeFileSync('deploy/package.json',JSON.stringify(p,null,2)+'\n');"
           cp backend/package.json deploy/backend/
           cp -R backend/dist deploy/backend/dist
+          cp -R backend/db deploy/backend/db
           cp -R node_modules deploy/node_modules
 
       - name: Pastikan secret publish profile tersedia

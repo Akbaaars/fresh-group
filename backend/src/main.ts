@@ -4,6 +4,7 @@ import type { CustomOrigin } from '@nestjs/common/interfaces/external/cors-optio
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { env } from './config/env.js';
+import { runMigrations } from './database/migrations.js';
 
 const DEFAULT_CORS_ORIGINS = [
   'http://localhost:5173',
@@ -13,6 +14,15 @@ const DEFAULT_CORS_ORIGINS = [
 
 async function bootstrap(): Promise<void> {
   const logger = new Logger('Bootstrap');
+
+  try {
+    await runMigrations((message) => logger.log(message));
+    logger.log('Skema database siap.');
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    logger.error(`Migrasi database gagal: ${message}`);
+  }
+
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('v1');
 
