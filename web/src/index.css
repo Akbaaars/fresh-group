@@ -243,21 +243,179 @@ s {
   text-overflow: ellipsis;
 }
 
-.bell-btn {
+/* Jam buka disembunyikan di layar sempit agar subteks metode · kota tidak
+   terpotong; desktop punya ruang untuk menampilkannya. */
+.branch-hours {
+  display: none;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.head-act {
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   flex: none;
-  margin-left: auto;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
   transition: background-color 0.15s ease;
 }
 
-.bell-btn:hover {
+.head-act:hover {
   background: rgba(255, 255, 255, 0.26);
+}
+
+/* ---------- Header search (Beranda) ---------- */
+.head-search-row {
+  padding-bottom: 12px;
+}
+
+.head-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 6px 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.head-search--main {
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.12);
+}
+
+.head-search--overlay {
+  border-color: var(--line);
+  background: var(--stone-50);
+}
+
+.head-search:focus-within {
+  border-color: var(--fresh-300);
+  box-shadow: 0 0 0 3px rgba(46, 125, 30, 0.16);
+}
+
+.head-search--overlay:focus-within {
+  background: var(--surface);
+}
+
+.head-search-ico {
+  color: var(--stone-500);
+}
+
+.head-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.head-search input::placeholder {
+  color: var(--stone-400);
+}
+
+.head-search input:focus-visible {
+  outline: none;
+}
+
+.head-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.head-search-clear {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--stone-100);
+  color: var(--stone-500);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.head-search-clear:hover {
+  background: var(--stone-200);
+  color: var(--stone-700);
+}
+
+/* Bilah pencarian lengket: full-bleed di tepi atas, konten sejajar kontainer.
+   Opasitas diatur dari scroll (lihat AppHeader). */
+.head-overlay {
+  position: fixed;
+  inset: 0 0 auto;
+  width: 100%;
+  border-radius: 0;
+  border-bottom: 1px solid var(--stone-200);
+  background: var(--surface);
+  box-shadow: 0 6px 16px rgba(28, 25, 23, 0.08);
+}
+
+.head-overlay-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.head-overlay .head-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.head-cart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--stone-700);
+  transition: background-color 0.15s ease;
+}
+
+.head-cart:hover {
+  background: var(--stone-50);
+}
+
+.head-cart-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--fresh-600);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .app-nav {
@@ -514,103 +672,16 @@ s {
   color: var(--muted);
 }
 
-/* ---------- Home band & two-tier search ---------- */
+/* ---------- Beranda: transisi dari header hijau ke konten ---------- */
 .home-main {
-  background: linear-gradient(
-      180deg,
-      var(--primary) 0,
-      var(--primary) 74px,
-      rgba(46, 125, 30, 0) 178px
-    )
-    no-repeat top center / 100% 178px;
-}
-
-/* Bilah pencarian menempel di tepi atas; sebelum menyentuh tepi ia masih
-   transparan di atas band hijau, sesudahnya menjadi bilah putih penuh. */
-.home-sticky {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky);
-  padding: 8px 0 10px;
-  background: transparent;
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease;
-  border-bottom: 1px solid transparent;
-}
-
-.home-sticky.is-stuck {
-  background: #fff;
-  border-bottom: 1px solid var(--stone-200);
-  box-shadow: 0 6px 16px rgba(28, 25, 23, 0.06);
-}
-
-.home-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.search-field {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.search-box--tools {
-  height: 44px;
-  border-color: transparent;
-  background: #fff;
-  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.12);
-}
-
-.search-box--tools .search-ico {
-  color: var(--primary);
-}
-
-.home-sticky.is-stuck .search-box--tools {
-  background: var(--stone-100);
-  box-shadow: none;
-}
-
-.home-sticky.is-stuck .search-box--tools .search-ico {
-  color: var(--stone-700);
-}
-
-.home-sticky.is-stuck .search-box--tools input {
-  color: var(--stone-900);
-}
-
-.tool-btn {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.15);
-  color: #fff;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.tool-btn:hover {
-  background: rgba(0, 0, 0, 0.24);
-}
-
-.home-sticky.is-stuck .tool-btn {
-  background: var(--stone-100);
-  color: var(--stone-700);
-}
-
-.home-sticky.is-stuck .tool-btn:hover {
-  background: var(--stone-200);
+  /* Header hijau berakhir tepat di atas; gradien tipis ini meneruskannya
+     sebentar di balik tepi atas kartu member agar transisi tidak patah. */
+  background: linear-gradient(180deg, var(--primary) 0, rgba(46, 125, 30, 0) 64px) no-repeat top
+    center / 100% 64px;
 }
 
 .home-band {
-  margin-top: 0;
-  padding: 34px 0 30px;
+  padding: 12px 0 0;
   background: transparent;
 }
 
@@ -628,23 +699,6 @@ s {
   color: var(--stone-400);
 }
 
-/* Saran pencarian di bawah input */
-.search-suggest {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: var(--z-sticky);
-  max-height: min(60dvh, 380px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 16px 32px rgba(28, 25, 23, 0.16);
-}
-
 .suggest-label {
   margin: 0;
   font-size: 10px;
@@ -654,175 +708,13 @@ s {
   color: var(--muted);
 }
 
-.suggest-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.suggest-chip {
-  padding: 6px 11px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--stone-50);
-  color: var(--stone-700);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.suggest-chip:hover {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  color: var(--primary-strong);
-}
-
-.suggest-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.suggest-clear {
-  font-size: 11px;
-}
-
-.suggest-history {
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.suggest-history-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 38px;
-  padding: 0 6px;
-  border-radius: 8px;
-  color: var(--stone-700);
-  font-size: 12.5px;
-  text-align: left;
-}
-
-.suggest-history-btn:hover {
-  background: var(--stone-50);
-}
-
-.suggest-history-btn svg {
-  color: var(--stone-400);
-}
-
-.suggest-products {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.suggest-product {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 7px 6px;
-  border-radius: 10px;
-  text-align: left;
-}
-
-.suggest-product:hover {
-  background: var(--stone-50);
-}
-
-.suggest-product img {
-  width: 38px;
-  height: 38px;
-  flex: none;
-  border-radius: 9px;
-  object-fit: cover;
-}
-
-.suggest-product-txt {
-  display: grid;
-  gap: 1px;
-  flex: 1;
-  min-width: 0;
-}
-
-.suggest-product-txt strong {
-  overflow: hidden;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.suggest-product-txt small {
-  overflow: hidden;
-  font-size: 10.5px;
-  color: var(--muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.suggest-product-price {
-  display: grid;
-  justify-items: end;
-  gap: 1px;
-  flex: none;
-}
-
-.suggest-product-price strong {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--primary-strong);
-}
-
-.suggest-product-price small {
-  font-size: 9.5px;
-  color: var(--muted);
-}
-
-.suggest-product-price em {
-  font-size: 9.5px;
-  font-style: normal;
-  font-weight: 600;
-  color: var(--promo);
-}
-
-.suggest-empty {
-  margin: 8px 4px;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-
-.suggest-all {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 38px;
-  margin-top: 6px;
-  padding: 0 8px;
-  border-top: 1px solid var(--line);
-  color: var(--primary-strong);
-  font-size: 12px;
-  font-weight: 600;
-}
-
 /* ---------- Member strip ---------- */
 .member-strip {
   position: relative;
   z-index: 2;
   display: grid;
   gap: 6px;
-  margin: -26px 12px 0;
+  margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -5660,13 +5552,8 @@ button.menu-row:hover {
   }
 
   .home-main {
-    background: linear-gradient(
-        180deg,
-        var(--primary) 0,
-        var(--primary) 76px,
-        rgba(46, 125, 30, 0) 176px
-      )
-      no-repeat top center / 100% 176px;
+    background: linear-gradient(180deg, var(--primary) 0, rgba(46, 125, 30, 0) 72px) no-repeat top
+      center / 100% 72px;
   }
 
   .app-main {
@@ -5702,13 +5589,22 @@ button.menu-row:hover {
     display: none;
   }
 
-  .home-sticky {
-    padding: 10px 0 12px;
+  .head-search-row {
+    padding-bottom: 14px;
   }
 
-  .home-tools {
-    max-width: 720px;
-    margin: 0 auto;
+  .head-search {
+    height: 48px;
+    padding-left: 16px;
+  }
+
+  .branch-hours {
+    display: inline;
+  }
+
+  .head-overlay-row {
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
 
   .catalog-search,
@@ -5717,14 +5613,14 @@ button.menu-row:hover {
   }
 
   .home-band {
-    padding: 40px 0 34px;
+    padding: 16px 0 0;
   }
 
   .member-strip {
     display: flex;
     align-items: center;
     gap: 14px;
-    margin: -24px 24px 0;
+    margin: 0;
     padding: 9px 14px;
     border-radius: 14px;
   }

@@ -291,8 +291,15 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             branchLocked={branchLocked}
             screen={screen}
             fulfillment={fulfillment}
+            query={catalogQuery}
+            cartCount={cartCount}
+            onQueryChange={setCatalogQuery}
+            onSearch={openCatalog}
+            onOpenCart={openCheckout}
             onOpenBranch={() => setSheet('branch')}
             onOpenNotices={() => setSheet('notices')}
+            onOpenScan={() => setSheet('scan')}
+            onOpenFavorites={() => setSheet('favorites')}
             onNavigate={navigate}
           />
 
@@ -307,10 +314,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               onDec={dec}
               onOpenMember={() => setSheet('member')}
               onLogin={() => setSheet('login')}
-              onOpenScan={() => setSheet('scan')}
-              onOpenFavorites={() => setSheet('favorites')}
               onNavigate={navigate}
-              onSearch={openCatalog}
               onCategory={openCategory}
             />
           ) : screen === 'belanja' ? (
