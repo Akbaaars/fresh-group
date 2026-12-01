@@ -231,28 +231,6 @@ export default function AppHeader({
             <motion.button
               className="head-act"
               type="button"
-              onClick={onOpenScan}
-              aria-label="Pindai barcode produk"
-              title="Scan barcode"
-              whileTap={tap}
-              transition={quick}
-            >
-              <ScanBarcode size={18} strokeWidth={1.75} aria-hidden="true" />
-            </motion.button>
-            <motion.button
-              className="head-act"
-              type="button"
-              onClick={onOpenFavorites}
-              aria-label="Buka favorit dan belanja rutin"
-              title="Favorit & belanja rutin"
-              whileTap={tap}
-              transition={quick}
-            >
-              <Heart size={18} strokeWidth={1.75} aria-hidden="true" />
-            </motion.button>
-            <motion.button
-              className="head-act"
-              type="button"
               onClick={onOpenNotices}
               aria-label="Buka notifikasi"
               whileTap={tap}
@@ -272,6 +250,28 @@ export default function AppHeader({
               label="Cari produk di cabang aktif"
               onOpen={onOpenSearch}
             />
+            <motion.button
+              className="head-act head-search-act"
+              type="button"
+              onClick={onOpenScan}
+              aria-label="Pindai barcode produk"
+              title="Scan barcode"
+              whileTap={tap}
+              transition={quick}
+            >
+              <ScanBarcode size={18} strokeWidth={1.75} aria-hidden="true" />
+            </motion.button>
+            <motion.button
+              className="head-act head-search-act"
+              type="button"
+              onClick={onOpenFavorites}
+              aria-label="Buka favorit dan belanja rutin"
+              title="Favorit & belanja rutin"
+              whileTap={tap}
+              transition={quick}
+            >
+              <Heart size={18} strokeWidth={1.75} aria-hidden="true" />
+            </motion.button>
           </div>
           <StickySearch
             anchorRef={searchRowRef}
