@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, ChevronDown, Heart, Lock, ScanBarcode, Search, ShoppingCart, X } from 'lucide-react';
+import { Bell, ChevronDown, Heart, Lock, ScanBarcode, Search, ShoppingCart } from 'lucide-react';
 import type { Branch } from '../data/seed';
 import { LOGO_IMAGE } from '../data/seed';
 import { quick, spring, tap } from '../lib/motion';
@@ -16,6 +16,7 @@ const NAV: Array<{ id: Screen; label: string }> = [
 
 const TITLE: Record<Screen, string> = {
   home: 'Beranda',
+  search: 'Pencarian',
   belanja: 'Belanja',
   promo: 'Promo',
   orders: 'Riwayat Pesanan',
@@ -30,45 +31,30 @@ const METHOD_LABEL: Record<Fulfillment, string> = {
 
 interface HeaderSearchProps {
   variant: 'main' | 'overlay';
-  query: string;
   label: string;
-  onQueryChange: (value: string) => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onOpen: () => void;
 }
 
-function HeaderSearch({ variant, query, label, onQueryChange, onSubmit }: HeaderSearchProps) {
+function HeaderSearch({ variant, label, onOpen }: HeaderSearchProps) {
   return (
-    <form className={`head-search head-search--${variant}`} role="search" onSubmit={onSubmit}>
+    <motion.button
+      className={`head-search head-search--${variant}`}
+      type="button"
+      onClick={onOpen}
+      aria-label={label}
+      whileTap={tap}
+      transition={quick}
+    >
       <Search className="head-search-ico" size={17} strokeWidth={1.75} aria-hidden="true" />
-      <input
-        type="search"
-        placeholder="Cari kebutuhan harian, sayur, daging..."
-        aria-label={label}
-        autoComplete="off"
-        value={query}
-        onChange={(event) => onQueryChange(event.target.value)}
-      />
-      {query ? (
-        <button
-          className="head-search-clear"
-          type="button"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => onQueryChange('')}
-          aria-label="Hapus pencarian"
-        >
-          <X size={15} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      ) : null}
-    </form>
+      <span className="head-search-text">Cari kebutuhan harian, sayur, daging...</span>
+    </motion.button>
   );
 }
 
 interface StickySearchProps {
   anchorRef: RefObject<HTMLDivElement | null>;
-  query: string;
   cartCount: number;
-  onQueryChange: (value: string) => void;
-  onSearch: (value: string) => void;
+  onOpenSearch: () => void;
   onOpenCart: () => void;
 }
 
@@ -78,14 +64,7 @@ interface StickySearchProps {
  * digulir, dan penuh saat tepi bawah kolom pencarian utama menyentuh tepi atas
  * layar. `pointer-events-none` + `inert` selama tak terlihat.
  */
-function StickySearch({
-  anchorRef,
-  query,
-  cartCount,
-  onQueryChange,
-  onSearch,
-  onOpenCart,
-}: StickySearchProps) {
+function StickySearch({ anchorRef, cartCount, onOpenSearch, onOpenCart }: StickySearchProps) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -127,10 +106,6 @@ function StickySearch({
   }, [anchorRef]);
 
   const active = progress > 0;
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onSearch(query);
-  };
 
   return (
     <div
@@ -140,13 +115,7 @@ function StickySearch({
       inert={!active}
     >
       <div className="app-container head-overlay-row">
-        <HeaderSearch
-          variant="overlay"
-          query={query}
-          label="Cari produk cepat"
-          onQueryChange={onQueryChange}
-          onSubmit={submit}
-        />
+        <HeaderSearch variant="overlay" label="Cari produk cepat" onOpen={onOpenSearch} />
         <motion.button
           className="head-cart"
           type="button"
@@ -168,10 +137,8 @@ interface AppHeaderProps {
   branchLocked: boolean;
   screen: Screen;
   fulfillment: Fulfillment;
-  query: string;
   cartCount: number;
-  onQueryChange: (value: string) => void;
-  onSearch: (value: string) => void;
+  onOpenSearch: () => void;
   onOpenCart: () => void;
   onOpenBranch: () => void;
   onOpenNotices: () => void;
@@ -185,10 +152,8 @@ export default function AppHeader({
   branchLocked,
   screen,
   fulfillment,
-  query,
   cartCount,
-  onQueryChange,
-  onSearch,
+  onOpenSearch,
   onOpenCart,
   onOpenBranch,
   onOpenNotices,
@@ -198,10 +163,6 @@ export default function AppHeader({
 }: AppHeaderProps) {
   const isHome = screen === 'home';
   const searchRowRef = useRef<HTMLDivElement>(null);
-  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onSearch(query);
-  };
 
   return (
     <header className={isHome ? 'app-head app-head--home' : 'app-head'}>
@@ -308,18 +269,14 @@ export default function AppHeader({
           <div className="app-container head-search-row" ref={searchRowRef}>
             <HeaderSearch
               variant="main"
-              query={query}
               label="Cari produk di cabang aktif"
-              onQueryChange={onQueryChange}
-              onSubmit={submitSearch}
+              onOpen={onOpenSearch}
             />
           </div>
           <StickySearch
             anchorRef={searchRowRef}
-            query={query}
             cartCount={cartCount}
-            onQueryChange={onQueryChange}
-            onSearch={onSearch}
+            onOpenSearch={onOpenSearch}
             onOpenCart={onOpenCart}
           />
         </>

@@ -14,14 +14,12 @@ import {
 import type { Branch } from '../data/seed';
 import { MEMBER } from '../data/seed';
 import type { SessionMember } from '../lib/session';
-import type { Fulfillment } from '../types';
 
 interface AccountScreenProps {
   branch: Branch;
-  fulfillment: Fulfillment;
   routineCount: number;
   member: SessionMember | null;
-  onOpenBranch: () => void;
+  onOpenAddress: () => void;
   onOpenMember: () => void;
   onOpenPromo: () => void;
   onOpenShop: () => void;
@@ -32,10 +30,9 @@ interface AccountScreenProps {
 
 export default function AccountScreen({
   branch,
-  fulfillment,
   routineCount,
   member,
-  onOpenBranch,
+  onOpenAddress,
   onOpenMember,
   onOpenPromo,
   onOpenShop,
@@ -141,16 +138,13 @@ export default function AccountScreen({
             ) : null}
 
             <div className="menu-list">
-              <button className="menu-row" type="button" onClick={onOpenBranch}>
+              <button className="menu-row" type="button" onClick={member ? onOpenAddress : onLogin}>
                 <span className="m-ico">
                   <MapPin size={15} aria-hidden="true" />
                 </span>
                 <span className="m-text">
-                  Alamat &amp; cabang
-                  <small>
-                    {branch.name} ·{' '}
-                    {fulfillment === 'delivery' ? 'Antar ke alamat' : 'Ambil di toko'}
-                  </small>
+                  Alamat tersimpan
+                  <small>{member ? MEMBER.address : 'Masuk untuk melihat alamat pengiriman'}</small>
                 </span>
                 <ChevronRight className="m-chev" size={15} aria-hidden="true" />
               </button>

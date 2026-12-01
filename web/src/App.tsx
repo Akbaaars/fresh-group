@@ -16,7 +16,9 @@ import OrdersScreen from './components/OrdersScreen';
 import OwnerScreen from './components/OwnerScreen';
 import PromoScreen from './components/PromoScreen';
 import type { PromoTab } from './components/PromoScreen';
+import SearchScreen from './components/SearchScreen';
 import Toast from './components/Toast';
+import AddressSheet from './components/sheets/AddressSheet';
 import BranchSheet from './components/sheets/BranchSheet';
 import FavoriteSheet from './components/sheets/FavoriteSheet';
 import MemberSheet from './components/sheets/MemberSheet';
@@ -57,6 +59,8 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   const [catalogQuery, setCatalogQuery] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('Semua');
   const [catalogOnEntry, setCatalogOnEntry] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [promoEntryTab, setPromoEntryTab] = useState<PromoTab>('special');
   const [routineLists, setRoutineLists] = useState<RoutineList[]>(ROUTINE_LISTS);
   const [returnTo, setReturnTo] = useState<Screen>('home');
@@ -154,12 +158,15 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     window.scrollTo(0, 0);
   };
 
-  const openCatalog = (query: string) => {
-    setCatalogQuery(query);
-    setCatalogCategory('Semua');
-    setCatalogOnEntry(true);
-    setScreen('belanja');
+  const openSearch = () => {
+    setSearchQuery('');
+    setScreen('search');
     window.scrollTo(0, 0);
+  };
+
+  const commitSearch = (term: string) => {
+    setSearchQuery(term);
+    setRecentSearches((current) => [term, ...current.filter((item) => item !== term)].slice(0, 5));
   };
 
   const openCategory = (category: string) => {
@@ -286,22 +293,22 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     <div className={screen === 'home' ? 'app app--home' : 'app'}>
       {role === 'customer' ? (
         <>
-          <AppHeader
-            branch={branch}
-            branchLocked={branchLocked}
-            screen={screen}
-            fulfillment={fulfillment}
-            query={catalogQuery}
-            cartCount={cartCount}
-            onQueryChange={setCatalogQuery}
-            onSearch={openCatalog}
-            onOpenCart={openCheckout}
-            onOpenBranch={() => setSheet('branch')}
-            onOpenNotices={() => setSheet('notices')}
-            onOpenScan={() => setSheet('scan')}
-            onOpenFavorites={() => setSheet('favorites')}
-            onNavigate={navigate}
-          />
+          {screen !== 'search' ? (
+            <AppHeader
+              branch={branch}
+              branchLocked={branchLocked}
+              screen={screen}
+              fulfillment={fulfillment}
+              cartCount={cartCount}
+              onOpenSearch={openSearch}
+              onOpenCart={openCheckout}
+              onOpenBranch={() => setSheet('branch')}
+              onOpenNotices={() => setSheet('notices')}
+              onOpenScan={() => setSheet('scan')}
+              onOpenFavorites={() => setSheet('favorites')}
+              onNavigate={navigate}
+            />
+          ) : null}
 
           {screen === 'home' ? (
             <HomeScreen
@@ -316,6 +323,23 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               onLogin={() => setSheet('login')}
               onNavigate={navigate}
               onCategory={openCategory}
+            />
+          ) : screen === 'search' ? (
+            <SearchScreen
+              branch={branch}
+              cart={cart}
+              availability={availability}
+              query={searchQuery}
+              recent={recentSearches}
+              onQueryChange={setSearchQuery}
+              onCommit={commitSearch}
+              onClearRecent={() => setRecentSearches([])}
+              onBack={() => navigate(returnTo)}
+              onOpenCart={openCheckout}
+              onAdd={add}
+              onDec={dec}
+              onCategory={openCategory}
+              onToast={showToast}
             />
           ) : screen === 'belanja' ? (
             <BelanjaScreen
@@ -370,10 +394,9 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
           ) : (
             <AccountScreen
               branch={branch}
-              fulfillment={fulfillment}
               routineCount={routineLists.length}
               member={session.member}
-              onOpenBranch={() => setSheet('branch')}
+              onOpenAddress={() => setSheet('address')}
               onOpenMember={() => setSheet('member')}
               onOpenPromo={openVouchers}
               onOpenShop={() => navigate('belanja')}
@@ -466,6 +489,14 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
         {role === 'customer' && sheet === 'member' ? (
           <MemberSheet
             key="member"
+            member={session.member}
+            onLogin={() => setSheet('login')}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+        {role === 'customer' && sheet === 'address' ? (
+          <AddressSheet
+            key="address"
             member={session.member}
             onLogin={() => setSheet('login')}
             onClose={() => setSheet(null)}
