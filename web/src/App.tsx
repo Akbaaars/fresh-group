@@ -34,6 +34,7 @@ import type { Session } from './lib/session';
 import { clearSession, loadSession, saveSession } from './lib/session';
 import type { StockState } from './lib/stock';
 import { isAvailable } from './lib/stock';
+import { useDialogInteractions } from './lib/useDialogInteractions';
 import { useAccountCart } from './lib/useAccountCart';
 import type { Fulfillment, Role, Screen, Sheet } from './types';
 
@@ -76,10 +77,13 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     cart,
     setCart,
     ready: cartReady,
+    loadError: cartLoadError,
+    retryLoad: retryCartLoad,
+    saveError: cartSaveError,
+    retrySave: retryCartSave,
   } = useAccountCart({
     token: session.token,
     onExpired: () => onLogout('expired'),
-    onNotice: showToast,
   });
 
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
@@ -90,11 +94,13 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     return map;
   }, [stock, branch.id]);
 
-  const add = (id: string) =>
+  const add = (id: string) => {
+    if (!cart[id]) showToast('Produk ditambahkan ke keranjang.');
     setCart((current) => ({
       ...current,
       [id]: Math.min(99, (current[id] ?? 0) + 1),
     }));
+  };
 
   const dec = (id: string) =>
     setCart((current) => {
@@ -240,30 +246,30 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  useEffect(() => {
-    if (!sheet) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSheet(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [sheet]);
+  useDialogInteractions(Boolean(sheet), () => setSheet(null), sheet);
 
-  if (!cartReady) {
+  if (!cartReady || cartLoadError) {
+    const loading = !cartReady && !cartLoadError;
     return (
       <div className="app app--boot">
-        <div className="boot-splash" role="status" aria-live="polite">
+        <div className="boot-splash" role={loading ? 'status' : undefined} aria-live="polite">
           <img className="boot-logo" src={LOGO_IMAGE} alt="" />
-          <span className="boot-spinner" aria-hidden="true" />
-          <p>Menyiapkan keranjang akun…</p>
-          <button className="boot-retry" type="button" onClick={() => window.location.reload()}>
-            Muat ulang halaman
-          </button>
+          {loading ? (
+            <>
+              <span className="boot-skeleton boot-skeleton--title" aria-hidden="true" />
+              <span className="boot-skeleton" aria-hidden="true" />
+              <p>Menyiapkan keranjang akun…</p>
+            </>
+          ) : (
+            <>
+              <p className="boot-error" role="alert">
+                {cartLoadError}
+              </p>
+              <button className="boot-retry" type="button" onClick={retryCartLoad}>
+                Coba lagi
+              </button>
+            </>
+          )}
         </div>
         <Toast id={toast?.id ?? 0} message={toast?.text ?? null} />
       </div>
@@ -290,7 +296,9 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   }
 
   return (
-    <div className={screen === 'home' ? 'app app--home' : 'app'}>
+    <div
+      className={`app${screen === 'home' ? ' app--home' : ''}${screen === 'account' ? ' app--account' : ''}`}
+    >
       {role === 'customer' ? (
         <>
           {screen !== 'search' ? (
@@ -299,15 +307,22 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               branchLocked={branchLocked}
               screen={screen}
               fulfillment={fulfillment}
-              cartCount={cartCount}
               onOpenSearch={openSearch}
-              onOpenCart={openCheckout}
               onOpenBranch={() => setSheet('branch')}
               onOpenNotices={() => setSheet('notices')}
               onOpenScan={() => setSheet('scan')}
               onOpenFavorites={() => setSheet('favorites')}
               onNavigate={navigate}
             />
+          ) : null}
+
+          {cartSaveError ? (
+            <div className="cart-sync-notice" role="alert">
+              <span>{cartSaveError}</span>
+              <button type="button" onClick={retryCartSave}>
+                Coba lagi
+              </button>
+            </div>
           ) : null}
 
           {screen === 'home' ? (
@@ -396,22 +411,20 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               branch={branch}
               routineCount={routineLists.length}
               member={session.member}
+              onOpenBranch={() => setSheet('branch')}
               onOpenAddress={() => setSheet('address')}
               onOpenMember={() => setSheet('member')}
               onOpenPromo={openVouchers}
               onOpenShop={() => navigate('belanja')}
               onOpenOrders={() => navigate('orders')}
               onLogin={() => setSheet('login')}
+              onOpenRoles={() => setSheet('roles')}
               onLogout={() => onLogout('manual')}
             />
           )}
 
-          {screen !== 'checkout' ? (
-            <FloatingActions
-              cartCount={cartCount}
-              onCheckout={openCheckout}
-              onOpenRoles={() => setSheet('roles')}
-            />
+          {screen !== 'checkout' && screen !== 'account' ? (
+            <FloatingActions cartCount={cartCount} onCheckout={openCheckout} />
           ) : null}
 
           <BottomNav screen={screen} onNavigate={navigate} />

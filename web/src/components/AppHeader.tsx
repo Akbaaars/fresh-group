@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, ChevronDown, Heart, Lock, ScanBarcode, Search, ShoppingCart } from 'lucide-react';
+import { Bell, ChevronDown, Heart, Lock, ScanBarcode, Search } from 'lucide-react';
 import type { Branch } from '../data/seed';
 import { LOGO_IMAGE } from '../data/seed';
 import { quick, spring, tap } from '../lib/motion';
@@ -53,9 +53,7 @@ function HeaderSearch({ variant, label, onOpen }: HeaderSearchProps) {
 
 interface StickySearchProps {
   anchorRef: RefObject<HTMLDivElement | null>;
-  cartCount: number;
   onOpenSearch: () => void;
-  onOpenCart: () => void;
 }
 
 /**
@@ -64,7 +62,7 @@ interface StickySearchProps {
  * digulir, dan penuh saat tepi bawah kolom pencarian utama menyentuh tepi atas
  * layar. `pointer-events-none` + `inert` selama tak terlihat.
  */
-function StickySearch({ anchorRef, cartCount, onOpenSearch, onOpenCart }: StickySearchProps) {
+function StickySearch({ anchorRef, onOpenSearch }: StickySearchProps) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -116,17 +114,6 @@ function StickySearch({ anchorRef, cartCount, onOpenSearch, onOpenCart }: Sticky
     >
       <div className="app-container head-overlay-row">
         <HeaderSearch variant="overlay" label="Cari produk cepat" onOpen={onOpenSearch} />
-        <motion.button
-          className="head-cart"
-          type="button"
-          onClick={onOpenCart}
-          aria-label={`Buka keranjang, ${cartCount} item`}
-          whileTap={tap}
-          transition={quick}
-        >
-          <ShoppingCart size={19} strokeWidth={1.75} aria-hidden="true" />
-          {cartCount > 0 ? <span className="head-cart-badge tabular">{cartCount}</span> : null}
-        </motion.button>
       </div>
     </div>
   );
@@ -137,9 +124,7 @@ interface AppHeaderProps {
   branchLocked: boolean;
   screen: Screen;
   fulfillment: Fulfillment;
-  cartCount: number;
   onOpenSearch: () => void;
-  onOpenCart: () => void;
   onOpenBranch: () => void;
   onOpenNotices: () => void;
   onOpenScan: () => void;
@@ -152,9 +137,7 @@ export default function AppHeader({
   branchLocked,
   screen,
   fulfillment,
-  cartCount,
   onOpenSearch,
-  onOpenCart,
   onOpenBranch,
   onOpenNotices,
   onOpenScan,
@@ -162,10 +145,13 @@ export default function AppHeader({
   onNavigate,
 }: AppHeaderProps) {
   const isHome = screen === 'home';
+  const isAccount = screen === 'account';
   const searchRowRef = useRef<HTMLDivElement>(null);
 
   return (
-    <header className={isHome ? 'app-head app-head--home' : 'app-head'}>
+    <header
+      className={`app-head${isHome ? ' app-head--home' : ''}${isAccount ? ' app-head--account' : ''}`}
+    >
       <div className="app-container head-row">
         {isHome ? (
           <motion.button
@@ -273,12 +259,7 @@ export default function AppHeader({
               <Heart size={18} strokeWidth={1.75} aria-hidden="true" />
             </motion.button>
           </div>
-          <StickySearch
-            anchorRef={searchRowRef}
-            cartCount={cartCount}
-            onOpenSearch={onOpenSearch}
-            onOpenCart={onOpenCart}
-          />
+          <StickySearch anchorRef={searchRowRef} onOpenSearch={onOpenSearch} />
         </>
       ) : null}
     </header>

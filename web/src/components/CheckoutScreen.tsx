@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -33,6 +33,7 @@ import { firstOf } from '../lib/collections';
 import { money } from '../lib/format';
 import { branchApiId, productApiId } from '../lib/mapping';
 import { quick, spring, tap } from '../lib/motion';
+import { useDialogInteractions } from '../lib/useDialogInteractions';
 import type { Session } from '../lib/session';
 import type { Fulfillment } from '../types';
 
@@ -201,19 +202,7 @@ export default function CheckoutScreen({
     if (next === 'delivery' && payment === 'store') setPayment('qris');
   };
 
-  useEffect(() => {
-    if (!review) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setReview(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [review]);
+  useDialogInteractions(review, () => setReview(false));
 
   const requestReview = () => {
     if (!session) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { Minus, Plus, Search, X } from 'lucide-react';
@@ -7,6 +7,7 @@ import type { Product, RoutineCadence, RoutineDraft } from '../data/seed';
 import { ROUTINE_CADENCES } from '../data/seed';
 import { money } from '../lib/format';
 import { spring } from '../lib/motion';
+import { useDialogInteractions } from '../lib/useDialogInteractions';
 
 const routineDraftSchema: z.ZodType<RoutineDraft> = z.object({
   name: z.string().trim().min(1, 'Isi nama daftar.').max(30, 'Nama maksimal 30 karakter.'),
@@ -35,18 +36,7 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Record<string, number>>({});
 
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
+  useDialogInteractions(true, onClose);
 
   const term = query.trim().toLowerCase();
   const visible = products.filter(

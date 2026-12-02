@@ -1,6 +1,10 @@
 import {
+  ArrowRight,
+  Award,
   ChevronRight,
   CircleHelp,
+  Coins,
+  FlaskConical,
   ListChecks,
   LogOut,
   MapPin,
@@ -19,12 +23,14 @@ interface AccountScreenProps {
   branch: Branch;
   routineCount: number;
   member: SessionMember | null;
+  onOpenBranch: () => void;
   onOpenAddress: () => void;
   onOpenMember: () => void;
   onOpenPromo: () => void;
   onOpenShop: () => void;
   onOpenOrders: () => void;
   onLogin: () => void;
+  onOpenRoles: () => void;
   onLogout: () => void;
 }
 
@@ -32,12 +38,14 @@ export default function AccountScreen({
   branch,
   routineCount,
   member,
+  onOpenBranch,
   onOpenAddress,
   onOpenMember,
   onOpenPromo,
   onOpenShop,
   onOpenOrders,
   onLogin,
+  onOpenRoles,
   onLogout,
 }: AccountScreenProps) {
   const initials = member
@@ -48,109 +56,151 @@ export default function AccountScreen({
         .slice(0, 2)
     : null;
   const vouchers = member ? MEMBER.vouchers : 0;
+  const shortcuts = [
+    {
+      label: 'Poin',
+      value: member ? member.points.toLocaleString('id-ID') : '—',
+      Icon: Coins,
+      onClick: member ? onOpenMember : onLogin,
+    },
+    {
+      label: 'Voucher',
+      value: member ? String(vouchers) : '—',
+      Icon: Ticket,
+      onClick: onOpenPromo,
+    },
+    {
+      label: 'Belanja rutin',
+      value: member ? String(routineCount) : '—',
+      Icon: ListChecks,
+      onClick: member ? onOpenShop : onLogin,
+    },
+    {
+      label: 'Pesanan',
+      value: 'Riwayat',
+      Icon: ReceiptText,
+      onClick: member ? onOpenOrders : onLogin,
+    },
+  ];
 
   return (
-    <main className="app-main">
-      <div className="app-container">
-        <div className="profile-row">
-          <span className={`avatar-lg${member ? '' : ' avatar-guest'}`} aria-hidden="true">
-            {initials ?? <UserRound size={20} />}
-          </span>
-          <div className="profile-id">
-            <h1>{member ? member.name : 'Belum masuk'}</h1>
-            <p>
-              {member ? (
-                <>
-                  {member.phoneMasked} · <span className="mono">{member.memberCode}</span>
-                </>
-              ) : (
-                'Masuk dengan OTP untuk memakai poin dan riwayat pesanan.'
-              )}
-            </p>
-          </div>
-          {member ? null : (
-            <button className="btn-inline" type="button" onClick={onLogin}>
-              Masuk
-            </button>
+    <main className="app-main account-main">
+      <div className="app-container account-container">
+        <section className="account-overview" aria-label="Ringkasan akun">
+          <button
+            className="profile-row"
+            type="button"
+            onClick={member ? onOpenMember : onLogin}
+            aria-label={member ? `Buka kartu member ${member.name}` : 'Masuk ke akun member Fresh'}
+          >
+            <span className={`avatar-lg${member ? '' : ' avatar-guest'}`} aria-hidden="true">
+              {initials ?? <UserRound size={22} />}
+            </span>
+            <span className="profile-id">
+              <strong>{member ? member.name : 'Belum masuk'}</strong>
+              <span>
+                {member ? (
+                  <>
+                    {member.phoneMasked} · <span className="mono">{member.memberCode}</span>
+                  </>
+                ) : (
+                  'Masuk dengan OTP untuk memakai akun member.'
+                )}
+              </span>
+            </span>
+            {member ? (
+              <ChevronRight className="profile-chevron" size={23} aria-hidden="true" />
+            ) : (
+              <span className="profile-login">Masuk</span>
+            )}
+          </button>
+
+          {member ? (
+            <section className="account-member-card" aria-label={`Member ${MEMBER.level}`}>
+              <span className="account-member-icon" aria-hidden="true">
+                <Award size={24} />
+              </span>
+              <div className="account-member-copy">
+                <span>Member Fresh</span>
+                <h2>{MEMBER.level}</h2>
+                <p>Poin dan Kartu Kasir tersedia untuk belanja di cabang.</p>
+              </div>
+              <button
+                className="btn-qr"
+                type="button"
+                onClick={onOpenMember}
+                aria-label="Buka Kartu Kasir"
+              >
+                <QrCode size={17} aria-hidden="true" />
+                <span>Kartu Kasir</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </section>
+          ) : (
+            <section className="account-guest" aria-label="Masuk member">
+              <span className="account-guest-ico">
+                <ShieldCheck size={22} aria-hidden="true" />
+              </span>
+              <div>
+                <h2>Member Fresh</h2>
+                <p>Masuk untuk melihat poin, voucher, dan Kartu Kasir.</p>
+              </div>
+              <button className="btn-primary" type="button" onClick={onLogin}>
+                Masuk
+              </button>
+            </section>
           )}
-        </div>
+
+          <nav className="account-shortcuts" aria-label="Pintasan akun">
+            {shortcuts.map(({ label, value, Icon, onClick }) => (
+              <button
+                className="account-shortcut"
+                key={label}
+                type="button"
+                onClick={onClick}
+                aria-label={`${label}: ${value}`}
+              >
+                <span className="account-shortcut-icon">
+                  <Icon size={22} aria-hidden="true" />
+                </span>
+                <span>{label}</span>
+                <strong className="tabular">{value}</strong>
+              </button>
+            ))}
+          </nav>
+        </section>
+
+        <button className="account-branch-card" type="button" onClick={onOpenBranch}>
+          <span className="account-branch-icon" aria-hidden="true">
+            <MapPin size={20} />
+          </span>
+          <span className="account-branch-copy">
+            <span>Cabang aktif</span>
+            <strong>{branch.name}</strong>
+            <small>Harga dan ketersediaan mengikuti cabang ini.</small>
+          </span>
+          <ChevronRight className="m-chev" size={20} aria-hidden="true" />
+        </button>
 
         <div className="account-grid">
-          <div className="account-side">
-            {member ? (
-              <section className="account-member-card" aria-label={`Kartu member ${MEMBER.level}`}>
-                <div className="account-member-top">
-                  <div>
-                    <h2>{MEMBER.level}</h2>
-                    <p className="mc-sub">Berlaku di semua cabang</p>
-                    <span className="mc-code mono">{member.memberCode}</span>
-                  </div>
-                  <button className="btn-qr" type="button" onClick={onOpenMember}>
-                    <QrCode size={14} aria-hidden="true" />
-                    Kartu
-                  </button>
-                </div>
-                <div className="mc-points">
-                  <div>
-                    <span>Poin</span>
-                    <strong className="tabular">{member.points.toLocaleString('id-ID')}</strong>
-                  </div>
-                  <div>
-                    <span>Voucher</span>
-                    <strong className="tabular">{vouchers}</strong>
-                  </div>
-                  <div>
-                    <span>Level</span>
-                    <strong>Gold</strong>
-                  </div>
-                </div>
-              </section>
-            ) : (
-              <section className="account-guest" aria-label="Masuk member">
-                <span className="account-guest-ico">
-                  <ShieldCheck size={20} aria-hidden="true" />
-                </span>
-                <div>
-                  <h2>Member Fresh</h2>
-                  <p>Masuk dengan OTP untuk melihat poin, voucher, dan Kartu Kasir.</p>
-                </div>
-                <button className="btn-primary" type="button" onClick={onLogin}>
-                  Masuk
-                </button>
-              </section>
-            )}
-
-            {member ? (
-              <div className="account-stats">
-                <div className="account-stat">
-                  <span>Daftar rutin</span>
-                  <strong className="tabular">{routineCount} daftar</strong>
-                </div>
-                <div className="account-stat">
-                  <span>Voucher aktif</span>
-                  <strong className="tabular">{vouchers}</strong>
-                </div>
-                <div className="account-stat">
-                  <span>Cabang</span>
-                  <strong title={branch.name}>{branch.name}</strong>
-                </div>
-              </div>
-            ) : null}
-
+          <section className="account-section" aria-labelledby="account-shopping-title">
+            <h2 className="account-section-title" id="account-shopping-title">
+              Belanja &amp; pesanan
+            </h2>
             <div className="menu-list">
               <button className="menu-row" type="button" onClick={member ? onOpenAddress : onLogin}>
                 <span className="m-ico">
-                  <MapPin size={15} aria-hidden="true" />
+                  <MapPin size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
                   Alamat tersimpan
                   <small>{member ? MEMBER.address : 'Masuk untuk melihat alamat pengiriman'}</small>
                 </span>
-                <ChevronRight className="m-chev" size={15} aria-hidden="true" />
+                <ChevronRight className="m-chev" size={19} aria-hidden="true" />
               </button>
               <button className="menu-row" type="button" onClick={onOpenPromo}>
                 <span className="m-ico">
-                  <Ticket size={15} aria-hidden="true" />
+                  <Ticket size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
                   Voucher saya
@@ -158,28 +208,25 @@ export default function AccountScreen({
                     {member ? `${vouchers} voucher aktif` : 'Masuk untuk memakai voucher'}
                   </small>
                 </span>
-                <ChevronRight className="m-chev" size={15} aria-hidden="true" />
+                <ChevronRight className="m-chev" size={19} aria-hidden="true" />
               </button>
               <button className="menu-row" type="button" onClick={member ? onOpenShop : onLogin}>
                 <span className="m-ico">
-                  <ListChecks size={15} aria-hidden="true" />
+                  <ListChecks size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
                   Belanja rutin
                   <small>
-                    {member ? `${routineCount} daftar terjadwal` : 'Masuk untuk mengatur daftar'}
+                    {member
+                      ? `${routineCount} daftar di perangkat ini`
+                      : 'Masuk untuk mengatur daftar'}
                   </small>
                 </span>
-                <ChevronRight className="m-chev" size={15} aria-hidden="true" />
+                <ChevronRight className="m-chev" size={19} aria-hidden="true" />
               </button>
-            </div>
-          </div>
-
-          <div className="account-side">
-            <div className="menu-list">
               <button className="menu-row" type="button" onClick={member ? onOpenOrders : onLogin}>
                 <span className="m-ico">
-                  <ReceiptText size={15} aria-hidden="true" />
+                  <ReceiptText size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
                   Riwayat pesanan
@@ -187,23 +234,19 @@ export default function AccountScreen({
                     {member ? 'Transaksi aplikasi & toko' : 'Masuk untuk melihat riwayat'}
                   </small>
                 </span>
-                <ChevronRight className="m-chev" size={15} aria-hidden="true" />
+                <ChevronRight className="m-chev" size={19} aria-hidden="true" />
               </button>
-              {member ? (
-                <button className="menu-row menu-danger" type="button" onClick={onLogout}>
-                  <span className="m-ico">
-                    <LogOut size={15} aria-hidden="true" />
-                  </span>
-                  <span className="m-text">
-                    Keluar
-                    <small>Akhiri sesi di perangkat ini</small>
-                  </span>
-                  <ChevronRight className="m-chev" size={15} aria-hidden="true" />
-                </button>
-              ) : null}
+            </div>
+          </section>
+
+          <section className="account-section" aria-labelledby="account-support-title">
+            <h2 className="account-section-title" id="account-support-title">
+              Akun &amp; bantuan
+            </h2>
+            <div className="menu-list">
               <div className="menu-row is-static">
                 <span className="m-ico">
-                  <CircleHelp size={15} aria-hidden="true" />
+                  <CircleHelp size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
                   Bantuan &amp; garansi
@@ -213,7 +256,7 @@ export default function AccountScreen({
               </div>
               <div className="menu-row is-static">
                 <span className="m-ico">
-                  <Settings size={15} aria-hidden="true" />
+                  <Settings size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
                   Pengaturan akun
@@ -221,11 +264,33 @@ export default function AccountScreen({
                 </span>
                 <span className="menu-soon">Menyusul</span>
               </div>
+              <button className="menu-row" type="button" onClick={onOpenRoles}>
+                <span className="m-ico">
+                  <FlaskConical size={21} aria-hidden="true" />
+                </span>
+                <span className="m-text">
+                  Mode demo
+                  <small>Ganti tampilan pelanggan, admin cabang, atau owner</small>
+                </span>
+                <ChevronRight className="m-chev" size={19} aria-hidden="true" />
+              </button>
+              {member ? (
+                <button className="menu-row menu-danger" type="button" onClick={onLogout}>
+                  <span className="m-ico">
+                    <LogOut size={21} aria-hidden="true" />
+                  </span>
+                  <span className="m-text">
+                    Keluar
+                    <small>Akhiri sesi di perangkat ini</small>
+                  </span>
+                  <ChevronRight className="m-chev" size={19} aria-hidden="true" />
+                </button>
+              ) : null}
             </div>
 
             <div className="assurance">
               <span className="assurance-ico">
-                <ShieldCheck size={16} aria-hidden="true" />
+                <ShieldCheck size={18} aria-hidden="true" />
               </span>
               <div>
                 <strong>Garansi segar hari ini</strong>
@@ -234,7 +299,7 @@ export default function AccountScreen({
                 </p>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </main>

@@ -29,7 +29,6 @@ function cartFromApi(items: CartItemPayload[]): Record<string, number> {
 interface UseAccountCartOptions {
   token: string;
   onExpired: () => void;
-  onNotice: (text: string) => void;
 }
 
 /**
@@ -37,23 +36,25 @@ interface UseAccountCartOptions {
  * dengan debounce setiap berubah. Tidak pernah ditulis ke localStorage.
  * Hook hanya dipasang selama ada sesi, jadi keluar otomatis mengosongkannya.
  */
-export function useAccountCart({ token, onExpired, onNotice }: UseAccountCartOptions) {
+export function useAccountCart({ token, onExpired }: UseAccountCartOptions) {
   const [cart, setCart] = useState<Record<string, number>>({});
-  const [ready, setReady] = useState(false);
+  const [loadedToken, setLoadedToken] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<{ token: string; message: string } | null>(null);
+  const [saveFailure, setSaveFailure] = useState<{ token: string; message: string } | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [saveAttempt, setSaveAttempt] = useState(0);
   const savedRef = useRef('[]');
   const pendingRef = useRef<string | null>(null);
-  const saveErrorNotifiedRef = useRef(false);
-  const handlersRef = useRef({ onExpired, onNotice });
+  const expiredRef = useRef(onExpired);
 
   useEffect(() => {
-    handlersRef.current = { onExpired, onNotice };
-  }, [onExpired, onNotice]);
+    expiredRef.current = onExpired;
+  }, [onExpired]);
 
   useEffect(() => {
     let cancelled = false;
     savedRef.current = '[]';
     pendingRef.current = null;
-    saveErrorNotifiedRef.current = false;
 
     fetchCart(token)
       .then((result) => {
@@ -61,24 +62,29 @@ export function useAccountCart({ token, onExpired, onNotice }: UseAccountCartOpt
         const next = cartFromApi(result.items);
         savedRef.current = serialize(next);
         setCart(next);
+        setLoadFailure(null);
+        setLoadedToken(token);
       })
       .catch((cause: unknown) => {
         if (cancelled) return;
         if (cause instanceof ApiError && cause.status === 401) {
-          handlersRef.current.onExpired();
+          expiredRef.current();
           return;
         }
-        setCart({});
-        handlersRef.current.onNotice('Keranjang akun belum bisa dimuat dari server.');
-      })
-      .finally(() => {
-        if (!cancelled) setReady(true);
+        setLoadFailure({
+          token,
+          message: 'Keranjang akun belum bisa dimuat. Periksa koneksi, lalu coba lagi.',
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, loadAttempt]);
+
+  const ready = loadedToken === token;
+  const loadError = loadFailure?.token === token ? loadFailure.message : null;
+  const saveError = saveFailure?.token === token ? saveFailure.message : null;
 
   useEffect(() => {
     if (!ready) return;
@@ -88,29 +94,42 @@ export function useAccountCart({ token, onExpired, onNotice }: UseAccountCartOpt
     const items = toPayload(cart);
     const timer = window.setTimeout(() => {
       pendingRef.current = snapshot;
+      setSaveFailure(null);
       saveCart(token, items)
         .then(() => {
           if (pendingRef.current === snapshot) {
             savedRef.current = snapshot;
-            saveErrorNotifiedRef.current = false;
+            setSaveFailure(null);
           }
         })
         .catch((cause: unknown) => {
           if (cause instanceof ApiError && cause.status === 401) {
-            handlersRef.current.onExpired();
+            expiredRef.current();
             return;
           }
-          if (!saveErrorNotifiedRef.current) {
-            saveErrorNotifiedRef.current = true;
-            handlersRef.current.onNotice(
-              'Keranjang belum tersimpan ke akun. Periksa koneksi, lalu coba lagi.',
-            );
-          }
+          setSaveFailure({
+            token,
+            message: 'Keranjang belum tersimpan ke akun. Periksa koneksi, lalu coba lagi.',
+          });
         });
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [cart, ready, token]);
+  }, [cart, ready, saveAttempt, token]);
 
-  return { cart, setCart, ready };
+  return {
+    cart,
+    setCart,
+    ready,
+    loadError,
+    retryLoad: () => {
+      setLoadFailure(null);
+      setLoadAttempt((attempt) => attempt + 1);
+    },
+    saveError,
+    retrySave: () => {
+      setSaveFailure(null);
+      setSaveAttempt((attempt) => attempt + 1);
+    },
+  };
 }
