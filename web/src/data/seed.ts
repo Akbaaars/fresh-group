@@ -1,3 +1,5 @@
+import { PRODUCT_CATEGORIES, PRODUCT_CATALOG, type ProductCategoryCode } from './product-catalog';
+
 export type City = 'Jambi' | 'Palembang' | 'Tangerang';
 
 export interface Branch {
@@ -21,9 +23,14 @@ export interface Branch {
 export interface Product {
   id: string;
   sku: string;
-  barcode: string;
+  barcode?: string;
   name: string;
   cat: string;
+  catLabel: string;
+  categoryCode: ProductCategoryCode;
+  department: string;
+  subCategory: string;
+  brand: string;
   unit: string;
   base: number;
   price: number;
@@ -99,114 +106,103 @@ export const BRANCHES: Branch[] = [
 
 export const CITIES: City[] = ['Jambi', 'Palembang', 'Tangerang'];
 
-export const PRODUCTS: Product[] = [
-  {
+const PRODUCT_PRESENTATION: Record<string, Partial<Product>> = {
+  'FG-SMB-003': {
     id: 'beras',
-    sku: 'FG-SMB-001',
-    barcode: '8992761110012',
-    name: 'Beras Pulen Wangi Keluarga',
-    cat: 'Sembako',
-    unit: '5 Kg',
     base: 74500,
     price: 67900,
-    points: 67,
     img: '/images/beras.jpg',
     jsm: true,
     grosir: { qty: 2, price: 65900 },
   },
-  {
+  'FG-SMB-001': {
     id: 'minyak',
-    sku: 'FG-SMB-002',
-    barcode: '8992761110029',
-    name: 'Minyak Goreng Sawit Jernih',
-    cat: 'Sembako',
-    unit: 'Pouch 2 L',
-    base: 38000,
+    base: 35900,
     price: 32500,
-    points: 32,
     img: '/images/minyak.jpg',
     jsm: true,
     grosir: { qty: 3, price: 31500 },
   },
-  {
+  'FG-BUH-002': {
     id: 'apel',
-    sku: 'FG-SYR-003',
-    barcode: '8992761110036',
-    name: 'Apel Fuji & Jeruk Mandarin',
-    cat: 'Sayur & Buah',
-    unit: '1 Kg',
-    base: 45000,
+    base: 37900,
     price: 35000,
-    points: 35,
     img: '/images/buah.jpg',
     jsm: true,
   },
-  {
+  'FG-MNM-001': {
     id: 'susu',
-    sku: 'FG-SSU-007',
-    barcode: '8992761110074',
-    name: 'Susu UHT Full Cream Keluarga',
-    cat: 'Susu & Sarapan',
-    unit: 'Kotak 1 L',
-    base: 21500,
+    base: 18900,
     price: 17900,
-    points: 17,
     img: '/images/susu.jpg',
     jsm: true,
     grosir: { qty: 3, price: 17200 },
   },
-  {
+  'FG-SMB-008': {
     id: 'telur',
-    sku: 'FG-DGN-006',
-    barcode: '8992761110067',
-    name: 'Telur Ayam Negeri Segar',
-    cat: 'Daging & Ikan',
-    unit: 'Tray 1 Kg',
-    base: 29500,
-    price: 29500,
-    points: 29,
+    base: 28500,
+    price: 28500,
     img: '/images/protein.jpg',
     soldOut: true,
   },
-  {
+  'FG-SMB-005': {
     id: 'gula',
-    sku: 'FG-SMB-008',
-    barcode: '8992761110081',
-    name: 'Gula Pasir Tebu Putih Alami',
-    cat: 'Sembako',
-    unit: 'Pack 1 Kg',
     base: 17500,
     price: 17500,
-    points: 17,
     img: '/images/gula.jpg',
     grosir: { qty: 5, price: 16800 },
   },
-  {
+  'FG-MKN-001': {
     id: 'ayam',
-    sku: 'FG-DGN-005',
-    barcode: '8992761110050',
-    name: 'Dada Ayam Fillet Segar',
-    cat: 'Daging & Ikan',
-    unit: '500 g',
-    base: 34000,
-    price: 28900,
-    points: 28,
-    img: '/images/protein.jpg',
-    jsm: true,
+    base: 3200,
+    price: 3200,
+    img: '/images/product-placeholder.svg',
   },
-  {
+  'FG-SYR-001': {
     id: 'sayur',
-    sku: 'FG-SYR-004',
-    barcode: '8992761110043',
-    name: 'Paket Sayur Hijau & Cabai',
-    cat: 'Sayur & Buah',
-    unit: 'Ikat 500 g',
-    base: 18500,
-    price: 14900,
-    points: 14,
+    base: 4500,
+    price: 4500,
     img: '/images/sayur.jpg',
   },
-];
+};
+
+function productImage(sku: string, categoryCode: ProductCategoryCode): string {
+  if (sku === 'FG-SMB-006' || sku === 'FG-SMB-007') return '/images/product-placeholder.svg';
+  if (categoryCode === 'CAT-01') return '/images/product-placeholder.svg';
+  if (categoryCode === 'CAT-02') return '/images/product-placeholder.svg';
+  if (categoryCode === 'CAT-03') return '/images/susu.jpg';
+  if (categoryCode === 'CAT-04') return '/images/buah.jpg';
+  if (categoryCode === 'CAT-05') return '/images/sayur.jpg';
+  return '/images/product-placeholder.svg';
+}
+
+export const PRODUCTS: Product[] = PRODUCT_CATALOG.map((catalogProduct) => {
+  const category = PRODUCT_CATEGORIES.find((item) => item.code === catalogProduct.categoryCode);
+  const presentation = PRODUCT_PRESENTATION[catalogProduct.sku] ?? {};
+  const price = presentation.price ?? catalogProduct.sellPrice;
+
+  if (!category) throw new Error(`Kategori ${catalogProduct.categoryCode} tidak ditemukan.`);
+
+  return {
+    id: presentation.id ?? catalogProduct.sku,
+    sku: catalogProduct.sku,
+    name: catalogProduct.name,
+    cat: catalogProduct.category,
+    catLabel: category.label,
+    categoryCode: catalogProduct.categoryCode,
+    department: catalogProduct.department,
+    subCategory: catalogProduct.subCategory,
+    brand: catalogProduct.brand,
+    unit: catalogProduct.unit,
+    base: presentation.base ?? catalogProduct.sellPrice,
+    price,
+    points: Math.floor(price / 1000),
+    img: presentation.img ?? productImage(catalogProduct.sku, catalogProduct.categoryCode),
+    ...(presentation.jsm ? { jsm: true } : {}),
+    ...(presentation.soldOut ? { soldOut: true } : {}),
+    ...(presentation.grosir ? { grosir: presentation.grosir } : {}),
+  };
+});
 
 export interface FrequentItem {
   productId: string;
@@ -279,11 +275,15 @@ export const TEBUS_PRODUCTS: Product[] = [
   {
     id: 'tebus-minyak',
     sku: 'FG-TM-010',
-    barcode: '8992761110104',
-    name: 'Minyak Goreng Hemat',
-    cat: 'Kebutuhan Harian',
-    unit: 'Botol 1 L',
-    base: 19500,
+    name: 'Vipco Minyak Goreng Sawit Pouch 1 Liter',
+    cat: 'Sembako & Bahan Pokok',
+    catLabel: 'Sembako',
+    categoryCode: 'CAT-01',
+    department: 'Dry Food / Groceries',
+    subCategory: 'Minyak Goreng',
+    brand: 'Vipco',
+    unit: 'Pouch 1 Liter',
+    base: 18500,
     price: 12900,
     points: 13,
     img: '/images/minyak.jpg',
@@ -291,9 +291,13 @@ export const TEBUS_PRODUCTS: Product[] = [
   {
     id: 'tebus-gula',
     sku: 'FG-TM-011',
-    barcode: '8992761110111',
-    name: 'Gula Pasir Premium',
-    cat: 'Kebutuhan Harian',
+    name: 'Gulaku Gula Kristal Putih Premium 1 Kg',
+    cat: 'Sembako & Bahan Pokok',
+    catLabel: 'Sembako',
+    categoryCode: 'CAT-01',
+    department: 'Dry Food / Groceries',
+    subCategory: 'Gula & Garam',
+    brand: 'Gulaku',
     unit: 'Pack 1 Kg',
     base: 17500,
     price: 11500,
@@ -303,11 +307,15 @@ export const TEBUS_PRODUCTS: Product[] = [
   {
     id: 'tebus-susu',
     sku: 'FG-TM-012',
-    barcode: '8992761110128',
-    name: 'Susu UHT Sarapan',
-    cat: 'Kebutuhan Harian',
-    unit: 'Kotak 1 L',
-    base: 21500,
+    name: 'Frisian Flag Susu UHT Purefarm Full Cream 946 ml',
+    cat: 'Susu & Minuman',
+    catLabel: 'Susu & Minum',
+    categoryCode: 'CAT-03',
+    department: 'Dry Food / Groceries',
+    subCategory: 'Susu UHT & Steril',
+    brand: 'Frisian Flag',
+    unit: 'Kotak 946 ml',
+    base: 18900,
     price: 13900,
     points: 14,
     img: '/images/susu.jpg',
@@ -315,10 +323,10 @@ export const TEBUS_PRODUCTS: Product[] = [
 ];
 
 export const PROMO_CAMPAIGN = {
-  name: 'Harga Spesial JSM',
+  name: 'Promo Belanja Pilihan',
   kicker: 'Harga cabang aktif',
   description:
-    'Sembako, buah segar, dan protein pilihan dengan harga khusus. Stok dan harga mengikuti cabang aktif.',
+    'Temukan harga spesial dan penawaran pilihan untuk kebutuhan harian Anda di cabang aktif.',
   periodLabel: 'Berjalan di cabang aktif',
 } as const;
 

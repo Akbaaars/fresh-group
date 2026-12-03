@@ -1,16 +1,17 @@
 # backend/ — API NestJS (Fase 2)
 
-Status per **27 November 2026**: Fase 2 berjalan **tanpa Docker**. Yang sudah ada:
+Status per **3 Desember 2026**: Fase 2 berjalan **tanpa Docker**. Yang sudah ada:
 
 - Scaffold **NestJS 12 (ESM) + TypeScript ketat**, validasi environment dan payload dengan **Zod**, pool `pg`, dan CORS untuk Static Web Apps serta `localhost:5173`/`5180`.
-- Migrasi **PostgreSQL 9 tabel inti** + `otp_challenges` + `member_cart_items`, sequence nomor invoice, runner migrasi otomatis saat boot, dan seed demo resmi.
+- Migrasi **PostgreSQL 9 tabel inti** + `otp_challenges` + `member_cart_items`, sequence nomor invoice, runner migrasi otomatis saat boot, dan seed.
 - Auth OTP (`POST /v1/auth/request-otp`, `POST /v1/auth/verify-otp`): kode disimpan sebagai HMAC, TTL 5 menit, rate limit per nomor dan per IP di PostgreSQL, lalu menerbitkan JWT `customer`.
 - `POST /v1/orders` atomik: JWT pelanggan, `Idempotency-Key` UUID v4, hitung ulang harga/ongkir/voucher/poin di server, safety stock, pengurangan stok, ledger poin immutable, dan replay idempoten.
 - `GET /v1/orders` untuk riwayat pesanan pelanggan, serta `GET`/`PUT /v1/cart` untuk keranjang akun (replace-all dalam satu transaksi).
 - `GET /v1/health` yang melaporkan status database.
-- 59 test: unit (pricing, Zod, auth) dan integrasi yang menjalankan **PostgreSQL sungguhan via PGlite** (WASM, tanpa Docker).
+- Seed berisi 52 produk dalam tujuh kategori; master tidak menyediakan barcode, sehingga kolom barcode nullable dan scan manual memakai SKU. Ini belum menambahkan endpoint katalog.
+- 59 test lulus pada 3 Desember: unit (pricing, Zod, auth) dan integrasi yang menjalankan **PostgreSQL via PGlite** (WASM, tanpa Docker).
 
-Database target memakai **Azure Database for PostgreSQL**. Connection string disimpan di `backend/.env` (di luar git); repo ini tidak memuat kredensial. Redis, katalog, endpoint admin/owner, pengiriman WhatsApp nyata, payment gateway, dan adapter POS **belum dibuat**.
+Database target memakai **Azure Database for PostgreSQL**. Connection string disimpan di `backend/.env` (di luar git); repo ini tidak memuat kredensial. Seed katalog 52 produk belum dijalankan pada Azure. Stok awal dalam seed adalah baseline sumber, bukan inventori POS yang telah diverifikasi. Redis, endpoint katalog, endpoint admin/owner, pengiriman WhatsApp nyata, payment gateway, dan adapter POS **belum dibuat**.
 
 ## Stack
 
@@ -30,6 +31,7 @@ backend/
 ├── db/migrations/001_init.sql     # 9 tabel inti, constraint, index, sequence invoice
 ├── db/migrations/002_auth_otp.sql # tabel otp_challenges + index rate limit
 ├── db/migrations/003_cart.sql     # tabel member_cart_items
+├── db/migrations/004_product_barcodes_optional.sql # barcode opsional untuk master tanpa barcode
 ├── src/
 │   ├── auth/                      # OTP, JWT klaim, guard pelanggan, CLI token dev
 │   ├── cart/                      # schema, service replace-all, controller, test
@@ -81,6 +83,8 @@ backend/
    ```
 
    Migrasi memakai advisory lock + tabel infrastruktur `schema_migrations`; 9 tabel domain tetap sesuai [docs/04](../docs/04_database_and_api_spec.md). API juga menerapkan migrasi yang belum tercatat otomatis saat boot, sehingga App Service tidak bergantung pada langkah manual ini.
+
+   **Jangan jalankan `db:seed` pada database Azure sebelum inventori awal diverifikasi dan disetujui.** SKU katalog baru memakai angka stok awal yang sama sebagai baseline per cabang, sementara ID produk lama mempertahankan override stok cabang. Angka tersebut bukan data POS aktual.
 
 5. Buat token dev untuk member seed, lalu jalankan API:
 
@@ -141,7 +145,7 @@ Contoh respons (nilai mengikuti seed):
     "payment_method": "KASIR",
     "payment_status": "pending",
     "order_status": "pending",
-    "items": [{ "name": "Beras Pulen Wangi Keluarga", "qty": 1, "unit_price": 67900 }]
+    "items": [{ "name": "Topi Koki Beras Setra Ramos 5 Kg", "qty": 1, "unit_price": 67900 }]
   },
   "member": { "points_balance": 45 }
 }
@@ -158,14 +162,14 @@ Mengulang request dengan `Idempotency-Key` yang sama mengembalikan pesanan yang 
 | Cabang One Mayang | `22222222-2222-4222-8222-222222222202` |
 | Cabang Ulu | `22222222-2222-4222-8222-222222222203` |
 | Cabang Jatiuwung | `22222222-2222-4222-8222-222222222204` |
-| Beras Pulen 5 Kg | `44444444-4444-4444-8444-444444444401` |
-| Minyak Goreng 2 L | `44444444-4444-4444-8444-444444444402` |
-| Apel & Jeruk 1 Kg | `44444444-4444-4444-8444-444444444403` |
-| Susu UHT 1 L | `44444444-4444-4444-8444-444444444404` |
-| Telur (habis) | `44444444-4444-4444-8444-444444444405` |
-| Tebus Murah minyak | `44444444-4444-4444-8444-444444444406` |
-| Tebus Murah gula | `44444444-4444-4444-8444-444444444407` |
-| Tebus Murah susu | `44444444-4444-4444-8444-444444444408` |
+| Topi Koki Beras Setra Ramos 5 Kg | `44444444-4444-4444-8444-444444444401` |
+| Vipco Minyak Goreng Sawit Pouch 2 Liter | `44444444-4444-4444-8444-444444444402` |
+| Apel Fuji Super Wangshan 1 Kg | `44444444-4444-4444-8444-444444444403` |
+| Frisian Flag Susu UHT Purefarm Full Cream 946 ml | `44444444-4444-4444-8444-444444444404` |
+| Telur Ayam Negeri Segar Curah 1 Kg | `44444444-4444-4444-8444-444444444405` |
+| Tebus Murah: Vipco Minyak Goreng Sawit Pouch 1 Liter | `44444444-4444-4444-8444-444444444406` |
+| Tebus Murah: Gulaku Gula Kristal Putih Premium 1 Kg | `44444444-4444-4444-8444-444444444407` |
+| Tebus Murah: Frisian Flag Susu UHT Purefarm Full Cream 946 ml | `44444444-4444-4444-8444-444444444408` |
 
 ## Aturan Server-Side
 
@@ -192,7 +196,7 @@ npm run test:api          # 59 test: unit + integrasi PGlite
 npm run build:api         # nest build -> backend/dist
 ```
 
-Hasil terakhir 27 November 2026: 59/59 test lolos (auth OTP, pricing, orders, riwayat, keranjang), typecheck dan ESLint bersih, `nest build` berhasil. Smoke test dijalankan tanpa database hidup: `POST /v1/orders` tanpa token → `401`, body kosong dengan token → `400 VALIDATION_ERROR`, `GET /v1/health` → `503 database down` (bukan crash). Uji integrasi memakai PGlite sehingga transaksi, constraint, dan trigger SQL nyata dieksekusi tanpa Docker.
+Verifikasi 3 Desember 2026: 59/59 test API lulus; typecheck, ESLint, dan build API lulus. Pemeriksaan Prettier seluruh API masih menemukan 40 file lama yang belum terformat; file backend yang berubah lolos pemeriksaan terarah. Uji integrasi memakai PGlite sehingga transaksi, constraint, dan trigger SQL dieksekusi tanpa Docker.
 
 ## Deploy API ke Azure App Service
 

@@ -11,20 +11,22 @@ Aturan kerja untuk semua AI agent dan developer di repo ini. Dokumen ini sengaja
 
 Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber kebenaran kedua.
 
-## Fase Saat Ini (2026-11)
+## Fase Saat Ini (2026-12-03)
 
 - Enam layar pelanggan sudah dimigrasikan ke PoC `web/` (Vite + React + TypeScript): Beranda → Belanja → Promo → Pesanan → Akun → Checkout, terverifikasi pada 390 px dan 1280 px. Sebelum katalog tampil, pelanggan wajib masuk (OTP) lalu memilih lokasi lewat gerbang **Pilih lokasi** (manual atau saran lokasi terdekat berizin); pilihan tersimpan per perangkat di `fresh-group.branch.v1`, dan cabang terkunci selama keranjang berisi.
-- Mode demo tiga peran ada di `web/`: **Admin cabang** (satu cabang, toggle stok nyata, antrean kosong sampai API pesanan) dan **Owner HQ** (read-only tanpa tombol kasir; omzet/SLA ditandai belum tersedia). Pengalih peran terpisah dari alur pelanggan.
+- Katalog PoC memakai 52 produk dalam tujuh kategori resmi. Sumbernya `web/src/data/product-catalog.ts`; backend memiliki salinan seed di `backend/src/database/product-catalog.ts`. Katalog API belum ada, seed baru belum diterapkan ke Azure, master tidak memuat barcode, dan stok awal bukan stok POS terverifikasi.
+- Mode peran untuk presentasi ada di `web/`: **Admin cabang** dapat mengganti ketersediaan lokal, tetapi antrean belum terhubung ke endpoint admin; **Owner HQ** read-only tanpa tombol kasir dan metrik omzet/SLA ditandai belum tersedia. Pengalih peran terpisah dari alur pelanggan; jangan menyebutnya portal operasional produksi.
 - Aplikasi lama tetap berjalan di `legacy/` (`npm run dev`) dan **tidak disentuh**; alur pesanan, kasir, dan owner lengkap masih di sana. PoC `web/` memakai API nyata untuk login OTP, keranjang akun (`GET/PUT /v1/cart`), checkout (`Idempotency-Key`), dan riwayat pesanan.
-- Fase 2 backend sudah berjalan di `backend/` **tanpa Docker**: NestJS 12 ESM, env & payload Zod, migrasi PostgreSQL 9 tabel inti + `otp_challenges` + `member_cart_items` + seed, `GET /v1/health`, auth OTP PostgreSQL (HMAC, TTL, rate limit per nomor dan per IP), `POST /v1/orders` atomik, `GET /v1/orders`, `GET/PUT /v1/cart`, dan CORS untuk SWA. Database memakai PostgreSQL Azure lewat `DATABASE_URL` di `backend/.env` (di luar repo); API live di App Service `FreshGroup`.
+- Fase 2 backend sudah berjalan di `backend/` **tanpa Docker**: NestJS 12 ESM, env & payload Zod, migrasi PostgreSQL 9 tabel inti + `otp_challenges` + `member_cart_items` + seed, `GET /v1/health`, auth OTP PostgreSQL (HMAC, TTL, rate limit per nomor dan per IP), `POST /v1/orders` atomik, `GET /v1/orders`, `GET/PUT /v1/cart`, dan CORS untuk SWA. API Azure App Service aktif; health check publik pada 3 Desember 2026 mengembalikan HTTP 200 dengan database `up`. Deploy API terakhir yang tercatat sukses pada 27 November 2026.
+- PoC web live di Azure Static Web Apps: <https://ambitious-pebble-058eff000.5.azurestaticapps.net/>. Commit `d1d8354` ter-deploy pada 3 Desember 2026 lewat workflow #42; status implementasi dan release tercatat di `docs/07_implementation_status.md`.
 - Fitur backend yang belum ada: Redis, katalog, endpoint admin/owner, payment gateway, pengiriman WhatsApp nyata (kode OTP masih ditampilkan sebagai simulasi), dan adapter POS. Jangan menambah endpoint atau modul tiruan.
 - `mobile/` berisi README target saja; kodenya baru dibuat di Fase 4.
 - `docker-compose.yml` (PostgreSQL 16 + Redis 7) tetap tersedia untuk lokal, tetapi bukan prasyarat Fase 2 saat ini.
-- Langkah berikutnya ditentukan pemilik repo: menyambungkan database Azure, melengkapi endpoint baca/admin/owner, atau menyempurnakan PoC.
+- Prioritas teknis yang disarankan: katalog API per cabang (mengganti seed katalog web), endpoint admin dan guard isolasi cabang, lalu analytics owner. Berikutnya WhatsApp nyata, payment gateway, dan keputusan integrasi POS. Ini urutan usulan; pemilik repo memilih prioritas dan memberi sign-off sebelum implementasi.
 
 ## Struktur Repo
 
-- `web/` — aplikasi pelanggan (PoC Vite sekarang; target produksi Next.js saat Fase 2).
+- `web/` — aplikasi pelanggan (PoC React + Vite, live di Azure Static Web Apps; migrasi Next.js tetap target jangka panjang yang memerlukan keputusan eksplisit).
 - `backend/` — API NestJS Fase 2 (ESM): `src/`, `db/migrations/`, seed dan test.
 - `mobile/` — aplikasi Expo (Fase 4, README saja).
 - `legacy/` — prototipe lama (Vite + Express + JSON store) yang masih berjalan selama migrasi.
@@ -43,6 +45,7 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 
 - Member: Beta Tester — `FGJ-2026-8841` — 12.500 poin.
 - 4 cabang nyata: Sentot Ali Basya (Jambi, pusat), One Mayang (Jambi), Ulu (Palembang), Jatiuwung (Tangerang). Cabang fiktif lama (mis. Kaliwungu) tidak dipakai.
+- Katalog master berisi 52 SKU dalam kategori Sembako, Makanan, Susu & Minum, Buah Segar, Sayuran, Perawatan Diri, dan Rumah Tangga. Jangan mengarang barcode atau menganggap stok seed sebagai stok POS aktual.
 - Harga, stok, ongkir, dan promo mengikuti cabang aktif.
 
 ## Kualitas & Anti-Slop

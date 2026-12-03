@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { LayoutGrid, ListChecks, Minus, Plus, Search, UserRound, X } from 'lucide-react';
 import type { Branch, RoutineCadence, RoutineDraft, RoutineList } from '../data/seed';
 import { FREQUENT_ITEMS, PRODUCTS, ROUTINE_CADENCES } from '../data/seed';
+import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
 import ProductCard from './ProductCard';
@@ -11,14 +12,11 @@ import RoutineSheet from './RoutineSheet';
 
 type ShopTab = 'routine' | 'catalog';
 
-const CATEGORIES = ['Semua', ...Array.from(new Set(PRODUCTS.map((product) => product.cat)))];
-const CATEGORY_LABELS: Record<string, string> = {
-  Semua: 'Semua',
-  Sembako: 'Sembako',
-  'Sayur & Buah': 'Sayur',
-  'Daging & Ikan': 'Daging',
-  'Susu & Sarapan': 'Sarapan',
-};
+const CATEGORIES = ['Semua', ...PRODUCT_CATEGORIES.map((category) => category.name)];
+const CATEGORY_LABELS = new Map([
+  ['Semua', 'Semua'],
+  ...PRODUCT_CATEGORIES.map((category) => [category.name, category.label] as const),
+]);
 const FREQUENT = FREQUENT_ITEMS.flatMap((entry) => {
   const product = PRODUCTS.find((candidate) => candidate.id === entry.productId);
   return product ? [{ ...entry, product }] : [];
@@ -83,10 +81,12 @@ export default function BelanjaScreen({
     const matchesTerm =
       !term ||
       product.name.toLowerCase().includes(term) ||
+      product.brand.toLowerCase().includes(term) ||
+      product.subCategory.toLowerCase().includes(term) ||
       product.cat.toLowerCase().includes(term) ||
       product.unit.toLowerCase().includes(term) ||
       product.sku.toLowerCase().includes(term) ||
-      product.barcode.includes(term);
+      (product.barcode?.toLowerCase().includes(term) ?? false);
     return inCategory && matchesTerm;
   });
 
@@ -194,7 +194,7 @@ export default function BelanjaScreen({
                         <div className="freq-body">
                           <h3>{product.name}</h3>
                           <p className="freq-meta">
-                            {product.cat} · {product.unit}
+                            {product.catLabel} · {product.unit}
                           </p>
                           <div className="freq-price">
                             {isPromo ? <s className="tabular">{money(product.base)}</s> : null}
@@ -340,7 +340,7 @@ export default function BelanjaScreen({
                   whileTap={tap}
                   transition={quick}
                 >
-                  {CATEGORY_LABELS[item] ?? item}
+                  {CATEGORY_LABELS.get(item) ?? item}
                   <span className="chip-count tabular">{count}</span>
                 </motion.button>
               );

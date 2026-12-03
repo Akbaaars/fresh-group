@@ -33,6 +33,8 @@ Dilarang: emerald `#059669`, amber `#F59E0B`, orange `#EA580C`, gradient ungu, g
 - Desktop: kontainer `max-width: 1200px`, nav atas, grid produk 4 kolom, rail promo menjadi grid 4 kolom.
 - Mobile: bottom nav 5 tab, header sticky, grid produk 3 kolom, kartu ke-4 flash disembunyikan.
 - Dilarang bingkai ponsel 412 px di desktop.
+- Header Akun tetap lengket dan hijau; latar di bawah header memakai gradasi hijau Beranda yang memudar ke konten.
+- Kategori resmi: Sembako, Makanan, Susu & Minum, Buah Segar, Sayuran, Perawatan Diri, dan Rumah Tangga.
 
 ## Shell
 
@@ -42,7 +44,7 @@ Dilarang: emerald `#059669`, amber `#F59E0B`, orange `#EA580C`, gradient ungu, g
 
 ## Urutan Beranda
 
-Pencarian + Scan + favorit → strip member → hero → baris kepercayaan → 6 kategori → Harga Super → rail Promo akhir pekan → Penawaran terbaik → garansi.
+Pencarian + Scan + favorit → strip member → hero → baris kepercayaan → 7 kategori → Harga Super → rail Promo akhir pekan → Penawaran terbaik → garansi.
 
 ## Aturan Komponen
 

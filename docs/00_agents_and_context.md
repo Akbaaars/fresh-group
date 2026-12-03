@@ -49,3 +49,7 @@ Gunakan data realistis berikut agar demonstrasi di hadapan pemilik Fresh Group t
   3. `FG-PLG-01` — `Fresh Ulu Palembang` (Kota Palembang, Sumsel)
   4. `FG-TNG-01` — `Fresh Jatiuwung` (Kota Tangerang, Banten)
 * **Voucher Demo:** `FRESHHEMAT10` (Potongan Rp 10.000, min. belanja Rp 50.000) dan `ONGKIRGRATIS` (Gratis ongkir).
+
+Data tersebut adalah seed untuk demonstrasi dan pengujian, bukan bukti stok, saldo, transaksi, atau performa operasional POS saat ini. Status fitur aktual dan prioritas kerja dipelihara di [`docs/07_implementation_status.md`](07_implementation_status.md) dan [`docs/06_development_roadmap.md`](06_development_roadmap.md).
+
+**Katalog master terkini:** 52 SKU dalam tujuh kategori: Sembako, Makanan, Susu & Minum, Buah Segar, Sayuran, Perawatan Diri, dan Rumah Tangga. Data UI berada di `web/src/data/product-catalog.ts` dan dicerminkan pada seed backend di `backend/src/database/product-catalog.ts`; ini belum menjadi endpoint katalog atau bukti data telah dimuat ke Azure. Master tidak menyediakan barcode. Angka stok hanya baseline seed dan wajib dicocokkan dengan POS sebelum dipakai operasional.

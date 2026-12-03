@@ -5,7 +5,7 @@ const BRANCH_API_IDS: Record<string, string> = {
   'br-tng-01': '22222222-2222-4222-8222-222222222204',
 };
 
-const PRODUCT_API_IDS: Record<string, string> = {
+const PRODUCT_API_IDS = {
   beras: '44444444-4444-4444-8444-444444444401',
   minyak: '44444444-4444-4444-8444-444444444402',
   apel: '44444444-4444-4444-8444-444444444403',
@@ -17,7 +17,46 @@ const PRODUCT_API_IDS: Record<string, string> = {
   'tebus-minyak': '44444444-4444-4444-8444-444444444406',
   'tebus-gula': '44444444-4444-4444-8444-444444444407',
   'tebus-susu': '44444444-4444-4444-8444-444444444408',
+} as const;
+
+const SKU_PREFIXES: Record<string, number> = {
+  SMB: 1,
+  MKN: 2,
+  MNM: 3,
+  BUH: 4,
+  SYR: 5,
+  PRD: 6,
+  RMT: 7,
 };
+
+const PREFIX_BY_CATEGORY = Object.fromEntries(
+  Object.entries(SKU_PREFIXES).map(([prefix, category]) => [category, prefix]),
+) as Record<number, string>;
+
+const LEGACY_SKU_API_IDS: Record<string, string> = {
+  'FG-SMB-003': PRODUCT_API_IDS.beras,
+  'FG-SMB-001': PRODUCT_API_IDS.minyak,
+  'FG-BUH-002': PRODUCT_API_IDS.apel,
+  'FG-MNM-001': PRODUCT_API_IDS.susu,
+  'FG-SMB-008': PRODUCT_API_IDS.telur,
+  'FG-SMB-005': PRODUCT_API_IDS.gula,
+  'FG-MKN-001': PRODUCT_API_IDS.ayam,
+  'FG-SYR-001': PRODUCT_API_IDS.sayur,
+};
+
+function apiIdForSku(sku: string): string | null {
+  const match = /^FG-([A-Z]{3})-(\d{3})$/.exec(sku);
+  const prefix = match?.[1];
+  const sequenceText = match?.[2];
+  if (!prefix || !sequenceText) return null;
+
+  const category = SKU_PREFIXES[prefix];
+  const sequence = Number(sequenceText);
+  if (category === undefined || sequence < 1 || sequence > 99) return null;
+
+  const suffix = String(category * 100 + sequence).padStart(12, '0');
+  return `44444444-4444-4444-8444-${suffix}`;
+}
 
 export function branchApiId(branchId: string): string {
   const id = BRANCH_API_IDS[branchId];
@@ -26,7 +65,8 @@ export function branchApiId(branchId: string): string {
 }
 
 export function productApiId(productId: string): string {
-  const id = PRODUCT_API_IDS[productId];
+  const directId = Object.entries(PRODUCT_API_IDS).find(([slug]) => slug === productId)?.[1];
+  const id = LEGACY_SKU_API_IDS[productId] ?? directId ?? apiIdForSku(productId);
   if (!id) throw new Error(`Produk ${productId} belum dipetakan ke API.`);
   return id;
 }
@@ -34,5 +74,13 @@ export function productApiId(productId: string): string {
 /** Kebalikan dari productApiId; null bila produk tidak dikenal di katalog web. */
 export function productSlug(apiId: string): string | null {
   const entry = Object.entries(PRODUCT_API_IDS).find(([, id]) => id === apiId);
-  return entry ? entry[0] : null;
+  if (entry) return entry[0];
+  if (!/^44444444-4444-4444-8444-\d{12}$/.test(apiId)) return null;
+
+  const suffix = Number(apiId.slice(-12));
+  if (!Number.isInteger(suffix)) return null;
+  const category = Math.floor(suffix / 100);
+  const sequence = suffix % 100;
+  const prefix = PREFIX_BY_CATEGORY[category];
+  return prefix && sequence > 0 ? `FG-${prefix}-${String(sequence).padStart(3, '0')}` : null;
 }

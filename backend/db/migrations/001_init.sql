@@ -40,7 +40,7 @@ CREATE TABLE users (
 CREATE TABLE products (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   sku VARCHAR(64) UNIQUE NOT NULL,
-  barcode VARCHAR(64) UNIQUE NOT NULL,
+  barcode VARCHAR(64) UNIQUE,
   name VARCHAR(200) NOT NULL,
   category VARCHAR(80) NOT NULL,
   unit VARCHAR(40) NOT NULL,

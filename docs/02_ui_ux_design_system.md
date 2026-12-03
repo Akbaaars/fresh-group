@@ -1,6 +1,6 @@
 # 02 — UI/UX Design System (Pointer)
 
-> Dokumen ini adalah penunjuk singkat. **Sumber kanonik sistem desain adalah [`DESIGN.md`](../DESIGN.md).** Dokumen 02 versi lama (benchmark Alfagift/Stitch) sudah tidak berlaku.
+> Dokumen ini adalah penunjuk singkat. **Sumber kanonik sistem desain adalah [`DESIGN.md`](../DESIGN.md).** Dokumen 02 versi lama (benchmark Alfagift/Stitch) sudah tidak berlaku. Status layar dan gap implementasi terkini ada di [`docs/07`](07_implementation_status.md).
 
 ---
 
@@ -10,7 +10,8 @@
 - **Palet brand asli (constraint keras):** hijau `#2e7d1e`, oranye `#f5820b`, merah `#d7192d`, netral warm stone.
 - **Tipografi:** Plus Jakarta Sans (UI) + JetBrains Mono (kode member, angka tabular). Bobot maksimum 700.
 - **Responsif:** mobile acuan 390 px, desktop 1280 px (kontainer 1200 px, grid 4 kolom, nav atas). Bukan bingkai ponsel 412 px.
-- **Shell:** header sticky (logo, pemilih cabang, poin, keranjang), bottom nav 5 tab (Beranda, Belanja, Promo, Pesanan, Akun).
+- **Shell:** header Beranda ikut tergulir; bilah pencarian muncul lengket secara progresif saat scroll. Layar lain memakai header judul lengket. Header Akun mempertahankan hijau solid saat lengket dan latar kontennya meneruskan gradasi hijau Beranda yang memudar ke bawah. Bottom nav 5 tab (Beranda, Belanja, Promo, Pesanan, Akun).
+- **Kategori katalog:** tujuh label resmi — Sembako, Makanan, Susu & Minum, Buah Segar, Sayuran, Perawatan Diri, dan Rumah Tangga.
 - **Pemilih cabang:** chip kota + kartu daftar (alamat, jarak, jam buka, gratis ongkir). Tanpa peta interaktif. Lokasi dipilih lewat gerbang penuh sebelum katalog; tombol **Gunakan lokasi terdekat** meminta izin browser eksplisit, dan cabang terkunci selama keranjang berisi.
 
 ## Rujukan Per Bagian
@@ -30,4 +31,4 @@
 
 ## Implementasi
 
-PoC berjalan di `web/` (Vite + React + TypeScript); prototipe lama berada di `legacy/`. Aturan kerja agent ada di `AGENTS.md` dan skill `fresh-group-ui-ux`.
+PoC berjalan di `web/` (Vite + React + TypeScript) dan live di Azure Static Web Apps; aplikasi lama berada di `legacy/`. Aturan kerja agent ada di `AGENTS.md` dan skill `fresh-group-ui-ux`.

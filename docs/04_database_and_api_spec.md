@@ -47,7 +47,7 @@ CREATE TABLE users (
 CREATE TABLE products (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   sku VARCHAR(64) UNIQUE NOT NULL,
-  barcode VARCHAR(64) UNIQUE NOT NULL,
+  barcode VARCHAR(64) UNIQUE,
   name VARCHAR(200) NOT NULL,
   category VARCHAR(80) NOT NULL,
   unit VARCHAR(40) NOT NULL, -- contoh: '2 Liter', '5 Kg', '1 Tray'
@@ -56,6 +56,9 @@ CREATE TABLE products (
   tebus_murah_min_spend DECIMAL(12, 2) DEFAULT 50000,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Barcode boleh NULL: master katalog terbaru berisi SKU, tetapi tidak memberikan barcode.
+-- Pencarian/scan manual dapat memakai SKU; jangan membuat nilai barcode rekaan.
 
 -- 5. Harga & Stok Terisolasi Per Cabang
 CREATE TABLE branch_inventories (
@@ -128,14 +131,14 @@ CREATE TABLE point_ledgers (
 );
 ```
 
-> **Status implementasi Fase 2 (27 November 2026).** Skema dijalankan oleh `backend/db/migrations/001_init.sql`, `002_auth_otp.sql`, dan `003_cart.sql`. Implementasi menambahkan kolom `delivery_fee` pada `branches`, sequence `order_number_seq`, constraint integritas (mis. `KASIR` hanya untuk pickup, delivery wajib alamat, stok/poin non-negatif), index query, serta tabel infrastruktur `schema_migrations`, `otp_challenges`, dan `member_cart_items` — di luar 9 tabel domain. Endpoint yang sudah live: `GET /v1/health`, `POST /v1/auth/request-otp`, `POST /v1/auth/verify-otp`, `POST /v1/orders`, `GET /v1/orders`, dan `GET`/`PUT /v1/cart`; sisanya pada bagian 2 masih target.
+> **Status implementasi Fase 2 (3 Desember 2026).** Skema dijalankan oleh `backend/db/migrations/001_init.sql`, `002_auth_otp.sql`, `003_cart.sql`, dan `004_product_barcodes_optional.sql`. Implementasi menambahkan kolom `delivery_fee` pada `branches`, sequence `order_number_seq`, constraint integritas (mis. `KASIR` hanya untuk pickup, delivery wajib alamat, stok/poin non-negatif), index query, kolom barcode opsional, serta tabel infrastruktur `schema_migrations`, `otp_challenges`, dan `member_cart_items` — di luar 9 tabel domain. Endpoint yang sudah tersedia/live: `GET /v1/health`, `POST /v1/auth/request-otp`, `POST /v1/auth/verify-otp`, `POST /v1/orders`, `GET /v1/orders`, dan `GET`/`PUT /v1/cart`; health check publik pada 3 Desember mengembalikan HTTP 200 dengan database `up`. Endpoint lain pada bagian 2 tetap target. OTP WhatsApp masih simulasi dan API admin, katalog, owner, pembayaran, serta POS belum tersedia.
 
 ---
 
 ## 2. Kontrak REST API Utama (`/v1`)
 
 ### A. Autentikasi & Cabang
-* `POST /v1/auth/request-otp` — Mengirim kode OTP ke nomor WhatsApp pelanggan.
+* `POST /v1/auth/request-otp` — Meminta kode OTP; implementasi sekarang mengembalikan kode simulasi dan belum mengirim WhatsApp.
 * `POST /v1/auth/verify-otp` — Memverifikasi OTP, mengembalikan `access_token` (JWT) dan profil member.
 * `GET /v1/branches?lat={lat}&lng={lng}` — Mengembalikan daftar cabang diurutkan berdasarkan jarak terdekat (rumus Haversine).
 * `GET /v1/branches/{branch_id}/products?category={cat}&search={q}` — Katalog produk cabang beserta stok efektif (`stock_qty - safety_stock_buffer`).
@@ -144,7 +147,7 @@ CREATE TABLE point_ledgers (
 * `GET /v1/cart` — Isi keranjang akun member (`{ items, updated_at }`), terikat pada akun sehingga tetap sama lintas perangkat.
 * `PUT /v1/cart` — Mengganti seluruh isi keranjang dalam satu transaksi (qty 1–99, produk tak dikenal ditolak). Keranjang tidak menyimpan harga; total dihitung ulang saat checkout.
 * `POST /v1/orders` *(Header wajib: `Idempotency-Key`)*
-  * Menjalankan transaksi database atomik: validasi stok cabang, validasi voucher & saldo poin, pengurangan stok, penulisan `point_ledgers`, pembuatan nomor invoice, dan pemicu notifikasi WhatsApp otomatis.
+  * Menjalankan transaksi database atomik: validasi stok cabang, validasi voucher & saldo poin, pengurangan stok, penulisan `point_ledgers`, dan pembuatan nomor invoice. Notifikasi WhatsApp otomatis adalah target lanjutan, belum menjadi efek endpoint saat ini.
 * `GET /v1/orders` — Riwayat dan status pelacakan pesanan milik pelanggan.
 
 ### C. Operasional Admin Cabang (Terisolasi Per `branch_id`)
@@ -163,8 +166,8 @@ CREATE TABLE point_ledgers (
     "synced_at": "2026-11-19T16:00:00+07:00",
     "items": [
       {
-        "barcode": "8992761139018",
-        "sku": "8992761139018",
+        "barcode": null,
+        "sku": "FG-SMB-001",
         "base_price": 38500,
         "promo_price": 34900,
         "stock_qty": 48,

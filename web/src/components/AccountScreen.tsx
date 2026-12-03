@@ -15,15 +15,12 @@ import {
   Ticket,
   UserRound,
 } from 'lucide-react';
-import type { Branch } from '../data/seed';
 import { MEMBER } from '../data/seed';
 import { displayMemberName, type SessionMember } from '../lib/session';
 
 interface AccountScreenProps {
-  branch: Branch;
   routineCount: number;
   member: SessionMember | null;
-  onOpenBranch: () => void;
   onOpenAddress: () => void;
   onOpenMember: () => void;
   onOpenPromo: () => void;
@@ -35,10 +32,8 @@ interface AccountScreenProps {
 }
 
 export default function AccountScreen({
-  branch,
   routineCount,
   member,
-  onOpenBranch,
   onOpenAddress,
   onOpenMember,
   onOpenPromo,
@@ -173,18 +168,6 @@ export default function AccountScreen({
             ))}
           </nav>
         </section>
-
-        <button className="account-branch-card" type="button" onClick={onOpenBranch}>
-          <span className="account-branch-icon" aria-hidden="true">
-            <MapPin size={20} />
-          </span>
-          <span className="account-branch-copy">
-            <span>Cabang aktif</span>
-            <strong>{branch.name}</strong>
-            <small>Harga dan ketersediaan mengikuti cabang ini.</small>
-          </span>
-          <ChevronRight className="m-chev" size={20} aria-hidden="true" />
-        </button>
 
         <div className="account-grid">
           <section className="account-section" aria-labelledby="account-shopping-title">

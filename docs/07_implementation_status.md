@@ -1,8 +1,8 @@
 # STATUS IMPLEMENTASI & RENCANA KERJA
 ## Fresh Group Omnichannel Platform
 
-> Terakhir diperbarui: **27 November 2026**
-> Dasar analisis: `docs/00`–`docs/06`, `DESIGN.md`, `README.md`, `legacy/server.ts`, `legacy/src/**`, `web/src/**`, `backend/**`, dan hasil `npm run lint`, unit test, `npm run test:api`, serta `npm run build`/`build:api`.
+> Terakhir diperbarui: **3 Desember 2026**
+> Dasar analisis: `docs/00`–`docs/06`, `DESIGN.md`, `README.md`, `legacy/server.ts`, `legacy/src/**`, `web/src/**`, `backend/**`, pemeriksaan visual browser 390/1280 px, serta hasil lint, test, format, dan build yang dicatat per area di bawah.
 > Dokumen ini adalah peta status. Target produk tetap mengacu pada PRD dan spesifikasi di dokumen 00–06.
 
 ---
@@ -30,9 +30,9 @@ Centang `[x]` hanya boleh dipakai untuk item hijau. Jika sebuah item merah sudah
 
 Kesimpulan singkat: prototipe PWA untuk pitching sudah kuat di alur pelanggan dan dashboard operasional. Backend Fase 2 menyediakan PostgreSQL nyata, validasi Zod, auth OTP, JWT pelanggan, checkout atomik, riwayat pesanan, dan keranjang akun; PoC `web/` sudah memakai API tersebut untuk login, keranjang, checkout, dan riwayat. Yang belum siap produksi adalah pengiriman OTP WhatsApp nyata, RBAC `branch_admin`/`owner`, Redis, integrasi POS dua arah, dan payment gateway.
 
-> **Catatan 21–27 November 2026:** PoC UI `web/` (arah A · Clean Commerce, Vite + React + TypeScript) telah menyelesaikan enam layar pelanggan — Beranda, Belanja (termasuk daftar rutin), Promo, Pesanan, Akun, dan Checkout — serta terverifikasi pada 390 px dan 1280 px. Per 27 November 2026 ditambah gerbang **Pilih lokasi** sebelum katalog (manual atau saran lokasi terdekat berizin, tersimpan di `fresh-group.branch.v1`) dan **cabang terkunci** selama keranjang berisi agar harga tidak tertukar di checkout. Mode demo tiga peran menambahkan **Admin cabang** (terisolasi satu cabang, toggle stok yang memengaruhi katalog pelanggan, antrean kosong karena API pesanan belum ada) dan **Owner HQ** (read-only, tanpa tombol kasir, omzet/SLA ditandai belum tersedia). Quality gate `web/` kini ketat: `strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint (larangan `any`/`alert`), Prettier, dan Zod pada form daftar rutin; `vercel.json` serta workflow Azure Static Web Apps menyiapkan deploy statis. Item bernomor di bawah tetap mengukur prototipe `legacy/`; status PoC baru dirujuk dari `README.md` dan `DESIGN.md`.
+> **Catatan 21 November–3 Desember 2026:** PoC UI `web/` (arah A · Clean Commerce, Vite + React + TypeScript) memiliki enam layar pelanggan — Beranda, Belanja (termasuk daftar rutin), Promo, Pesanan, Akun, dan Checkout — serta gerbang **Pilih lokasi** sebelum katalog dan cabang terkunci selama keranjang berisi. Katalog lokal terbaru memuat 52 produk dalam tujuh kategori resmi; nama/kategori mengikuti master yang diberikan, sementara barcode tidak tersedia dan pencarian manual memakai SKU. Header Akun lengket mempertahankan hijau solid; latar di bawahnya kini memudar dengan gradasi hijau seperti Beranda. Mode tiga peran tetap PoC: Admin cabang mengubah ketersediaan lokal tetapi antrean belum tersambung; Owner tanpa tombol kasir dan metrik omzet/SLA belum tersedia. Katalog web dan salinan seed backend belum di-deploy/diterapkan ke Azure. Quality gate `web/` memakai `strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint, Prettier, dan Zod pada form. Item bernomor di bawah tetap mengukur legacy; status PoC baru dirujuk dari `README.md` dan `DESIGN.md`.
 >
-> **Backend Fase 2 juga dimulai 21 November 2026 tanpa Docker:** scaffold NestJS 12 ESM, migrasi PostgreSQL 9 tabel + seed, `GET /v1/health`, dan `POST /v1/orders` atomik (JWT `customer`, Zod, `Idempotency-Key` unik di database, safety stock, ledger poin). Per 22 November 2026 ditambah auth OTP PostgreSQL (HMAC, TTL 5 menit, rate limit 3/nomor/10 menit dan 10/IP/jam), `GET /v1/orders`, CORS untuk SWA, serta seed produk yang dipakai katalog `web/`; per 27 November 2026 ditambah `GET`/`PUT /v1/cart` (`member_cart_items`) dan migrasi otomatis saat boot. 59 test lolos (auth, pricing, orders, riwayat, keranjang akun). Statusnya dirinci di §3.5b dan **tidak** dihitung dalam angka 77 item legacy.
+> **Backend Fase 2 juga berjalan tanpa Docker:** NestJS 12 ESM, migrasi PostgreSQL 9 tabel + seed, `GET /v1/health`, order atomik, OTP PostgreSQL, riwayat, dan keranjang akun. Sumber seed memuat 52 produk/7 kategori; endpoint katalog belum dibuat dan perubahan seed belum diterapkan ke Azure. Stok awal seed bukan angka POS terverifikasi. 59 test API lulus pada 3 Desember 2026. Statusnya dirinci di §3.5b dan **tidak** dihitung dalam angka 77 item legacy.
 
 ---
 
@@ -113,7 +113,7 @@ Blok ini mengukur aplikasi NestJS baru, terpisah dari 77 item legacy di atas. Da
 
 - [x] 🟢 **Scaffold NestJS 12 ESM + gate kualitas.** `strict` + `noUncheckedIndexedAccess`, ESLint, Prettier, `nest build`; env tervalidasi Zod.
 - [x] 🟢 **Skema PostgreSQL 9 tabel inti.** Migrasi `backend/db/migrations/001_init.sql` dengan constraint integritas, index, sequence nomor invoice, dan tabel infrastruktur `schema_migrations`.
-- [x] 🟢 **Seed resmi backend.** 4 cabang nyata, member Beta Tester 12.500 poin, 11 produk (termasuk gula, ayam, sayur untuk katalog web), 2 voucher; idempoten dan tidak menimpa saldo poin.
+- [x] 🟢 **Seed backend.** 4 cabang, member Beta Tester 12.500 poin, 52 produk dalam 7 kategori, dan 2 voucher. Data produk didefinisikan di `backend/src/database/product-catalog.ts`; seed idempoten untuk metadata. SKU katalog baru memakai stok awal master sebagai baseline per cabang, sementara ID produk lama mempertahankan override stoknya. Nilai tersebut belum diverifikasi POS dan seed katalog terbaru belum dijalankan pada Azure.
 - [x] 🟢 **`POST /v1/orders` atomik.** Harga/ongkir/voucher/poin dihitung ulang, stok dikunci `FOR UPDATE`, pengurangan stok, voucher, ledger, dan poin dalam satu transaksi.
 - [x] 🟢 **JWT pelanggan + Zod + idempotensi database.** Guard peran `customer`, payload Zod, `Idempotency-Key` UUID v4 dengan replay 200 dan konflik 409.
 - [x] 🟢 **Safety stock & poin konsisten.** Stok efektif = `stock_qty - buffer`; mutasi redeem/earn tercatat berurutan dengan `balance_after` yang tidak negatif.
@@ -128,6 +128,8 @@ Blok ini mengukur aplikasi NestJS baru, terpisah dari 77 item legacy di atas. Da
 - [ ] ⚪ **Payment gateway & notifikasi WhatsApp.** Status pembayaran masih `pending`; tidak ada klaim pembayaran berhasil.
 - [ ] ⚪ **Adapter POS (`IPosAdapter`).** `StandaloneDashboardAdapter` dan mode adapter belum ada.
 - [x] 🟢 **Integrasi PoC `web/` ke API.** Login OTP, checkout dengan `Idempotency-Key`, dan layar Pesanan memakai endpoint backend; sesi JWT disimpan di localStorage dan CORS mengizinkan origin SWA serta `localhost:5173`.
+- [x] 🟢 **Katalog UI dan nama produk.** `web/src/data/product-catalog.ts` memuat 52 produk dari master dalam tujuh kategori; Beranda, Belanja, Pencarian, dan panel operasional memakai label kategori serta nama produk yang sama. Label ringkas UI: Sembako, Makanan, Susu & Minum, Buah Segar, Sayuran, Perawatan Diri, dan Rumah Tangga. Barcode tidak disediakan; SKU dipakai untuk pencarian kode manual. Nilai stok awal bukan stok POS dan tidak boleh diunggah tanpa verifikasi.
+- [x] 🟢 **Tampilan Akun ringkas.** Kartu cabang aktif dihapus dari halaman Akun; pemilihan cabang tetap tersedia lewat header aplikasi. Header Akun tetap di atas saat halaman digulir dengan warna hijau brand; latar bagian atas konten meneruskan gradasi hijau Beranda yang memudar. Diverifikasi pada 390 px dan 1280 px.
 - [x] 🟢 **Deploy Azure + migrasi saat boot.** SWA melayani `web/dist` dan App Service F1 `FreshGroup` menjalankan API lewat GitHub Actions; paket deploy menyertakan `backend/db` dan `main.ts` menerapkan migrasi yang belum tercatat sebelum listen, jadi skema baru ikut ter-deploy tanpa akses mesin developer. Health dan endpoint auth/orders/cart dapat diakses publik. Connection string dan `JWT_SECRET` tetap di `backend/.env` dan App settings, di luar repo.
 
 ### 3.6 Integrasi Custom POS (Fase 3)

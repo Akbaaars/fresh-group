@@ -1,4 +1,5 @@
 import type { Queryable } from './database.types.js';
+import { PRODUCT_CATALOG } from './product-catalog.js';
 
 export const SEED_IDS = {
   regions: {
@@ -56,7 +57,7 @@ interface BranchSeed {
 interface ProductSeed {
   id: string;
   sku: string;
-  barcode: string;
+  barcode: string | null;
   name: string;
   category: string;
   unit: string;
@@ -65,6 +66,7 @@ interface ProductSeed {
   tebusMinSpend: number | null;
   basePrice: number;
   promoPrice: number | null;
+  initialStock: number;
 }
 
 const REGIONS: RegionSeed[] = [
@@ -124,151 +126,125 @@ const BRANCHES: BranchSeed[] = [
   },
 ];
 
-const PRODUCTS: ProductSeed[] = [
-  {
-    id: SEED_IDS.products.beras,
-    sku: 'FG-SMB-BERAS-5K',
-    barcode: '8991001100011',
-    name: 'Beras Pulen Wangi Keluarga',
-    category: 'Sembako',
-    unit: '5 Kg',
-    imageUrl: '/images/beras.jpg',
-    isTebusMurah: false,
-    tebusMinSpend: null,
-    basePrice: 74500,
-    promoPrice: 67900,
-  },
-  {
-    id: SEED_IDS.products.minyak,
-    sku: 'FG-SMB-MINYAK-2L',
-    barcode: '8991001100028',
-    name: 'Minyak Goreng Sawit Jernih',
-    category: 'Sembako',
-    unit: 'Pouch 2 L',
-    imageUrl: '/images/minyak.jpg',
-    isTebusMurah: false,
-    tebusMinSpend: null,
-    basePrice: 38000,
-    promoPrice: 32500,
-  },
-  {
-    id: SEED_IDS.products.apel,
-    sku: 'FG-BUAH-APEL-1K',
-    barcode: '8991001100035',
-    name: 'Apel Fuji & Jeruk Mandarin',
-    category: 'Sayur & Buah',
-    unit: '1 Kg',
-    imageUrl: '/images/buah.jpg',
-    isTebusMurah: false,
-    tebusMinSpend: null,
-    basePrice: 45000,
-    promoPrice: 35000,
-  },
-  {
-    id: SEED_IDS.products.susu,
-    sku: 'FG-SUSU-UHT-1L',
-    barcode: '8991001100042',
-    name: 'Susu UHT Full Cream Keluarga',
-    category: 'Susu & Sarapan',
-    unit: 'Kotak 1 L',
-    imageUrl: '/images/susu.jpg',
-    isTebusMurah: false,
-    tebusMinSpend: null,
-    basePrice: 21500,
-    promoPrice: 17900,
-  },
-  {
-    id: SEED_IDS.products.telur,
-    sku: 'FG-PROT-TELUR-1K',
-    barcode: '8991001100059',
-    name: 'Telur Ayam Negeri Segar',
-    category: 'Daging & Ikan',
-    unit: 'Tray 1 Kg',
-    imageUrl: '/images/protein.jpg',
-    isTebusMurah: false,
-    tebusMinSpend: null,
-    basePrice: 29500,
-    promoPrice: null,
-  },
-  {
-    id: SEED_IDS.products.gula,
-    sku: 'FG-SMB-GULA-1K',
-    barcode: '8991001100097',
-    name: 'Gula Pasir Tebu Putih Alami',
-    category: 'Sembako',
-    unit: 'Pack 1 Kg',
-    imageUrl: '/images/gula.jpg',
-    isTebusMurah: false,
-    tebusMinSpend: null,
-    basePrice: 17500,
-    promoPrice: null,
-  },
-  {
-    id: SEED_IDS.products.ayam,
-    sku: 'FG-PROT-AYAM-500G',
-    barcode: '8991001100103',
-    name: 'Dada Ayam Fillet Segar',
-    category: 'Daging & Ikan',
-    unit: '500 g',
-    imageUrl: '/images/protein.jpg',
-    isTebusMurah: false,
-    tebusMinSpend: null,
-    basePrice: 34000,
-    promoPrice: 28900,
-  },
-  {
-    id: SEED_IDS.products.sayur,
-    sku: 'FG-BUAH-SAYUR-500G',
-    barcode: '8991001100110',
-    name: 'Paket Sayur Hijau & Cabai',
-    category: 'Sayur & Buah',
-    unit: 'Ikat 500 g',
-    imageUrl: '/images/sayur.jpg',
-    isTebusMurah: false,
-    tebusMinSpend: null,
-    basePrice: 18500,
-    promoPrice: 14900,
-  },
+const PRODUCT_ID_OVERRIDES: Record<string, string> = {
+  'FG-SMB-003': SEED_IDS.products.beras,
+  'FG-SMB-001': SEED_IDS.products.minyak,
+  'FG-BUH-002': SEED_IDS.products.apel,
+  'FG-MNM-001': SEED_IDS.products.susu,
+  'FG-SMB-008': SEED_IDS.products.telur,
+  'FG-SMB-005': SEED_IDS.products.gula,
+  'FG-MKN-001': SEED_IDS.products.ayam,
+  'FG-SYR-001': SEED_IDS.products.sayur,
+};
+
+const SKU_PREFIX_IDS: Record<string, number> = {
+  SMB: 1,
+  MKN: 2,
+  MNM: 3,
+  BUH: 4,
+  SYR: 5,
+  PRD: 6,
+  RMT: 7,
+};
+
+function productIdForSku(sku: string): string {
+  const override = PRODUCT_ID_OVERRIDES[sku];
+  if (override) return override;
+
+  const match = /^FG-([A-Z]{3})-(\d{3})$/.exec(sku);
+  const prefix = match?.[1];
+  const sequenceText = match?.[2];
+  if (!prefix || !sequenceText) throw new Error(`SKU ${sku} tidak memiliki format yang dikenal.`);
+
+  const category = SKU_PREFIX_IDS[prefix];
+  const sequence = Number(sequenceText);
+  if (category === undefined || sequence < 1 || sequence > 99) {
+    throw new Error(`SKU ${sku} tidak memiliki kategori atau nomor yang valid.`);
+  }
+
+  const suffix = String(category * 100 + sequence).padStart(12, '0');
+  return `44444444-4444-4444-8444-${suffix}`;
+}
+
+const PROMO_PRICES: Record<string, number> = {
+  'FG-SMB-003': 67900,
+  'FG-SMB-001': 32500,
+  'FG-BUH-002': 35000,
+  'FG-MNM-001': 17900,
+};
+
+function catalogImage(sku: string, categoryCode: string): string {
+  if (sku === 'FG-SMB-003') return '/images/beras.jpg';
+  if (sku === 'FG-SMB-001') return '/images/minyak.jpg';
+  if (sku === 'FG-SMB-005') return '/images/gula.jpg';
+  if (sku === 'FG-SMB-008') return '/images/protein.jpg';
+  if (categoryCode === 'CAT-03') return '/images/susu.jpg';
+  if (categoryCode === 'CAT-04') return '/images/buah.jpg';
+  if (categoryCode === 'CAT-05') return '/images/sayur.jpg';
+  return '/images/product-placeholder.svg';
+}
+
+const CATALOG_PRODUCTS: ProductSeed[] = PRODUCT_CATALOG.map((product) => ({
+  id: productIdForSku(product.sku),
+  sku: product.sku,
+  barcode: null,
+  name: product.name,
+  category: product.category,
+  unit: product.unit,
+  imageUrl: catalogImage(product.sku, product.categoryCode),
+  isTebusMurah: false,
+  tebusMinSpend: null,
+  basePrice: product.sellPrice,
+  promoPrice: PROMO_PRICES[product.sku] ?? null,
+  initialStock: product.initialStock,
+}));
+
+const TEBUS_PRODUCTS: ProductSeed[] = [
   {
     id: SEED_IDS.products.tebusMinyak,
     sku: 'FG-TEBUS-MINYAK-1L',
-    barcode: '8991001100066',
-    name: 'Minyak Goreng Hemat',
-    category: 'Kebutuhan Harian',
-    unit: 'Botol 1 L',
+    barcode: null,
+    name: 'Vipco Minyak Goreng Sawit Pouch 1 Liter',
+    category: 'Sembako & Bahan Pokok',
+    unit: 'Pouch 1 Liter',
     imageUrl: '/images/minyak.jpg',
     isTebusMurah: true,
     tebusMinSpend: 50000,
-    basePrice: 19500,
+    basePrice: 18500,
     promoPrice: 12900,
+    initialStock: 12,
   },
   {
     id: SEED_IDS.products.tebusGula,
     sku: 'FG-TEBUS-GULA-1K',
-    barcode: '8991001100073',
-    name: 'Gula Pasir Premium',
-    category: 'Kebutuhan Harian',
+    barcode: null,
+    name: 'Gulaku Gula Kristal Putih Premium 1 Kg',
+    category: 'Sembako & Bahan Pokok',
     unit: 'Pack 1 Kg',
     imageUrl: '/images/gula.jpg',
     isTebusMurah: true,
     tebusMinSpend: 50000,
     basePrice: 17500,
     promoPrice: 11500,
+    initialStock: 12,
   },
   {
     id: SEED_IDS.products.tebusSusu,
     sku: 'FG-TEBUS-SUSU-1L',
-    barcode: '8991001100080',
-    name: 'Susu UHT Sarapan',
-    category: 'Kebutuhan Harian',
-    unit: 'Kotak 1 L',
+    barcode: null,
+    name: 'Frisian Flag Susu UHT Purefarm Full Cream 946 ml',
+    category: 'Susu & Minuman',
+    unit: 'Kotak 946 ml',
     imageUrl: '/images/susu.jpg',
     isTebusMurah: true,
     tebusMinSpend: 50000,
-    basePrice: 21500,
+    basePrice: 18900,
     promoPrice: 13900,
+    initialStock: 12,
   },
 ];
+
+const PRODUCTS: ProductSeed[] = [...CATALOG_PRODUCTS, ...TEBUS_PRODUCTS];
 
 const STOCK_BY_BRANCH: Record<string, Record<string, number>> = {
   [SEED_IDS.branches.sentot]: {
@@ -406,7 +382,7 @@ export async function applySeed(db: Queryable): Promise<void> {
     );
 
     for (const branch of BRANCHES) {
-      const stock = STOCK_BY_BRANCH[branch.id]?.[product.id] ?? 0;
+      const stock = STOCK_BY_BRANCH[branch.id]?.[product.id] ?? product.initialStock;
       await db.query(
         `INSERT INTO branch_inventories (branch_id, product_id, base_price, promo_price,
            stock_qty, is_available)

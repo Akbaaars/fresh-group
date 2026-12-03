@@ -17,7 +17,7 @@ description: Aturan kualitas kode Fresh Group — zero TODO/stub, strict TypeScr
 
 - `strict: true` dan `noUncheckedIndexedAccess: true` di setiap tsconfig.
 - Zod untuk semua payload masuk API dan form (saat backend ada). Di PoC, data statis tetap bertipe eksplisit.
-- Satu sumber kebenaran per hal: warna di `DESIGN.md`, seed di `web/src/data/seed.ts`, kontrak API di `docs/04`.
+- Satu sumber kebenaran per hal: warna di `DESIGN.md`, master katalog UI di `web/src/data/product-catalog.ts` (dipetakan ke model UI oleh `seed.ts`), seed API yang dicerminkan di `backend/src/database/product-catalog.ts`, dan kontrak API di `docs/04`. Pertahankan paritas nama/SKU/kategori dan jangan mengarang barcode atau stok POS.
 - Hapus kode mati sebelum menambah abstraksi baru.
 
 ## Verifikasi Wajib

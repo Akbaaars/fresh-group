@@ -152,8 +152,8 @@ test('delivery menghitung harga server, ongkir, stok, dan ledger poin', async ()
   assert.deepEqual(
     response.order.items.map((item) => [item.name, item.qty, item.unit_price]),
     [
-      ['Beras Pulen Wangi Keluarga', 1, 67900],
-      ['Apel Fuji & Jeruk Mandarin', 2, 35000],
+      ['Topi Koki Beras Setra Ramos 5 Kg', 1, 67900],
+      ['Apel Fuji Super Wangshan 1 Kg', 2, 35000],
     ],
   );
 
@@ -368,7 +368,7 @@ test('riwayat pesanan pelanggan berisi transaksi terbaru dan item', async () => 
   assert.equal(history.orders[0]?.grand_total, second.order.grand_total);
   assert.deepEqual(
     history.orders[0]?.items.map((item) => [item.name, item.qty]),
-    [['Susu UHT Full Cream Keluarga', 2]],
+    [['Frisian Flag Susu UHT Purefarm Full Cream 946 ml', 2]],
   );
   assert.equal(history.member.points_balance, await pointsBalance());
 

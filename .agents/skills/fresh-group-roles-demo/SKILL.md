@@ -22,6 +22,7 @@ description: Pemisahan 3 peran Fresh Group, isolasi branch_id, dan seed demo res
   3. `FG-PLG-01` Ulu — Palembang
   4. `FG-TNG-01` Jatiuwung — Tangerang
 - Voucher: `FRESHHEMAT10` (potongan Rp 10.000, min. Rp 50.000) dan `ONGKIRGRATIS`.
+- Katalog master berisi 52 SKU dalam tujuh kategori, tersedia pada `web/src/data/product-catalog.ts`; backend seed mencerminkannya. Master tidak memberi barcode, dan stok awal bukan data POS terverifikasi. Jangan jalankan seed terhadap Azure tanpa persetujuan dan verifikasi inventori.
 
 Cabang fiktif lama (mis. Kaliwungu) tidak dipakai. Nilai turunan seperti jarak, ongkir, dan stok adalah estimasi yang wajar, bukan klaim data POS nyata.
 

@@ -3,6 +3,8 @@
 
 ---
 
+> **Status 3 Desember 2026:** diagram dan pola adapter di bawah adalah arsitektur target, bukan gambaran seluruh sistem yang sudah dibangun. Implementasi aktif adalah PoC React/Vite di Azure Static Web Apps dan API NestJS di Azure App Service dengan PostgreSQL. PoC memakai seed katalog lokal 52 produk; seed backend juga telah disiapkan, tetapi endpoint katalog belum ada dan data seed baru belum diterapkan ke Azure. Redis, endpoint admin/owner, dan adapter POS belum ada. Lihat [`docs/07_implementation_status.md`](07_implementation_status.md).
+
 ## 1. Arsitektur Tingkat Tinggi (High-Level Architecture)
 Untuk mendukung operasional multi-cabang lintas kota dengan trafik tinggi (terutama saat promo gajian atau hari raya), sistem dipisahkan menjadi empat lapisan independen:
 

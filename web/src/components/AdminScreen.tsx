@@ -81,7 +81,7 @@ export default function AdminScreen({
                       <div className="stock-info">
                         <strong>{product.name}</strong>
                         <small>
-                          {product.cat} · {product.unit} · {money(product.price)}
+                          {product.catLabel} · {product.unit} · {money(product.price)}
                         </small>
                       </div>
                       <button

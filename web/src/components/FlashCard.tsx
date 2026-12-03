@@ -24,7 +24,7 @@ export default function FlashCard({
       <div className="f-media">
         <img src={product.img} alt={product.name} decoding="async" />
         <span className="f-disc">-{discountPercent(product)}%</span>
-        <span className="f-catbar">{product.cat}</span>
+        <span className="f-catbar">{product.catLabel}</span>
       </div>
       <div className="f-body">
         <h3>{product.name}</h3>

@@ -5,7 +5,7 @@ description: Target backend produksi Fresh Group — PostgreSQL 9 tabel, REST /v
 
 # Fresh Group Backend & Custom POS
 
-Target produksi. **Fase 2 sudah berjalan di `backend/`**: NestJS 12 ESM, PostgreSQL 9 tabel inti + `otp_challenges` + `member_cart_items`, auth OTP, checkout atomik, riwayat pesanan, dan keranjang akun. Yang belum: Redis, katalog, admin/owner, payment gateway, WhatsApp nyata, dan adapter POS. Detail kontrak ada di `docs/03` dan `docs/04`.
+Target produksi. **Fase 2 sudah berjalan di `backend/`**: NestJS 12 ESM, PostgreSQL 9 tabel inti + `otp_challenges` + `member_cart_items`, auth OTP, checkout atomik, riwayat pesanan, dan keranjang akun. Seed sumber memuat 52 produk, tetapi endpoint katalog belum tersedia. Redis, admin/owner, payment gateway, WhatsApp nyata, dan adapter POS juga belum dibuat. Detail kontrak ada di `docs/03` dan `docs/04`.
 
 ## Prinsip
 

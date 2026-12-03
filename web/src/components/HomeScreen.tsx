@@ -1,16 +1,19 @@
 import { motion } from 'framer-motion';
 import {
-  Basket,
-  Bread,
-  Carrot,
-  Fish,
-  Grains,
-  SealPercent,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
-import { ArrowRight, Clock, Leaf, ShieldCheck, Truck, Zap } from 'lucide-react';
+  ArrowRight,
+  BadgePercent,
+  Clock,
+  Leaf,
+  ShoppingBasket,
+  ShieldCheck,
+  Truck,
+  Zap,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { HERO_IMAGE, PRODUCTS } from '../data/seed';
+import { PRODUCT_CATEGORIES } from '../data/product-catalog';
+import { PRODUCT_CATEGORY_ICONS } from '../lib/categoryIcons';
 import { money } from '../lib/format';
 import { quick, tap } from '../lib/motion';
 import type { SessionMember } from '../lib/session';
@@ -22,17 +25,18 @@ import ProductCard from './ProductCard';
 interface Category {
   key: string;
   label: string;
-  Icon: PhosphorIcon;
+  Icon: LucideIcon;
   promo?: boolean;
 }
 
 const CATEGORIES: Category[] = [
-  { key: 'Sayur & Buah', label: 'Sayur', Icon: Carrot },
-  { key: 'Sembako', label: 'Sembako', Icon: Grains },
-  { key: 'Daging & Ikan', label: 'Daging', Icon: Fish },
-  { key: 'Susu & Sarapan', label: 'Sarapan', Icon: Bread },
-  { key: 'Semua', label: 'Semua', Icon: Basket },
-  { key: 'Promo JSM', label: 'Promo', Icon: SealPercent, promo: true },
+  ...PRODUCT_CATEGORIES.map(({ code, name, label }) => ({
+    key: name,
+    label,
+    Icon: PRODUCT_CATEGORY_ICONS[code],
+  })),
+  { key: 'Semua', label: 'Semua', Icon: ShoppingBasket },
+  { key: 'Promo', label: 'Promo', Icon: BadgePercent, promo: true },
 ];
 
 interface HomeScreenProps {
@@ -138,7 +142,7 @@ export default function HomeScreen({
                 transition={quick}
               >
                 <span className="cat-ico">
-                  <Icon size={22} weight="duotone" aria-hidden="true" />
+                  <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <span>{label}</span>
               </motion.button>

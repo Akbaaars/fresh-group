@@ -32,11 +32,11 @@ export default function ProductCard({
         <img src={product.img} alt={product.name} decoding="async" />
         {isPromo ? <span className="p-disc">-{pct}%</span> : null}
         {product.jsm ? <span className="p-jsm">JSM</span> : null}
-        {showLabelBar ? <span className="p-catbar">{product.cat}</span> : null}
+        {showLabelBar ? <span className="p-catbar">{product.catLabel}</span> : null}
       </div>
       <div className="p-body">
         <p className="p-meta">
-          {product.cat} · {product.unit}
+          {product.catLabel} · {product.unit}
         </p>
         <h3>{product.name}</h3>
         <div className="p-price">

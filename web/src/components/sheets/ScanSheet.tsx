@@ -91,9 +91,9 @@ export default function ScanSheet({
                 id="scan-code"
                 className="field-input mono scan-input"
                 type="text"
-                inputMode="numeric"
+                inputMode="text"
                 autoComplete="off"
-                placeholder="Ketik nomor barcode kemasan"
+                placeholder="Ketik barcode atau kode produk"
                 value={code}
                 onChange={(event) => {
                   setCode(event.target.value);
@@ -123,7 +123,10 @@ export default function ScanSheet({
                 <div className="scan-hit-copy">
                   <strong>{matched.name}</strong>
                   <small>
-                    <span className="mono">Barcode {matched.barcode}</span> · {matched.unit}
+                    <span className="mono">
+                      {matched.barcode ? `Barcode ${matched.barcode}` : `Kode ${matched.sku}`}
+                    </span>{' '}
+                    · {matched.unit}
                   </small>
                   <span className={`scan-stock${soldOut ? ' is-out' : ''}`}>
                     {soldOut ? 'Stok habis di cabang ini' : 'Tersedia'}
@@ -138,7 +141,7 @@ export default function ScanSheet({
             )}
           </div>
 
-          <p className="suggest-label scan-label">Contoh barcode produk</p>
+          <p className="suggest-label scan-label">Contoh kode produk</p>
           <div className="scan-samples">
             {SAMPLES.map((product) => (
               <button
@@ -146,11 +149,11 @@ export default function ScanSheet({
                 className="scan-sample"
                 type="button"
                 onClick={() => {
-                  setCode(product.barcode);
+                  setCode(product.barcode ?? product.sku);
                   setAddedId(null);
                 }}
               >
-                <span className="mono">{product.barcode}</span>
+                <span className="mono">{product.barcode ?? product.sku}</span>
                 <small>{product.name}</small>
               </button>
             ))}

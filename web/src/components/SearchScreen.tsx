@@ -1,25 +1,38 @@
 import type { FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Clock3, Search, ShoppingCart, X } from 'lucide-react';
 import {
-  Basket,
-  Bread,
-  Carrot,
-  Fish,
-  Grains,
-  type Icon as PhosphorIcon,
-} from '@phosphor-icons/react';
+  ArrowLeft,
+  ArrowRight,
+  Clock3,
+  Search,
+  ShoppingBasket,
+  ShoppingCart,
+  X,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { Branch } from '../data/seed';
 import { PRODUCTS } from '../data/seed';
+import { PRODUCT_CATEGORIES } from '../data/product-catalog';
+import { PRODUCT_CATEGORY_ICONS } from '../lib/categoryIcons';
 import ProductCard from './ProductCard';
 
-const SUGGESTIONS = ['beras', 'minyak', 'susu', 'telur', 'sayur', 'buah', 'gula', 'ayam'];
+const SUGGESTIONS = [
+  'Beras 5 Kg',
+  'Minyak Goreng 2 L',
+  'Telur Ayam',
+  'Susu UHT',
+  'Mi Instan',
+  'Buah Segar',
+  'Sayuran',
+  'Deterjen',
+];
 
-const CATEGORIES: Array<{ key: string; label: string; Icon: PhosphorIcon }> = [
-  { key: 'Sembako', label: 'Sembako', Icon: Grains },
-  { key: 'Sayur & Buah', label: 'Sayur & Buah', Icon: Carrot },
-  { key: 'Daging & Ikan', label: 'Daging & Ikan', Icon: Fish },
-  { key: 'Susu & Sarapan', label: 'Susu & Sarapan', Icon: Bread },
-  { key: 'Semua', label: 'Semua produk', Icon: Basket },
+const CATEGORIES: Array<{ key: string; label: string; Icon: LucideIcon }> = [
+  ...PRODUCT_CATEGORIES.map(({ code, name, label }) => ({
+    key: name,
+    label,
+    Icon: PRODUCT_CATEGORY_ICONS[code],
+  })),
+  { key: 'Semua', label: 'Semua produk', Icon: ShoppingBasket },
 ];
 
 interface SearchScreenProps {
@@ -61,6 +74,8 @@ export default function SearchScreen({
     ? PRODUCTS.filter(
         (product) =>
           product.name.toLowerCase().includes(needles) ||
+          product.brand.toLowerCase().includes(needles) ||
+          product.subCategory.toLowerCase().includes(needles) ||
           product.cat.toLowerCase().includes(needles) ||
           product.unit.toLowerCase().includes(needles),
       )
@@ -213,7 +228,7 @@ export default function SearchScreen({
                     onClick={() => onCategory(key)}
                   >
                     <span className="search-cat-ico">
-                      <Icon size={19} weight="duotone" aria-hidden="true" />
+                      <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
                     </span>
                     <span className="search-cat-label">{label}</span>
                     <ArrowRight size={15} className="search-cat-arrow" aria-hidden="true" />

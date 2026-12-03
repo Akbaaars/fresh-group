@@ -436,10 +436,8 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               />
             ) : (
               <AccountScreen
-                branch={branch}
                 routineCount={routineLists.length}
                 member={session.member}
-                onOpenBranch={() => setSheet('branch')}
                 onOpenAddress={() => setSheet('address')}
                 onOpenMember={() => setSheet('member')}
                 onOpenPromo={openVouchers}

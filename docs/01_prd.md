@@ -3,12 +3,14 @@
 
 | Atribut Dokumen | Detail |
 | :--- | :--- |
-| **Versi Dokumen** | v2.0 (Production & Prototype Baseline) |
-| **Status** | Approved for Engineering Execution |
+| **Versi Dokumen** | v2.0 (Target Produk) |
+| **Status** | Target produk; bukan bukti fitur sudah tersedia |
 | **Target Platform** | Web PWA (Pitching & Desktop), Android (`.aab`), iOS (`.ipa`) |
 | **Benchmark Produk** | Alfagift, Klik Indomaret, Astro |
 
 ---
+
+> Dokumen ini menjelaskan kebutuhan tujuan, bukan status rilis. Implementasi saat ini adalah PoC web enam layar dan API Fase 2 yang sebagian sudah live; katalog PoC lokal berisi 52 produk pada tujuh kategori, tetapi endpoint katalog belum tersedia. Antrean admin, metrik owner, WhatsApp nyata, pembayaran, dan integrasi POS masih belum tersedia. Lihat [`docs/07_implementation_status.md`](07_implementation_status.md) untuk status terverifikasi dan [`docs/06_development_roadmap.md`](06_development_roadmap.md) untuk tahapan berikutnya.
 
 ## 1. Latar Belakang & Permasalahan Bisnis
 Fresh Group memiliki kekuatan jaringan ritel fisik yang tersebar di berbagai kota dengan harga kompetitif. Namun, kanal pemesanan *online* saat ini masih bergantung pada pemesanan manual via WhatsApp yang menimbulkan empat hambatan utama:

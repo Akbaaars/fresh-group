@@ -1,12 +1,14 @@
-# DETAILED DEVELOPMENT ROADMAP & EXECUTION PLAN
-## Dari Prototipe Pitching hingga Rilis Nasional Android & iOS
+# ROADMAP PENGEMBANGAN & RENCANA EKSEKUSI
+## Dari PoC web menuju operasi omnichannel dan aplikasi native
+
+> **Pembaruan 3 Desember 2026:** Fase 1 menghasilkan PoC web enam layar; build live yang diketahui masih commit `d1d8354`. Perubahan katalog 52 produk/7 kategori dan header Akun bergradasi masih lokal, belum ter-deploy. Fase 2 backend NestJS/PostgreSQL terhubung untuk OTP simulasi, keranjang akun, checkout, dan riwayat. Katalog API, antrean/admin, analytics owner, WhatsApp nyata, pembayaran, dan POS belum tersedia. Status terverifikasi ada di [`docs/07_implementation_status.md`](07_implementation_status.md).
 
 ---
 
 ## FASE 0: Penyiapan Lingkungan & Standar Kualitas (Hari 1)
 **Tujuan:** Menyiapkan fondasi repositori, *linter*, aturan *anti-slop*, dan struktur folder agar pengembangan berjalan cepat dan konsisten.
 * [x] Struktur monorepo sudah disiapkan: `web/` (PoC UI, target Next.js), `backend/` (API NestJS Fase 2, sudah berisi kode), `mobile/` (README target), `legacy/` (prototipe lama), serta `docker-compose.yml` (PostgreSQL 16 + Redis 7, opsional karena Fase 2 memakai PostgreSQL Azure).
-* [ ] Pasang konfigurasi ketat TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint (larangan `any` dan variabel tak terpakai), Prettier, dan Zod.
+* [x] Pasang konfigurasi ketat TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`), ESLint (larangan `any` dan variabel tak terpakai), Prettier, dan Zod.
   > **Status 2026-11-21:** sudah aktif untuk `web/` dan `backend/` (`strict` + `noUncheckedIndexedAccess` + `noUnused*`, ESLint flat config, Prettier, Zod pada form dan batas API). `legacy/` masih memakai konfigurasi longgar sampai dimigrasikan.
 * [x] Simpan seluruh dokumen spesifikasi (`00` s/d `06`) di folder `/docs` sebagai acuan pengembangan; dokumen 02 kini menjadi pointer ke `DESIGN.md`.
 
@@ -28,7 +30,7 @@
      * Kartu omzet gabungan grup *real-time*, grafik perbandingan performa & SLA antar cabang, serta peringatan stok kritis (tanpa tombol kerja kasir).
   4. **Floating 3-Role Switcher:** Tombol pengalih cepat di sudut layar (`Pelanggan` | `Admin Cabang` | `Owner HQ`).
 * **Deliverable:** Tautan aplikasi live (Azure Static Web Apps atau Vercel) yang siap dibuka di HP Owner Fresh Group.
-  > **Revisi 2026-11:** fase ini dieksekusi bertahap satu layar per satu di `web/` (Beranda → Belanja → Promo → Pesanan → Akun → Checkout). Tampilan mengikuti `DESIGN.md`, bukan bingkai 412 px. Per 27 November 2026 keenam layar pelanggan selesai dan terverifikasi pada 390 px dan 1280 px, ditambah gerbang **Pilih lokasi** sebelum katalog (manual atau saran lokasi terdekat berizin, tersimpan per perangkat) dan **cabang terkunci** selama keranjang berisi agar harga tidak tertukar di checkout. Mode demo tiga peran juga sudah dimigrasikan ke `web/`: **Admin cabang** (isolasi per cabang, toggle stok yang memengaruhi katalog, antrean kosong sampai API Fase 2) dan **Owner HQ** (read-only, tanpa tombol kasir, KPI omzet/SLA ditandai belum tersedia). Antrean pesanan nyata dan dashboard operasional penuh tetap di `legacy/` sampai backend Fase 2 tersedia.
+  > **Status 3 Desember 2026:** enam layar pelanggan, gerbang OTP/lokasi, pemilihan cabang terkunci, pencarian, belanja rutin, promo, pesanan, akun, dan checkout tersedia di `web/`. UI live di [Azure Static Web Apps](https://ambitious-pebble-058eff000.5.azurestaticapps.net/) pada commit `d1d8354` (workflow deploy #42 sukses); katalog terbaru 52 produk/7 kategori dan header Akun bergradasi belum ikut ter-deploy. Admin cabang hanya mengubah state ketersediaan PoC; antrean dan alur status belum terhubung. Owner tetap read-only dengan omzet/SLA tidak tersedia. PDP dan keranjang terpisah juga belum dibuat. Pemeriksaan lint, format, dan build web lulus. Jangan menyebut PoC sebagai operasi toko produksi.
 
 ---
 
@@ -44,7 +46,7 @@
      * Login terpisah berbasis peran (`branch_admin` otomatis terkunci ke `assigned_branch_id` masing-masing; `owner` membuka pantauan seluruh cabang).
      * Notifikasi suara (*audio alert*) di komputer kasir cabang setiap kali ada pesanan baru masuk.
 * **Deliverable:** Sistem siap digunakan transaksi uang nyata di cabang percontohan tanpa mengganggu *Custom POS* lama mereka.
-  > **Status 27 November 2026 — berjalan tanpa Docker.** `backend/` sudah memuat scaffold NestJS 12 ESM, migrasi PostgreSQL 9 tabel inti + `otp_challenges` + `member_cart_items` + seed demo, `GET /v1/health`, auth OTP PostgreSQL (HMAC, TTL 5 menit, rate limit per nomor/IP), `POST /v1/orders` atomik (JWT `customer`, Zod, `Idempotency-Key` unik di database, safety stock, ledger poin), `GET /v1/orders`, dan `GET`/`PUT /v1/cart` untuk keranjang akun. Database memakai connection string Azure di `backend/.env` (di luar repo); migrasi juga dijalankan otomatis saat boot. Verifikasi: 59 test (unit + integrasi PGlite), typecheck/ESLint/Prettier bersih, `nest build` berhasil. **Belum:** Redis 7, katalog, endpoint admin/owner, pengiriman OTP WhatsApp nyata, payment gateway, notifikasi WhatsApp, dashboard operasional baru, dan `StandaloneDashboardAdapter`.
+  > **Status 3 Desember 2026 — berjalan tanpa Docker.** `backend/` menjalankan NestJS 12 ESM, PostgreSQL 9 tabel inti + tabel OTP/keranjang, auth OTP HMAC, order atomik, riwayat, dan keranjang akun. API aktif di Azure App Service; health check publik pada 3 Desember mengembalikan HTTP 200 dan database `up`. Deploy API terakhir yang tercatat sukses 27 November. Seed sumber kini memuat 52 produk/7 kategori, tetapi seed tersebut belum diterapkan ke Azure; stoknya baseline, bukan data POS terverifikasi. 59 test API lulus pada 3 Desember. **Belum:** Redis 7, katalog API, endpoint admin/owner, OTP/notifikasi WhatsApp nyata, payment gateway, dan adapter POS.
 
 ---
 
@@ -72,3 +74,18 @@
      * Kompilasi build produksi `.aab` (Google Play Console) dan `.ipa` (Apple App Store Connect).
      * Pelatihan singkat kepala toko dan kasir di tiap cabang sebelum peluncuran serentak.
 * **Deliverable:** Aplikasi **Fresh Group** tersedia resmi di Play Store dan App Store.
+
+---
+
+## Usulan Prioritas Berikutnya (belum dijadwalkan)
+
+Urutan ini mengikuti dependensi teknis; pemilik repo tetap menentukan prioritas dan memberi sign-off sebelum fase baru dimulai.
+
+1. **Katalog API per cabang:** sediakan produk, harga, stok dan ketersediaan nyata, lalu ganti katalog seed `web/` dengan data API.
+2. **Operasional cabang:** endpoint daftar/perubahan status pesanan dan stok dengan guard `branch_admin` serta isolasi `branch_id`; sambungkan UI admin.
+3. **Analytics Owner:** agregasi penjualan/transaksi dan peringatan stok yang bersumber dari data nyata, tetap tanpa aksi kasir.
+4. **Lengkapi alur pelanggan:** PDP, keranjang belanja terpisah, Tebus Murah dan jadwal checkout sesuai kebutuhan produk yang disetujui.
+5. **Integrasi eksternal:** WhatsApp nyata, payment gateway, lalu workshop POS untuk memilih adapter dan kontrak integrasi.
+6. **Hardening dan native:** Redis bila kebutuhan kapasitas/idempotensi disepakati; aplikasi Expo setelah alur web/API stabil.
+
+Tidak ada tanggal rilis yang dijanjikan. Payment, WhatsApp, POS dan metrik owner tidak boleh ditampilkan seolah aktif sebelum integrasi dan verifikasinya selesai.

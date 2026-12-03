@@ -3,6 +3,8 @@
 
 ---
 
+> Dokumen ini adalah target kontrol keamanan, bukan pernyataan bahwa semua kontrol sudah aktif. Per 3 Desember 2026, backend yang berjalan menerapkan JWT pelanggan, validasi Zod, OTP HMAC dan rate limit PostgreSQL, serta transaksi order/idempotensi database. Redis, guard admin/owner, signature integrasi POS/payment, dan alur persetujuan/pengelolaan data sesuai UU PDP masih perlu diimplementasikan atau diverifikasi. Rincian ada di [`docs/07_implementation_status.md`](07_implementation_status.md).
+
 ## 1. Isolasi Akses & Otorisasi (RBAC + Tenant/Branch Guard)
 * **Strict Branch-Level Authorization:** Setiap *endpoint* di bawah `/v1/admin/*` wajib memeriksa klaim `assigned_branch_id` dari JWT token pengguna. Admin cabang tidak diizinkan mengirimkan parameter `branch_id` bebas untuk mengintip atau mengubah data cabang lain.
 * **Owner Read-Only Guard:** Token dengan peran `owner` diblokir pada tingkat *middleware* untuk mengakses *endpoint* mutasi operasional kasir (`PATCH /v1/admin/orders/*`).
