@@ -8,12 +8,27 @@ export const SEED_IDS = {
     tangerang: '11111111-1111-4111-8111-111111111113',
   },
   branches: {
-    sentot: '22222222-2222-4222-8222-222222222201',
-    oneMayang: '22222222-2222-4222-8222-222222222202',
+    // FG-JMB-01 — cabang default aplikasi.
+    oneMayang: '22222222-2222-4222-8222-222222222201',
+    // FG-JMB-02
+    tugujuang: '22222222-2222-4222-8222-222222222202',
+    // FG-PLG-01
     ulu: '22222222-2222-4222-8222-222222222203',
+    // FG-TNG-01
     jatiuwung: '22222222-2222-4222-8222-222222222204',
+    // FG-JMB-03, FG-JMB-04, FG-PLG-02, FG-PLG-03, FG-PLG-04
+    talangBakung: '22222222-2222-4222-8222-222222222205',
+    selincah: '22222222-2222-4222-8222-222222222206',
+    sekip: '22222222-2222-4222-8222-222222222207',
+    sukabangun: '22222222-2222-4222-8222-222222222208',
+    talker: '22222222-2222-4222-8222-222222222209',
+    /** Alias historis: id ini kini dipakai FG-JMB-01 Fresh One Mayang. */
+    sentot: '22222222-2222-4222-8222-222222222201',
   },
+  member: '33333333-3333-4333-8333-333333333301',
   memberBeta: '33333333-3333-4333-8333-333333333301',
+  admin: '33333333-3333-4333-8333-333333333302',
+  owner: '33333333-3333-4333-8333-333333333303',
   products: {
     beras: '44444444-4444-4444-8444-444444444401',
     minyak: '44444444-4444-4444-8444-444444444402',
@@ -30,10 +45,20 @@ export const SEED_IDS = {
   vouchers: {
     freshhemat10: '55555555-5555-4555-8555-555555555501',
     ongkirgratis: '55555555-5555-4555-8555-555555555502',
+    freshbaru25: '55555555-5555-4555-8555-555555555503',
   },
+  promotions: {
+    hargaSuper: '66666666-6666-4666-8666-666666666601',
+    gratisOngkir: '66666666-6666-4666-8666-666666666602',
+    promoUlu: '66666666-6666-4666-8666-666666666603',
+    promoOneMayang: '66666666-6666-4666-8666-666666666604',
+  },
+  receipt: '77777777-7777-4777-8777-777777777701',
 } as const;
 
-export const SEED_POINTS_BETA = 12500;
+export const SEED_POINTS_MEMBER = 12500;
+/** Nama lama dipertahankan agar pemanggil lama tetap kompilasi. */
+export const SEED_POINTS_BETA = SEED_POINTS_MEMBER;
 
 interface RegionSeed {
   id: string;
@@ -52,6 +77,7 @@ interface BranchSeed {
   freeShippingMin: number;
   deliveryFee: number;
   hours: Record<string, string>;
+  whatsapp: string | null;
 }
 
 interface ProductSeed {
@@ -77,52 +103,123 @@ const REGIONS: RegionSeed[] = [
 
 const BRANCHES: BranchSeed[] = [
   {
-    id: SEED_IDS.branches.sentot,
-    regionId: SEED_IDS.regions.jambi,
-    code: 'FG-JMB-01',
-    name: 'Sentot Ali Basya',
-    address: 'Jl. Sentot Ali Basa, Payo Selincah, Kec. Jambi Tim., Kota Jambi 36135',
-    latitude: -1.6111,
-    longitude: 103.6131,
-    freeShippingMin: 75000,
-    deliveryFee: 8000,
+    id: SEED_IDS.branches.ulu,
+    regionId: SEED_IDS.regions.palembang,
+    code: 'FG-PLG-01',
+    name: 'Fresh Ulu Palembang',
+    address:
+      'Jl. Jenderal Ahmad Yani, 7 Ulu, Kec. Seberang Ulu I, Kota Palembang, Sumatera Selatan 30111',
+    latitude: -3.0083,
+    longitude: 104.7552,
+    freeShippingMin: 85000,
+    deliveryFee: 10000,
+    hours: { 'Senin-Minggu': '09:00-21:00' },
+    whatsapp: '0852-8368-5588',
+  },
+  {
+    id: SEED_IDS.branches.sekip,
+    regionId: SEED_IDS.regions.palembang,
+    code: 'FG-PLG-02',
+    name: 'Fresh Sekip',
+    address: 'Kawasan Sekip, Kota Palembang, Sumatera Selatan',
+    latitude: -2.978,
+    longitude: 104.744,
+    freeShippingMin: 85000,
+    deliveryFee: 10000,
     hours: { 'Senin-Minggu': '08:00-21:00' },
+    whatsapp: null,
+  },
+  {
+    id: SEED_IDS.branches.sukabangun,
+    regionId: SEED_IDS.regions.palembang,
+    code: 'FG-PLG-03',
+    name: 'Fresh Sukabangun',
+    address: 'Kawasan Sukabangun, Kec. Sukarami, Kota Palembang, Sumatera Selatan',
+    latitude: -2.945,
+    longitude: 104.735,
+    freeShippingMin: 85000,
+    deliveryFee: 10000,
+    hours: { 'Senin-Minggu': '08:00-21:00' },
+    whatsapp: null,
+  },
+  {
+    id: SEED_IDS.branches.talker,
+    regionId: SEED_IDS.regions.palembang,
+    code: 'FG-PLG-04',
+    name: 'Fresh Talker (Talang Keramat)',
+    address: 'Kawasan Talang Keramat, Palembang, Sumatera Selatan',
+    latitude: -3.02,
+    longitude: 104.78,
+    freeShippingMin: 85000,
+    deliveryFee: 10000,
+    hours: { 'Senin-Minggu': '08:00-21:00' },
+    whatsapp: null,
   },
   {
     id: SEED_IDS.branches.oneMayang,
     regionId: SEED_IDS.regions.jambi,
-    code: 'FG-JMB-02',
-    name: 'One Mayang',
-    address: 'Jl. Ir. H. Juanda, Simpang III Sipin, Kota Baru, Kota Jambi 36129',
-    latitude: -1.628,
-    longitude: 103.59,
+    code: 'FG-JMB-01',
+    name: 'Fresh One Mayang',
+    address: 'Jl. Ir. H. Juanda, Simpang III Sipin, Kec. Kota Baru, Kota Jambi, Jambi 36129',
+    latitude: -1.6109,
+    longitude: 103.5741,
     freeShippingMin: 75000,
     deliveryFee: 8000,
     hours: { 'Senin-Minggu': '08:00-21:00' },
+    whatsapp: null,
   },
   {
-    id: SEED_IDS.branches.ulu,
-    regionId: SEED_IDS.regions.palembang,
-    code: 'FG-PLG-01',
-    name: 'Ulu',
-    address: 'Jl. Jenderal Ahmad Yani, 7 Ulu, Seberang Ulu I, Kota Palembang 30111',
-    latitude: -2.9761,
-    longitude: 104.7754,
-    freeShippingMin: 85000,
-    deliveryFee: 10000,
+    id: SEED_IDS.branches.tugujuang,
+    regionId: SEED_IDS.regions.jambi,
+    code: 'FG-JMB-02',
+    name: 'Fresh Mart Tugujuang',
+    address: 'Kawasan Tugu Juang, Kec. Telanaipura, Kota Jambi, Jambi',
+    latitude: -1.6065,
+    longitude: 103.5815,
+    freeShippingMin: 75000,
+    deliveryFee: 8000,
     hours: { 'Senin-Minggu': '08:00-21:00' },
+    whatsapp: null,
+  },
+  {
+    id: SEED_IDS.branches.talangBakung,
+    regionId: SEED_IDS.regions.jambi,
+    code: 'FG-JMB-03',
+    name: 'Fresh Talang Bakung',
+    address: 'Kawasan Talang Bakung, Kec. Paal Merah, Kota Jambi, Jambi',
+    latitude: -1.6392,
+    longitude: 103.5948,
+    freeShippingMin: 75000,
+    deliveryFee: 8000,
+    hours: { 'Senin-Minggu': '08:00-21:00' },
+    whatsapp: null,
+  },
+  {
+    id: SEED_IDS.branches.selincah,
+    regionId: SEED_IDS.regions.jambi,
+    code: 'FG-JMB-04',
+    name: 'Fresh Selincah',
+    address: 'Jl. Sentot Ali Basa, Payo Selincah, Kec. Jambi Tim., Kota Jambi, Jambi 36135',
+    latitude: -1.6039,
+    longitude: 103.6302,
+    freeShippingMin: 75000,
+    deliveryFee: 8000,
+    hours: { 'Senin-Minggu': '08:00-21:00' },
+    whatsapp: null,
   },
   {
     id: SEED_IDS.branches.jatiuwung,
     regionId: SEED_IDS.regions.tangerang,
     code: 'FG-TNG-01',
-    name: 'Jatiuwung',
-    address: 'Jl. Gatot Subroto, Jatiuwung, Kec. Cibodas, Kota Tangerang 15237',
-    latitude: -6.1783,
-    longitude: 106.64,
+    name: 'Fresh Jatiuwung',
+    address:
+      'Jl. Gatot Subroto, RT.001/RW.003, Jatiuwung, Kec. Cibodas, Kota Tangerang, Banten 15237',
+    latitude: -6.1548,
+    longitude: 106.5825,
     freeShippingMin: 80000,
     deliveryFee: 9000,
-    hours: { 'Senin-Minggu': '08:00-21:00' },
+    hours: { 'Senin-Minggu': '08:00-21:30' },
+    whatsapp: '0813-6732-2112',
   },
 ];
 
@@ -246,8 +343,13 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
 
 const PRODUCTS: ProductSeed[] = [...CATALOG_PRODUCTS, ...TEBUS_PRODUCTS];
 
-const STOCK_BY_BRANCH: Record<string, Record<string, number>> = {
-  [SEED_IDS.branches.sentot]: {
+/**
+ * Stok awal demo per cabang. FG-JMB-01 dipertahankan sesuai skenario uji
+ * integrasi; cabang lain memakai variasi deterministik agar tampilan stok
+ * tidak seragam tanpa mengarang angka acak.
+ */
+const STOCK_OVERRIDES: Record<string, Record<string, number>> = {
+  [SEED_IDS.branches.oneMayang]: {
     [SEED_IDS.products.beras]: 24,
     [SEED_IDS.products.minyak]: 30,
     [SEED_IDS.products.apel]: 18,
@@ -260,46 +362,143 @@ const STOCK_BY_BRANCH: Record<string, Record<string, number>> = {
     [SEED_IDS.products.tebusGula]: 12,
     [SEED_IDS.products.tebusSusu]: 12,
   },
-  [SEED_IDS.branches.oneMayang]: {
-    [SEED_IDS.products.beras]: 16,
-    [SEED_IDS.products.minyak]: 20,
-    [SEED_IDS.products.apel]: 10,
-    [SEED_IDS.products.susu]: 32,
-    [SEED_IDS.products.telur]: 0,
-    [SEED_IDS.products.gula]: 36,
-    [SEED_IDS.products.ayam]: 14,
-    [SEED_IDS.products.sayur]: 22,
-    [SEED_IDS.products.tebusMinyak]: 8,
-    [SEED_IDS.products.tebusGula]: 8,
-    [SEED_IDS.products.tebusSusu]: 8,
-  },
-  [SEED_IDS.branches.ulu]: {
-    [SEED_IDS.products.beras]: 20,
-    [SEED_IDS.products.minyak]: 14,
-    [SEED_IDS.products.apel]: 12,
-    [SEED_IDS.products.susu]: 26,
-    [SEED_IDS.products.telur]: 0,
-    [SEED_IDS.products.gula]: 30,
-    [SEED_IDS.products.ayam]: 12,
-    [SEED_IDS.products.sayur]: 24,
-    [SEED_IDS.products.tebusMinyak]: 10,
-    [SEED_IDS.products.tebusGula]: 10,
-    [SEED_IDS.products.tebusSusu]: 10,
-  },
-  [SEED_IDS.branches.jatiuwung]: {
-    [SEED_IDS.products.beras]: 18,
-    [SEED_IDS.products.minyak]: 18,
-    [SEED_IDS.products.apel]: 14,
-    [SEED_IDS.products.susu]: 30,
-    [SEED_IDS.products.telur]: 0,
-    [SEED_IDS.products.gula]: 32,
-    [SEED_IDS.products.ayam]: 15,
-    [SEED_IDS.products.sayur]: 20,
-    [SEED_IDS.products.tebusMinyak]: 9,
-    [SEED_IDS.products.tebusGula]: 9,
-    [SEED_IDS.products.tebusSusu]: 9,
-  },
 };
+
+function initialStockFor(
+  branchId: string,
+  branchIndex: number,
+  productIndex: number,
+  product: ProductSeed,
+): number {
+  const explicit = STOCK_OVERRIDES[branchId]?.[product.id];
+  if (explicit !== undefined) return explicit;
+  if (product.sku === 'FG-SMB-008') return branchIndex % 3 === 0 ? 0 : 20 + branchIndex;
+  return Math.max(1, product.initialStock - ((branchIndex * 11 + productIndex * 7) % 35));
+}
+
+const MEMBER_SEED = {
+  id: SEED_IDS.member,
+  phone: '081274001122',
+  name: 'Budi Santoso',
+  code: 'FGJ-2026-8841',
+  tier: 'PRIORITY GOLD',
+  points: SEED_POINTS_MEMBER,
+  freshStar: 450,
+  stamp: 4,
+  memberSince: '2026-03-02',
+};
+
+const VOUCHER_SEEDS = [
+  {
+    id: SEED_IDS.vouchers.freshhemat10,
+    code: 'FRESHHEMAT10',
+    title: 'Potongan Belanja Rp 10.000',
+    description: 'Berlaku untuk belanja harian di semua cabang Fresh Group.',
+    type: 'fixed',
+    value: 10000,
+    minPurchase: 50000,
+    quota: 1000,
+  },
+  {
+    id: SEED_IDS.vouchers.ongkirgratis,
+    code: 'ONGKIRGRATIS',
+    title: 'Gratis Ongkos Kirim',
+    description: 'Subsidi ongkir kurir untuk pesanan antar di cabang aktif.',
+    type: 'free_shipping',
+    value: 10000,
+    minPurchase: 40000,
+    quota: 1000,
+  },
+  {
+    id: SEED_IDS.vouchers.freshbaru25,
+    code: 'FRESHBARU25',
+    title: 'Diskon Pengguna Baru Rp 25.000',
+    description: 'Potongan belanja pertama untuk member baru di cabang aktif.',
+    type: 'fixed',
+    value: 25000,
+    minPurchase: 100000,
+    quota: 500,
+  },
+] as const;
+
+const PROMOTION_SEEDS = [
+  {
+    id: SEED_IDS.promotions.hargaSuper,
+    branchId: null,
+    code: 'HARGA-SUPER-NASIONAL',
+    title: 'Harga Super Hari Ini',
+    description:
+      'Penawaran terbatas langsung dari gerai pilihan Anda. Hemat hingga 25% untuk kebutuhan harian.',
+    type: 'percentage',
+    value: 25,
+    minPurchase: 50000,
+    endsAt: '2026-12-31T23:59:59+07:00',
+  },
+  {
+    id: SEED_IDS.promotions.gratisOngkir,
+    branchId: null,
+    code: 'GRATIS-ONGKIR-NASIONAL',
+    title: 'Gratis Ongkir',
+    description: 'Gratis ongkos kirim untuk layanan Pesan Antar dari gerai pilihan Anda.',
+    type: 'free_shipping',
+    value: 8000,
+    minPurchase: 75000,
+    endsAt: '2026-12-31T23:59:59+07:00',
+  },
+  {
+    id: SEED_IDS.promotions.promoUlu,
+    branchId: SEED_IDS.branches.ulu,
+    code: 'PROMO-ULU-10',
+    title: 'Potongan Rp 10.000 Khusus Ulu',
+    description: 'Potongan belanja khusus pelanggan Fresh Ulu Palembang.',
+    type: 'fixed',
+    value: 10000,
+    minPurchase: 75000,
+    endsAt: '2026-12-31T23:59:59+07:00',
+  },
+  {
+    id: SEED_IDS.promotions.promoOneMayang,
+    branchId: SEED_IDS.branches.oneMayang,
+    code: 'PROMO-JMB-05',
+    title: 'Potongan Rp 5.000 Khusus One Mayang',
+    description: 'Potongan belanja khusus pelanggan Fresh One Mayang.',
+    type: 'fixed',
+    value: 5000,
+    minPurchase: 50000,
+    endsAt: '2026-12-31T23:59:59+07:00',
+  },
+] as const;
+
+async function upsertVoucher(
+  db: Queryable,
+  voucher: (typeof VOUCHER_SEEDS)[number],
+): Promise<void> {
+  await db.query(
+    `INSERT INTO vouchers (id, code, title, description, discount_type, discount_value, min_purchase,
+       quota, valid_until, is_active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, '2026-12-31T23:59:59+07:00', TRUE)
+     ON CONFLICT (id) DO UPDATE SET
+       code = EXCLUDED.code,
+       title = EXCLUDED.title,
+       description = EXCLUDED.description,
+       discount_type = EXCLUDED.discount_type,
+       discount_value = EXCLUDED.discount_value,
+       min_purchase = EXCLUDED.min_purchase,
+       quota = EXCLUDED.quota,
+       valid_until = EXCLUDED.valid_until,
+       is_active = EXCLUDED.is_active`,
+    [
+      voucher.id,
+      voucher.code,
+      voucher.title,
+      voucher.description,
+      voucher.type,
+      voucher.value,
+      voucher.minPurchase,
+      voucher.quota,
+    ],
+  );
+}
 
 export async function applySeed(db: Queryable): Promise<void> {
   for (const region of REGIONS) {
@@ -313,8 +512,9 @@ export async function applySeed(db: Queryable): Promise<void> {
   for (const branch of BRANCHES) {
     await db.query(
       `INSERT INTO branches (id, region_id, branch_code, name, address, latitude, longitude,
-         free_shipping_min, delivery_fee, safety_stock_buffer, is_active, operational_hours)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 2, TRUE, $10::jsonb)
+         free_shipping_min, delivery_fee, safety_stock_buffer, is_active, operational_hours,
+         whatsapp)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 2, TRUE, $10::jsonb, $11)
        ON CONFLICT (id) DO UPDATE SET
          region_id = EXCLUDED.region_id,
          branch_code = EXCLUDED.branch_code,
@@ -326,7 +526,8 @@ export async function applySeed(db: Queryable): Promise<void> {
          delivery_fee = EXCLUDED.delivery_fee,
          safety_stock_buffer = EXCLUDED.safety_stock_buffer,
          is_active = EXCLUDED.is_active,
-         operational_hours = EXCLUDED.operational_hours`,
+         operational_hours = EXCLUDED.operational_hours,
+         whatsapp = EXCLUDED.whatsapp`,
       [
         branch.id,
         branch.regionId,
@@ -338,23 +539,63 @@ export async function applySeed(db: Queryable): Promise<void> {
         branch.freeShippingMin,
         branch.deliveryFee,
         JSON.stringify(branch.hours),
+        branch.whatsapp,
       ],
     );
   }
 
   await db.query(
-    `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id, points_balance)
-     VALUES ($1, '081274001122', 'Beta Tester', 'FGJ-2026-8841', 'customer', NULL, $2)
+    `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id,
+       points_balance, tier, fresh_star, stamp, member_since)
+     VALUES ($1, $2, $3, $4, 'customer', NULL, $5, $6, $7, $8, $9::date)
+     ON CONFLICT (id) DO UPDATE SET
+       phone_number = EXCLUDED.phone_number,
+       full_name = EXCLUDED.full_name,
+       member_code = EXCLUDED.member_code,
+       role = EXCLUDED.role,
+       assigned_branch_id = EXCLUDED.assigned_branch_id,
+       tier = EXCLUDED.tier,
+       fresh_star = EXCLUDED.fresh_star,
+       stamp = EXCLUDED.stamp,
+       member_since = EXCLUDED.member_since`,
+    [
+      MEMBER_SEED.id,
+      MEMBER_SEED.phone,
+      MEMBER_SEED.name,
+      MEMBER_SEED.code,
+      MEMBER_SEED.points,
+      MEMBER_SEED.tier,
+      MEMBER_SEED.freshStar,
+      MEMBER_SEED.stamp,
+      MEMBER_SEED.memberSince,
+    ],
+  );
+
+  await db.query(
+    `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id)
+     VALUES ($1, '081274001133', 'Admin Fresh One Mayang', 'FGA-JMB-01', 'branch_admin', $2)
      ON CONFLICT (id) DO UPDATE SET
        phone_number = EXCLUDED.phone_number,
        full_name = EXCLUDED.full_name,
        member_code = EXCLUDED.member_code,
        role = EXCLUDED.role,
        assigned_branch_id = EXCLUDED.assigned_branch_id`,
-    [SEED_IDS.memberBeta, SEED_POINTS_BETA],
+    [SEED_IDS.admin, SEED_IDS.branches.oneMayang],
   );
 
-  for (const product of PRODUCTS) {
+  await db.query(
+    `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id)
+     VALUES ($1, '081274001144', 'Owner Fresh Group', 'FGO-2026-0001', 'owner', NULL)
+     ON CONFLICT (id) DO UPDATE SET
+       phone_number = EXCLUDED.phone_number,
+       full_name = EXCLUDED.full_name,
+       member_code = EXCLUDED.member_code,
+       role = EXCLUDED.role,
+       assigned_branch_id = EXCLUDED.assigned_branch_id`,
+    [SEED_IDS.owner],
+  );
+
+  for (const [productIndex, product] of PRODUCTS.entries()) {
     await db.query(
       `INSERT INTO products (id, sku, barcode, name, category, unit, image_url,
          is_tebus_murah, tebus_murah_min_spend)
@@ -381,8 +622,8 @@ export async function applySeed(db: Queryable): Promise<void> {
       ],
     );
 
-    for (const branch of BRANCHES) {
-      const stock = STOCK_BY_BRANCH[branch.id]?.[product.id] ?? product.initialStock;
+    for (const [branchIndex, branch] of BRANCHES.entries()) {
+      const stock = initialStockFor(branch.id, branchIndex, productIndex, product);
       await db.query(
         `INSERT INTO branch_inventories (branch_id, product_id, base_price, promo_price,
            stock_qty, is_available)
@@ -398,37 +639,87 @@ export async function applySeed(db: Queryable): Promise<void> {
     }
   }
 
-  await db.query(
-    `INSERT INTO vouchers (id, code, title, discount_type, discount_value, min_purchase,
-       quota, valid_until, is_active)
-     VALUES ($1, 'FRESHHEMAT10', 'Potongan Belanja Rp 10.000', 'fixed', 10000, 50000,
-       1000, '2026-12-31T23:59:59+07:00', TRUE)
-     ON CONFLICT (id) DO UPDATE SET
-       code = EXCLUDED.code,
-       title = EXCLUDED.title,
-       discount_type = EXCLUDED.discount_type,
-       discount_value = EXCLUDED.discount_value,
-       min_purchase = EXCLUDED.min_purchase,
-       quota = EXCLUDED.quota,
-       valid_until = EXCLUDED.valid_until,
-       is_active = EXCLUDED.is_active`,
-    [SEED_IDS.vouchers.freshhemat10],
-  );
+  for (const voucher of VOUCHER_SEEDS) {
+    await upsertVoucher(db, voucher);
+  }
+
+  for (const voucher of VOUCHER_SEEDS) {
+    await db.query(
+      `INSERT INTO user_vouchers (user_id, voucher_id, status)
+       VALUES ($1, $2, 'available')
+       ON CONFLICT (user_id, voucher_id) DO NOTHING`,
+      [MEMBER_SEED.id, voucher.id],
+    );
+  }
+
+  for (const promotion of PROMOTION_SEEDS) {
+    await db.query(
+      `INSERT INTO promotions (id, branch_id, code, title, description, discount_type,
+         discount_value, min_purchase, ends_at, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, TRUE)
+       ON CONFLICT (code) DO UPDATE SET
+         branch_id = EXCLUDED.branch_id,
+         title = EXCLUDED.title,
+         description = EXCLUDED.description,
+         discount_type = EXCLUDED.discount_type,
+         discount_value = EXCLUDED.discount_value,
+         min_purchase = EXCLUDED.min_purchase,
+         ends_at = EXCLUDED.ends_at,
+         is_active = EXCLUDED.is_active`,
+      [
+        promotion.id,
+        promotion.branchId,
+        promotion.code,
+        promotion.title,
+        promotion.description,
+        promotion.type,
+        promotion.value,
+        promotion.minPurchase,
+        promotion.endsAt,
+      ],
+    );
+  }
+
+  for (const branch of BRANCHES) {
+    for (const product of TEBUS_PRODUCTS) {
+      const specialPrice = product.promoPrice ?? product.basePrice;
+      await db.query(
+        `INSERT INTO tebus_murah_items (product_id, branch_id, required_min_spend,
+           special_price, is_active)
+         VALUES ($1, $2, $3, $4, TRUE)
+         ON CONFLICT (product_id, branch_id) DO UPDATE SET
+           required_min_spend = EXCLUDED.required_min_spend,
+           special_price = EXCLUDED.special_price,
+           is_active = EXCLUDED.is_active`,
+        [product.id, branch.id, product.tebusMinSpend ?? 50000, specialPrice],
+      );
+    }
+  }
 
   await db.query(
-    `INSERT INTO vouchers (id, code, title, discount_type, discount_value, min_purchase,
-       quota, valid_until, is_active)
-     VALUES ($1, 'ONGKIRGRATIS', 'Subsidi Ongkir Kurir Toko', 'free_shipping', 10000, 40000,
-       1000, '2026-12-31T23:59:59+07:00', TRUE)
-     ON CONFLICT (id) DO UPDATE SET
-       code = EXCLUDED.code,
-       title = EXCLUDED.title,
-       discount_type = EXCLUDED.discount_type,
-       discount_value = EXCLUDED.discount_value,
-       min_purchase = EXCLUDED.min_purchase,
-       quota = EXCLUDED.quota,
-       valid_until = EXCLUDED.valid_until,
-       is_active = EXCLUDED.is_active`,
-    [SEED_IDS.vouchers.ongkirgratis],
+    `INSERT INTO store_receipts (id, receipt_number, user_id, branch_id, total_amount,
+       points_earned, purchased_at)
+     VALUES ($1, 'STR-PLG01-20261128-0001', $2, $3, 129300, 129, '2026-11-28T10:15:00+07:00')
+     ON CONFLICT (receipt_number) DO UPDATE SET
+       total_amount = EXCLUDED.total_amount,
+       points_earned = EXCLUDED.points_earned,
+       purchased_at = EXCLUDED.purchased_at`,
+    [SEED_IDS.receipt, MEMBER_SEED.id, SEED_IDS.branches.ulu],
   );
+
+  const receiptItems = [
+    { productId: SEED_IDS.products.beras, qty: 1, unitPrice: 74500 },
+    { productId: SEED_IDS.products.minyak, qty: 1, unitPrice: 35900 },
+    { productId: SEED_IDS.products.susu, qty: 1, unitPrice: 18900 },
+  ];
+  for (const item of receiptItems) {
+    await db.query(
+      `INSERT INTO store_receipt_items (receipt_id, product_id, qty, unit_price)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (receipt_id, product_id) DO UPDATE SET
+         qty = EXCLUDED.qty,
+         unit_price = EXCLUDED.unit_price`,
+      [SEED_IDS.receipt, item.productId, item.qty, item.unitPrice],
+    );
+  }
 }

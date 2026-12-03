@@ -4,7 +4,7 @@ import { Bell, ChevronDown, Heart, Lock, ScanBarcode, Search } from 'lucide-reac
 import type { Branch } from '../data/seed';
 import { LOGO_IMAGE } from '../data/seed';
 import { quick, spring, tap } from '../lib/motion';
-import type { Fulfillment, Screen } from '../types';
+import type { Screen } from '../types';
 
 const NAV: Array<{ id: Screen; label: string }> = [
   { id: 'home', label: 'Beranda' },
@@ -22,11 +22,6 @@ const TITLE: Record<Screen, string> = {
   orders: 'Riwayat Pesanan',
   account: 'Akun',
   checkout: 'Checkout',
-};
-
-const METHOD_LABEL: Record<Fulfillment, string> = {
-  delivery: 'Pesan Antar',
-  pickup: 'Ambil di Toko',
 };
 
 interface HeaderSearchProps {
@@ -56,12 +51,6 @@ interface StickySearchProps {
   onOpenSearch: () => void;
 }
 
-/**
- * Bilah pencarian yang muncul saat header utama tergulir keluar. Opasitasnya
- * mengikuti scroll: 0 tepat di puncak halaman, naik proporsional begitu
- * digulir, dan penuh saat tepi bawah kolom pencarian utama menyentuh tepi atas
- * layar. `pointer-events-none` + `inert` selama tak terlihat.
- */
 function StickySearch({ anchorRef, onOpenSearch }: StickySearchProps) {
   const [progress, setProgress] = useState(0);
 
@@ -123,7 +112,6 @@ interface AppHeaderProps {
   branch: Branch;
   branchLocked: boolean;
   screen: Screen;
-  fulfillment: Fulfillment;
   onOpenSearch: () => void;
   onOpenBranch: () => void;
   onOpenNotices: () => void;
@@ -136,7 +124,6 @@ export default function AppHeader({
   branch,
   branchLocked,
   screen,
-  fulfillment,
   onOpenSearch,
   onOpenBranch,
   onOpenNotices,
@@ -160,8 +147,8 @@ export default function AppHeader({
             onClick={onOpenBranch}
             aria-label={
               branchLocked
-                ? `Cabang terkunci. Aktif ${branch.name}, ${branch.city}, ${METHOD_LABEL[fulfillment]}. Kosongkan keranjang untuk pindah cabang`
-                : `Ganti cabang dan metode. Aktif ${branch.name}, ${branch.city}, ${METHOD_LABEL[fulfillment]}`
+                ? `Cabang terkunci. Aktif ${branch.name}, ${branch.city}. Kosongkan keranjang untuk pindah cabang`
+                : `Ganti cabang. Aktif ${branch.name}, ${branch.city}`
             }
             whileTap={{ scale: 0.98 }}
             transition={quick}
@@ -177,7 +164,7 @@ export default function AppHeader({
                 )}
               </span>
               <span className="branch-sub">
-                {METHOD_LABEL[fulfillment]} · {branch.city}
+                {branch.city}
                 <span className="branch-hours">
                   {' · Buka '}
                   <span className="tabular">{branch.hours}</span>
@@ -188,31 +175,33 @@ export default function AppHeader({
         ) : (
           <h1 className="head-title">{TITLE[screen]}</h1>
         )}
+      </div>
 
-        <nav className="app-nav" aria-label="Navigasi utama">
-          {NAV.map((item) => (
-            <motion.button
-              key={item.id}
-              type="button"
-              className={screen === item.id ? 'is-active' : ''}
-              aria-current={screen === item.id ? 'page' : undefined}
-              onClick={() => onNavigate(item.id)}
-              whileTap={tap}
-              transition={quick}
-            >
-              {item.label}
-              {screen === item.id ? (
-                <motion.span
-                  className="nav-underline"
-                  layoutId="head-nav-underline"
-                  transition={spring}
-                />
-              ) : null}
-            </motion.button>
-          ))}
-        </nav>
+      <nav className="app-nav" aria-label="Navigasi utama">
+        {NAV.map((item) => (
+          <motion.button
+            key={item.id}
+            type="button"
+            className={screen === item.id ? 'is-active' : ''}
+            aria-current={screen === item.id ? 'page' : undefined}
+            onClick={() => onNavigate(item.id)}
+            whileTap={tap}
+            transition={quick}
+          >
+            {item.label}
+            {screen === item.id ? (
+              <motion.span
+                className="nav-underline"
+                layoutId="head-nav-underline"
+                transition={spring}
+              />
+            ) : null}
+          </motion.button>
+        ))}
+      </nav>
 
-        {isHome ? (
+      {isHome ? (
+        <>
           <div className="head-actions">
             <motion.button
               className="head-act"
@@ -225,11 +214,6 @@ export default function AppHeader({
               <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
             </motion.button>
           </div>
-        ) : null}
-      </div>
-
-      {isHome ? (
-        <>
           <div className="app-container head-search-row" ref={searchRowRef}>
             <HeaderSearch
               variant="main"

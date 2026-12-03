@@ -18,6 +18,7 @@ export interface Branch {
   deliveryFee: number;
   tebusMin: number;
   address: string;
+  whatsapp?: string;
 }
 
 export interface Product {
@@ -46,8 +47,53 @@ export const BRANCHES: Branch[] = [
     id: 'br-jmb-01',
     code: 'FG-JMB-01',
     city: 'Jambi',
-    name: 'Sentot Ali Basya',
-    area: 'Payo Selincah',
+    name: 'Fresh One Mayang',
+    area: 'Simpang III Sipin',
+    hours: '08.00–21.00',
+    distance: '3,4 km',
+    lat: -1.6109,
+    lng: 103.5741,
+    freeShip: 75000,
+    deliveryFee: 8000,
+    tebusMin: 50000,
+    address: 'Jl. Ir. H. Juanda, Simpang III Sipin, Kec. Kota Baru, Kota Jambi 36129',
+  },
+  {
+    id: 'br-jmb-02',
+    code: 'FG-JMB-02',
+    city: 'Jambi',
+    name: 'Fresh Mart Tugujuang',
+    area: 'Telanaipura',
+    hours: '08.00–21.00',
+    distance: '2,1 km',
+    lat: -1.6065,
+    lng: 103.5815,
+    freeShip: 75000,
+    deliveryFee: 8000,
+    tebusMin: 50000,
+    address: 'Kawasan Tugu Juang, Kec. Telanaipura, Kota Jambi, Jambi',
+  },
+  {
+    id: 'br-jmb-03',
+    code: 'FG-JMB-03',
+    city: 'Jambi',
+    name: 'Fresh Talang Bakung',
+    area: 'Paal Merah',
+    hours: '08.00–21.00',
+    distance: '5,0 km',
+    lat: -1.6392,
+    lng: 103.5948,
+    freeShip: 75000,
+    deliveryFee: 8000,
+    tebusMin: 50000,
+    address: 'Kawasan Talang Bakung, Kec. Paal Merah, Kota Jambi, Jambi',
+  },
+  {
+    id: 'br-jmb-04',
+    code: 'FG-JMB-04',
+    city: 'Jambi',
+    name: 'Fresh Selincah',
+    area: 'Jambi Timur',
     hours: '08.00–21.00',
     distance: '1,2 km',
     lat: -1.6039,
@@ -58,25 +104,10 @@ export const BRANCHES: Branch[] = [
     address: 'Jl. Sentot Ali Basa, Payo Selincah, Kec. Jambi Tim., Kota Jambi 36135',
   },
   {
-    id: 'br-jmb-02',
-    code: 'FG-JMB-02',
-    city: 'Jambi',
-    name: 'One Mayang',
-    area: 'Simpang III Sipin',
-    hours: '08.00–21.00',
-    distance: '3,4 km',
-    lat: -1.6109,
-    lng: 103.5741,
-    freeShip: 75000,
-    deliveryFee: 8000,
-    tebusMin: 50000,
-    address: 'Jl. Ir. H. Juanda, Simpang III Sipin, Kota Baru, Kota Jambi 36129',
-  },
-  {
     id: 'br-plg-01',
     code: 'FG-PLG-01',
     city: 'Palembang',
-    name: 'Ulu Palembang',
+    name: 'Fresh Ulu Palembang',
     area: '7 Ulu',
     hours: '09.00–21.00',
     distance: '1,8 km',
@@ -84,14 +115,61 @@ export const BRANCHES: Branch[] = [
     lng: 104.7552,
     freeShip: 85000,
     deliveryFee: 10000,
-    tebusMin: 55000,
-    address: 'Jl. Jenderal Ahmad Yani, 7 Ulu, Seberang Ulu I, Kota Palembang 30111',
+    tebusMin: 50000,
+    whatsapp: '0852-8368-5588',
+    address:
+      'Jl. Jenderal Ahmad Yani, 7 Ulu, Kec. Seberang Ulu I, Kota Palembang, Sumatera Selatan 30111',
+  },
+  {
+    id: 'br-plg-02',
+    code: 'FG-PLG-02',
+    city: 'Palembang',
+    name: 'Fresh Sekip',
+    area: 'Sekip',
+    hours: '08.00–21.00',
+    distance: '3,2 km',
+    lat: -2.978,
+    lng: 104.744,
+    freeShip: 85000,
+    deliveryFee: 10000,
+    tebusMin: 50000,
+    address: 'Kawasan Sekip, Kota Palembang, Sumatera Selatan',
+  },
+  {
+    id: 'br-plg-03',
+    code: 'FG-PLG-03',
+    city: 'Palembang',
+    name: 'Fresh Sukabangun',
+    area: 'Sukarami',
+    hours: '08.00–21.00',
+    distance: '4,6 km',
+    lat: -2.945,
+    lng: 104.735,
+    freeShip: 85000,
+    deliveryFee: 10000,
+    tebusMin: 50000,
+    address: 'Kawasan Sukabangun, Kec. Sukarami, Kota Palembang, Sumatera Selatan',
+  },
+  {
+    id: 'br-plg-04',
+    code: 'FG-PLG-04',
+    city: 'Palembang',
+    name: 'Fresh Talker',
+    area: 'Talang Keramat',
+    hours: '08.00–21.00',
+    distance: '6,1 km',
+    lat: -3.02,
+    lng: 104.78,
+    freeShip: 85000,
+    deliveryFee: 10000,
+    tebusMin: 50000,
+    address: 'Kawasan Talang Keramat, Palembang, Sumatera Selatan',
   },
   {
     id: 'br-tng-01',
     code: 'FG-TNG-01',
     city: 'Tangerang',
-    name: 'Jatiuwung',
+    name: 'Fresh Jatiuwung',
     area: 'Cibodas',
     hours: '08.00–21.30',
     distance: '4,2 km',
@@ -100,7 +178,9 @@ export const BRANCHES: Branch[] = [
     freeShip: 80000,
     deliveryFee: 9000,
     tebusMin: 50000,
-    address: 'Jl. Gatot Subroto, Jatiuwung, Kec. Cibodas, Kota Tangerang 15237',
+    whatsapp: '0813-6732-2112',
+    address:
+      'Jl. Gatot Subroto, RT.001/RW.003, Jatiuwung, Kec. Cibodas, Kota Tangerang, Banten 15237',
   },
 ];
 
@@ -244,12 +324,21 @@ export interface RoutineDraft {
   items: RoutineItem[];
 }
 
+const isoDaysFromNow = (days: number): string => {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
 export const ROUTINE_LISTS: RoutineList[] = [
   {
     id: 'routine-bulanan',
     name: 'Belanja Bulanan',
     cadence: 'monthly',
-    nextDate: '2026-12-01',
+    nextDate: isoDaysFromNow(18),
     items: [
       { productId: 'beras', qty: 2 },
       { productId: 'minyak', qty: 2 },
@@ -261,7 +350,7 @@ export const ROUTINE_LISTS: RoutineList[] = [
     id: 'routine-dapur',
     name: 'Kebutuhan Dapur',
     cadence: 'weekly',
-    nextDate: '2026-11-28',
+    nextDate: isoDaysFromNow(5),
     items: [
       { productId: 'sayur', qty: 2 },
       { productId: 'ayam', qty: 1 },
@@ -274,7 +363,7 @@ export const ROUTINE_LISTS: RoutineList[] = [
 export const TEBUS_PRODUCTS: Product[] = [
   {
     id: 'tebus-minyak',
-    sku: 'FG-TM-010',
+    sku: 'FG-TEBUS-MINYAK-1L',
     name: 'Vipco Minyak Goreng Sawit Pouch 1 Liter',
     cat: 'Sembako & Bahan Pokok',
     catLabel: 'Sembako',
@@ -290,7 +379,7 @@ export const TEBUS_PRODUCTS: Product[] = [
   },
   {
     id: 'tebus-gula',
-    sku: 'FG-TM-011',
+    sku: 'FG-TEBUS-GULA-1K',
     name: 'Gulaku Gula Kristal Putih Premium 1 Kg',
     cat: 'Sembako & Bahan Pokok',
     catLabel: 'Sembako',
@@ -306,7 +395,7 @@ export const TEBUS_PRODUCTS: Product[] = [
   },
   {
     id: 'tebus-susu',
-    sku: 'FG-TM-012',
+    sku: 'FG-TEBUS-SUSU-1L',
     name: 'Frisian Flag Susu UHT Purefarm Full Cream 946 ml',
     cat: 'Susu & Minuman',
     catLabel: 'Susu & Minum',
@@ -359,17 +448,29 @@ export const VOUCHERS: Voucher[] = [
     kind: 'shipping',
     value: 0,
   },
+  {
+    code: 'FRESHBARU25',
+    title: 'Diskon Pengguna Baru Rp 25.000',
+    description: 'Potongan belanja pertama untuk member baru di cabang aktif.',
+    minSpend: 100000,
+    validUntil: '31 Desember 2026',
+    kind: 'fixed',
+    value: 25000,
+  },
 ];
 
 export const MEMBER = {
-  name: 'Beta Tester',
+  name: 'Budi Santoso',
   code: 'FGJ-2026-8841',
   phone: '0812-7400-1122',
   points: 12500,
-  vouchers: 2,
-  level: 'Fresh Gold',
+  vouchers: 3,
+  level: 'PRIORITY GOLD',
+  freshStar: 450,
+  stamp: 4,
+  memberSince: '02 Mar 2026',
   address: 'Jl. Kolonel Abunjani No. 12, Sipin, Kota Jambi',
 };
 
-export const HERO_IMAGE = '/images/hero.jpg';
+export const HERO_IMAGE = '/images/fresh-store.webp';
 export const LOGO_IMAGE = '/images/logo-fresh.jpg';
