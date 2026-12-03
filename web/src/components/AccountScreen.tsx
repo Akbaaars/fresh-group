@@ -1,14 +1,13 @@
 import {
   ArrowRight,
-  Award,
   ChevronRight,
   CircleHelp,
   Coins,
+  Crown,
   ListChecks,
   LogOut,
   MapPin,
   PanelsTopLeft,
-  QrCode,
   ReceiptText,
   Settings,
   ShieldCheck,
@@ -51,30 +50,36 @@ export default function AccountScreen({
         .join('')
         .slice(0, 2)
     : null;
-  const vouchers = member ? (member.voucherCount ?? 0) : 0;
+  const vouchers = member ? (member.voucherCount ?? MEMBER.vouchers) : 0;
+  const tier = member ? (member.tier ?? MEMBER.level) : MEMBER.level;
+  const memberSince = member?.memberSince ? dateLabel(member.memberSince) : MEMBER.memberSince;
   const shortcuts = [
     {
       label: 'Fresh Poin',
       value: member ? member.points.toLocaleString('id-ID') : '—',
       Icon: Coins,
+      loyalty: true,
       onClick: member ? onOpenMember : onLogin,
     },
     {
       label: 'Voucher',
       value: member ? String(vouchers) : '—',
       Icon: Ticket,
+      loyalty: true,
       onClick: onOpenPromo,
     },
     {
       label: 'Belanja Rutin',
       value: member ? String(routineCount) : '—',
       Icon: ListChecks,
+      loyalty: false,
       onClick: member ? onOpenShop : onLogin,
     },
     {
       label: 'Pesanan',
       value: 'Riwayat',
       Icon: ReceiptText,
+      loyalty: false,
       onClick: member ? onOpenOrders : onLogin,
     },
   ];
@@ -116,45 +121,23 @@ export default function AccountScreen({
           </button>
 
           {member ? (
-            <section
+            <button
               className="account-member-card"
-              aria-label={`Member ${member.tier ?? 'Fresh'}`}
+              type="button"
+              onClick={onOpenMember}
+              aria-label={`Buka Kartu Kasir ${tier}`}
             >
               <span className="account-member-icon" aria-hidden="true">
-                <Award size={24} />
+                <Crown size={20} strokeWidth={2} />
               </span>
-              <div className="account-member-copy">
-                <span>Member Fresh</span>
-                <h2>{member.tier ?? 'Member Fresh'}</h2>
-                <p>Poin dan Kartu Kasir tersedia untuk belanja di cabang.</p>
-                {member.freshStar !== undefined ? (
-                  <dl className="account-loyalty">
-                    <div>
-                      <dt>Fresh Star</dt>
-                      <dd className="tabular">{member.freshStar.toLocaleString('id-ID')}</dd>
-                    </div>
-                    <div>
-                      <dt>Stamp</dt>
-                      <dd className="tabular">{member.stamp ?? 0}</dd>
-                    </div>
-                    <div>
-                      <dt>Member sejak</dt>
-                      <dd>{member.memberSince ? dateLabel(member.memberSince) : '—'}</dd>
-                    </div>
-                  </dl>
-                ) : null}
-              </div>
-              <button
-                className="btn-qr"
-                type="button"
-                onClick={onOpenMember}
-                aria-label="Buka Kartu Kasir"
-              >
-                <QrCode size={17} aria-hidden="true" />
-                <span>Kartu Kasir</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
-            </section>
+              <span className="account-member-copy">
+                <strong>{tier}</strong>
+                <span>Anggota sejak {memberSince}</span>
+              </span>
+              <span className="account-member-go" aria-hidden="true">
+                <ArrowRight size={16} strokeWidth={2.2} />
+              </span>
+            </button>
           ) : (
             <section className="account-guest" aria-label="Masuk member">
               <span className="account-guest-ico">
@@ -171,16 +154,16 @@ export default function AccountScreen({
           )}
 
           <nav className="account-shortcuts" aria-label="Pintasan akun">
-            {shortcuts.map(({ label, value, Icon, onClick }) => (
+            {shortcuts.map(({ label, value, Icon, loyalty, onClick }) => (
               <button
-                className="account-shortcut"
+                className={`account-shortcut${loyalty ? ' is-loyalty' : ''}`}
                 key={label}
                 type="button"
                 onClick={onClick}
                 aria-label={`${label}: ${value}`}
               >
                 <span className="account-shortcut-icon">
-                  <Icon size={22} aria-hidden="true" />
+                  <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <span>{label}</span>
                 <strong className="tabular">{value}</strong>

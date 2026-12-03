@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, ChevronDown, Heart, Lock, ScanBarcode, Search } from 'lucide-react';
+import { Bell, ChevronDown, Heart, Lock, ScanLine, Search } from 'lucide-react';
 import type { Branch } from '../data/seed';
 import { LOGO_IMAGE } from '../data/seed';
 import { quick, spring, tap } from '../lib/motion';
@@ -40,7 +40,7 @@ function HeaderSearch({ variant, label, onOpen }: HeaderSearchProps) {
       whileTap={tap}
       transition={quick}
     >
-      <Search className="head-search-ico" size={17} strokeWidth={1.75} aria-hidden="true" />
+      <Search className="head-search-ico" size={15} strokeWidth={1.75} aria-hidden="true" />
       <span className="head-search-text">Cari beras, minyak goreng, sayur segar...</span>
     </motion.button>
   );
@@ -49,9 +49,10 @@ function HeaderSearch({ variant, label, onOpen }: HeaderSearchProps) {
 interface StickySearchProps {
   anchorRef: RefObject<HTMLDivElement | null>;
   onOpenSearch: () => void;
+  onOpenNotices: () => void;
 }
 
-function StickySearch({ anchorRef, onOpenSearch }: StickySearchProps) {
+function StickySearch({ anchorRef, onOpenSearch, onOpenNotices }: StickySearchProps) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -103,6 +104,16 @@ function StickySearch({ anchorRef, onOpenSearch }: StickySearchProps) {
     >
       <div className="app-container head-overlay-row">
         <HeaderSearch variant="overlay" label="Cari produk cepat" onOpen={onOpenSearch} />
+        <motion.button
+          className="head-act head-search-act head-overlay-act"
+          type="button"
+          onClick={onOpenNotices}
+          aria-label="Buka notifikasi"
+          whileTap={tap}
+          transition={quick}
+        >
+          <Bell size={17} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+        </motion.button>
       </div>
     </div>
   );
@@ -139,7 +150,7 @@ export default function AppHeader({
     <header
       className={`app-head${isHome ? ' app-head--home' : ''}${isAccount ? ' app-head--account' : ''}`}
     >
-      <div className="app-container head-row" style={{ overflow: 'hidden' }}>
+      <div className="app-container head-row">
         {isHome ? (
           <motion.button
             className="branch-btn"
@@ -175,33 +186,31 @@ export default function AppHeader({
         ) : (
           <h1 className="head-title">{TITLE[screen]}</h1>
         )}
-      </div>
 
-      <nav className="app-nav" aria-label="Navigasi utama">
-        {NAV.map((item) => (
-          <motion.button
-            key={item.id}
-            type="button"
-            className={screen === item.id ? 'is-active' : ''}
-            aria-current={screen === item.id ? 'page' : undefined}
-            onClick={() => onNavigate(item.id)}
-            whileTap={tap}
-            transition={quick}
-          >
-            {item.label}
-            {screen === item.id ? (
-              <motion.span
-                className="nav-underline"
-                layoutId="head-nav-underline"
-                transition={spring}
-              />
-            ) : null}
-          </motion.button>
-        ))}
-      </nav>
+        <nav className="app-nav" aria-label="Navigasi utama">
+          {NAV.map((item) => (
+            <motion.button
+              key={item.id}
+              type="button"
+              className={screen === item.id ? 'is-active' : ''}
+              aria-current={screen === item.id ? 'page' : undefined}
+              onClick={() => onNavigate(item.id)}
+              whileTap={tap}
+              transition={quick}
+            >
+              {item.label}
+              {screen === item.id ? (
+                <motion.span
+                  className="nav-underline"
+                  layoutId="head-nav-underline"
+                  transition={spring}
+                />
+              ) : null}
+            </motion.button>
+          ))}
+        </nav>
 
-      {isHome ? (
-        <>
+        {isHome ? (
           <div className="head-actions">
             <motion.button
               className="head-act"
@@ -211,9 +220,14 @@ export default function AppHeader({
               whileTap={tap}
               transition={quick}
             >
-              <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
+              <Bell size={17} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
             </motion.button>
           </div>
+        ) : null}
+      </div>
+
+      {isHome ? (
+        <>
           <div className="app-container head-search-row" ref={searchRowRef}>
             <HeaderSearch
               variant="main"
@@ -229,7 +243,7 @@ export default function AppHeader({
               whileTap={tap}
               transition={quick}
             >
-              <ScanBarcode size={18} strokeWidth={1.75} aria-hidden="true" />
+              <ScanLine size={18} strokeWidth={1.75} aria-hidden="true" />
             </motion.button>
             <motion.button
               className="head-act head-search-act"
@@ -240,10 +254,14 @@ export default function AppHeader({
               whileTap={tap}
               transition={quick}
             >
-              <Heart size={18} strokeWidth={1.75} aria-hidden="true" />
+              <Heart size={18} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
             </motion.button>
           </div>
-          <StickySearch anchorRef={searchRowRef} onOpenSearch={onOpenSearch} />
+          <StickySearch
+            anchorRef={searchRowRef}
+            onOpenSearch={onOpenSearch}
+            onOpenNotices={onOpenNotices}
+          />
         </>
       ) : null}
     </header>

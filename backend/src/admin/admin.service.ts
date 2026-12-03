@@ -148,14 +148,14 @@ export class AdminService {
     const rows = orderResult.rows;
     const itemsByOrder = new Map<string, AdminOrder['items']>();
     if (rows.length > 0) {
-      const placeholders = rows.map((_, index) => `$${index + 2}`).join(', ');
+      const placeholders = rows.map((_, index) => `$${index + 1}`).join(', ');
       const itemResult = await this.db.query<OrderItemRow>(
         `SELECT oi.order_id, oi.product_id, p.name, oi.qty, oi.unit_price, oi.notes
          FROM order_items oi
          JOIN products p ON p.id = oi.product_id
          WHERE oi.order_id IN (${placeholders})
          ORDER BY p.name`,
-        [branchId, ...rows.map((row) => row.id)],
+        rows.map((row) => row.id),
       );
       for (const item of itemResult.rows) {
         const list = itemsByOrder.get(item.order_id) ?? [];

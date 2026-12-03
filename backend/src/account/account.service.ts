@@ -181,14 +181,14 @@ export class AccountService {
     const rows = receiptResult.rows;
     const itemsByReceipt = new Map<string, StoreReceiptItem[]>();
     if (rows.length > 0) {
-      const placeholders = rows.map((_, index) => `$${index + 2}`).join(', ');
+      const placeholders = rows.map((_, index) => `$${index + 1}`).join(', ');
       const itemResult = await this.db.query<ReceiptItemRow>(
         `SELECT ri.receipt_id, ri.product_id, p.name, ri.qty, ri.unit_price
          FROM store_receipt_items ri
          JOIN products p ON p.id = ri.product_id
          WHERE ri.receipt_id IN (${placeholders})
          ORDER BY p.name`,
-        [userId, ...rows.map((row) => row.id)],
+        rows.map((row) => row.id),
       );
       for (const item of itemResult.rows) {
         const list = itemsByReceipt.get(item.receipt_id) ?? [];

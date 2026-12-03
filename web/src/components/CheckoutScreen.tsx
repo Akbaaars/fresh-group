@@ -473,35 +473,6 @@ export default function CheckoutScreen({
                 )}
               </section>
 
-              {/* Block 4: Daftar Barang dengan hapus/tambah qty */}
-              <section className="checkout-card" aria-labelledby="co-items">
-                <h2 id="co-items">Daftar Barang</h2>
-                <div className="items-list">
-                  {items.map(({ product, qty }) => (
-                    <div className="item-row" key={product.id}>
-                      <img src={product.img} alt="" decoding="async" />
-                      <div className="item-info">
-                        <strong>{product.name}</strong>
-                        <span>{money(product.price)}</span>
-                      </div>
-                      <div className="item-qty">
-                        <button type="button" className="qty-btn-minus" aria-label="Kurangi jumlah">
-                          <X size={12} aria-hidden="true" />
-                        </button>
-                        <span className="qty-value">{qty}×</span>
-                        <button type="button" className="qty-btn-plus" aria-label="Tambah jumlah">
-                          <X size={12} aria-hidden="true" />
-                        </button>
-                      </div>
-                      <b className="item-total">{money(product.price * qty)}</b>
-                    </div>
-                  ))}
-                  {items.length === 0 && (
-                    <p className="empty-hint">Belum ada barang dalam keranjang</p>
-                  )}
-                </div>
-              </section>
-
               <section className="checkout-card" aria-labelledby="co-slot">
                 <h2 id="co-slot">
                   {pickup ? 'Pilih Waktu Pengambilan' : 'Pilih Waktu Pengantaran'}

@@ -151,8 +151,8 @@ test('voucher member hanya berisi voucher yang dimiliki akun', async () => {
   const { vouchers } = await account.vouchers(SEED_IDS.memberBeta);
   assert.equal(vouchers.length, 3);
   assert.deepEqual(vouchers.map((voucher) => voucher.code).sort(), [
-    'FRESHHEMAT10',
     'FRESHBARU25',
+    'FRESHHEMAT10',
     'ONGKIRGRATIS',
   ]);
   assert.ok(vouchers.every((voucher) => voucher.status === 'available'));
