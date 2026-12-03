@@ -139,7 +139,7 @@ export default function AppHeader({
     <header
       className={`app-head${isHome ? ' app-head--home' : ''}${isAccount ? ' app-head--account' : ''}`}
     >
-      <div className="app-container head-row">
+      <div className="app-container head-row" style={{ overflow: 'hidden' }}>
         {isHome ? (
           <motion.button
             className="branch-btn"
