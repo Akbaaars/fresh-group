@@ -170,7 +170,8 @@ export default function BranchSheet({
                     <strong>{item.name}</strong>
                     <small>{item.address}</small>
                     <small className="b-meta">
-                      {item.distance} · Buka {item.hours} · Gratis ongkir ≥ {money(item.freeShip)}
+                      Jarak contoh {item.distance} · Buka {item.hours} · Gratis ongkir ≥{' '}
+                      {money(item.freeShip)}
                     </small>
                   </span>
                   {active ? (
@@ -220,7 +221,7 @@ export default function BranchSheet({
 
           <p className="sheet-hint">
             {isAdmin
-              ? `Admin hanya melihat pesanan dan stok ${branch.name}. Cabang lain tidak dimuat.`
+              ? `Admin hanya mengubah ketersediaan stok ${branch.name}. Antrean pesanan belum tersedia.`
               : fulfillment === 'delivery'
                 ? `Ongkir ${money(branch.deliveryFee)} · gratis mulai ${money(branch.freeShip)}.`
                 : 'Ambil di toko tanpa biaya kirim. Siapkan kode pesanan saat tiba.'}

@@ -225,7 +225,7 @@ export default function LocationGate({
                   <small className="b-meta">
                     {kmById.has(item.id)
                       ? `${formatKm(kmById.get(item.id) ?? 0)} dari lokasi Anda`
-                      : item.distance}{' '}
+                      : `Jarak contoh ${item.distance}`}{' '}
                     · Buka {item.hours} · Gratis ongkir ≥ {money(item.freeShip)}
                   </small>
                 </span>

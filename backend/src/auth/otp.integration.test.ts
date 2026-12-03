@@ -12,6 +12,11 @@ import { verifyAccessToken } from './tokens.js';
 const MIGRATIONS = [
   fileURLToPath(new URL('../../db/migrations/001_init.sql', import.meta.url)),
   fileURLToPath(new URL('../../db/migrations/002_auth_otp.sql', import.meta.url)),
+  fileURLToPath(new URL('../../db/migrations/003_cart.sql', import.meta.url)),
+  fileURLToPath(new URL('../../db/migrations/004_product_barcodes_optional.sql', import.meta.url)),
+  fileURLToPath(
+    new URL('../../db/migrations/005_loyalty_promotions_receipts.sql', import.meta.url),
+  ),
 ];
 
 const TEST_SECRET = 'uji-otp-secret-minimal-32-karakter-aman';
@@ -124,7 +129,7 @@ test('verify OTP benar mengembalikan token pelanggan dan saldo poin', async () =
   assert.equal(session.token_type, 'Bearer');
   assert.equal(session.expires_in, 24 * 3600);
   assert.equal(session.member.id, SEED_IDS.memberBeta);
-  assert.equal(session.member.full_name, 'Beta Tester');
+  assert.equal(session.member.full_name, 'Budi Santoso');
   assert.equal(session.member.member_code, 'FGJ-2026-8841');
   assert.equal(session.member.phone_masked, '0812-****-1122');
   assert.equal(session.member.points_balance, SEED_POINTS_BETA);

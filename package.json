@@ -23,7 +23,7 @@
     "lint:code:api": "eslint backend/src",
     "format:api": "prettier --write \"backend/src/**/*.ts\" backend/tsconfig.json backend/tsconfig.build.json backend/nest-cli.json backend/package.json",
     "format:check:api": "prettier --check \"backend/src/**/*.ts\" backend/tsconfig.json backend/tsconfig.build.json backend/nest-cli.json backend/package.json",
-    "test:api": "tsx --tsconfig backend/tsconfig.json --test backend/src/orders/pricing.test.ts backend/src/orders/orders.schema.test.ts backend/src/orders/orders.integration.test.ts backend/src/auth/otp.schema.test.ts backend/src/auth/otp.integration.test.ts backend/src/cart/cart.schema.test.ts backend/src/cart/cart.integration.test.ts",
+    "test:api": "tsx --tsconfig backend/tsconfig.json --test backend/src/orders/pricing.test.ts backend/src/orders/orders.schema.test.ts backend/src/orders/orders.integration.test.ts backend/src/auth/otp.schema.test.ts backend/src/auth/otp.integration.test.ts backend/src/cart/cart.schema.test.ts backend/src/cart/cart.integration.test.ts backend/src/platform/platform.integration.test.ts",
     "verify:api": "npm run lint:api && npm run lint:code:api && npm run format:check:api && npm run test:api && npm run build:api",
     "db:migrate": "cd backend && tsx src/database/migrate.ts",
     "db:seed": "cd backend && tsx src/database/seed.ts",

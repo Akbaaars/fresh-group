@@ -16,8 +16,8 @@ import { PRODUCT_CATEGORY_ICONS } from '../lib/categoryIcons';
 import ProductCard from './ProductCard';
 
 const SUGGESTIONS = [
-  'Beras 5 Kg',
-  'Minyak Goreng 2 L',
+  'Beras',
+  'Minyak Goreng',
   'Telur Ayam',
   'Susu UHT',
   'Mi Instan',

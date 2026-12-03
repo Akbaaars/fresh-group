@@ -40,6 +40,11 @@ interface MemberRow {
   phone_number: string;
   points_balance: number;
   role: string;
+  tier: string;
+  fresh_star: number;
+  stamp: number;
+  member_since: Date | string;
+  voucher_count: number;
 }
 
 type VerifyOutcome =
@@ -70,6 +75,11 @@ export interface VerifyOtpResponse {
     phone_masked: string;
     points_balance: number;
     role: 'customer';
+    tier: string;
+    fresh_star: number;
+    stamp: number;
+    member_since: string;
+    voucher_count: number;
   };
 }
 
@@ -203,8 +213,11 @@ export class OtpService {
       await tx.query('UPDATE otp_challenges SET consumed_at = NOW() WHERE id = $1', [challenge.id]);
 
       const memberResult = await tx.query<MemberRow>(
-        `SELECT id, full_name, member_code, phone_number, points_balance, role
-         FROM users WHERE phone_number = $1`,
+        `SELECT u.id, u.full_name, u.member_code, u.phone_number, u.points_balance, u.role,
+                u.tier, u.fresh_star, u.stamp, u.member_since,
+                (SELECT COUNT(*)::int FROM user_vouchers uv
+                 WHERE uv.user_id = u.id AND uv.status = 'available') AS voucher_count
+         FROM users u WHERE u.phone_number = $1`,
         [phone],
       );
       const member = memberResult.rows[0];
@@ -236,6 +249,11 @@ export class OtpService {
             phone_masked: maskPhone(member.phone_number),
             points_balance: member.points_balance,
             role: 'customer',
+            tier: member.tier,
+            fresh_star: member.fresh_star,
+            stamp: member.stamp,
+            member_since: new Date(member.member_since).toISOString().slice(0, 10),
+            voucher_count: member.voucher_count,
           },
         };
       }
@@ -264,7 +282,7 @@ export class OtpService {
         throw new NotFoundException({
           error: 'MEMBER_NOT_FOUND',
           message:
-            'Nomor ini belum terdaftar sebagai member. Untuk demo, gunakan nomor Beta Tester: 081274001122.',
+            'Nomor ini belum terdaftar sebagai member. Untuk demo, gunakan nomor Budi Santoso: 081274001122.',
         });
       case 'forbidden_role':
         throw new ForbiddenException({

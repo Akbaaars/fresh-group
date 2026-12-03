@@ -72,8 +72,8 @@ export default function ScanSheet({
           <div>
             <h2 id="scan-sheet-title">Pindai Barcode Produk</h2>
             <p>
-              Cabang {branch.name}. Pemindaian kamera belum tersedia. Masukkan nomor barcode pada
-              kemasan atau pilih produk di bawah.
+              Cabang {branch.name}. Kamera dan data barcode belum tersedia. Ketik kode produk (SKU)
+              atau pilih contoh di bawah.
             </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
@@ -84,7 +84,7 @@ export default function ScanSheet({
         <div className="sheet-body">
           <form className="scan-form" onSubmit={submit}>
             <label className="field-label" htmlFor="scan-code">
-              Nomor barcode atau kode produk
+              Kode produk (SKU)
             </label>
             <div className="scan-row">
               <input
@@ -93,7 +93,7 @@ export default function ScanSheet({
                 type="text"
                 inputMode="text"
                 autoComplete="off"
-                placeholder="Ketik barcode atau kode produk"
+                placeholder="Contoh: FG-SMB-001"
                 value={code}
                 onChange={(event) => {
                   setCode(event.target.value);

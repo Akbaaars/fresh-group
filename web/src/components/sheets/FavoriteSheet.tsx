@@ -57,7 +57,7 @@ export default function FavoriteSheet({
         <div className="sheet-head">
           <div>
             <h2 id="favorite-sheet-title">Favorit &amp; belanja rutin</h2>
-            <p>Produk yang sering dibeli akun ini dan daftar rutin tersimpan.</p>
+            <p>Produk contoh yang sering dibeli dan daftar rutin sesi ini.</p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />
@@ -136,8 +136,8 @@ export default function FavoriteSheet({
           </button>
 
           <p className="sheet-hint">
-            Urutan “sering dibeli” mengikuti frekuensi belanja akun Anda. Daftar rutin yang dibuat
-            pada sesi ini dapat ditambahkan dari halaman Belanja.
+            Urutan “sering dibeli” memakai frekuensi contoh, bukan riwayat akun. Daftar rutin yang
+            dibuat pada sesi ini dapat ditambahkan dari halaman Belanja.
           </p>
         </div>
       </motion.div>

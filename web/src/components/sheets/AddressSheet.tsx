@@ -59,8 +59,8 @@ export default function AddressSheet({ member, onLogin, onClose }: AddressSheetP
                 </div>
               </div>
               <p className="sheet-hint">
-                Alamat tidak terikat cabang. Cabang yang mengantar dipilih saat Anda membuat
-                pesanan, dan harga serta ongkir mengikuti cabang tersebut.
+                Alamat tidak terikat cabang. Harga dan ongkir mengikuti cabang aktif yang Anda pilih
+                dari header aplikasi.
               </p>
               <button className="btn-primary btn-block" type="button" onClick={onClose}>
                 Tutup

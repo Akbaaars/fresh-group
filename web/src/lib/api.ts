@@ -49,18 +49,86 @@ export interface RequestOtpResult {
   notice: string;
 }
 
+export interface ApiMemberProfile {
+  id: string;
+  full_name: string;
+  member_code: string;
+  phone_masked: string;
+  points_balance: number;
+  tier: string;
+  fresh_star: number;
+  stamp: number;
+  member_since: string;
+  voucher_count: number;
+}
+
 export interface VerifyOtpResult {
   access_token: string;
   token_type: 'Bearer';
   expires_in: number;
-  member: {
-    id: string;
-    full_name: string;
-    member_code: string;
-    phone_masked: string;
-    points_balance: number;
-    role: string;
-  };
+  member: ApiMemberProfile & { role: string };
+}
+
+export interface MemberProfileResult {
+  member: ApiMemberProfile;
+}
+
+export type ApiVoucherDiscountType = 'percentage' | 'fixed' | 'free_shipping';
+
+export interface ApiVoucher {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  discount_type: ApiVoucherDiscountType;
+  discount_value: number;
+  min_purchase: number;
+  valid_until: string;
+  status: string;
+}
+
+export interface MemberVouchersResult {
+  vouchers: ApiVoucher[];
+}
+
+export interface ApiReceiptItem {
+  product_id: string;
+  name: string;
+  qty: number;
+  unit_price: number;
+}
+
+export interface ApiReceipt {
+  id: string;
+  receipt_number: string;
+  branch_name: string;
+  total_amount: number;
+  points_earned: number;
+  purchased_at: string;
+  items: ApiReceiptItem[];
+}
+
+export interface ReceiptsResult {
+  receipts: ApiReceipt[];
+}
+
+export interface ApiBranch {
+  id: string;
+  code: string;
+  name: string;
+  city: string;
+  province: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  free_shipping_min: number;
+  delivery_fee: number;
+  operational_hours: Record<string, string>;
+  whatsapp: string | null;
+}
+
+export interface BranchesResult {
+  branches: ApiBranch[];
 }
 
 export interface ApiOrderItem {
@@ -206,6 +274,22 @@ export function verifyOtp(phoneNumber: string, code: string): Promise<VerifyOtpR
 
 export function fetchOrders(token: string, limit = 20): Promise<OrderHistoryResult> {
   return request<OrderHistoryResult>(`/orders?limit=${limit}`, { token });
+}
+
+export function fetchMe(token: string): Promise<MemberProfileResult> {
+  return request<MemberProfileResult>('/me', { token });
+}
+
+export function fetchVouchers(token: string): Promise<MemberVouchersResult> {
+  return request<MemberVouchersResult>('/me/vouchers', { token });
+}
+
+export function fetchReceipts(token: string): Promise<ReceiptsResult> {
+  return request<ReceiptsResult>('/receipts', { token });
+}
+
+export function fetchBranches(): Promise<BranchesResult> {
+  return request<BranchesResult>('/branches');
 }
 
 export function fetchCart(token: string): Promise<CartResult> {

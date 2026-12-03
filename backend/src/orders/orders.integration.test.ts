@@ -10,7 +10,15 @@ import { applySeed, SEED_IDS, SEED_POINTS_BETA } from '../database/seed-data.js'
 import { createOrderSchema, type CreateOrderInput } from './orders.schema.js';
 import { OrdersService } from './orders.service.js';
 
-const MIGRATION_PATH = fileURLToPath(new URL('../../db/migrations/001_init.sql', import.meta.url));
+const MIGRATIONS = [
+  fileURLToPath(new URL('../../db/migrations/001_init.sql', import.meta.url)),
+  fileURLToPath(new URL('../../db/migrations/002_auth_otp.sql', import.meta.url)),
+  fileURLToPath(new URL('../../db/migrations/003_cart.sql', import.meta.url)),
+  fileURLToPath(new URL('../../db/migrations/004_product_barcodes_optional.sql', import.meta.url)),
+  fileURLToPath(
+    new URL('../../db/migrations/005_loyalty_promotions_receipts.sql', import.meta.url),
+  ),
+];
 
 const MEMBER: AuthUser = {
   userId: SEED_IDS.memberBeta,
@@ -66,6 +74,7 @@ function orderInput(overrides: Partial<CreateOrderInput> = {}): CreateOrderInput
 async function resetState(): Promise<void> {
   await db.query('DELETE FROM point_ledgers');
   await db.query('DELETE FROM orders');
+  await db.query(`UPDATE user_vouchers SET status = 'available', used_at = NULL, order_id = NULL`);
   await db.query('DELETE FROM users WHERE id = $1', [OTHER_MEMBER]);
   await db.query('UPDATE users SET points_balance = $1 WHERE id = $2', [
     SEED_POINTS_BETA,
@@ -111,8 +120,10 @@ before(async () => {
   db = new PGliteDatabase(pg);
   service = new OrdersService(db);
 
-  const migration = await readFile(MIGRATION_PATH, 'utf8');
-  await pg.exec(migration);
+  const migrations = await Promise.all(MIGRATIONS.map((file) => readFile(file, 'utf8')));
+  for (const sql of migrations) {
+    await pg.exec(sql);
+  }
   await applySeed(db);
 });
 
@@ -364,7 +375,7 @@ test('riwayat pesanan pelanggan berisi transaksi terbaru dan item', async () => 
   assert.equal(history.orders.length, 2);
   assert.equal(history.orders[0]?.id, second.order.id);
   assert.equal(history.orders[1]?.id, first.order.id);
-  assert.equal(history.orders[0]?.branch_name, 'Sentot Ali Basya');
+  assert.equal(history.orders[0]?.branch_name, 'Fresh One Mayang');
   assert.equal(history.orders[0]?.grand_total, second.order.grand_total);
   assert.deepEqual(
     history.orders[0]?.items.map((item) => [item.name, item.qty]),

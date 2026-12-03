@@ -1,9 +1,17 @@
+import type { ApiMemberProfile } from './api';
+
 export interface SessionMember {
   id: string;
   name: string;
   memberCode: string;
   phoneMasked: string;
   points: number;
+  tier?: string;
+  freshStar?: number;
+  stamp?: number;
+  /** Tanggal ISO (YYYY-MM-DD) sejak member terdaftar. */
+  memberSince?: string;
+  voucherCount?: number;
 }
 
 export interface Session {
@@ -12,8 +20,27 @@ export interface Session {
   member: SessionMember;
 }
 
+/** Memetakan profil member dari API ke bentuk sesi yang dipakai UI. */
+export function memberFromProfile(profile: ApiMemberProfile): SessionMember {
+  return {
+    id: profile.id,
+    name: profile.full_name,
+    memberCode: profile.member_code,
+    phoneMasked: profile.phone_masked,
+    points: profile.points_balance,
+    tier: profile.tier,
+    freshStar: profile.fresh_star,
+    stamp: profile.stamp,
+    memberSince: profile.member_since,
+    voucherCount: profile.voucher_count,
+  };
+}
+
 export function displayMemberName(name: string): string {
-  return name === 'Beta Tester' ? 'Member Fresh' : name;
+  const trimmed = name.trim();
+  // Sesi lama menyimpan nama seed sebelumnya; tampilkan nama akun yang berlaku.
+  if (trimmed === 'Beta Tester') return 'Budi Santoso';
+  return trimmed || 'Member Fresh';
 }
 
 const STORAGE_KEY = 'fresh-group.session.v1';
@@ -21,12 +48,21 @@ const STORAGE_KEY = 'fresh-group.session.v1';
 function isSessionMember(value: unknown): value is SessionMember {
   if (typeof value !== 'object' || value === null) return false;
   const record = value as Record<string, unknown>;
+  const optionalText = (key: string): boolean =>
+    record[key] === undefined || typeof record[key] === 'string';
+  const optionalNumber = (key: string): boolean =>
+    record[key] === undefined || typeof record[key] === 'number';
   return (
     typeof record.id === 'string' &&
     typeof record.name === 'string' &&
     typeof record.memberCode === 'string' &&
     typeof record.phoneMasked === 'string' &&
-    typeof record.points === 'number'
+    typeof record.points === 'number' &&
+    optionalText('tier') &&
+    optionalText('memberSince') &&
+    optionalNumber('freshStar') &&
+    optionalNumber('stamp') &&
+    optionalNumber('voucherCount')
   );
 }
 

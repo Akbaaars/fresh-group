@@ -1,0 +1,262 @@
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { DATABASE, type Database } from '../database/database.types.js';
+
+interface BranchRow {
+  id: string;
+  branch_code: string;
+  name: string;
+  address: string;
+  latitude: string;
+  longitude: string;
+  free_shipping_min: string;
+  delivery_fee: string;
+  operational_hours: Record<string, string>;
+  whatsapp: string | null;
+  city: string;
+  province: string;
+}
+
+interface CatalogRow {
+  id: string;
+  sku: string;
+  barcode: string | null;
+  name: string;
+  category: string;
+  unit: string;
+  image_url: string;
+  is_tebus_murah: boolean;
+  tebus_murah_min_spend: string | null;
+  base_price: string;
+  promo_price: string | null;
+  stock_qty: number;
+  is_available: boolean;
+}
+
+interface PromotionRow {
+  id: string;
+  branch_id: string | null;
+  code: string;
+  title: string;
+  description: string;
+  discount_type: string;
+  discount_value: string;
+  min_purchase: string;
+  starts_at: Date | string;
+  ends_at: Date | string;
+}
+
+interface TebusRow {
+  product_id: string;
+  sku: string;
+  name: string;
+  branch_id: string | null;
+  required_min_spend: string;
+  special_price: string;
+}
+
+export interface BranchResponse {
+  id: string;
+  code: string;
+  name: string;
+  city: string;
+  province: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  free_shipping_min: number;
+  delivery_fee: number;
+  operational_hours: Record<string, string>;
+  whatsapp: string | null;
+}
+
+export interface CatalogItem {
+  product_id: string;
+  sku: string;
+  barcode: string | null;
+  name: string;
+  category: string;
+  unit: string;
+  image_url: string;
+  is_tebus_murah: boolean;
+  tebus_murah_min_spend: number | null;
+  base_price: number;
+  promo_price: number | null;
+  price: number;
+  stock_qty: number;
+  is_available: boolean;
+}
+
+export interface CatalogResponse {
+  branch: BranchResponse;
+  items: CatalogItem[];
+}
+
+export interface PromotionItem {
+  id: string;
+  branch_id: string | null;
+  code: string;
+  title: string;
+  description: string;
+  discount_type: string;
+  discount_value: number;
+  min_purchase: number;
+  starts_at: string;
+  ends_at: string;
+}
+
+export interface TebusMurahItem {
+  product_id: string;
+  sku: string;
+  name: string;
+  branch_id: string | null;
+  required_min_spend: number;
+  special_price: number;
+}
+
+export interface PromotionsResponse {
+  promotions: PromotionItem[];
+  tebus_murah: TebusMurahItem[];
+}
+
+function toAmount(value: string | number): number {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) {
+    throw new Error('Nilai nominal dari database tidak valid.');
+  }
+  return Math.round(amount);
+}
+
+function toIso(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+function toBranch(row: BranchRow): BranchResponse {
+  return {
+    id: row.id,
+    code: row.branch_code,
+    name: row.name,
+    city: row.city,
+    province: row.province,
+    address: row.address,
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude),
+    free_shipping_min: toAmount(row.free_shipping_min),
+    delivery_fee: toAmount(row.delivery_fee),
+    operational_hours: row.operational_hours,
+    whatsapp: row.whatsapp,
+  };
+}
+
+@Injectable()
+export class CatalogService {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async listBranches(): Promise<{ branches: BranchResponse[] }> {
+    const result = await this.db.query<BranchRow>(
+      `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
+              b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
+              r.name AS city, r.province
+       FROM branches b
+       JOIN regions r ON r.id = b.region_id
+       WHERE b.is_active = TRUE
+       ORDER BY r.name, b.branch_code`,
+    );
+    return { branches: result.rows.map(toBranch) };
+  }
+
+  async catalog(branchId: string): Promise<CatalogResponse> {
+    const branchResult = await this.db.query<BranchRow>(
+      `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
+              b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
+              r.name AS city, r.province
+       FROM branches b
+       JOIN regions r ON r.id = b.region_id
+       WHERE b.id = $1 AND b.is_active = TRUE`,
+      [branchId],
+    );
+    const branch = branchResult.rows[0];
+    if (!branch) {
+      throw new NotFoundException({
+        error: 'BRANCH_NOT_FOUND',
+        message: 'Cabang tidak ditemukan atau sedang nonaktif.',
+      });
+    }
+
+    const itemsResult = await this.db.query<CatalogRow>(
+      `SELECT p.id, p.sku, p.barcode, p.name, p.category, p.unit, p.image_url,
+              p.is_tebus_murah, p.tebus_murah_min_spend,
+              bi.base_price, bi.promo_price, bi.stock_qty, bi.is_available
+       FROM branch_inventories bi
+       JOIN products p ON p.id = bi.product_id
+       WHERE bi.branch_id = $1
+       ORDER BY p.category, p.name`,
+      [branchId],
+    );
+
+    return {
+      branch: toBranch(branch),
+      items: itemsResult.rows.map((row) => ({
+        product_id: row.id,
+        sku: row.sku,
+        barcode: row.barcode,
+        name: row.name,
+        category: row.category,
+        unit: row.unit,
+        image_url: row.image_url,
+        is_tebus_murah: row.is_tebus_murah,
+        tebus_murah_min_spend:
+          row.tebus_murah_min_spend === null ? null : toAmount(row.tebus_murah_min_spend),
+        base_price: toAmount(row.base_price),
+        promo_price: row.promo_price === null ? null : toAmount(row.promo_price),
+        price: toAmount(row.promo_price ?? row.base_price),
+        stock_qty: row.stock_qty,
+        is_available: row.is_available,
+      })),
+    };
+  }
+
+  async promotions(branchId: string): Promise<PromotionsResponse> {
+    const promotionResult = await this.db.query<PromotionRow>(
+      `SELECT id, branch_id, code, title, description, discount_type, discount_value,
+              min_purchase, starts_at, ends_at
+       FROM promotions
+       WHERE is_active = TRUE
+         AND (branch_id IS NULL OR branch_id = $1)
+         AND ends_at > NOW()
+       ORDER BY branch_id NULLS FIRST, title`,
+      [branchId],
+    );
+
+    const tebusResult = await this.db.query<TebusRow>(
+      `SELECT t.product_id, p.sku, p.name, t.branch_id, t.required_min_spend, t.special_price
+       FROM tebus_murah_items t
+       JOIN products p ON p.id = t.product_id
+       WHERE t.is_active = TRUE AND (t.branch_id IS NULL OR t.branch_id = $1)
+       ORDER BY p.name`,
+      [branchId],
+    );
+
+    return {
+      promotions: promotionResult.rows.map((row) => ({
+        id: row.id,
+        branch_id: row.branch_id,
+        code: row.code,
+        title: row.title,
+        description: row.description,
+        discount_type: row.discount_type,
+        discount_value: toAmount(row.discount_value),
+        min_purchase: toAmount(row.min_purchase),
+        starts_at: toIso(row.starts_at),
+        ends_at: toIso(row.ends_at),
+      })),
+      tebus_murah: tebusResult.rows.map((row) => ({
+        product_id: row.product_id,
+        sku: row.sku,
+        name: row.name,
+        branch_id: row.branch_id,
+        required_min_spend: toAmount(row.required_min_spend),
+        special_price: toAmount(row.special_price),
+      })),
+    };
+  }
+}

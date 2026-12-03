@@ -16,6 +16,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { MEMBER } from '../data/seed';
+import { dateLabel } from '../lib/format';
 import { displayMemberName, type SessionMember } from '../lib/session';
 
 interface AccountScreenProps {
@@ -50,7 +51,7 @@ export default function AccountScreen({
         .join('')
         .slice(0, 2)
     : null;
-  const vouchers = member ? MEMBER.vouchers : 0;
+  const vouchers = member ? (member.voucherCount ?? 0) : 0;
   const shortcuts = [
     {
       label: 'Fresh Poin',
@@ -115,14 +116,33 @@ export default function AccountScreen({
           </button>
 
           {member ? (
-            <section className="account-member-card" aria-label={`Member ${MEMBER.level}`}>
+            <section
+              className="account-member-card"
+              aria-label={`Member ${member.tier ?? 'Fresh'}`}
+            >
               <span className="account-member-icon" aria-hidden="true">
                 <Award size={24} />
               </span>
               <div className="account-member-copy">
                 <span>Member Fresh</span>
-                <h2>{MEMBER.level}</h2>
+                <h2>{member.tier ?? 'Member Fresh'}</h2>
                 <p>Poin dan Kartu Kasir tersedia untuk belanja di cabang.</p>
+                {member.freshStar !== undefined ? (
+                  <dl className="account-loyalty">
+                    <div>
+                      <dt>Fresh Star</dt>
+                      <dd className="tabular">{member.freshStar.toLocaleString('id-ID')}</dd>
+                    </div>
+                    <div>
+                      <dt>Stamp</dt>
+                      <dd className="tabular">{member.stamp ?? 0}</dd>
+                    </div>
+                    <div>
+                      <dt>Member sejak</dt>
+                      <dd>{member.memberSince ? dateLabel(member.memberSince) : '—'}</dd>
+                    </div>
+                  </dl>
+                ) : null}
               </div>
               <button
                 className="btn-qr"
@@ -205,7 +225,7 @@ export default function AccountScreen({
                   Belanja Rutin
                   <small>
                     {member
-                      ? `${routineCount} daftar di perangkat ini`
+                      ? `${routineCount} daftar aktif selama sesi ini`
                       : 'Masuk untuk mengatur daftar'}
                   </small>
                 </span>
@@ -217,9 +237,7 @@ export default function AccountScreen({
                 </span>
                 <span className="m-text">
                   Riwayat pesanan
-                  <small>
-                    {member ? 'Transaksi aplikasi & toko' : 'Masuk untuk melihat riwayat'}
-                  </small>
+                  <small>{member ? 'Transaksi aplikasi' : 'Masuk untuk melihat riwayat'}</small>
                 </span>
                 <ChevronRight className="m-chev" size={19} aria-hidden="true" />
               </button>

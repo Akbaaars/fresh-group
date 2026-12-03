@@ -170,7 +170,7 @@ export default function BelanjaScreen({
                 <div className="routine-head">
                   <div>
                     <h2>Sering dibeli</h2>
-                    <p>Diurutkan dari frekuensi belanja akun Anda.</p>
+                    <p>Produk pilihan berdasarkan frekuensi contoh.</p>
                   </div>
                   <span className="routine-count">{FREQUENT.length} produk</span>
                 </div>
@@ -281,7 +281,7 @@ export default function BelanjaScreen({
               </span>
               <div className="routine-guest-copy">
                 <h2>Belanja rutin khusus member</h2>
-                <p>Masuk untuk melihat produk yang sering dibeli dan daftar belanja akun Anda.</p>
+                <p>Masuk untuk melihat produk yang sering dibeli dan membuat daftar belanja.</p>
               </div>
               <div className="routine-guest-actions">
                 <button className="btn-primary" type="button" onClick={onLogin}>

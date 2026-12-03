@@ -8,10 +8,10 @@ Status per **3 Desember 2026**: Fase 2 berjalan **tanpa Docker**. Yang sudah ada
 - `POST /v1/orders` atomik: JWT pelanggan, `Idempotency-Key` UUID v4, hitung ulang harga/ongkir/voucher/poin di server, safety stock, pengurangan stok, ledger poin immutable, dan replay idempoten.
 - `GET /v1/orders` untuk riwayat pesanan pelanggan, serta `GET`/`PUT /v1/cart` untuk keranjang akun (replace-all dalam satu transaksi).
 - `GET /v1/health` yang melaporkan status database.
-- Seed berisi 52 produk dalam tujuh kategori; master tidak menyediakan barcode, sehingga kolom barcode nullable dan scan manual memakai SKU. Ini belum menambahkan endpoint katalog.
+- Seed berisi 52 produk katalog dalam tujuh kategori ditambah 3 SKU Tebus Murah; master tidak menyediakan barcode, sehingga kolom barcode nullable dan scan manual memakai SKU. Ini belum menambahkan endpoint katalog.
 - 59 test lulus pada 3 Desember: unit (pricing, Zod, auth) dan integrasi yang menjalankan **PostgreSQL via PGlite** (WASM, tanpa Docker).
 
-Database target memakai **Azure Database for PostgreSQL**. Connection string disimpan di `backend/.env` (di luar git); repo ini tidak memuat kredensial. Seed katalog 52 produk belum dijalankan pada Azure. Stok awal dalam seed adalah baseline sumber, bukan inventori POS yang telah diverifikasi. Redis, endpoint katalog, endpoint admin/owner, pengiriman WhatsApp nyata, payment gateway, dan adapter POS **belum dibuat**.
+Database target memakai **Azure Database for PostgreSQL**. Connection string disimpan di `backend/.env` (di luar git); repo ini tidak memuat kredensial. Seed katalog 52 produk (ditambah 3 SKU Tebus Murah) belum dijalankan pada Azure. Stok awal dalam seed adalah baseline sumber, bukan inventori POS yang telah diverifikasi. Redis, endpoint katalog, endpoint admin/owner, pengiriman WhatsApp nyata, payment gateway, dan adapter POS **belum dibuat**.
 
 ## Stack
 

@@ -8,10 +8,11 @@ import Toast from './components/Toast';
 import type { Branch, Product, RoutineList } from './data/seed';
 import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS } from './data/seed';
 import type { CreateOrderResult } from './lib/api';
+import { ApiError, fetchMe } from './lib/api';
 import { readBranchPref, saveBranchPref } from './lib/branchPref';
 import { firstOf } from './lib/collections';
 import { displayMemberName, type Session } from './lib/session';
-import { clearSession, loadSession, saveSession } from './lib/session';
+import { clearSession, loadSession, memberFromProfile, saveSession } from './lib/session';
 import type { StockState } from './lib/stock';
 import { isAvailable } from './lib/stock';
 import { useDialogInteractions } from './lib/useDialogInteractions';
@@ -97,6 +98,27 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   const adminBranch = BRANCHES.find((item) => item.id === adminBranchId) ?? DEFAULT_BRANCH;
 
   const showToast = (text: string) => setToast({ id: Date.now(), text });
+
+  // Sesi lama belum menyimpan data loyalitas; segarkan sekali dari /v1/me.
+  const [profileSynced, setProfileSynced] = useState(session.member.tier !== undefined);
+  useEffect(() => {
+    if (profileSynced) return;
+    let active = true;
+    fetchMe(session.token)
+      .then(({ member }) => {
+        if (!active) return;
+        setProfileSynced(true);
+        onSession({ ...session, member: memberFromProfile(member) });
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setProfileSynced(true);
+        if (cause instanceof ApiError && cause.status === 401) onLogout('expired');
+      });
+    return () => {
+      active = false;
+    };
+  }, [profileSynced, session, onSession, onLogout]);
 
   const {
     cart,
@@ -333,7 +355,6 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               branch={branch}
               branchLocked={branchLocked}
               screen={screen}
-              fulfillment={fulfillment}
               onOpenSearch={openSearch}
               onOpenBranch={() => setSheet('branch')}
               onOpenNotices={() => setSheet('notices')}
@@ -408,6 +429,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
                 branch={branch}
                 cart={cart}
                 availability={availability}
+                token={session.token}
                 onAdd={add}
                 onDec={dec}
                 initialTab={promoEntryTab}

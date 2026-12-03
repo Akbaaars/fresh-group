@@ -12,7 +12,12 @@ import { CartService } from './cart.service.js';
 
 const MIGRATIONS = [
   fileURLToPath(new URL('../../db/migrations/001_init.sql', import.meta.url)),
+  fileURLToPath(new URL('../../db/migrations/002_auth_otp.sql', import.meta.url)),
   fileURLToPath(new URL('../../db/migrations/003_cart.sql', import.meta.url)),
+  fileURLToPath(new URL('../../db/migrations/004_product_barcodes_optional.sql', import.meta.url)),
+  fileURLToPath(
+    new URL('../../db/migrations/005_loyalty_promotions_receipts.sql', import.meta.url),
+  ),
 ];
 
 const MEMBER: AuthUser = {

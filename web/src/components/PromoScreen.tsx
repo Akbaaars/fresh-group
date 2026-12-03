@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
 import type { Branch } from '../data/seed';
-import { PRODUCTS, PROMO_CAMPAIGN, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
-import { discountPercent, money } from '../lib/format';
+import { PRODUCTS, PROMO_CAMPAIGN, TEBUS_PRODUCTS, VOUCHERS, type Voucher } from '../data/seed';
+import { apiErrorMessage, fetchVouchers, type ApiVoucher } from '../lib/api';
+import { dateLabel, discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
 import ProductCard from './ProductCard';
 
@@ -24,6 +25,7 @@ interface PromoScreenProps {
   branch: Branch;
   cart: Record<string, number>;
   availability: Record<string, boolean>;
+  token?: string | null;
   initialTab?: PromoTab;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
@@ -31,10 +33,23 @@ interface PromoScreenProps {
   onToast: (message: string) => void;
 }
 
+function toVoucher(voucher: ApiVoucher): Voucher {
+  return {
+    code: voucher.code,
+    title: voucher.title,
+    description: voucher.description,
+    minSpend: voucher.min_purchase,
+    validUntil: dateLabel(voucher.valid_until),
+    kind: voucher.discount_type === 'free_shipping' ? 'shipping' : 'fixed',
+    value: voucher.discount_value,
+  };
+}
+
 export default function PromoScreen({
   branch,
   cart,
   availability,
+  token = null,
   initialTab = 'special',
   onAdd,
   onDec,
@@ -43,6 +58,31 @@ export default function PromoScreen({
 }: PromoScreenProps) {
   const [tab, setTab] = useState<PromoTab>(initialTab);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [vouchers, setVouchers] = useState<Voucher[]>(token ? [] : VOUCHERS);
+  const [voucherLoading, setVoucherLoading] = useState(Boolean(token));
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+  const [voucherAttempt, setVoucherAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    const load = async () => {
+      setVoucherLoading(true);
+      setVoucherError(null);
+      try {
+        const result = await fetchVouchers(token);
+        if (active) setVouchers(result.vouchers.map(toVoucher));
+      } catch (cause) {
+        if (active) setVoucherError(apiErrorMessage(cause));
+      } finally {
+        if (active) setVoucherLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [token, voucherAttempt]);
 
   const subtotal = PRODUCTS.reduce(
     (sum, product) => sum + (cart[product.id] ?? 0) * product.price,
@@ -144,7 +184,7 @@ export default function PromoScreen({
             <span>Hemat maks.</span>
           </div>
           <div className="promo-stat">
-            <strong className="tabular">{VOUCHERS.length}</strong>
+            <strong className="tabular">{vouchers.length}</strong>
             <span>Kode voucher</span>
           </div>
         </div>
@@ -308,68 +348,95 @@ export default function PromoScreen({
           <div className="promo-head">
             <div>
               <h2>Voucher</h2>
-              <p>Salin kode, lalu pilih saat membuat pesanan sesuai syarat masing-masing.</p>
+              <p>Voucher akun Anda. Salin kode, lalu pilih saat membuat pesanan.</p>
             </div>
-            <span className="promo-pill">{VOUCHERS.length} kode</span>
+            <span className="promo-pill">{vouchers.length} kode</span>
           </div>
 
-          <div className="voucher-list">
-            {VOUCHERS.map((voucher) => (
-              <article className="voucher-card" key={voucher.code}>
-                <span className="voucher-side">
-                  {voucher.kind === 'fixed' ? (
-                    <Tag size={17} aria-hidden="true" />
-                  ) : (
-                    <Truck size={17} aria-hidden="true" />
-                  )}
-                </span>
-                <div className="voucher-main">
-                  <div className="voucher-top">
-                    <span className="voucher-code mono tabular">{voucher.code}</span>
-                    <span className="voucher-kind">
-                      {voucher.kind === 'fixed' ? 'Diskon' : 'Ongkir'}
-                    </span>
-                  </div>
-                  <h3>{voucher.title}</h3>
-                  <p>{voucher.description}</p>
-                  <dl className="voucher-meta">
-                    <div>
-                      <dt>Minimum</dt>
-                      <dd className="tabular">
-                        {voucher.minSpend > 0 ? money(voucher.minSpend) : 'Tanpa minimum'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Berlaku s.d.</dt>
-                      <dd>{voucher.validUntil}</dd>
-                    </div>
-                  </dl>
-                </div>
+          {voucherError ? (
+            <div className="orders-empty">
+              <div className="orders-copy">
+                <h2>Voucher belum dapat dimuat</h2>
+                <p role="alert">{voucherError}</p>
                 <button
-                  className="btn-copy"
+                  className="btn-primary"
                   type="button"
-                  onClick={() => copyVoucher(voucher.code)}
-                  aria-label={
-                    copiedCode === voucher.code
-                      ? `Kode ${voucher.code} tersalin`
-                      : `Salin kode ${voucher.code}`
-                  }
+                  onClick={() => setVoucherAttempt((attempt) => attempt + 1)}
                 >
-                  {copiedCode === voucher.code ? (
-                    <>
-                      <Check size={14} aria-hidden="true" />
-                      Tersalin
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} aria-hidden="true" />
-                      Salin
-                    </>
-                  )}
+                  Coba lagi
                 </button>
-              </article>
-            ))}
-          </div>
+              </div>
+            </div>
+          ) : voucherLoading ? (
+            <p className="voucher-status" role="status">
+              Memuat voucher akun…
+            </p>
+          ) : vouchers.length === 0 ? (
+            <div className="orders-empty">
+              <div className="orders-copy">
+                <h2>Belum ada voucher</h2>
+                <p>Voucher yang tersimpan di akun Anda akan muncul di sini.</p>
+              </div>
+            </div>
+          ) : (
+            <div className="voucher-list">
+              {vouchers.map((voucher) => (
+                <article className="voucher-card" key={voucher.code}>
+                  <span className="voucher-side">
+                    {voucher.kind === 'fixed' ? (
+                      <Tag size={17} aria-hidden="true" />
+                    ) : (
+                      <Truck size={17} aria-hidden="true" />
+                    )}
+                  </span>
+                  <div className="voucher-main">
+                    <div className="voucher-top">
+                      <span className="voucher-code mono tabular">{voucher.code}</span>
+                      <span className="voucher-kind">
+                        {voucher.kind === 'fixed' ? 'Diskon' : 'Ongkir'}
+                      </span>
+                    </div>
+                    <h3>{voucher.title}</h3>
+                    <p>{voucher.description}</p>
+                    <dl className="voucher-meta">
+                      <div>
+                        <dt>Minimum</dt>
+                        <dd className="tabular">
+                          {voucher.minSpend > 0 ? money(voucher.minSpend) : 'Tanpa minimum'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Berlaku s.d.</dt>
+                        <dd>{voucher.validUntil}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                  <button
+                    className="btn-copy"
+                    type="button"
+                    onClick={() => copyVoucher(voucher.code)}
+                    aria-label={
+                      copiedCode === voucher.code
+                        ? `Kode ${voucher.code} tersalin`
+                        : `Salin kode ${voucher.code}`
+                    }
+                  >
+                    {copiedCode === voucher.code ? (
+                      <>
+                        <Check size={14} aria-hidden="true" />
+                        Tersalin
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={14} aria-hidden="true" />
+                        Salin
+                      </>
+                    )}
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </main>

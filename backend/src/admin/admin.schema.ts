@@ -1,0 +1,33 @@
+import { z } from 'zod';
+
+export const orderStatusSchema = z.enum([
+  'preparing',
+  'delivering',
+  'ready_pickup',
+  'completed',
+  'cancelled',
+]);
+
+export const updateOrderStatusSchema = z.object({
+  status: orderStatusSchema,
+  note: z.string().trim().max(255).optional(),
+});
+
+export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
+
+export const updateInventorySchema = z
+  .object({
+    stock_qty: z.coerce.number().int().min(0).max(9999).optional(),
+    is_available: z.boolean().optional(),
+  })
+  .refine((value) => value.stock_qty !== undefined || value.is_available !== undefined, {
+    message: 'Isi stock_qty atau is_available.',
+  });
+
+export type UpdateInventoryInput = z.infer<typeof updateInventorySchema>;
+
+export const adminOrdersQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export type AdminOrdersQuery = z.infer<typeof adminOrdersQuerySchema>;

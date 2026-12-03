@@ -385,6 +385,7 @@ export class OrdersService {
     }
 
     let voucher: VoucherRow | null = null;
+    let voucherOwnershipId: string | null = null;
     if (input.voucher_code) {
       const voucherResult = await tx.query<VoucherRow>(
         `SELECT id, code, discount_type, discount_value, min_purchase, quota,
@@ -421,6 +422,21 @@ export class OrdersService {
           message: `Kuota voucher ${voucher.code} sudah habis.`,
         });
       }
+
+      const ownershipResult = await tx.query<{ id: string }>(
+        `SELECT id FROM user_vouchers
+         WHERE user_id = $1 AND voucher_id = $2 AND status = 'available'
+         FOR UPDATE`,
+        [user.userId, voucher.id],
+      );
+      const ownership = ownershipResult.rows[0];
+      if (!ownership) {
+        throw new BadRequestException({
+          error: 'VOUCHER_NOT_OWNED',
+          message: `Voucher ${voucher.code} tidak tersedia di akun Anda.`,
+        });
+      }
+      voucherOwnershipId = ownership.id;
     }
 
     const pricingVoucher: PricingVoucher | null = voucher
@@ -462,9 +478,9 @@ export class OrdersService {
       `INSERT INTO orders (
          order_number, idempotency_key, user_id, branch_id, fulfillment_type,
          delivery_address, delivery_slot, subtotal, discount_amount, points_redeemed,
-         shipping_fee, grand_total, points_earned, payment_method
+         shipping_fee, grand_total, points_earned, payment_method, voucher_id
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        RETURNING id, order_number, idempotency_key, user_id, branch_id, fulfillment_type,
          delivery_address, delivery_slot, subtotal, discount_amount, points_redeemed,
          shipping_fee, grand_total, points_earned, payment_method, payment_status,
@@ -484,12 +500,19 @@ export class OrdersService {
         totals.grandTotal,
         totals.pointsEarned,
         input.payment_method,
+        voucher?.id ?? null,
       ],
     );
     const order = orderResult.rows[0];
     if (!order) {
       throw new Error('Gagal menyimpan pesanan.');
     }
+
+    await tx.query(
+      `INSERT INTO order_status_events (order_id, status, note)
+       VALUES ($1, 'pending', 'Pesanan diterima dan diteruskan ke petugas gerai.')`,
+      [order.id],
+    );
 
     const pricingByProduct = new Map(pricingItems.map((item) => [item.productId, item]));
     const responseItems: OrderResponseItem[] = [];
@@ -566,6 +589,14 @@ export class OrdersService {
           error: 'VOUCHER_QUOTA_EXHAUSTED',
           message: `Kuota voucher ${voucher.code} sudah habis.`,
         });
+      }
+      if (voucherOwnershipId) {
+        await tx.query(
+          `UPDATE user_vouchers
+           SET status = 'used', used_at = NOW(), order_id = $2
+           WHERE id = $1`,
+          [voucherOwnershipId, order.id],
+        );
       }
     }
 

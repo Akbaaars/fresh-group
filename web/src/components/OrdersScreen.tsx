@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, QrCode, ReceiptText, Store } from 'lucide-react';
-import { apiErrorMessage, fetchOrders, type ApiOrder } from '../lib/api';
-import { money } from '../lib/format';
+import {
+  apiErrorMessage,
+  fetchOrders,
+  fetchReceipts,
+  type ApiOrder,
+  type ApiReceipt,
+} from '../lib/api';
+import { longDateLabel, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
 import type { Session } from '../lib/session';
 
@@ -55,12 +61,6 @@ function OrderArt({ variant }: { variant: OrderTab }) {
   );
 }
 
-function formatDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
 function itemCount(order: ApiOrder): number {
   return order.items.reduce((sum, item) => sum + item.qty, 0);
 }
@@ -83,6 +83,10 @@ export default function OrdersScreen({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [receipts, setReceipts] = useState<ApiReceipt[]>([]);
+  const [receiptsLoading, setReceiptsLoading] = useState(false);
+  const [receiptsError, setReceiptsError] = useState<string | null>(null);
+  const [receiptsReloadKey, setReceiptsReloadKey] = useState(0);
 
   useEffect(() => {
     if (!session) return;
@@ -106,6 +110,29 @@ export default function OrdersScreen({
       active = false;
     };
   }, [session, reloadKey]);
+
+  useEffect(() => {
+    if (!session || tab !== 'store') return;
+
+    let active = true;
+    const load = async () => {
+      setReceiptsLoading(true);
+      setReceiptsError(null);
+      try {
+        const result = await fetchReceipts(session.token);
+        if (active) setReceipts(result.receipts);
+      } catch (cause) {
+        if (active) setReceiptsError(apiErrorMessage(cause));
+      } finally {
+        if (active) setReceiptsLoading(false);
+      }
+    };
+    void load();
+
+    return () => {
+      active = false;
+    };
+  }, [session, tab, receiptsReloadKey]);
 
   return (
     <main className="app-main">
@@ -228,7 +255,7 @@ export default function OrdersScreen({
                   <header className="order-card-head">
                     <div>
                       <strong className="mono">{order.order_number}</strong>
-                      <span>{formatDate(order.created_at)}</span>
+                      <span>{longDateLabel(order.created_at)}</span>
                     </div>
                     <span className={`order-status is-${order.order_status}`}>
                       {STATUS_LABELS[order.order_status] ?? 'Status pesanan diperbarui'}
@@ -267,28 +294,104 @@ export default function OrdersScreen({
           aria-labelledby="orders-tab-store"
           hidden={tab !== 'store'}
         >
-          <div className="orders-empty">
-            <div className="orders-art">
-              <OrderArt variant="store" />
-            </div>
-            <div className="orders-copy">
-              <h2>Belum ada transaksi di toko</h2>
-              <p>
-                Riwayat transaksi toko belum tersedia. Anda tetap dapat menunjukkan Kartu Kasir
-                untuk menggunakan keanggotaan di cabang.
-              </p>
-              <div className="orders-actions">
-                <button className="btn-primary" type="button" onClick={onOpenMember}>
-                  <QrCode size={15} aria-hidden="true" />
-                  Buka Kartu Kasir
-                </button>
-                <button className="text-link" type="button" onClick={onShop}>
-                  Mulai belanja
-                  <ArrowRight size={14} aria-hidden="true" />
+          {!session ? (
+            <div className="orders-empty">
+              <div className="orders-art">
+                <OrderArt variant="store" />
+              </div>
+              <div className="orders-copy">
+                <h2>Masuk untuk melihat struk toko</h2>
+                <p>
+                  Struk dari kasir fisik tersimpan di akun member setelah Anda memindai Kartu Kasir.
+                </p>
+                <button className="btn-primary" type="button" onClick={onLogin}>
+                  Masuk dengan nomor WhatsApp
+                  <ArrowRight size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>
-          </div>
+          ) : receiptsLoading ? (
+            <div className="order-list" role="status" aria-label="Memuat struk belanja toko">
+              {[0, 1].map((row) => (
+                <div className="order-card order-skeleton" key={row} aria-hidden="true">
+                  <div className="sk-row">
+                    <span className="sk sk-line sk-w-40" />
+                    <span className="sk sk-pill" />
+                  </div>
+                  <span className="sk sk-line sk-w-70" />
+                  <span className="sk sk-line sk-w-90" />
+                </div>
+              ))}
+            </div>
+          ) : receiptsError ? (
+            <div className="orders-empty">
+              <div className="orders-copy">
+                <h2>Struk toko belum dapat dimuat</h2>
+                <p role="alert">{receiptsError}</p>
+                <button
+                  className="btn-primary"
+                  type="button"
+                  onClick={() => setReceiptsReloadKey((current) => current + 1)}
+                >
+                  Coba lagi
+                </button>
+              </div>
+            </div>
+          ) : receipts.length === 0 ? (
+            <div className="orders-empty">
+              <div className="orders-art">
+                <OrderArt variant="store" />
+              </div>
+              <div className="orders-copy">
+                <h2>Belum ada transaksi di toko</h2>
+                <p>
+                  Tunjukkan Kartu Kasir di kasir fisik. Struk digital akan muncul di sini setelah
+                  transaksi tercatat.
+                </p>
+                <div className="orders-actions">
+                  <button className="btn-primary" type="button" onClick={onOpenMember}>
+                    <QrCode size={15} aria-hidden="true" />
+                    Buka Kartu Kasir
+                  </button>
+                  <button className="text-link" type="button" onClick={onShop}>
+                    Mulai belanja
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="order-list">
+              {receipts.map((receipt) => (
+                <article className="order-card" key={receipt.id}>
+                  <header className="order-card-head">
+                    <div>
+                      <strong className="mono">{receipt.receipt_number}</strong>
+                      <span>{longDateLabel(receipt.purchased_at)}</span>
+                    </div>
+                    <span className="order-status is-completed">
+                      {receipt.points_earned.toLocaleString('id-ID')} poin
+                    </span>
+                  </header>
+                  <p className="order-meta">{receipt.branch_name} · Struk belanja toko</p>
+                  <ul className="order-items">
+                    {receipt.items.map((item) => (
+                      <li key={item.product_id}>
+                        <span>{item.name}</span>
+                        <span className="tabular">
+                          {item.qty}× · {money(item.unit_price * item.qty)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <footer className="order-foot">
+                    <span>{receipt.items.reduce((sum, item) => sum + item.qty, 0)} item</span>
+                    <strong className="tabular">{money(receipt.total_amount)}</strong>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </main>

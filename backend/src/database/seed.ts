@@ -25,7 +25,9 @@ async function main(): Promise<void> {
     await client.query('BEGIN');
     await applySeed(db);
     await client.query('COMMIT');
-    console.log('Seed demo diterapkan: Beta Tester, 4 cabang, 11 produk, 2 voucher.');
+    console.log(
+      'Seed demo diterapkan: Budi Santoso, 9 cabang di 3 kota, 55 produk, 3 voucher, promo, dan struk toko.',
+    );
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { apiErrorMessage, requestOtp, verifyOtp, type RequestOtpResult } from '../lib/api';
-import type { Session } from '../lib/session';
+import { memberFromProfile, type Session } from '../lib/session';
 
 const DEMO_PHONE = '081274001122';
 
@@ -47,13 +47,7 @@ export default function OtpForm({ onSuccess, showHeading = false }: OtpFormProps
       onSuccess({
         token: result.access_token,
         expiresAt: Date.now() + result.expires_in * 1000,
-        member: {
-          id: result.member.id,
-          name: result.member.full_name,
-          memberCode: result.member.member_code,
-          phoneMasked: result.member.phone_masked,
-          points: result.member.points_balance,
-        },
+        member: memberFromProfile(result.member),
       });
     } catch (cause) {
       setError(apiErrorMessage(cause));
