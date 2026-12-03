@@ -34,9 +34,9 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
           <div>
             <span className="eyebrow">
               <Building2 size={12} aria-hidden="true" />
-              Owner HQ · Mode demo
+              Ringkasan Bisnis
             </span>
-            <h1>Pantauan grup</h1>
+            <h1>Pantauan Grup</h1>
             <p>{BRANCHES.length} cabang Fresh Group · Jambi, Palembang, Tangerang</p>
           </div>
           <span className="readonly-chip">
@@ -48,31 +48,31 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
         <div className="owner-note">
           <Info size={15} aria-hidden="true" />
           <p>
-            Omzet, transaksi, dan SLA dihitung dari pesanan nyata. PoC ini belum mengirim pesanan ke
-            cabang, jadi angka tersebut ditampilkan sebagai belum tersedia — tanpa angka rekaan.
+            Data penjualan dan waktu layanan belum tersedia pada tampilan ini. Ringkasan berikut
+            memuat jam operasional gerai dan ketersediaan produk yang tercatat.
           </p>
         </div>
 
         <div className="owner-kpis">
           <div className="owner-kpi">
-            <span>Omzet hari ini</span>
+            <span>Total penjualan hari ini</span>
             <strong className="is-empty">—</strong>
-            <small>Belum ada pesanan</small>
+            <small>Belum tersedia</small>
           </div>
           <div className="owner-kpi">
             <span>Pesanan</span>
             <strong className="is-empty">—</strong>
-            <small>Belum ada pesanan</small>
+            <small>Belum tersedia</small>
           </div>
           <div className="owner-kpi">
-            <span>SLA pesanan</span>
+            <span>Waktu layanan</span>
             <strong className="is-empty">—</strong>
-            <small>Menunggu pesanan nyata</small>
+            <small>Belum tersedia</small>
           </div>
           <div className={`owner-kpi${outListings > 0 ? ' is-alert' : ''}`}>
             <span>Stok habis</span>
             <strong className="tabular">{outListings}</strong>
-            <small>entri produk-cabang</small>
+            <small>produk di seluruh gerai</small>
           </div>
         </div>
 
@@ -82,7 +82,7 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
               <div className="owner-card-head">
                 <div>
                   <h2 id="branches-title">Status cabang</h2>
-                  <p>Jam buka dan ketersediaan yang tercatat saat ini.</p>
+                  <p>Jam operasional dan ketersediaan produk setiap gerai.</p>
                 </div>
               </div>
               <ul className="branch-table">
@@ -120,9 +120,7 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
                   );
                 })}
               </ul>
-              <p className="owner-table-note">
-                Status dihitung dari jam buka seed saat halaman dibuka.
-              </p>
+              <p className="owner-table-note">Status mengikuti jam operasional yang tercatat.</p>
             </section>
 
             <section className="owner-card owner-empty-panel" aria-labelledby="compare-title">
@@ -130,8 +128,8 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
                 <BarChart3 size={18} aria-hidden="true" />
               </span>
               <div>
-                <h3 id="compare-title">Perbandingan omzet &amp; SLA</h3>
-                <p>Grafik per cabang tampil setelah pesanan nyata masuk ke API Fase 2.</p>
+                <h3 id="compare-title">Perbandingan penjualan &amp; waktu layanan</h3>
+                <p>Data perbandingan belum tersedia.</p>
               </div>
             </section>
           </div>
@@ -141,7 +139,7 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
               <div className="owner-card-head">
                 <div>
                   <h2 id="alerts-title">Peringatan stok</h2>
-                  <p>Dari stok seed dan perubahan admin cabang di sesi ini.</p>
+                  <p>Mengikuti ketersediaan produk yang tercatat di setiap gerai.</p>
                 </div>
                 <span className="count-chip tabular">{alerts.length} produk</span>
               </div>
@@ -162,7 +160,7 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
                   ))}
                 </ul>
               ) : (
-                <p className="owner-empty-line">Tidak ada stok habis di semua cabang.</p>
+                <p className="owner-empty-line">Semua produk tercatat tersedia di seluruh gerai.</p>
               )}
             </section>
 
@@ -171,11 +169,8 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
                 <Eye size={16} aria-hidden="true" />
               </span>
               <div>
-                <strong>Tanpa aksi kasir</strong>
-                <p>
-                  Owner hanya memantau. Proses pesanan (Terima, Siapkan, Selesai) hanya tersedia di
-                  akun admin cabang.
-                </p>
+                <strong>Ringkasan untuk pemantauan</strong>
+                <p>Tampilan ini hanya memuat informasi dan tidak mengubah pesanan cabang.</p>
               </div>
             </section>
 

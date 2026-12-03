@@ -4,7 +4,30 @@ const API_BASE = `${(import.meta.env.VITE_API_URL ?? DEFAULT_API_ORIGIN).replace
 const REQUEST_TIMEOUT_MS = 12_000;
 
 export function apiErrorMessage(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Terjadi kesalahan yang tidak terduga.';
+  if (!(error instanceof ApiError)) {
+    return 'Permintaan belum dapat diproses. Periksa koneksi internet Anda lalu coba kembali.';
+  }
+
+  if (error.status === 0) {
+    return 'Koneksi belum tersedia. Periksa jaringan internet Anda lalu coba kembali.';
+  }
+  if (error.status === 401) {
+    return 'Sesi Anda berakhir atau kode verifikasi tidak sesuai. Masuk kembali atau minta kode baru.';
+  }
+  if (error.status === 404) return 'Informasi yang Anda cari belum tersedia.';
+  if (error.status === 409) {
+    return 'Pesanan belum dapat diproses karena informasi keranjang berubah. Periksa kembali pesanan Anda.';
+  }
+  if (error.status === 400 || error.status === 422) {
+    return 'Periksa kembali informasi yang Anda masukkan.';
+  }
+  if (error.status === 429) {
+    return 'Terlalu banyak percobaan. Silakan coba kembali beberapa saat lagi.';
+  }
+  if (error.status >= 500) {
+    return 'Layanan sedang mengalami gangguan. Periksa koneksi internet Anda lalu coba kembali.';
+  }
+  return 'Permintaan Anda belum dapat diproses. Silakan coba kembali.';
 }
 
 export class ApiError extends Error {
@@ -112,10 +135,10 @@ interface RequestOptions {
 }
 
 function errorMessageOf(body: unknown): string {
-  if (typeof body !== 'object' || body === null) return 'Permintaan ditolak server.';
+  if (typeof body !== 'object' || body === null) return 'Permintaan belum dapat diproses.';
   const message = (body as { message?: unknown }).message;
   if (typeof message === 'string') return message;
-  return 'Permintaan ditolak server.';
+  return 'Permintaan belum dapat diproses.';
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -140,8 +163,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       0,
       timedOut ? 'TIMEOUT' : 'NETWORK_ERROR',
       timedOut
-        ? 'Server belum merespons setelah 12 detik. Periksa koneksi lalu coba lagi.'
-        : 'Tidak dapat menghubungi server Fresh Group. Periksa koneksi internet.',
+        ? 'Layanan belum merespons. Periksa koneksi internet Anda lalu coba kembali.'
+        : 'Koneksi belum tersedia. Periksa koneksi internet Anda lalu coba kembali.',
     );
   } finally {
     window.clearTimeout(timer);

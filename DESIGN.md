@@ -179,7 +179,7 @@ Urutan tetap dari atas ke bawah:
 
 ### 8.1 Kartu produk
 
-Foto 1:1 latar `stone-100`; badge diskon kiri atas `promo-600`; meta satuan 10–11 px; nama maksimal 2 baris; harga coret `stone-400` di atas harga promo `promo-600` (non-promo `stone-900`); poin `brand-700`; CTA `Tambah` surface `fresh-50` + teks `fresh-700` min 38 px; setelah masuk keranjang menjadi stepper `fresh-50` + border `fresh-200` dengan tombol +/−. Stok habis: disabled `stone-100`, teks alasan.
+Foto 1:1 latar `stone-100`; badge diskon kiri atas `promo-600`; meta satuan 10–11 px; nama 11,5 px, maksimal 2 baris dengan tinggi minimum 30 px agar susunan harga sejajar; harga coret `stone-400` di atas harga promo `promo-600` (non-promo `stone-900`); poin `brand-700`; CTA `Tambah` surface `fresh-50` + teks `fresh-700` min 38 px; setelah masuk keranjang menjadi stepper `fresh-50` + border `fresh-200` dengan tombol +/−. Stok habis: disabled `stone-100`, teks alasan.
 
 ### 8.2 Kartu flash
 

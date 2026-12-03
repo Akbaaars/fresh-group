@@ -79,13 +79,13 @@ export default function HomeScreen({
           <div className="hero-copy">
             <span className="eyebrow">
               <Leaf size={11} aria-hidden="true" />
-              Harga cabang aktif
+              Belanja dari cabang
             </span>
             <h1>Harga hemat untuk belanja harian.</h1>
             <p>
               {fulfillment === 'delivery'
-                ? `Sembako, buah, dan protein pilihan dengan harga cabang ${branch.name}. Gratis ongkir min. ${money(branch.freeShip)}.`
-                : `Sembako, buah, dan protein pilihan dengan harga cabang ${branch.name}. Pesan sekarang, ambil hari ini.`}
+                ? `Penuhi kebutuhan harian dengan harga dari ${branch.name}. Gratis ongkir mulai ${money(branch.freeShip)}.`
+                : `Penuhi kebutuhan harian dengan harga dari ${branch.name}. Pesan untuk diambil di toko.`}
             </p>
             <div className="hero-cta">
               <button className="btn-primary" type="button" onClick={() => onNavigate('belanja')}>
@@ -152,7 +152,7 @@ export default function HomeScreen({
               <span className="flash-bolt">
                 <Zap size={13} aria-hidden="true" />
               </span>
-              Harga Super
+              Harga Super Hari Ini
             </h2>
             <button className="text-link" type="button" onClick={() => onNavigate('promo')}>
               Semua promo
@@ -175,7 +175,7 @@ export default function HomeScreen({
 
         <section className="section" aria-labelledby="branch-title">
           <div className="sec-head">
-            <h2 id="branch-title">Stok cabang</h2>
+            <h2 id="branch-title">Pilihan dari Cabang Anda</h2>
             <button className="text-link" type="button" onClick={() => onCategory('Semua')}>
               Semua produk
               <ArrowRight size={14} aria-hidden="true" />

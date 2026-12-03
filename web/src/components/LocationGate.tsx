@@ -31,7 +31,7 @@ type GeoState =
 
 function geoErrorMessage(code: number): string {
   if (code === 1) {
-    return 'Izin lokasi ditolak. Pilih cabang manual di bawah — tidak ada lokasi yang disimpan atau dikirim.';
+    return 'Izin lokasi ditolak. Pilih cabang secara manual di bawah. Lokasi Anda tidak disimpan atau dikirim.';
   }
   if (code === 2) {
     return 'Lokasi tidak tersedia saat ini. Coba lagi atau pilih cabang manual di bawah.';
@@ -115,8 +115,8 @@ export default function LocationGate({
         <span className="eyebrow">Pilih lokasi</span>
         <h1 className="gate-title">Belanja dari cabang mana?</h1>
         <p className="gate-copy">
-          Harga, stok, dan ongkir mengikuti cabang yang kamu pilih. Pilih lokasi dulu sebelum
-          melihat barang.
+          Harga, stok, dan ongkir mengikuti cabang yang Anda pilih. Pilih lokasi sebelum melihat
+          barang.
         </p>
 
         <div
@@ -143,10 +143,10 @@ export default function LocationGate({
           </button>
           <p className="loc-geo-note" role="status">
             {geo.kind === 'ok'
-              ? `Cabang terdekat: ${geo.name} · ${formatKm(geo.km)} dari lokasi kamu.`
+              ? `Cabang terdekat: ${geo.name} · ${formatKm(geo.km)} dari lokasi Anda.`
               : geo.kind === 'error'
                 ? geo.message
-                : 'Kami minta izin lokasi sekali untuk menyarankan cabang terdekat. Lokasi tidak disimpan atau dikirim ke server.'}
+                : 'Izinkan akses lokasi untuk menemukan cabang terdekat. Lokasi Anda tidak disimpan atau dikirim.'}
           </p>
         </div>
 
@@ -224,7 +224,7 @@ export default function LocationGate({
                   <small>{item.address}</small>
                   <small className="b-meta">
                     {kmById.has(item.id)
-                      ? `${formatKm(kmById.get(item.id) ?? 0)} dari lokasi kamu`
+                      ? `${formatKm(kmById.get(item.id) ?? 0)} dari lokasi Anda`
                       : item.distance}{' '}
                     · Buka {item.hours} · Gratis ongkir ≥ {money(item.freeShip)}
                   </small>
@@ -261,8 +261,8 @@ export default function LocationGate({
         {clearPrompt ? (
           <div className="loc-confirm" role="alert">
             <p>
-              Keranjang akunmu masih berisi {cartCount} item. Memilih lokasi baru akan mengosongkan
-              keranjang supaya harga dari cabang lain tidak tercampur.
+              Keranjang Anda masih berisi {cartCount} item. Memilih lokasi baru akan mengosongkan
+              keranjang agar harga dari cabang lain tidak tercampur.
             </p>
             <div className="unlock-actions">
               <button className="text-link" type="button" onClick={() => setClearPrompt(false)}>

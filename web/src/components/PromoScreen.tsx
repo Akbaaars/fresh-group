@@ -308,7 +308,7 @@ export default function PromoScreen({
           <div className="promo-head">
             <div>
               <h2>Voucher</h2>
-              <p>Salin kode, lalu pilih saat checkout sesuai syarat masing-masing.</p>
+              <p>Salin kode, lalu pilih saat membuat pesanan sesuai syarat masing-masing.</p>
             </div>
             <span className="promo-pill">{VOUCHERS.length} kode</span>
           </div>

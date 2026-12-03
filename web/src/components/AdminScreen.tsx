@@ -1,11 +1,9 @@
-import { ClipboardList, Info, Lock, RefreshCw, Store } from 'lucide-react';
+import { Info, Lock, RefreshCw, Store } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { PRODUCTS, PROMO_CAMPAIGN } from '../data/seed';
 import { money } from '../lib/format';
 import type { StockState } from '../lib/stock';
 import { isAvailable } from '../lib/stock';
-
-const FLOW = ['Masuk', 'Diterima', 'Disiapkan', 'Selesai'];
 
 interface AdminScreenProps {
   branch: Branch;
@@ -30,7 +28,7 @@ export default function AdminScreen({
           <div>
             <span className="eyebrow">
               <Store size={12} aria-hidden="true" />
-              Admin cabang · Mode demo
+              Operasional Toko
             </span>
             <h1>{branch.name}</h1>
             <p>
@@ -45,7 +43,7 @@ export default function AdminScreen({
 
         <div className="iso-chip">
           <Lock size={13} aria-hidden="true" />
-          Terisolasi ke {branch.name} · {branch.code}
+          Cabang aktif: {branch.name} · {branch.city}
         </div>
 
         <div className="admin-grid">
@@ -53,36 +51,15 @@ export default function AdminScreen({
             <section className="admin-card" aria-labelledby="queue-title">
               <div className="admin-card-head">
                 <div>
-                  <h2 id="queue-title">Antrean pesanan</h2>
-                  <p>Hanya pesanan cabang ini yang dimuat ke layar.</p>
+                  <h2 id="queue-title">Antrean Pesanan Cabang</h2>
+                  <p>Pesanan untuk {branch.name} akan ditampilkan di sini.</p>
                 </div>
-                <span className="count-chip tabular">0 pesanan</span>
+                <span className="count-chip">Belum tersedia</span>
               </div>
 
               <div className="admin-empty">
-                <span className="admin-empty-ico">
-                  <ClipboardList size={20} aria-hidden="true" />
-                </span>
-                <strong>Belum ada pesanan masuk</strong>
-                <p>
-                  Pesanan aplikasi tampil di sini setelah API pesanan aktif di Fase 2. PoC ini tidak
-                  menampilkan pesanan cabang lain.
-                </p>
-              </div>
-
-              <div className="flow">
-                <span className="flow-label">Alur status pesanan</span>
-                <ol className="flow-steps">
-                  {FLOW.map((label, index) => (
-                    <li key={label}>
-                      <span className="flow-dot tabular">{index + 1}</span>
-                      {label}
-                    </li>
-                  ))}
-                </ol>
-                <p className="flow-note">
-                  Tombol proses muncul di sini saat ada pesanan nyata yang masuk.
-                </p>
+                <strong>Antrean pesanan belum tersedia</strong>
+                <p>Anda tetap dapat memperbarui ketersediaan produk cabang di bawah.</p>
               </div>
             </section>
 
@@ -90,7 +67,7 @@ export default function AdminScreen({
               <div className="admin-card-head">
                 <div>
                   <h2 id="stock-title">Stok &amp; ketersediaan</h2>
-                  <p>Toggle langsung mengubah katalog pelanggan di cabang ini.</p>
+                  <p>Perbarui ketersediaan produk untuk pelanggan cabang ini.</p>
                 </div>
                 <span className="count-chip tabular">{outCount} habis</span>
               </div>
@@ -125,7 +102,7 @@ export default function AdminScreen({
 
               <p className="stock-note">
                 <Info size={12} aria-hidden="true" />
-                Simulasi lokal PoC. Sinkronisasi stok POS berjalan di Fase 3.
+                Perubahan ketersediaan terlihat oleh pelanggan selama Anda menggunakan tampilan ini.
               </p>
             </section>
           </div>
@@ -135,7 +112,7 @@ export default function AdminScreen({
               <div className="admin-card-head">
                 <div>
                   <h2 id="rules-title">Ketentuan cabang</h2>
-                  <p>Dipakai pada checkout pelanggan cabang ini.</p>
+                  <p>Berlaku saat pelanggan membuat pesanan dari cabang ini.</p>
                 </div>
               </div>
               <dl className="rules-list">
@@ -177,15 +154,15 @@ export default function AdminScreen({
               </div>
             </section>
 
-            <section className="isolation-note" aria-label="Isolasi data cabang">
+            <section className="isolation-note" aria-label="Informasi cabang">
               <span className="isolation-ico">
                 <Lock size={16} aria-hidden="true" />
               </span>
               <div>
-                <strong>Isolasi data cabang</strong>
+                <strong>Informasi sesuai cabang</strong>
                 <p>
-                  Admin {branch.name} tidak dapat melihat pesanan atau stok cabang lain. Ganti
-                  cabang hanya lewat simulasi login di atas.
+                  Informasi mengikuti cabang yang dipilih. Gunakan tombol di atas untuk melihat
+                  cabang lain.
                 </p>
               </div>
             </section>

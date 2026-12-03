@@ -4,10 +4,10 @@ import {
   ChevronRight,
   CircleHelp,
   Coins,
-  FlaskConical,
   ListChecks,
   LogOut,
   MapPin,
+  PanelsTopLeft,
   QrCode,
   ReceiptText,
   Settings,
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import type { Branch } from '../data/seed';
 import { MEMBER } from '../data/seed';
-import type { SessionMember } from '../lib/session';
+import { displayMemberName, type SessionMember } from '../lib/session';
 
 interface AccountScreenProps {
   branch: Branch;
@@ -49,7 +49,7 @@ export default function AccountScreen({
   onLogout,
 }: AccountScreenProps) {
   const initials = member
-    ? member.name
+    ? displayMemberName(member.name)
         .split(' ')
         .map((part) => part.charAt(0))
         .join('')
@@ -58,7 +58,7 @@ export default function AccountScreen({
   const vouchers = member ? MEMBER.vouchers : 0;
   const shortcuts = [
     {
-      label: 'Poin',
+      label: 'Fresh Poin',
       value: member ? member.points.toLocaleString('id-ID') : '—',
       Icon: Coins,
       onClick: member ? onOpenMember : onLogin,
@@ -70,7 +70,7 @@ export default function AccountScreen({
       onClick: onOpenPromo,
     },
     {
-      label: 'Belanja rutin',
+      label: 'Belanja Rutin',
       value: member ? String(routineCount) : '—',
       Icon: ListChecks,
       onClick: member ? onOpenShop : onLogin,
@@ -91,20 +91,24 @@ export default function AccountScreen({
             className="profile-row"
             type="button"
             onClick={member ? onOpenMember : onLogin}
-            aria-label={member ? `Buka kartu member ${member.name}` : 'Masuk ke akun member Fresh'}
+            aria-label={
+              member
+                ? `Buka kartu member ${displayMemberName(member.name)}`
+                : 'Masuk ke akun member Fresh'
+            }
           >
             <span className={`avatar-lg${member ? '' : ' avatar-guest'}`} aria-hidden="true">
               {initials ?? <UserRound size={22} />}
             </span>
             <span className="profile-id">
-              <strong>{member ? member.name : 'Belum masuk'}</strong>
+              <strong>{member ? displayMemberName(member.name) : 'Belum masuk'}</strong>
               <span>
                 {member ? (
                   <>
                     {member.phoneMasked} · <span className="mono">{member.memberCode}</span>
                   </>
                 ) : (
-                  'Masuk dengan OTP untuk memakai akun member.'
+                  'Masuk dengan kode verifikasi untuk memakai akun member.'
                 )}
               </span>
             </span>
@@ -193,7 +197,7 @@ export default function AccountScreen({
                   <MapPin size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
-                  Alamat tersimpan
+                  Alamat Pengiriman
                   <small>{member ? MEMBER.address : 'Masuk untuk melihat alamat pengiriman'}</small>
                 </span>
                 <ChevronRight className="m-chev" size={19} aria-hidden="true" />
@@ -215,7 +219,7 @@ export default function AccountScreen({
                   <ListChecks size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
-                  Belanja rutin
+                  Belanja Rutin
                   <small>
                     {member
                       ? `${routineCount} daftar di perangkat ini`
@@ -266,11 +270,11 @@ export default function AccountScreen({
               </div>
               <button className="menu-row" type="button" onClick={onOpenRoles}>
                 <span className="m-ico">
-                  <FlaskConical size={21} aria-hidden="true" />
+                  <PanelsTopLeft size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
-                  Mode demo
-                  <small>Ganti tampilan pelanggan, admin cabang, atau owner</small>
+                  Ganti tampilan
+                  <small>Aplikasi Pelanggan, Operasional Toko, atau Ringkasan Bisnis</small>
                 </span>
                 <ChevronRight className="m-chev" size={19} aria-hidden="true" />
               </button>

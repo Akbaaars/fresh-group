@@ -35,8 +35,8 @@ export default function LoginSheet({ onClose, onSuccess }: LoginSheetProps) {
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <div>
-            <h2 id="login-title">Masuk ke Fresh Group</h2>
-            <p>Nomor WhatsApp member diperlukan untuk belanja.</p>
+            <h2 id="login-title">Selamat Datang di Fresh Swalayan</h2>
+            <p>Belanja kebutuhan harian lebih hemat, kumpulkan poin di setiap transaksi.</p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />

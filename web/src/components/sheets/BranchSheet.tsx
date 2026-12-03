@@ -62,10 +62,10 @@ export default function BranchSheet({
             <h2 id="branch-sheet-title">{isAdmin ? 'Cabang bertugas' : 'Cabang & metode'}</h2>
             <p>
               {isAdmin
-                ? 'Simulasi login admin. Hanya data cabang terpilih yang dimuat.'
+                ? 'Pilih cabang untuk melihat informasi ketersediaan produknya.'
                 : branchLocked
                   ? 'Cabang terkunci karena keranjang sudah berisi.'
-                  : 'Harga dan stok mengikuti cabang aktif.'}
+                  : 'Harga dan ketersediaan mengikuti cabang aktif.'}
             </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
@@ -82,7 +82,7 @@ export default function BranchSheet({
                 <strong>Cabang terkunci</strong>
                 <span>
                   Keranjang sudah berisi, jadi harga dan stok dihitung dari cabang ini. Kosongkan
-                  keranjang dulu kalau mau pindah cabang.
+                  keranjang terlebih dahulu untuk memilih cabang lain.
                 </span>
               </div>
             </div>
@@ -106,7 +106,7 @@ export default function BranchSheet({
                   />
                 ) : null}
                 <Truck size={14} aria-hidden="true" />
-                <span>Antar</span>
+                <span>Pesan Antar</span>
               </motion.button>
               <motion.button
                 type="button"
@@ -124,7 +124,7 @@ export default function BranchSheet({
                   />
                 ) : null}
                 <Store size={14} aria-hidden="true" />
-                <span>Ambil</span>
+                <span>Ambil di Toko</span>
               </motion.button>
             </div>
           )}

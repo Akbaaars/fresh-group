@@ -12,6 +12,10 @@ export interface Session {
   member: SessionMember;
 }
 
+export function displayMemberName(name: string): string {
+  return name === 'Beta Tester' ? 'Member Fresh' : name;
+}
+
 const STORAGE_KEY = 'fresh-group.session.v1';
 
 function isSessionMember(value: unknown): value is SessionMember {

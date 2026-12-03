@@ -12,8 +12,8 @@ interface DemoHeaderProps {
 export default function DemoHeader({ role, branch, onExit }: DemoHeaderProps) {
   const subtitle =
     role === 'admin' && branch
-      ? `Admin cabang · ${branch.name}, ${branch.city}`
-      : 'Owner HQ · Executive view';
+      ? `Operasional Toko · ${branch.name}, ${branch.city}`
+      : 'Ringkasan Bisnis';
 
   return (
     <header className="app-head">
@@ -21,10 +21,7 @@ export default function DemoHeader({ role, branch, onExit }: DemoHeaderProps) {
         <div className="demo-brand">
           <img className="brand-logo" src={LOGO_IMAGE} alt="" />
           <span className="branch-txt">
-            <span className="branch-top">
-              Fresh Group
-              <span className="demo-badge">Mode demo</span>
-            </span>
+            <span className="branch-top">Fresh Group</span>
             <span className="branch-sub">{subtitle}</span>
           </span>
         </div>
@@ -33,7 +30,7 @@ export default function DemoHeader({ role, branch, onExit }: DemoHeaderProps) {
           className="demo-exit"
           type="button"
           onClick={onExit}
-          aria-label="Keluar mode demo dan kembali ke tampilan pelanggan"
+          aria-label="Kembali ke Aplikasi Pelanggan"
         >
           <ArrowLeft size={14} aria-hidden="true" />
           Keluar

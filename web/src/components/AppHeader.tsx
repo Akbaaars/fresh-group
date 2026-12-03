@@ -25,7 +25,7 @@ const TITLE: Record<Screen, string> = {
 };
 
 const METHOD_LABEL: Record<Fulfillment, string> = {
-  delivery: 'Antar ke Alamat',
+  delivery: 'Pesan Antar',
   pickup: 'Ambil di Toko',
 };
 
@@ -46,7 +46,7 @@ function HeaderSearch({ variant, label, onOpen }: HeaderSearchProps) {
       transition={quick}
     >
       <Search className="head-search-ico" size={17} strokeWidth={1.75} aria-hidden="true" />
-      <span className="head-search-text">Cari kebutuhan harian, sayur, daging...</span>
+      <span className="head-search-text">Cari beras, minyak goreng, sayur segar...</span>
     </motion.button>
   );
 }

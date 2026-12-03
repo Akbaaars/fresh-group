@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { LogIn, MapPin, X } from 'lucide-react';
 import { MEMBER } from '../../data/seed';
 import { spring } from '../../lib/motion';
+import { displayMemberName } from '../../lib/session';
 import type { SessionMember } from '../../lib/session';
 
 interface AddressSheetProps {
@@ -51,7 +52,7 @@ export default function AddressSheet({ member, onLogin, onClose }: AddressSheetP
                   <MapPin size={15} aria-hidden="true" />
                 </span>
                 <div>
-                  <strong>{member.name}</strong>
+                  <strong>{displayMemberName(member.name)}</strong>
                   <p>
                     {MEMBER.phone} · {MEMBER.address}
                   </p>
@@ -68,12 +69,12 @@ export default function AddressSheet({ member, onLogin, onClose }: AddressSheetP
           ) : (
             <>
               <p className="sheet-hint">
-                Alamat tersimpan hanya tersedia untuk akun yang masuk. Masuk dengan OTP untuk
-                melihat alamat pengiriman Anda.
+                Alamat tersimpan hanya tersedia untuk akun yang masuk. Masuk dengan kode verifikasi
+                untuk melihat alamat pengiriman Anda.
               </p>
               <button className="btn-primary btn-block" type="button" onClick={onLogin}>
                 <LogIn size={14} aria-hidden="true" />
-                Masuk dengan OTP
+                Masuk
               </button>
             </>
           )}

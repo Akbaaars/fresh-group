@@ -9,19 +9,19 @@ import type { Session } from '../lib/session';
 type OrderTab = 'app' | 'store';
 
 const STATUS_LABELS: Record<string, string> = {
-  pending: 'Menunggu',
-  confirmed: 'Dikonfirmasi',
-  preparing: 'Disiapkan',
-  delivering: 'Dikirim',
-  ready_pickup: 'Siap diambil',
-  completed: 'Selesai',
-  cancelled: 'Dibatalkan',
+  pending: 'Pesanan Diterima',
+  confirmed: 'Pesanan Diterima',
+  preparing: 'Sedang Disiapkan',
+  delivering: 'Dalam Pengantaran',
+  ready_pickup: 'Siap Diambil di Toko',
+  completed: 'Pesanan Selesai',
+  cancelled: 'Pesanan Dibatalkan',
 };
 
 const PAYMENT_LABELS: Record<string, string> = {
   QRIS: 'QRIS',
   VA: 'Virtual Account',
-  COD: 'COD',
+  COD: 'Bayar di Tempat (COD)',
   KASIR: 'Bayar di kasir',
 };
 
@@ -111,7 +111,7 @@ export default function OrdersScreen({
     <main className="app-main">
       <div className="app-container">
         <div className="shop-head">
-          <p>Transaksi aplikasi dan toko tersimpan di sini.</p>
+          <p>Lihat status pesanan online dan informasi keanggotaan Anda.</p>
         </div>
 
         <div className="shop-tabs" role="tablist" aria-label="Jenis transaksi">
@@ -130,7 +130,7 @@ export default function OrdersScreen({
               <motion.span className="tab-ind" layoutId="shop-tab-indicator" transition={spring} />
             ) : null}
             <ReceiptText size={15} aria-hidden="true" />
-            <span>Transaksi di Aplikasi</span>
+            <span>Pesanan Online</span>
           </motion.button>
           <motion.button
             id="orders-tab-store"
@@ -147,7 +147,7 @@ export default function OrdersScreen({
               <motion.span className="tab-ind" layoutId="shop-tab-indicator" transition={spring} />
             ) : null}
             <Store size={15} aria-hidden="true" />
-            <span>Transaksi di Toko</span>
+            <span>Struk Belanja Toko</span>
           </motion.button>
         </div>
 
@@ -169,7 +169,7 @@ export default function OrdersScreen({
                   terdaftar.
                 </p>
                 <button className="btn-primary" type="button" onClick={onLogin}>
-                  Masuk dengan OTP
+                  Masuk dengan nomor WhatsApp
                   <ArrowRight size={15} aria-hidden="true" />
                 </button>
               </div>
@@ -194,7 +194,7 @@ export default function OrdersScreen({
           ) : error ? (
             <div className="orders-empty">
               <div className="orders-copy">
-                <h2>Riwayat belum bisa dimuat</h2>
+                <h2>Riwayat pesanan belum dapat dimuat</h2>
                 <p role="alert">{error}</p>
                 <button
                   className="btn-primary"
@@ -212,7 +212,9 @@ export default function OrdersScreen({
               </div>
               <div className="orders-copy">
                 <h2>Belum ada pesanan</h2>
-                <p>Pesanan antar dan ambil di toko akan muncul di sini setelah Anda checkout.</p>
+                <p>
+                  Pesanan antar dan ambil di toko akan muncul di sini setelah Anda membuat pesanan.
+                </p>
                 <button className="btn-primary" type="button" onClick={onShop}>
                   Mulai belanja
                   <ArrowRight size={15} aria-hidden="true" />
@@ -229,13 +231,13 @@ export default function OrdersScreen({
                       <span>{formatDate(order.created_at)}</span>
                     </div>
                     <span className={`order-status is-${order.order_status}`}>
-                      {STATUS_LABELS[order.order_status] ?? order.order_status}
+                      {STATUS_LABELS[order.order_status] ?? 'Status pesanan diperbarui'}
                     </span>
                   </header>
                   <p className="order-meta">
                     {order.branch_name ?? 'Cabang Fresh'} ·{' '}
                     {order.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Antar ke alamat'} ·{' '}
-                    {PAYMENT_LABELS[order.payment_method] ?? order.payment_method}
+                    {PAYMENT_LABELS[order.payment_method] ?? 'Metode pembayaran'}
                   </p>
                   <ul className="order-items">
                     {order.items.map((item) => (
@@ -272,8 +274,8 @@ export default function OrdersScreen({
             <div className="orders-copy">
               <h2>Belum ada transaksi di toko</h2>
               <p>
-                Transaksi kasir belum tersinkron karena integrasi POS belum aktif. Kartu Kasir tetap
-                bisa dipakai untuk menunjukkan keanggotaan di cabang.
+                Riwayat transaksi toko belum tersedia. Anda tetap dapat menunjukkan Kartu Kasir
+                untuk menggunakan keanggotaan di cabang.
               </p>
               <div className="orders-actions">
                 <button className="btn-primary" type="button" onClick={onOpenMember}>

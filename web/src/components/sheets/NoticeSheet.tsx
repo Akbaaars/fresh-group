@@ -34,7 +34,7 @@ export default function NoticeSheet({ onOpenOrders, onClose }: NoticeSheetProps)
         <div className="sheet-head">
           <div>
             <h2 id="notice-sheet-title">Notifikasi</h2>
-            <p>Kabar akun dan pesanan di perangkat ini.</p>
+            <p>Informasi akun dan pesanan Anda.</p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />
@@ -47,10 +47,7 @@ export default function NoticeSheet({ onOpenOrders, onClose }: NoticeSheetProps)
               <Bell size={20} aria-hidden="true" />
             </span>
             <h3>Belum ada notifikasi</h3>
-            <p>
-              Tidak ada kabar baru untuk akun ini. Status pesanan selalu bisa dibuka kapan saja dari
-              Riwayat Pesanan.
-            </p>
+            <p>Belum ada informasi baru. Anda dapat melihat status pesanan di Riwayat Pesanan.</p>
           </div>
           <button className="btn-primary btn-block" type="button" onClick={onOpenOrders}>
             Lihat riwayat pesanan

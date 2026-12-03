@@ -89,7 +89,7 @@ export default function SearchScreen({
               <input
                 type="search"
                 autoFocus
-                placeholder="Cari kebutuhan harian…"
+                placeholder="Cari beras, minyak goreng, sayur segar..."
                 aria-label="Cari produk"
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
@@ -149,10 +149,7 @@ export default function SearchScreen({
                   <Search size={20} aria-hidden="true" />
                 </span>
                 <h2>Produk tidak ditemukan</h2>
-                <p>
-                  Tidak ada yang cocok dengan “{term}” di {branch.name}. Coba kata lain seperti
-                  beras, minyak, atau susu.
-                </p>
+                <p>Coba gunakan kata kunci lain atau periksa ejaan pencarian Anda.</p>
                 <button className="btn-primary" type="button" onClick={() => onQueryChange('')}>
                   Hapus pencarian
                 </button>
@@ -187,7 +184,7 @@ export default function SearchScreen({
 
             <section className="search-sec" aria-label="Saran pencarian">
               <div className="search-sec-head">
-                <h2>Saran pencarian</h2>
+                <h2>Saran Pencarian</h2>
               </div>
               <div className="search-chips">
                 {SUGGESTIONS.map((item) => (

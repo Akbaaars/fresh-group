@@ -24,9 +24,9 @@ export default function LoginGate({ notice, onSuccess }: LoginGateProps) {
           <span>Fresh Group</span>
         </div>
 
-        <h1 className="gate-title">Masuk dulu, belanja jadi gampang.</h1>
+        <h1 className="gate-title">Selamat Datang di Fresh Swalayan</h1>
         <p className="gate-copy">
-          Keranjang, poin, dan riwayat pesanan tersimpan di akun member—bukan di perangkat ini.
+          Belanja kebutuhan harian lebih hemat, kumpulkan poin di setiap transaksi.
         </p>
 
         {notice ? (
@@ -39,22 +39,22 @@ export default function LoginGate({ notice, onSuccess }: LoginGateProps) {
           <li>
             <ShoppingBasket size={17} strokeWidth={1.75} aria-hidden="true" />
             <div>
-              <strong>Keranjang menempel di akun</strong>
-              <span>Isi keranjang tetap sama saat kamu masuk dari perangkat lain.</span>
+              <strong>Keranjang tersimpan di akun Anda</strong>
+              <span>Lanjutkan belanja dari perangkat yang Anda gunakan.</span>
             </div>
           </li>
           <li>
             <Sparkles size={17} strokeWidth={1.75} aria-hidden="true" />
             <div>
-              <strong>Poin dan promo ikut akun</strong>
-              <span>Semua cabang memakai satu keanggotaan yang sama.</span>
+              <strong>Poin dan promo dalam satu akun</strong>
+              <span>Gunakan keanggotaan Fresh di seluruh cabang.</span>
             </div>
           </li>
           <li>
             <History size={17} strokeWidth={1.75} aria-hidden="true" />
             <div>
-              <strong>Riwayat pesanan aman</strong>
-              <span>Pesanan tersimpan di server, bisa dibuka kapan saja.</span>
+              <strong>Riwayat pesanan tersimpan</strong>
+              <span>Lihat kembali pesanan Anda setelah masuk.</span>
             </div>
           </li>
         </ul>

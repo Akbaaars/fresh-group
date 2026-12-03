@@ -153,7 +153,7 @@ export default function BelanjaScreen({
               <motion.span className="tab-ind" layoutId="shop-tab-indicator" transition={spring} />
             ) : null}
             <LayoutGrid size={15} aria-hidden="true" />
-            <span>Katalog</span>
+            <span>Semua Produk</span>
           </motion.button>
         </div>
 
@@ -250,7 +250,7 @@ export default function BelanjaScreen({
                 <div className="routine-head list-head">
                   <div>
                     <h2>Daftar saya</h2>
-                    <p>{lists.length} daftar · aktif selama sesi ini.</p>
+                    <p>{lists.length} daftar · tersedia selama Anda menggunakan aplikasi.</p>
                   </div>
                   <button
                     className="btn-new-list"

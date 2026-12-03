@@ -6,20 +6,20 @@ import type { Role } from '../../types';
 const ROLES = [
   {
     id: 'customer',
-    label: 'Pelanggan',
+    label: 'Aplikasi Pelanggan',
     hint: 'Alur belanja, promo, dan checkout.',
     Icon: UserRound,
   },
   {
     id: 'admin',
-    label: 'Admin cabang',
-    hint: 'Antrean pesanan dan stok satu cabang.',
+    label: 'Operasional Toko',
+    hint: 'Ketersediaan produk pada cabang pilihan.',
     Icon: Store,
   },
   {
     id: 'owner',
-    label: 'Owner HQ',
-    hint: 'Pantauan read-only seluruh cabang.',
+    label: 'Ringkasan Bisnis',
+    hint: 'Pantau informasi seluruh cabang.',
     Icon: Eye,
   },
 ] as const;
@@ -56,8 +56,8 @@ export default function RoleSheet({ role, onSelect, onClose }: RoleSheetProps) {
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <div>
-            <h2 id="role-sheet-title">Mode demo peran</h2>
-            <p>Pengalih untuk pitching. Bukan bagian alur pelanggan.</p>
+            <h2 id="role-sheet-title">Pilih Tampilan</h2>
+            <p>Pilih tampilan yang ingin Anda buka.</p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />
@@ -94,8 +94,8 @@ export default function RoleSheet({ role, onSelect, onClose }: RoleSheetProps) {
             })}
           </div>
           <p className="sheet-hint">
-            Admin cabang terkunci pada satu cabang. Owner hanya memantau tanpa tombol proses
-            pesanan. Data pelanggan tidak berubah saat berpindah peran.
+            Tampilan Operasional Toko mengikuti cabang yang dipilih. Ringkasan Bisnis hanya
+            menampilkan informasi dan tidak mengubah data pelanggan.
           </p>
         </div>
       </motion.div>

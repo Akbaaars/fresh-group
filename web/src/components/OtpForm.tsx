@@ -66,12 +66,12 @@ export default function OtpForm({ onSuccess, showHeading = false }: OtpFormProps
       {showHeading ? (
         <div className="login-head">
           <h2 id="login-title">
-            {step === 'phone' ? 'Masuk ke Fresh Group' : 'Masukkan kode OTP'}
+            {step === 'phone' ? 'Selamat Datang di Fresh Swalayan' : 'Masukkan kode verifikasi'}
           </h2>
           <p>
             {step === 'phone'
-              ? 'Gunakan nomor WhatsApp yang terdaftar sebagai member.'
-              : `Kode dikirim ke ${request?.masked_phone ?? phone}.`}
+              ? 'Belanja kebutuhan harian lebih hemat, kumpulkan poin di setiap transaksi.'
+              : `Masukkan kode verifikasi untuk ${request?.masked_phone ?? phone}.`}
           </p>
         </div>
       ) : null}
@@ -87,7 +87,7 @@ export default function OtpForm({ onSuccess, showHeading = false }: OtpFormProps
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="08xxxxxxxxxx"
+            placeholder="Contoh: 0812 7400 1122"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             required
@@ -100,7 +100,7 @@ export default function OtpForm({ onSuccess, showHeading = false }: OtpFormProps
               setError(null);
             }}
           >
-            Gunakan nomor demo Beta Tester (0812-7400-1122)
+            Isi nomor member terdaftar
           </button>
           {error ? (
             <p className="form-error" role="alert">
@@ -112,29 +112,29 @@ export default function OtpForm({ onSuccess, showHeading = false }: OtpFormProps
             type="submit"
             disabled={busy || phone.trim().length === 0}
           >
-            {busy ? 'Meminta kode…' : 'Minta kode OTP'}
+            {busy ? 'Mengirim kode…' : 'Kirim Kode Verifikasi'}
             <ArrowRight size={15} aria-hidden="true" />
           </button>
           <p className="login-note">
             <ShieldCheck size={13} aria-hidden="true" />
-            Pengiriman WhatsApp belum aktif. Kode ditampilkan di layar sebagai mode simulasi.
+            Pengiriman kode melalui WhatsApp belum tersedia. Kode verifikasi akan ditampilkan di
+            layar.
           </p>
         </form>
       ) : (
         <form className="login-form" onSubmit={handleCode}>
           {request ? (
             <div className="otp-demo">
-              <span>Kode simulasi</span>
+              <span>Kode verifikasi</span>
               <strong className="mono">{request.simulated_code}</strong>
-              <small>Dikirim ke {request.masked_phone}.</small>
-              <small>{request.notice}</small>
+              <small>Untuk nomor {request.masked_phone}.</small>
               <small>
-                Berlaku {Math.round(request.expires_in_seconds / 60)} menit, maksimal 5 percobaan.
+                Berlaku {Math.round(request.expires_in_seconds / 60)} menit. Maksimal 5 percobaan.
               </small>
             </div>
           ) : null}
           <label className="field-label" htmlFor="login-code">
-            Kode 6 digit
+            Kode verifikasi 6 digit
           </label>
           <input
             id="login-code"

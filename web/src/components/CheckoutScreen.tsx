@@ -34,7 +34,7 @@ import { money } from '../lib/format';
 import { branchApiId, productApiId } from '../lib/mapping';
 import { quick, spring, tap } from '../lib/motion';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
-import type { Session } from '../lib/session';
+import { displayMemberName, type Session } from '../lib/session';
 import type { Fulfillment } from '../types';
 
 type Payment = 'qris' | 'va' | 'cod' | 'store';
@@ -49,30 +49,40 @@ const PAYMENT_TO_API: Record<Payment, ApiPaymentMethod> = {
   store: 'KASIR',
 };
 const PAYMENT_LABELS: Record<string, string> = {
-  QRIS: 'QRIS',
-  VA: 'Virtual Account',
-  COD: 'COD',
-  KASIR: 'Bayar di kasir',
+  QRIS: 'QRIS (Semua E-Wallet & Mobile Banking)',
+  VA: 'Transfer Virtual Account',
+  COD: 'Bayar di Tempat (COD)',
+  KASIR: 'Bayar di Kasir Toko',
 };
 
 function paymentCopy(method: string): string {
   if (method === 'QRIS' || method === 'VA') {
-    return 'Gateway pembayaran belum aktif, jadi pesanan tercatat sebagai menunggu pembayaran.';
+    return 'Pembayaran ini belum tersedia. Pesanan Anda menunggu konfirmasi pembayaran.';
   }
-  if (method === 'COD') return 'Bayar tunai saat pesanan tiba.';
-  return 'Bayar di kasir saat mengambil pesanan.';
+  if (method === 'COD') return 'Siapkan pembayaran tunai saat pesanan tiba.';
+  return 'Lakukan pembayaran di kasir saat mengambil pesanan.';
 }
 
 const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof QrCode }> = [
-  { id: 'qris', label: 'QRIS', hint: 'Semua e-wallet dan m-banking', Icon: QrCode },
+  {
+    id: 'qris',
+    label: 'QRIS (Semua E-Wallet & Mobile Banking)',
+    hint: 'Belum tersedia untuk pembayaran saat ini',
+    Icon: QrCode,
+  },
   {
     id: 'va',
-    label: 'Virtual Account',
-    hint: 'Transfer bank, verifikasi otomatis',
+    label: 'Transfer Virtual Account',
+    hint: 'Belum tersedia untuk pembayaran saat ini',
     Icon: CreditCard,
   },
-  { id: 'cod', label: 'COD', hint: 'Bayar saat pesanan tiba', Icon: Banknote },
-  { id: 'store', label: 'Bayar di kasir', hint: 'Bayar saat mengambil pesanan', Icon: Store },
+  {
+    id: 'cod',
+    label: 'Bayar di Tempat (COD)',
+    hint: 'Bayar tunai saat pesanan tiba',
+    Icon: Banknote,
+  },
+  { id: 'store', label: 'Bayar di Kasir Toko', hint: 'Bayar saat mengambil pesanan', Icon: Store },
 ];
 
 interface Slot {
@@ -186,7 +196,9 @@ export default function CheckoutScreen({
   const shipPct = shippingFree
     ? 100
     : Math.min(100, Math.round((subtotal / branch.freeShip) * 100));
-  const memberName = session?.member.name ?? MEMBER.name;
+  const memberName = session
+    ? displayMemberName(session.member.name)
+    : displayMemberName(MEMBER.name);
 
   const activeSlot = slots.find((slot) => slot.id === slotId) ?? firstOf(slots);
   const paymentLabel = PAYMENTS.find((method) => method.id === payment)?.label ?? '';
@@ -216,7 +228,9 @@ export default function CheckoutScreen({
   const submitOrder = async () => {
     if (!session || submitting) return;
     if (tebusBlocked) {
-      setSubmitError(`Tebus Murah butuh belanja non-Tebus minimal ${money(TEBUS_MIN_SPEND)}.`);
+      setSubmitError(
+        `Tambahkan produk belanja biasa senilai minimal ${money(TEBUS_MIN_SPEND)} untuk menggunakan Tebus Murah.`,
+      );
       return;
     }
 
@@ -257,22 +271,22 @@ export default function CheckoutScreen({
             <span className="cs-ico">
               <CheckCircle2 size={26} aria-hidden="true" />
             </span>
-            <span className="eyebrow">Pesanan tercatat di server</span>
+            <span className="eyebrow">Pesanan berhasil dibuat</span>
             <h1 className="mono" id="success-title">
               {createdOrder.order_number}
             </h1>
             <p className="cs-meta">
-              {createdOrder.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Antar ke alamat'} ·{' '}
+              {createdOrder.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Pesan antar'} ·{' '}
               {createdOrder.delivery_slot} ·{' '}
-              {PAYMENT_LABELS[createdOrder.payment_method] ?? createdOrder.payment_method}
+              {PAYMENT_LABELS[createdOrder.payment_method] ?? 'Metode pembayaran'}
             </p>
             <dl className="review-list">
               <div>
-                <dt>Subtotal</dt>
+                <dt>Total Harga Barang</dt>
                 <dd className="tabular">{money(createdOrder.subtotal)}</dd>
               </div>
               <div>
-                <dt>Ongkir</dt>
+                <dt>Ongkos Kirim</dt>
                 <dd className="tabular">
                   {createdOrder.shipping_fee === 0 ? 'Gratis' : money(createdOrder.shipping_fee)}
                 </dd>
@@ -286,13 +300,21 @@ export default function CheckoutScreen({
                 </dd>
               </div>
               <div>
-                <dt>Poin dipakai</dt>
+                <dt>Fresh Poin digunakan</dt>
                 <dd className="tabular">
                   {createdOrder.points_redeemed > 0
                     ? `−${money(createdOrder.points_redeemed)}`
                     : '—'}
                 </dd>
               </div>
+              {createdOrder.points_earned > 0 ? (
+                <div>
+                  <dt>Fresh Poin diperoleh</dt>
+                  <dd className="tabular">
+                    +{createdOrder.points_earned.toLocaleString('id-ID')} Fresh Poin
+                  </dd>
+                </div>
+              ) : null}
               <div className="is-total">
                 <dt>Total</dt>
                 <dd className="tabular">{money(createdOrder.grand_total)}</dd>
@@ -365,7 +387,7 @@ export default function CheckoutScreen({
                   <span className="pb-info">
                     <strong>{branch.name}</strong>
                     <small>
-                      {branch.city} · {pickup ? 'Ambil di toko' : 'Antar ke alamat'} · Buka{' '}
+                      {branch.city} · {pickup ? 'Ambil di toko' : 'Pesan antar'} · Buka{' '}
                       {branch.hours}
                     </small>
                   </span>
@@ -376,8 +398,8 @@ export default function CheckoutScreen({
                 <p className="field-hint lock-hint">
                   <Lock size={11} aria-hidden="true" />
                   <span>
-                    Harga dan stok mengikuti cabang ini. Cabang dikunci selama keranjang berisi;
-                    ganti cabang dari Beranda setelah keranjang dikosongkan.
+                    Harga dan ketersediaan mengikuti cabang ini. Kosongkan keranjang dari Beranda
+                    sebelum memilih cabang lain.
                   </span>
                 </p>
                 <div className="seg" role="radiogroup" aria-label="Metode pemenuhan">
@@ -398,7 +420,7 @@ export default function CheckoutScreen({
                       />
                     ) : null}
                     <Truck size={14} aria-hidden="true" />
-                    <span>Antar ke alamat</span>
+                    <span>Pesan Antar</span>
                   </motion.button>
                   <motion.button
                     type="button"
@@ -434,7 +456,7 @@ export default function CheckoutScreen({
                   </span>
                   <div>
                     <strong>
-                      {pickup ? `Fresh Swalayan ${branch.name}` : `Rumah · ${MEMBER.name}`}
+                      {pickup ? `Fresh Swalayan ${branch.name}` : `Rumah · ${memberName}`}
                     </strong>
                     <p>
                       {pickup
@@ -445,14 +467,16 @@ export default function CheckoutScreen({
                 </div>
                 {pickup ? null : (
                   <p className="field-hint">
-                    Alamat utama akun. Pengubahan alamat menyusul bersama pengaturan akun
+                    Alamat utama akun Anda.
                     {branch.city !== 'Jambi' ? '; alamat terdaftar di Kota Jambi' : ''}.
                   </p>
                 )}
               </section>
 
               <section className="checkout-card" aria-labelledby="co-slot">
-                <h2 id="co-slot">{pickup ? 'Jadwal ambil' : 'Jadwal antar'}</h2>
+                <h2 id="co-slot">
+                  {pickup ? 'Pilih Waktu Pengambilan' : 'Pilih Waktu Pengantaran'}
+                </h2>
                 <div className="slot-list" role="radiogroup" aria-label="Jadwal pesanan">
                   {slots.map((slot) => {
                     const active = slot.id === activeSlot.id;
@@ -498,7 +522,7 @@ export default function CheckoutScreen({
                         </span>
                         <span className="pay-txt">
                           <strong>{label}</strong>
-                          <small>{disabled ? 'Khusus ambil di toko' : hint}</small>
+                          <small>{disabled ? 'Khusus pengambilan di toko' : hint}</small>
                         </span>
                         <span className="pay-check" aria-hidden="true">
                           {active ? <Check size={13} /> : null}
@@ -519,7 +543,7 @@ export default function CheckoutScreen({
                   maxLength={160}
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder="Contoh: titip di satpam jika tidak ada orang."
+                  placeholder="Tambah catatan untuk pesanan Anda"
                   aria-label="Catatan pesanan"
                 />
               </section>
@@ -539,8 +563,8 @@ export default function CheckoutScreen({
                           <strong>Gratis ongkir aktif</strong>
                         ) : (
                           <>
-                            Tambah <strong>{money(branch.freeShip - subtotal)}</strong> lagi untuk
-                            gratis ongkir
+                            Tambah belanja <strong>{money(branch.freeShip - subtotal)}</strong> lagi
+                            untuk mendapatkan gratis ongkir
                           </>
                         )}
                       </span>
@@ -642,15 +666,15 @@ export default function CheckoutScreen({
                   <span className="pt-copy">
                     <strong>
                       {pointsRedeemable > 0
-                        ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} poin`
-                        : 'Poin belum bisa ditukar'}
+                        ? `Gunakan ${pointsRedeemable.toLocaleString('id-ID')} Fresh Poin`
+                        : 'Fresh Poin belum dapat digunakan'}
                     </strong>
                     <small>
                       {pointsBalance > 0
-                        ? `Saldo ${pointsBalance.toLocaleString('id-ID')} poin`
+                        ? `Hemat langsung ${money(pointsRedeemable)} untuk pesanan ini`
                         : session
                           ? 'Poin bertambah setelah pesanan selesai'
-                          : 'Masuk untuk memakai poin'}
+                          : 'Masuk untuk menggunakan poin'}
                     </small>
                   </span>
                   <span className="pt-value tabular">
@@ -663,11 +687,11 @@ export default function CheckoutScreen({
               <div className="summary-foot">
                 <div className="sum-totals">
                   <div className="sum-row">
-                    <span>Subtotal</span>
+                    <span>Total Harga Barang</span>
                     <span className="tabular">{money(subtotal)}</span>
                   </div>
                   <div className="sum-row">
-                    <span>Ongkir</span>
+                    <span>Ongkos Kirim</span>
                     <span className={`tabular${effectiveShipping === 0 ? ' is-free' : ''}`}>
                       {pickup
                         ? 'Ambil di toko'
@@ -677,7 +701,7 @@ export default function CheckoutScreen({
                     </span>
                   </div>
                   <div className="sum-row">
-                    <span>Voucher</span>
+                    <span>Diskon Voucher</span>
                     <span className={`tabular${voucherDiscount > 0 ? ' is-free' : ''}`}>
                       {voucherDiscount > 0
                         ? `−${money(voucherDiscount)}`
@@ -687,23 +711,23 @@ export default function CheckoutScreen({
                     </span>
                   </div>
                   <div className="sum-row">
-                    <span>Poin</span>
+                    <span>Potongan Fresh Poin</span>
                     <span className={`tabular${pointsDiscount > 0 ? ' is-free' : ''}`}>
                       {pointsDiscount > 0 ? `−${money(pointsDiscount)}` : 'Tidak dipakai'}
                     </span>
                   </div>
                   <div className="sum-row is-total">
-                    <span>Total</span>
+                    <span>Total Pembayaran</span>
                     <strong className="tabular">{money(total)}</strong>
                   </div>
                 </div>
                 <button className="btn-primary btn-block" type="button" onClick={requestReview}>
-                  Tinjau pesanan
+                  Periksa Pesanan
                   <ArrowRight size={15} aria-hidden="true" />
                 </button>
                 <p className="trust-line">
                   <ShieldCheck size={12} aria-hidden="true" />
-                  Stok, harga, ongkir, dan poin dihitung ulang di server saat pesanan dibuat.
+                  Total akhir dihitung kembali saat Anda membuat pesanan.
                 </p>
               </div>
             </aside>
@@ -714,7 +738,7 @@ export default function CheckoutScreen({
       {items.length > 0 ? (
         <div className="checkout-bar">
           <div className="checkout-bar-total">
-            <span>Total</span>
+            <span>Total Pembayaran</span>
             <strong className="tabular">{money(total)}</strong>
           </div>
           <motion.button
@@ -724,7 +748,7 @@ export default function CheckoutScreen({
             whileTap={tap}
             transition={quick}
           >
-            Tinjau pesanan
+            Periksa Pesanan
             <ArrowRight size={15} aria-hidden="true" />
           </motion.button>
         </div>
@@ -773,7 +797,7 @@ export default function CheckoutScreen({
                   <div>
                     <dt>Metode</dt>
                     <dd>
-                      {pickup ? 'Ambil di toko' : 'Antar ke alamat'} · {branch.name}
+                      {pickup ? 'Ambil di toko' : 'Pesan antar'} · {branch.name}
                     </dd>
                   </div>
                   <div>
@@ -795,10 +819,10 @@ export default function CheckoutScreen({
                     <dd>{voucherSummary}</dd>
                   </div>
                   <div>
-                    <dt>Poin</dt>
+                    <dt>Fresh Poin</dt>
                     <dd>
                       {pointsDiscount > 0
-                        ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} poin · −${money(pointsDiscount)}`
+                        ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} Fresh Poin · −${money(pointsDiscount)}`
                         : 'Tidak dipakai'}
                     </dd>
                   </div>
@@ -815,7 +839,8 @@ export default function CheckoutScreen({
                 </dl>
                 {tebusBlocked ? (
                   <p className="form-error" role="alert">
-                    Tebus Murah butuh belanja non-Tebus minimal {money(TEBUS_MIN_SPEND)}.
+                    Tambahkan produk belanja biasa senilai minimal {money(TEBUS_MIN_SPEND)} untuk
+                    menggunakan Tebus Murah.
                   </p>
                 ) : null}
                 {submitError ? (
@@ -825,10 +850,7 @@ export default function CheckoutScreen({
                 ) : null}
                 <p className="review-note">
                   <Info size={14} aria-hidden="true" />
-                  <span>
-                    Pesanan dibuat di server. Stok, harga, ongkir, voucher, dan poin dihitung ulang
-                    sehingga total akhir bisa berbeda sedikit dari ringkasan ini.
-                  </span>
+                  <span>Total akhir akan dihitung kembali sebelum pesanan Anda dibuat.</span>
                 </p>
                 <motion.button
                   className="btn-primary btn-block"
@@ -838,7 +860,7 @@ export default function CheckoutScreen({
                   whileTap={tap}
                   transition={quick}
                 >
-                  {submitting ? 'Membuat pesanan…' : 'Buat pesanan'}
+                  {submitting ? 'Membuat pesanan…' : 'Buat Pesanan Sekarang'}
                   <ArrowRight size={15} aria-hidden="true" />
                 </motion.button>
                 <button

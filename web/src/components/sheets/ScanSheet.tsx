@@ -70,10 +70,10 @@ export default function ScanSheet({
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <div>
-            <h2 id="scan-sheet-title">Pindai barcode</h2>
+            <h2 id="scan-sheet-title">Pindai Barcode Produk</h2>
             <p>
-              Cabang {branch.name}. Kamera belum aktif di PoC — ketik kode dari kemasan atau pilih
-              contoh di bawah.
+              Cabang {branch.name}. Pemindaian kamera belum tersedia. Masukkan nomor barcode pada
+              kemasan atau pilih produk di bawah.
             </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
@@ -84,7 +84,7 @@ export default function ScanSheet({
         <div className="sheet-body">
           <form className="scan-form" onSubmit={submit}>
             <label className="field-label" htmlFor="scan-code">
-              Barcode atau SKU produk
+              Nomor barcode atau kode produk
             </label>
             <div className="scan-row">
               <input
@@ -93,7 +93,7 @@ export default function ScanSheet({
                 type="text"
                 inputMode="numeric"
                 autoComplete="off"
-                placeholder="Contoh: 8992761110012"
+                placeholder="Ketik nomor barcode kemasan"
                 value={code}
                 onChange={(event) => {
                   setCode(event.target.value);
@@ -123,7 +123,7 @@ export default function ScanSheet({
                 <div className="scan-hit-copy">
                   <strong>{matched.name}</strong>
                   <small>
-                    <span className="mono">{matched.sku}</span> · {matched.unit}
+                    <span className="mono">Barcode {matched.barcode}</span> · {matched.unit}
                   </small>
                   <span className={`scan-stock${soldOut ? ' is-out' : ''}`}>
                     {soldOut ? 'Stok habis di cabang ini' : 'Tersedia'}
@@ -138,7 +138,7 @@ export default function ScanSheet({
             )}
           </div>
 
-          <p className="suggest-label scan-label">Contoh kode seed</p>
+          <p className="suggest-label scan-label">Contoh barcode produk</p>
           <div className="scan-samples">
             {SAMPLES.map((product) => (
               <button
@@ -157,8 +157,7 @@ export default function ScanSheet({
           </div>
 
           <p className="sheet-hint">
-            Kode dan SKU berasal dari data seed produk Fresh Group. Stok mengikuti cabang aktif dan
-            keranjang tersimpan di akun.
+            Harga dan ketersediaan mengikuti cabang aktif. Keranjang Anda tersimpan di akun.
           </p>
         </div>
       </motion.div>

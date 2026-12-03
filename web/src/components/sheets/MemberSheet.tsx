@@ -3,7 +3,7 @@ import { QrCode, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { LOGO_IMAGE, MEMBER } from '../../data/seed';
 import { spring } from '../../lib/motion';
-import type { SessionMember } from '../../lib/session';
+import { displayMemberName, type SessionMember } from '../../lib/session';
 import Barcode from '../Barcode';
 
 interface MemberSheetProps {
@@ -38,8 +38,11 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <div>
-            <h2 id="member-sheet-title">Kartu Kasir</h2>
-            <p>Tunjukkan ke kasir saat membayar di toko.</p>
+            <h2 id="member-sheet-title">Kartu Member Digital</h2>
+            <p>
+              Tunjukkan QR Code atau Barcode ini kepada kasir untuk mengidentifikasi akun Member
+              Fresh Anda.
+            </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />
@@ -65,7 +68,7 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
                   <span className="kasir-level">{MEMBER.level}</span>
                 </div>
                 <div className="kasir-body">
-                  <p className="kasir-name">{member.name}</p>
+                  <p className="kasir-name">{displayMemberName(member.name)}</p>
                   <p className="kasir-code mono">{member.memberCode}</p>
                   <div className="kasir-scan">
                     <div className="kasir-qr">
@@ -82,7 +85,7 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
                     </div>
                     <Barcode value={member.memberCode} />
                   </div>
-                  <p className="kasir-scan-hint">Pindai QR atau barcode di kasir cabang.</p>
+                  <p className="kasir-scan-hint">Tunjukkan QR atau barcode kepada kasir.</p>
                   <div className="kasir-stats">
                     <div>
                       <span>Poin</span>
@@ -96,11 +99,10 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
                 </div>
               </motion.div>
               <p className="kasir-hint">
-                Poin diperbarui dari server setelah pesanan dibuat. Kartu ini milik akun yang sedang
-                masuk di perangkat ini.
+                Tunjukkan kartu ini kepada kasir untuk menggunakan keanggotaan Anda.
               </p>
               <button className="btn-primary btn-block" type="button" onClick={onClose}>
-                Tutup
+                Selesai
               </button>
             </>
           ) : (
@@ -110,10 +112,10 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
                   <QrCode size={22} aria-hidden="true" />
                 </span>
                 <h3>Kartu Kasir butuh akun</h3>
-                <p>Masuk dengan OTP untuk menampilkan kartu member dan poin Anda di kasir.</p>
+                <p>Masuk dengan kode verifikasi untuk menampilkan kartu member dan poin Anda.</p>
               </div>
               <button className="btn-primary btn-block" type="button" onClick={onLogin}>
-                Masuk dengan OTP
+                Masuk
               </button>
               <button className="text-link kasir-guest-cancel" type="button" onClick={onClose}>
                 Nanti saja

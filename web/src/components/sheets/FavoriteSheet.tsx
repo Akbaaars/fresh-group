@@ -136,8 +136,8 @@ export default function FavoriteSheet({
           </button>
 
           <p className="sheet-hint">
-            Urutan “sering dibeli” mengikuti frekuensi belanja akun demo. Daftar rutin aktif selama
-            sesi ini dan bisa ditambah dari halaman Belanja.
+            Urutan “sering dibeli” mengikuti frekuensi belanja akun Anda. Daftar rutin yang dibuat
+            pada sesi ini dapat ditambahkan dari halaman Belanja.
           </p>
         </div>
       </motion.div>

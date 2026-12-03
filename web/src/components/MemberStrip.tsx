@@ -1,6 +1,6 @@
 import { Award, Coins, QrCode, Ticket } from 'lucide-react';
 import { MEMBER } from '../data/seed';
-import type { SessionMember } from '../lib/session';
+import { displayMemberName, type SessionMember } from '../lib/session';
 
 interface MemberStripProps {
   member: SessionMember | null;
@@ -9,10 +9,11 @@ interface MemberStripProps {
 }
 
 export default function MemberStrip({ member, onOpenMember, onLogin }: MemberStripProps) {
-  const firstName = member?.name.split(' ')[0] ?? null;
+  const displayName = member ? displayMemberName(member.name) : null;
+  const firstName = displayName?.split(' ')[0] ?? null;
   const initials =
-    member?.name
-      .split(' ')
+    displayName
+      ?.split(' ')
       .map((part) => part.charAt(0))
       .join('')
       .slice(0, 2) ?? 'FG';
@@ -28,7 +29,7 @@ export default function MemberStrip({ member, onOpenMember, onLogin }: MemberStr
             {initials}
           </span>
           <div className="member-id">
-            <strong>{firstName ? `Hai, ${firstName}` : 'Hai, Selamat datang'}</strong>
+            <strong>{firstName ? `Halo, ${firstName}` : 'Halo, selamat datang'}</strong>
             <span>
               {member ? `${MEMBER.level} · ${member.memberCode}` : 'Masuk untuk mengumpulkan poin'}
             </span>
@@ -49,7 +50,7 @@ export default function MemberStrip({ member, onOpenMember, onLogin }: MemberStr
         <div className="member-pill">
           <span className="member-pill-label">
             <Coins size={11} strokeWidth={1.75} aria-hidden="true" />
-            Poin
+            Fresh Poin
           </span>
           <strong className="tabular">
             {member ? member.points.toLocaleString('id-ID') : '—'}
