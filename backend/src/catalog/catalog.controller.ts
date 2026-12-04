@@ -1,10 +1,17 @@
-import { Controller, Get, Inject, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import { branchIdQuerySchema, type BranchIdQuery } from './catalog.schema.js';
+import {
+  branchIdQuerySchema,
+  optionalBranchIdQuerySchema,
+  productSlugParamSchema,
+  type BranchIdQuery,
+  type OptionalBranchIdQuery,
+} from './catalog.schema.js';
 import {
   CatalogService,
   type BranchResponse,
   type CatalogResponse,
+  type ProductDetailResponse,
   type PromotionsResponse,
 } from './catalog.service.js';
 
@@ -17,11 +24,24 @@ export class CatalogController {
     return this.catalog.listBranches();
   }
 
+  @Get('branches/:branchId/products')
+  getBranchProducts(@Param('branchId', ParseUUIDPipe) branchId: string): Promise<CatalogResponse> {
+    return this.catalog.catalog(branchId);
+  }
+
   @Get('catalog')
   getCatalog(
     @Query(new ZodValidationPipe(branchIdQuerySchema)) query: BranchIdQuery,
   ): Promise<CatalogResponse> {
     return this.catalog.catalog(query.branch_id);
+  }
+
+  @Get('products/:slug')
+  getProductBySlug(
+    @Param('slug', new ZodValidationPipe(productSlugParamSchema)) slug: string,
+    @Query(new ZodValidationPipe(optionalBranchIdQuerySchema)) query: OptionalBranchIdQuery,
+  ): Promise<ProductDetailResponse> {
+    return this.catalog.productBySlug(slug, query.branch_id);
   }
 
   @Get('promotions')

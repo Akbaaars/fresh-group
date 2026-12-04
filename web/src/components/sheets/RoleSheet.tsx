@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Check, Eye, Store, UserRound, X } from 'lucide-react';
+import { Check, Eye, Store, Truck, UserRound, X } from 'lucide-react';
 import { quick, spring } from '../../lib/motion';
 import type { Role } from '../../types';
 
@@ -15,6 +15,12 @@ const ROLES = [
     label: 'Operasional Toko',
     hint: 'Ketersediaan produk pada cabang pilihan.',
     Icon: Store,
+  },
+  {
+    id: 'courier',
+    label: 'Kurir Pengantaran',
+    hint: 'Antrean pengantaran dan pembaruan status pengiriman.',
+    Icon: Truck,
   },
   {
     id: 'owner',

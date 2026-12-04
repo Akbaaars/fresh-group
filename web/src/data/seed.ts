@@ -24,6 +24,7 @@ export interface Branch {
 export interface Product {
   id: string;
   sku: string;
+  slug: string;
   barcode?: string;
   name: string;
   cat: string;
@@ -33,6 +34,7 @@ export interface Product {
   subCategory: string;
   brand: string;
   unit: string;
+  description: string;
   base: number;
   price: number;
   points: number;
@@ -250,6 +252,46 @@ const PRODUCT_PRESENTATION: Record<string, Partial<Product>> = {
   },
 };
 
+function slugifyProductName(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function buildProductDescription(
+  name: string,
+  category: string,
+  unit: string,
+  isTebus = false,
+): string {
+  const tebusPrefix = isTebus
+    ? 'Produk promo Tebus Murah pilihan Fresh Swalayan dengan syarat minimum belanja cabang. '
+    : '';
+  const lowerCat = category.toLowerCase();
+  if (lowerCat.includes('buah')) {
+    return `${tebusPrefix}${name} (${unit}) diseleksi setiap pagi dari pemasok tepercaya untuk menjaga rasa manis alami, tekstur renyah, dan kesegaran optimal. Dikemas higienis sebelum diantar atau diambil di toko. Saran penyimpanan: simpan di laci chiller kulkas pada suhu 2–6°C dan cuci bersih sebelum disajikan.`;
+  }
+  if (lowerCat.includes('sayur')) {
+    return `${tebusPrefix}${name} (${unit}) dipetik segar dan melalui sortir mutu harian oleh petugas gerai Fresh Swalayan agar daun dan tekstur tetap prima. Cocok untuk tumisan, sup, maupun hidangan keluarga sehari-hari. Saran penyimpanan: bungkus kering dalam wadah tertutup atau kantong berlubang di lemari pendingin.`;
+  }
+  if (lowerCat.includes('susu') || lowerCat.includes('minum')) {
+    return `${tebusPrefix}${name} dalam kemasan ${unit} asli bersegel pabrik dengan kontrol tanggal kedaluwarsa rutin di setiap cabang. Praktis dinikmati kapan saja untuk menunjang kebutuhan cairan dan nutrisi harian keluarga. Saran penyimpanan: simpan di tempat sejuk terhindar dari sinar matahari langsung; setelah dibuka, simpan di kulkas dan segera habiskan.`;
+  }
+  if (lowerCat.includes('sembako')) {
+    return `${tebusPrefix}${name} kemasan ${unit} berkualitas terjamin untuk kebutuhan pokok dapur sehari-hari. Produk diambil langsung dari distributor resmi dalam kondisi segel utuh dan diperiksa ulang saat pengemasan. Saran penyimpanan: simpan di wadah kering, bersih, tertutup rapat, dan jauh dari area lembap.`;
+  }
+  if (lowerCat.includes('makanan')) {
+    return `${tebusPrefix}${name} (${unit}) hadir dengan kemasan resmi bersegel rapi untuk cita rasa konsisten dan praktis disajikan di rumah. Setiap unit diperiksa kondisi kemasan serta masa simpannya sebelum diserahkan ke pelanggan. Saran penyimpanan: letakkan di tempat sejuk dan kering serta tutup rapat kembali setelah dibuka.`;
+  }
+  if (lowerCat.includes('perawatan')) {
+    return `${tebusPrefix}${name} kemasan ${unit} merupakan produk perawatan diri orisinal dari distributor resmi yang terjamin keasliannya. Nyaman digunakan untuk rutinitas kebersihan dan perawatan keluarga setiap hari. Saran penyimpanan: tutup rapat setelah pemakaian dan simpan di tempat kering pada suhu ruang.`;
+  }
+  return `${tebusPrefix}${name} kemasan ${unit} membantu menjaga kebersihan dan kenyamanan rumah tangga secara praktis dan efisien. Produk orisinal bersegel pabrik dengan pemeriksaan kemasan menyeluruh sebelum dikirim. Saran penyimpanan: simpan di tempat kering, terhindar dari panas berlebih, dan jauh dari jangkauan anak-anak.`;
+}
+
 export const PRODUCTS: Product[] = PRODUCT_CATALOG.map((catalogProduct) => {
   const category = PRODUCT_CATEGORIES.find((item) => item.code === catalogProduct.categoryCode);
   const presentation = PRODUCT_PRESENTATION[catalogProduct.sku] ?? {};
@@ -260,6 +302,7 @@ export const PRODUCTS: Product[] = PRODUCT_CATALOG.map((catalogProduct) => {
   return {
     id: presentation.id ?? catalogProduct.sku,
     sku: catalogProduct.sku,
+    slug: slugifyProductName(catalogProduct.name),
     name: catalogProduct.name,
     cat: catalogProduct.category,
     catLabel: category.label,
@@ -268,6 +311,11 @@ export const PRODUCTS: Product[] = PRODUCT_CATALOG.map((catalogProduct) => {
     subCategory: catalogProduct.subCategory,
     brand: catalogProduct.brand,
     unit: catalogProduct.unit,
+    description: buildProductDescription(
+      catalogProduct.name,
+      catalogProduct.category,
+      catalogProduct.unit,
+    ),
     base: presentation.base ?? catalogProduct.sellPrice,
     price,
     points: Math.floor(price / 1000),
@@ -358,6 +406,7 @@ export const TEBUS_PRODUCTS: Product[] = [
   {
     id: 'tebus-minyak',
     sku: 'FG-TEBUS-MINYAK-1L',
+    slug: slugifyProductName('Vipco Minyak Goreng Sawit Pouch 1 Liter'),
     name: 'Vipco Minyak Goreng Sawit Pouch 1 Liter',
     cat: 'Sembako & Bahan Pokok',
     catLabel: 'Sembako',
@@ -366,6 +415,12 @@ export const TEBUS_PRODUCTS: Product[] = [
     subCategory: 'Minyak Goreng',
     brand: 'Vipco',
     unit: 'Pouch 1 Liter',
+    description: buildProductDescription(
+      'Vipco Minyak Goreng Sawit Pouch 1 Liter',
+      'Sembako & Bahan Pokok',
+      'Pouch 1 Liter',
+      true,
+    ),
     base: 18500,
     price: 12900,
     points: 13,
@@ -374,6 +429,7 @@ export const TEBUS_PRODUCTS: Product[] = [
   {
     id: 'tebus-gula',
     sku: 'FG-TEBUS-GULA-1K',
+    slug: slugifyProductName('Gulaku Gula Kristal Putih Premium 1 Kg'),
     name: 'Gulaku Gula Kristal Putih Premium 1 Kg',
     cat: 'Sembako & Bahan Pokok',
     catLabel: 'Sembako',
@@ -382,6 +438,12 @@ export const TEBUS_PRODUCTS: Product[] = [
     subCategory: 'Gula & Garam',
     brand: 'Gulaku',
     unit: 'Pack 1 Kg',
+    description: buildProductDescription(
+      'Gulaku Gula Kristal Putih Premium 1 Kg',
+      'Sembako & Bahan Pokok',
+      'Pack 1 Kg',
+      true,
+    ),
     base: 17500,
     price: 11500,
     points: 12,
@@ -390,6 +452,7 @@ export const TEBUS_PRODUCTS: Product[] = [
   {
     id: 'tebus-susu',
     sku: 'FG-TEBUS-SUSU-1L',
+    slug: slugifyProductName('Frisian Flag Susu UHT Purefarm Full Cream 946 ml'),
     name: 'Frisian Flag Susu UHT Purefarm Full Cream 946 ml',
     cat: 'Susu & Minuman',
     catLabel: 'Susu & Minum',
@@ -398,6 +461,12 @@ export const TEBUS_PRODUCTS: Product[] = [
     subCategory: 'Susu UHT & Steril',
     brand: 'Frisian Flag',
     unit: 'Kotak 946 ml',
+    description: buildProductDescription(
+      'Frisian Flag Susu UHT Purefarm Full Cream 946 ml',
+      'Susu & Minuman',
+      'Kotak 946 ml',
+      true,
+    ),
     base: 18900,
     price: 13900,
     points: 14,

@@ -23,6 +23,7 @@ interface CatalogRow {
   name: string;
   category: string;
   unit: string;
+  description: string;
   image_url: string;
   is_tebus_murah: boolean;
   tebus_murah_min_spend: string | null;
@@ -72,10 +73,12 @@ export interface BranchResponse {
 export interface CatalogItem {
   product_id: string;
   sku: string;
+  slug: string;
   barcode: string | null;
   name: string;
   category: string;
   unit: string;
+  description: string;
   image_url: string;
   is_tebus_murah: boolean;
   tebus_murah_min_spend: number | null;
@@ -89,6 +92,11 @@ export interface CatalogItem {
 export interface CatalogResponse {
   branch: BranchResponse;
   items: CatalogItem[];
+}
+
+export interface ProductDetailResponse {
+  branch: BranchResponse;
+  product: CatalogItem;
 }
 
 export interface PromotionItem {
@@ -128,6 +136,37 @@ function toAmount(value: string | number): number {
 
 function toIso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+function slugifyName(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function toCatalogItem(row: CatalogRow): CatalogItem {
+  return {
+    product_id: row.id,
+    sku: row.sku,
+    slug: slugifyName(row.name),
+    barcode: row.barcode,
+    name: row.name,
+    category: row.category,
+    unit: row.unit,
+    description: row.description,
+    image_url: row.image_url,
+    is_tebus_murah: row.is_tebus_murah,
+    tebus_murah_min_spend:
+      row.tebus_murah_min_spend === null ? null : toAmount(row.tebus_murah_min_spend),
+    base_price: toAmount(row.base_price),
+    promo_price: row.promo_price === null ? null : toAmount(row.promo_price),
+    price: toAmount(row.promo_price ?? row.base_price),
+    stock_qty: row.stock_qty,
+    is_available: row.is_available,
+  };
 }
 
 function toBranch(row: BranchRow): BranchResponse {
@@ -183,7 +222,7 @@ export class CatalogService {
     }
 
     const itemsResult = await this.db.query<CatalogRow>(
-      `SELECT p.id, p.sku, p.barcode, p.name, p.category, p.unit, p.image_url,
+      `SELECT p.id, p.sku, p.barcode, p.name, p.category, p.unit, p.description, p.image_url,
               p.is_tebus_murah, p.tebus_murah_min_spend,
               bi.base_price, bi.promo_price, bi.stock_qty, bi.is_available
        FROM branch_inventories bi
@@ -195,23 +234,49 @@ export class CatalogService {
 
     return {
       branch: toBranch(branch),
-      items: itemsResult.rows.map((row) => ({
-        product_id: row.id,
-        sku: row.sku,
-        barcode: row.barcode,
-        name: row.name,
-        category: row.category,
-        unit: row.unit,
-        image_url: row.image_url,
-        is_tebus_murah: row.is_tebus_murah,
-        tebus_murah_min_spend:
-          row.tebus_murah_min_spend === null ? null : toAmount(row.tebus_murah_min_spend),
-        base_price: toAmount(row.base_price),
-        promo_price: row.promo_price === null ? null : toAmount(row.promo_price),
-        price: toAmount(row.promo_price ?? row.base_price),
-        stock_qty: row.stock_qty,
-        is_available: row.is_available,
-      })),
+      items: itemsResult.rows.map(toCatalogItem),
+    };
+  }
+
+  async productBySlug(slug: string, branchId?: string): Promise<ProductDetailResponse> {
+    let targetBranchId = branchId;
+    if (!targetBranchId) {
+      const defaultBranch = await this.db.query<{ id: string }>(
+        `SELECT id FROM branches
+         WHERE is_active = TRUE
+         ORDER BY CASE WHEN branch_code = 'FG-JMB-01' THEN 0 ELSE 1 END, branch_code
+         LIMIT 1`,
+      );
+      targetBranchId = defaultBranch.rows[0]?.id;
+      if (!targetBranchId) {
+        throw new NotFoundException({
+          error: 'BRANCH_NOT_FOUND',
+          message: 'Cabang aktif belum tersedia.',
+        });
+      }
+    }
+
+    const catalogData = await this.catalog(targetBranchId);
+    const needle = slug.trim().toLowerCase();
+    const normalizedNeedle = slugifyName(needle);
+    const matched = catalogData.items.find(
+      (item) =>
+        item.product_id.toLowerCase() === needle ||
+        item.sku.toLowerCase() === needle ||
+        item.slug === needle ||
+        (normalizedNeedle.length > 0 && item.slug === normalizedNeedle),
+    );
+
+    if (!matched) {
+      throw new NotFoundException({
+        error: 'PRODUCT_NOT_FOUND',
+        message: 'Produk tidak ditemukan pada cabang ini.',
+      });
+    }
+
+    return {
+      branch: catalogData.branch,
+      product: matched,
     };
   }
 

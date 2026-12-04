@@ -36,10 +36,6 @@ export default function LoginSheet({ onClose, onSuccess }: LoginSheetProps) {
         <div className="sheet-head">
           <div>
             <h2 id="login-title">Selamat Datang di Fresh Swalayan</h2>
-            <p>
-              Belanja kebutuhan harian lebih hemat, kumpulkan poin di setiap transaksi online maupun
-              di kasir toko.
-            </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />

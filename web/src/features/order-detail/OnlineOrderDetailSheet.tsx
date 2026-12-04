@@ -498,8 +498,19 @@ export default function OnlineOrderDetailSheet({
             <div className="feature-order-info-row">
               <Clock3 size={15} strokeWidth={1.75} aria-hidden="true" />
               <div>
-                <strong>{isPickup ? 'Jadwal Pengambilan' : 'Slot Pengantaran'}</strong>
-                <p className="tabular">{order.delivery_slot}</p>
+                <strong>
+                  {isPickup ? 'Jam Operasional Pengambilan' : 'Waktu Pengantaran'}
+                  {!isPickup && order.delivery_schedule_type === 'custom' ? (
+                    <span className="courier-custom-badge order-custom-inline">Waktu Custom</span>
+                  ) : null}
+                </strong>
+                <p className="tabular">
+                  {!isPickup &&
+                  order.delivery_schedule_type === 'custom' &&
+                  order.delivery_custom_time
+                    ? order.delivery_custom_time
+                    : order.delivery_slot}
+                </p>
               </div>
             </div>
           </div>

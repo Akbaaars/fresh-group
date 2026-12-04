@@ -57,14 +57,63 @@ test('pembayaran KASIR hanya untuk pickup', () => {
   }
 });
 
-test('pickup KASIR diterima tanpa alamat', () => {
+test('pickup KASIR diterima tanpa alamat, slot, maupun jadwal', () => {
   const data = payload({
     fulfillment_type: 'pickup',
     payment_method: 'KASIR',
   });
   delete data.delivery_address;
+  delete data.delivery_slot;
+  delete data.delivery_schedule_type;
   const result = createOrderSchema.safeParse(data);
   assert.equal(result.success, true);
+});
+
+test('pembayaran COD hanya untuk delivery dan ditolak saat pickup', () => {
+  const result = createOrderSchema.safeParse(
+    payload({
+      fulfillment_type: 'pickup',
+      payment_method: 'COD',
+    }),
+  );
+  assert.equal(result.success, false);
+  if (!result.success) {
+    assert.ok(result.error.issues.some((issue) => issue.path.includes('payment_method')));
+  }
+});
+
+test('delivery default ke jadwal instant jika opsi waktu tidak dikirim', () => {
+  const data = payload();
+  delete data.delivery_slot;
+  delete data.delivery_schedule_type;
+  const result = createOrderSchema.safeParse(data);
+  assert.equal(result.success, true);
+  if (result.success) {
+    assert.equal(result.data.delivery_schedule_type, 'instant');
+    assert.equal(result.data.delivery_custom_time, undefined);
+  }
+});
+
+test('delivery jadwal custom mewajibkan delivery_custom_time', () => {
+  const missing = createOrderSchema.safeParse(
+    payload({ delivery_schedule_type: 'custom', delivery_custom_time: '   ' }),
+  );
+  assert.equal(missing.success, false);
+  if (!missing.success) {
+    assert.ok(missing.error.issues.some((issue) => issue.path.includes('delivery_custom_time')));
+  }
+
+  const valid = createOrderSchema.safeParse(
+    payload({
+      delivery_schedule_type: 'custom',
+      delivery_custom_time: '  Hari Ini, 15:30 WIB - titip di pos satpam  ',
+    }),
+  );
+  assert.equal(valid.success, true);
+  if (valid.success) {
+    assert.equal(valid.data.delivery_schedule_type, 'custom');
+    assert.equal(valid.data.delivery_custom_time, 'Hari Ini, 15:30 WIB - titip di pos satpam');
+  }
 });
 
 test('produk duplikat ditolak agar stok tidak ambigu', () => {

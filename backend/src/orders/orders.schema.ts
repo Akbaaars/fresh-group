@@ -1,11 +1,16 @@
 import { z } from 'zod';
 
+export const deliveryScheduleTypeSchema = z.enum(['instant', 'slot', 'custom']);
+export type DeliveryScheduleType = z.infer<typeof deliveryScheduleTypeSchema>;
+
 export const createOrderSchema = z
   .object({
     branch_id: z.string().uuid('branch_id harus UUID.'),
     fulfillment_type: z.enum(['delivery', 'pickup']),
     delivery_address: z.string().trim().min(1).max(500).optional(),
-    delivery_slot: z.string().trim().min(1, 'Slot pengiriman wajib diisi.').max(60),
+    delivery_schedule_type: deliveryScheduleTypeSchema.optional(),
+    delivery_custom_time: z.string().trim().max(120).optional(),
+    delivery_slot: z.string().trim().min(1).max(160).optional(),
     payment_method: z.enum(['QRIS', 'VA', 'COD', 'KASIR']),
     voucher_code: z.string().trim().toUpperCase().min(1).max(40).optional(),
     use_points: z.boolean().default(false),
@@ -21,19 +26,36 @@ export const createOrderSchema = z
       .max(50),
   })
   .superRefine((value, ctx) => {
-    if (value.fulfillment_type === 'delivery' && !value.delivery_address) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['delivery_address'],
-        message: 'Alamat pengiriman wajib untuk fulfillment delivery.',
-      });
-    }
+    if (value.fulfillment_type === 'delivery') {
+      if (!value.delivery_address) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['delivery_address'],
+          message: 'Alamat pengiriman wajib untuk fulfillment delivery.',
+        });
+      }
 
-    if (value.fulfillment_type === 'delivery' && value.payment_method === 'KASIR') {
+      if (value.payment_method === 'KASIR') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['payment_method'],
+          message: 'Pembayaran KASIR hanya berlaku untuk pickup.',
+        });
+      }
+
+      const scheduleType = value.delivery_schedule_type ?? 'instant';
+      if (scheduleType === 'custom' && !value.delivery_custom_time?.trim()) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['delivery_custom_time'],
+          message: 'Waktu pengantaran custom wajib diisi.',
+        });
+      }
+    } else if (value.payment_method === 'COD') {
       ctx.addIssue({
         code: 'custom',
         path: ['payment_method'],
-        message: 'Pembayaran KASIR hanya berlaku untuk pickup.',
+        message: 'Pembayaran COD hanya berlaku untuk Pesan Antar.',
       });
     }
 
@@ -45,7 +67,14 @@ export const createOrderSchema = z
         message: 'Produk yang sama tidak boleh dikirim lebih dari sekali; gabungkan jumlahnya.',
       });
     }
-  });
+  })
+  .transform((value) => ({
+    ...value,
+    delivery_schedule_type:
+      value.fulfillment_type === 'delivery'
+        ? (value.delivery_schedule_type ?? 'instant')
+        : undefined,
+  }));
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 

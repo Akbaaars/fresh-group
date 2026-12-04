@@ -28,6 +28,7 @@ interface PromoScreenProps {
   initialTab?: PromoTab;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  onSelectProduct?: (product: Product) => void;
   onShop: () => void;
   onOpenWallet?: () => void;
   onToast: (message: string) => void;
@@ -54,6 +55,7 @@ export default function PromoScreen({
   initialTab = 'special',
   onAdd,
   onDec,
+  onSelectProduct,
   onShop,
   onOpenWallet,
   onToast,
@@ -234,6 +236,7 @@ export default function PromoScreen({
             availability={availability}
             onAdd={onAdd}
             onDec={onDec}
+            onSelectProduct={onSelectProduct}
             showTier
             skeletonCount={6}
           />
@@ -309,8 +312,9 @@ export default function PromoScreen({
             <div className="tebus-list tebus-carousel-track">
               {TEBUS_PRODUCTS.map((product) => (
                 <motion.article
-                  className="tebus-item tebus-carousel-slide"
+                  className={`tebus-item tebus-carousel-slide${onSelectProduct ? ' is-clickable' : ''}`}
                   key={product.id}
+                  onClick={onSelectProduct ? () => onSelectProduct(product) : undefined}
                   whileTap={{ scale: 0.98 }}
                   transition={quick}
                 >

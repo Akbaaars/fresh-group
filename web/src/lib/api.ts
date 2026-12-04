@@ -100,6 +100,7 @@ export interface ApiMemberProfile {
   email?: string;
   birth_date?: string;
   points_balance: number;
+  role?: string;
   tier: string;
   fresh_star: number;
   stamp: number;
@@ -176,6 +177,37 @@ export interface BranchesResult {
   branches: ApiBranch[];
 }
 
+export type DeliveryScheduleType = 'instant' | 'slot' | 'custom';
+
+export interface ApiCatalogItem {
+  product_id: string;
+  sku: string;
+  slug: string;
+  barcode: string | null;
+  name: string;
+  category: string;
+  unit: string;
+  description: string;
+  image_url: string;
+  is_tebus_murah: boolean;
+  tebus_murah_min_spend: number | null;
+  base_price: number;
+  promo_price: number | null;
+  price: number;
+  stock_qty: number;
+  is_available: boolean;
+}
+
+export interface ApiBranchCatalogResult {
+  branch: ApiBranch;
+  items: ApiCatalogItem[];
+}
+
+export interface ApiProductDetailResult {
+  branch: ApiBranch;
+  product: ApiCatalogItem;
+}
+
 export interface ApiOrderItem {
   product_id: string;
   name: string;
@@ -189,9 +221,12 @@ export interface ApiOrder {
   order_number: string;
   branch_id: string;
   branch_name?: string;
+  courier_id?: string | null;
   fulfillment_type: 'delivery' | 'pickup';
   delivery_address: string | null;
   delivery_slot: string;
+  delivery_schedule_type?: DeliveryScheduleType;
+  delivery_custom_time?: string | null;
   subtotal: number;
   discount_amount: number;
   points_redeemed: number;
@@ -204,6 +239,37 @@ export interface ApiOrder {
   pos_sync_status: string;
   created_at: string;
   items: ApiOrderItem[];
+}
+
+export interface ApiCourierOrder {
+  id: string;
+  order_number: string;
+  branch_id: string;
+  branch_name: string;
+  courier_id: string | null;
+  customer_name: string;
+  customer_phone: string;
+  delivery_address: string;
+  delivery_slot: string;
+  delivery_schedule_type: DeliveryScheduleType;
+  delivery_custom_time: string | null;
+  shipping_fee: number;
+  grand_total: number;
+  points_earned: number;
+  payment_method: string;
+  payment_status: string;
+  order_status: string;
+  created_at: string;
+  items: ApiOrderItem[];
+}
+
+export interface CourierOrdersResult {
+  orders: ApiCourierOrder[];
+}
+
+export interface CourierStatusUpdateResult {
+  order: ApiCourierOrder;
+  points_credited: number;
 }
 
 export interface CreateOrderResult {
@@ -233,7 +299,9 @@ export interface CreateOrderPayload {
   branch_id: string;
   fulfillment_type: 'delivery' | 'pickup';
   delivery_address?: string;
-  delivery_slot: string;
+  delivery_slot?: string;
+  delivery_schedule_type?: DeliveryScheduleType;
+  delivery_custom_time?: string;
   payment_method: ApiPaymentMethod;
   voucher_code?: string;
   use_points: boolean;
@@ -379,4 +447,44 @@ export function createOrder(
     token,
     idempotencyKey,
   });
+}
+
+export function fetchBranchProducts(
+  token: string,
+  branchId: string,
+): Promise<ApiBranchCatalogResult> {
+  return request<ApiBranchCatalogResult>(`/branches/${encodeURIComponent(branchId)}/products`, {
+    token,
+  });
+}
+
+export function fetchProductBySlug(
+  token: string,
+  slug: string,
+  branchId?: string,
+): Promise<ApiProductDetailResult> {
+  const query = branchId ? `?branch_id=${encodeURIComponent(branchId)}` : '';
+  return request<ApiProductDetailResult>(`/products/${encodeURIComponent(slug)}${query}`, {
+    token,
+  });
+}
+
+export function fetchCourierOrders(token: string, limit = 50): Promise<CourierOrdersResult> {
+  return request<CourierOrdersResult>(`/courier/orders?limit=${limit}`, { token });
+}
+
+export function updateCourierOrderStatus(
+  token: string,
+  orderId: string,
+  status: 'delivering' | 'completed',
+  note?: string,
+): Promise<CourierStatusUpdateResult> {
+  return request<CourierStatusUpdateResult>(
+    `/courier/orders/${encodeURIComponent(orderId)}/status`,
+    {
+      method: 'PATCH',
+      token,
+      body: note?.trim() ? { status, note: note.trim() } : { status },
+    },
+  );
 }

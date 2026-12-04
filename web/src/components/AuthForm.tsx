@@ -1,11 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Eye, EyeOff, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { z } from 'zod';
 import { apiErrorMessage, loginWithPassword, registerMember } from '../lib/api';
 import { memberFromProfile, type Session } from '../lib/session';
-
-const QUICK_LOGIN_PHONE = '081274001122';
-const QUICK_LOGIN_SECRET = ['Fresh', '12345'].join('');
 
 const phoneInputSchema = z
   .string()
@@ -17,7 +14,7 @@ const phoneInputSchema = z
       const local = digits.startsWith('62') ? `0${digits.slice(2)}` : digits;
       return /^08\d{8,11}$/.test(local);
     },
-    { message: 'Masukkan nomor WhatsApp Indonesia yang valid. Contoh: 081274001122.' },
+    { message: 'Masukkan nomor WhatsApp Indonesia yang valid.' },
   );
 
 const loginFormSchema = z.object({
@@ -41,7 +38,7 @@ const registerFormSchema = z.object({
     .max(128, 'Kata sandi maksimal 128 karakter.'),
 });
 
-type AuthTab = 'login' | 'register';
+type AuthMode = 'login' | 'register';
 
 interface AuthFormProps {
   onSuccess: (session: Session) => void;
@@ -49,7 +46,7 @@ interface AuthFormProps {
 }
 
 export default function AuthForm({ onSuccess, showHeading = false }: AuthFormProps) {
-  const [tab, setTab] = useState<AuthTab>('login');
+  const [mode, setMode] = useState<AuthMode>('login');
 
   const [loginPhone, setLoginPhone] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -61,13 +58,12 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
 
   const [busy, setBusy] = useState(false);
-  const [quickBusy, setQuickBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const switchTab = (next: AuthTab) => {
-    if (busy || quickBusy) return;
-    setTab(next);
+  const switchMode = (next: AuthMode) => {
+    if (busy) return;
+    setMode(next);
     setError(null);
     setFieldErrors({});
   };
@@ -101,24 +97,6 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
     } catch (cause) {
       setError(apiErrorMessage(cause));
       setBusy(false);
-    }
-  };
-
-  const handleQuickLogin = async () => {
-    setError(null);
-    setFieldErrors({});
-    setLoginPhone(QUICK_LOGIN_PHONE);
-    setQuickBusy(true);
-    try {
-      const result = await loginWithPassword(QUICK_LOGIN_PHONE, QUICK_LOGIN_SECRET);
-      onSuccess({
-        token: result.access_token,
-        expiresAt: Date.now() + result.expires_in * 1000,
-        member: memberFromProfile(result.member),
-      });
-    } catch (cause) {
-      setError(apiErrorMessage(cause));
-      setQuickBusy(false);
     }
   };
 
@@ -159,56 +137,16 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
     }
   };
 
-  const disabled = busy || quickBusy;
-
   return (
     <div className="login-form-wrap">
       {showHeading ? (
         <div className="login-head">
           <h2 id="login-title">Selamat Datang di Fresh Swalayan</h2>
-          <p>
-            Belanja kebutuhan harian lebih hemat, kumpulkan poin di setiap transaksi online maupun
-            di kasir toko.
-          </p>
         </div>
       ) : null}
 
-      <div className="auth-tabs" role="tablist" aria-label="Pilih metode akses akun">
-        <button
-          id="auth-tab-login"
-          className={`auth-tab${tab === 'login' ? ' is-active' : ''}`}
-          type="button"
-          role="tab"
-          aria-selected={tab === 'login'}
-          aria-controls="auth-panel-login"
-          onClick={() => switchTab('login')}
-          disabled={disabled}
-        >
-          Masuk
-        </button>
-        <button
-          id="auth-tab-register"
-          className={`auth-tab${tab === 'register' ? ' is-active' : ''}`}
-          type="button"
-          role="tab"
-          aria-selected={tab === 'register'}
-          aria-controls="auth-panel-register"
-          onClick={() => switchTab('register')}
-          disabled={disabled}
-        >
-          Daftar Member
-        </button>
-      </div>
-
-      {tab === 'login' ? (
-        <form
-          id="auth-panel-login"
-          role="tabpanel"
-          aria-labelledby="auth-tab-login"
-          className="login-form"
-          onSubmit={(event) => void handleLogin(event)}
-          noValidate
-        >
+      {mode === 'login' ? (
+        <form className="login-form" onSubmit={(event) => void handleLogin(event)} noValidate>
           <div className="login-field-group">
             <label className="field-label" htmlFor="login-phone">
               Nomor WhatsApp
@@ -219,7 +157,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              placeholder="Contoh: 0812 7400 1122"
+              placeholder="Masukkan nomor WhatsApp"
               value={loginPhone}
               onChange={(event) => {
                 setLoginPhone(event.target.value);
@@ -229,7 +167,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
                 if (error) setError(null);
               }}
               aria-invalid={Boolean(fieldErrors.phoneNumber)}
-              disabled={disabled}
+              disabled={busy}
               required
             />
             {fieldErrors.phoneNumber ? (
@@ -259,7 +197,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
                   if (error) setError(null);
                 }}
                 aria-invalid={Boolean(fieldErrors.password)}
-                disabled={disabled}
+                disabled={busy}
                 required
               />
               <button
@@ -268,7 +206,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
                 onClick={() => setShowLoginPassword((prev) => !prev)}
                 aria-label={showLoginPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 aria-pressed={showLoginPassword}
-                disabled={disabled}
+                disabled={busy}
               >
                 {showLoginPassword ? (
                   <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -290,7 +228,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
             </p>
           ) : null}
 
-          <button className="btn-primary btn-block" type="submit" disabled={disabled}>
+          <button className="btn-primary btn-block" type="submit" disabled={busy}>
             {busy ? 'Memproses masuk…' : 'Masuk'}
             <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -302,11 +240,10 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
           <button
             className="login-quick-btn btn-block"
             type="button"
-            onClick={() => void handleQuickLogin()}
-            disabled={disabled}
+            onClick={() => switchMode('register')}
+            disabled={busy}
           >
-            <UserRound size={15} strokeWidth={1.75} aria-hidden="true" />
-            {quickBusy ? 'Memproses masuk…' : 'Masuk Cepat sebagai Budi Santoso'}
+            Daftar
           </button>
 
           <p className="login-note">
@@ -315,14 +252,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
           </p>
         </form>
       ) : (
-        <form
-          id="auth-panel-register"
-          role="tabpanel"
-          aria-labelledby="auth-tab-register"
-          className="login-form"
-          onSubmit={(event) => void handleRegister(event)}
-          noValidate
-        >
+        <form className="login-form" onSubmit={(event) => void handleRegister(event)} noValidate>
           <div className="login-field-group">
             <label className="field-label" htmlFor="register-name">
               Nama Lengkap
@@ -332,7 +262,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
               className="field-input"
               type="text"
               autoComplete="name"
-              placeholder="Contoh: Siti Rahmawati"
+              placeholder="Masukkan nama lengkap"
               value={fullName}
               onChange={(event) => {
                 setFullName(event.target.value);
@@ -342,7 +272,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
                 if (error) setError(null);
               }}
               aria-invalid={Boolean(fieldErrors.fullName)}
-              disabled={disabled}
+              disabled={busy}
               required
             />
             {fieldErrors.fullName ? (
@@ -362,7 +292,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              placeholder="Contoh: 0812 7400 1122"
+              placeholder="Masukkan nomor WhatsApp"
               value={registerPhone}
               onChange={(event) => {
                 setRegisterPhone(event.target.value);
@@ -372,7 +302,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
                 if (error) setError(null);
               }}
               aria-invalid={Boolean(fieldErrors.phoneNumber)}
-              disabled={disabled}
+              disabled={busy}
               required
             />
             {fieldErrors.phoneNumber ? (
@@ -402,7 +332,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
                   if (error) setError(null);
                 }}
                 aria-invalid={Boolean(fieldErrors.password)}
-                disabled={disabled}
+                disabled={busy}
                 required
               />
               <button
@@ -413,7 +343,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
                   showRegisterPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
                 }
                 aria-pressed={showRegisterPassword}
-                disabled={disabled}
+                disabled={busy}
               >
                 {showRegisterPassword ? (
                   <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -437,9 +367,22 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
             </p>
           ) : null}
 
-          <button className="btn-primary btn-block" type="submit" disabled={disabled}>
-            {busy ? 'Mendaftarkan akun…' : 'Daftar & Mulai Belanja'}
+          <button className="btn-primary btn-block" type="submit" disabled={busy}>
+            {busy ? 'Mendaftarkan akun…' : 'Daftar'}
             <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+
+          <div className="login-divider" aria-hidden="true">
+            <span>atau</span>
+          </div>
+
+          <button
+            className="login-quick-btn btn-block"
+            type="button"
+            onClick={() => switchMode('login')}
+            disabled={busy}
+          >
+            Masuk
           </button>
 
           <p className="login-note">

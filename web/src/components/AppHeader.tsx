@@ -24,6 +24,7 @@ const TITLE: Record<Screen, string> = {
   orders: 'Riwayat Pesanan',
   account: 'Akun',
   checkout: 'Checkout',
+  product: 'Detail Produk',
 };
 
 interface HeaderSearchProps {

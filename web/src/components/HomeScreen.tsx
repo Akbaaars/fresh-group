@@ -39,6 +39,7 @@ interface HomeScreenProps {
   member: SessionMember | null;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  onSelectProduct?: (product: Product) => void;
   onOpenMember: () => void;
   onOpenPoints?: () => void;
   onOpenVouchers?: () => void;
@@ -56,6 +57,7 @@ export default function HomeScreen({
   member,
   onAdd,
   onDec,
+  onSelectProduct,
   onOpenMember,
   onOpenPoints,
   onOpenVouchers,
@@ -187,6 +189,7 @@ export default function HomeScreen({
                 soldOut={availability[product.id] === false}
                 onAdd={onAdd}
                 onDec={onDec}
+                onSelect={onSelectProduct}
               />
             ))}
           </div>
@@ -207,6 +210,7 @@ export default function HomeScreen({
             availability={availability}
             onAdd={onAdd}
             onDec={onDec}
+            onSelectProduct={onSelectProduct}
             skeletonCount={4}
           />
         </section>

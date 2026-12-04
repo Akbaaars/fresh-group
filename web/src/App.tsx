@@ -5,6 +5,7 @@ import AppHeader from './components/AppHeader';
 import AuthGuard from './components/AuthGuard';
 import BottomNav from './components/BottomNav';
 import FloatingActions from './components/FloatingActions';
+import type { CourierStatusOverride } from './components/CourierScreen';
 import type { PromoTab } from './components/PromoScreen';
 import {
   applyBranchProductPricing,
@@ -13,7 +14,7 @@ import {
   type CartBranchValidation,
 } from './core/branch-logic';
 import type { Branch, Product, RoutineList } from './data/seed';
-import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS } from './data/seed';
+import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS, TEBUS_PRODUCTS } from './data/seed';
 import type { ApiOrder, CreateOrderResult } from './lib/api';
 import {
   ApiError,
@@ -36,6 +37,8 @@ import {
   navigatePath,
   parseAppRoute,
   pathForView,
+  productPathFor,
+  productSlugOf,
   sanitizeInternalPath,
   usePathname,
 } from './lib/router';
@@ -81,6 +84,7 @@ const AccountScreen = lazy(() => import('./components/AccountScreen'));
 const AdminScreen = lazy(() => import('./components/AdminScreen'));
 const BelanjaScreen = lazy(() => import('./components/BelanjaScreen'));
 const CheckoutScreen = lazy(() => import('./components/CheckoutScreen'));
+const CourierScreen = lazy(() => import('./components/CourierScreen'));
 const DemoHeader = lazy(() => import('./components/DemoHeader'));
 const HomeScreen = lazy(() => import('./components/HomeScreen'));
 const LocationGate = lazy(() => import('./components/LocationGate'));
@@ -88,6 +92,7 @@ const LoginGate = lazy(() => import('./components/LoginGate'));
 const LoginSheet = lazy(() => import('./components/LoginSheet'));
 const OrdersScreen = lazy(() => import('./components/OrdersScreen'));
 const OwnerScreen = lazy(() => import('./components/OwnerScreen'));
+const ProductDetailScreen = lazy(() => import('./components/ProductDetailScreen'));
 const PromoScreen = lazy(() => import('./components/PromoScreen'));
 const SearchScreen = lazy(() => import('./components/SearchScreen'));
 const AddressBookSheet = lazy(() => import('./features/user-settings/AddressBookSheet'));
@@ -131,6 +136,38 @@ function SheetFallback() {
 
 const DEFAULT_BRANCH = firstOf(BRANCHES);
 const POINTS_DELTA_STORAGE_KEY = 'fresh-group.points-delta.v1';
+const COURIER_STATUS_STORAGE_KEY = 'fresh-group.courier-status.v1';
+
+function loadCourierStatusOverrides(): Record<string, CourierStatusOverride> {
+  try {
+    const raw = window.localStorage.getItem(COURIER_STATUS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    const safe: Record<string, CourierStatusOverride> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value !== 'object' || value === null) continue;
+      const entry = value as { status?: unknown; paymentStatus?: unknown; updatedAt?: unknown };
+      if (entry.status !== 'delivering' && entry.status !== 'completed') continue;
+      safe[key] = {
+        status: entry.status,
+        paymentStatus: typeof entry.paymentStatus === 'string' ? entry.paymentStatus : undefined,
+        updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : new Date().toISOString(),
+      };
+    }
+    return safe;
+  } catch {
+    return {};
+  }
+}
+
+function saveCourierStatusOverrides(overrides: Record<string, CourierStatusOverride>): void {
+  try {
+    window.localStorage.setItem(COURIER_STATUS_STORAGE_KEY, JSON.stringify(overrides));
+  } catch {
+    // Abaikan jika penyimpanan lokal dibatasi browser.
+  }
+}
 
 function formatIndoDate(date: Date): string {
   return date.toLocaleDateString('id-ID', {
@@ -168,19 +205,25 @@ interface CustomerAppProps {
   onLogout: (reason: LogoutReason) => void;
 }
 
-function queryForProductSlug(slug: string | undefined): string {
-  if (!slug) return '';
-  const lower = slug.toLowerCase();
-  const matched = PRODUCTS.find(
-    (product) =>
-      product.id.toLowerCase() === lower ||
-      product.sku.toLowerCase() === lower ||
-      product.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') === lower,
-  );
-  return matched ? matched.name : slug.replace(/-/g, ' ');
+function findProductBySlug(
+  slug: string | undefined,
+  catalog: readonly Product[],
+): { product: Product; isTebus: boolean } | null {
+  if (!slug) return null;
+  const needle = slug.trim().toLowerCase();
+  if (!needle) return null;
+  const normalizedNeedle = productSlugOf({ name: needle });
+  const matches = (product: Product) =>
+    product.id.toLowerCase() === needle ||
+    product.sku.toLowerCase() === needle ||
+    product.slug === needle ||
+    (normalizedNeedle.length > 0 && product.slug === normalizedNeedle);
+
+  const regular = catalog.find(matches);
+  if (regular) return { product: regular, isTebus: false };
+  const tebus = TEBUS_PRODUCTS.find(matches);
+  if (tebus) return { product: tebus, isTebus: true };
+  return null;
 }
 
 function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProps) {
@@ -195,9 +238,9 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const [fulfillment, setFulfillment] = useState<Fulfillment>(
     () => readBranchPref()?.fulfillment ?? 'delivery',
   );
-  const [catalogQuery, setCatalogQuery] = useState(() => queryForProductSlug(routeProductSlug));
+  const [catalogQuery, setCatalogQuery] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('Semua');
-  const [catalogOnEntry, setCatalogOnEntry] = useState(() => Boolean(routeProductSlug));
+  const [catalogOnEntry, setCatalogOnEntry] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [promoEntryTab, setPromoEntryTab] = useState<PromoTab>('special');
@@ -227,6 +270,9 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const [orderReviews, setOrderReviews] = useState<Record<string, OrderReviewRecord>>(() =>
     loadOrderReviews(),
   );
+  const [courierStatusOverrides, setCourierStatusOverrides] = useState<
+    Record<string, CourierStatusOverride>
+  >(() => loadCourierStatusOverrides());
   const [createdOrderDetail, setCreatedOrderDetail] = useState<ApiOrder | null>(null);
 
   const fallbackBranch = firstOf(branches);
@@ -272,7 +318,11 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
       .then(({ member }) => {
         if (!active) return;
         setProfileSynced(true);
-        onSession({ ...session, member: memberFromProfile(member) });
+        const refreshed = memberFromProfile(member);
+        onSession({
+          ...session,
+          member: { ...refreshed, role: refreshed.role ?? session.member.role },
+        });
       })
       .catch((cause: unknown) => {
         if (!active) return;
@@ -398,9 +448,34 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   };
 
   const openCheckout = () => {
-    if (screen !== 'checkout') setReturnTo(screen);
+    if (screen !== 'checkout' && screen !== 'product') setReturnTo(screen);
     navigatePath(pathForView('customer', 'checkout'));
     window.scrollTo(0, 0);
+  };
+
+  const openProduct = (product: Product) => {
+    if (screen !== 'product') setReturnTo(screen);
+    navigatePath(productPathFor(product));
+    window.scrollTo(0, 0);
+  };
+
+  const addQtyToCart = (id: string, qty: number) => {
+    if (qty <= 0) return;
+    addMany([{ id, qty }]);
+    showToast(`${qty} item ditambahkan ke keranjang.`);
+  };
+
+  const activeProductMatch = useMemo(
+    () => (screen === 'product' ? findProductBySlug(routeProductSlug, branchProducts) : null),
+    [screen, routeProductSlug, branchProducts],
+  );
+
+  const handleSyncCourierOrderStatus = (orderId: string, next: CourierStatusOverride) => {
+    setCourierStatusOverrides((current) => {
+      const updated = { ...current, [orderId]: next };
+      saveCourierStatusOverrides(updated);
+      return updated;
+    });
   };
 
   const completeLogin = (next: Session) => {
@@ -738,16 +813,18 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
 
   const enterRole = (next: Role) => {
     setSheet(null);
-    if (next === 'admin') setAdminBranchId(branch.id);
+    if (next === 'admin' || next === 'courier') setAdminBranchId(branch.id);
     setReturnTo('home');
     navigatePath(pathForView(next, 'home'));
     window.scrollTo(0, 0);
     showToast(
       next === 'admin'
         ? 'Tampilan Operasional Toko.'
-        : next === 'owner'
-          ? 'Tampilan Ringkasan Bisnis.'
-          : 'Tampilan Aplikasi Pelanggan.',
+        : next === 'courier'
+          ? 'Tampilan Kurir Pengantaran.'
+          : next === 'owner'
+            ? 'Tampilan Ringkasan Bisnis.'
+            : 'Tampilan Aplikasi Pelanggan.',
     );
   };
 
@@ -761,7 +838,11 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const selectAdminBranch = (next: Branch) => {
     setAdminBranchId(next.id);
     setSheet(null);
-    showToast(`Admin bertugas: ${next.name}, ${next.city}.`);
+    showToast(
+      role === 'courier'
+        ? `Cabang kurir: ${next.name}, ${next.city}.`
+        : `Admin bertugas: ${next.name}, ${next.city}.`,
+    );
   };
 
   const toggleStock = (product: Product) => {
@@ -839,7 +920,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     >
       {role === 'customer' ? (
         <>
-          {screen !== 'search' ? (
+          {screen !== 'search' && screen !== 'product' ? (
             <AppHeader
               branch={branch}
               userCoords={userCoords}
@@ -873,12 +954,34 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 member={effectiveMember}
                 onAdd={add}
                 onDec={dec}
+                onSelectProduct={openProduct}
                 onOpenMember={() => setSheet('member')}
                 onOpenPoints={() => setSheet('points')}
                 onOpenVouchers={() => setSheet('vouchers')}
                 onLogin={() => setSheet('login')}
                 onNavigate={navigate}
                 onCategory={openCategory}
+              />
+            ) : screen === 'product' ? (
+              <ProductDetailScreen
+                key={`${branch.id}:${routeProductSlug ?? ''}`}
+                product={activeProductMatch?.product ?? null}
+                slug={routeProductSlug ?? ''}
+                branch={branch}
+                token={session.token}
+                cartCount={cartCount}
+                cartQty={activeProductMatch ? (cart[activeProductMatch.product.id] ?? 0) : 0}
+                soldOut={
+                  activeProductMatch
+                    ? !activeProductMatch.isTebus &&
+                      availability[activeProductMatch.product.id] === false
+                    : false
+                }
+                isTebusOnly={activeProductMatch?.isTebus ?? false}
+                onAddQty={addQtyToCart}
+                onBack={() => navigate(returnTo === 'product' ? 'belanja' : returnTo)}
+                onOpenCart={openCheckout}
+                onBrowseCatalog={() => navigate('belanja')}
               />
             ) : screen === 'search' ? (
               <SearchScreen
@@ -896,6 +999,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onOpenScan={() => setSheet('scan')}
                 onAdd={add}
                 onDec={dec}
+                onSelectProduct={openProduct}
                 onCategory={openCategory}
                 onToast={showToast}
               />
@@ -914,6 +1018,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onCategoryChange={setCatalogCategory}
                 onAdd={add}
                 onDec={dec}
+                onSelectProduct={openProduct}
                 onAddMany={addMany}
                 onCreateList={addRoutineList}
                 onLogin={() => setSheet('login')}
@@ -928,6 +1033,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 token={session.token}
                 onAdd={add}
                 onDec={dec}
+                onSelectProduct={openProduct}
                 initialTab={promoEntryTab}
                 onShop={() => navigate('belanja')}
                 onOpenWallet={() => setSheet('vouchers')}
@@ -942,6 +1048,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 customerWhatsapp={userProfile.whatsapp}
                 cancellations={orderCancellations}
                 reviews={orderReviews}
+                statusOverrides={courierStatusOverrides}
                 onCancelOrder={handleCancelOrder}
                 onSubmitReview={handleSubmitOrderReview}
                 onReorderItems={addMany}
@@ -964,6 +1071,8 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onEditAddress={() => setSheet('address')}
                 onOpenBranch={() => setSheet('branch')}
                 onToggleItem={toggleCartItem}
+                onAdd={add}
+                onDec={dec}
                 onRemoveItem={removeCartItem}
                 walletVouchers={walletVouchers}
                 appliedVoucherCode={appliedVoucherCode}
@@ -1000,18 +1109,18 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
             )}
           </Suspense>
 
-          {screen !== 'checkout' && screen !== 'account' ? (
+          {screen !== 'checkout' && screen !== 'account' && screen !== 'product' ? (
             <FloatingActions cartCount={cartCount} onCheckout={openCheckout} />
           ) : null}
 
-          <BottomNav screen={screen} onNavigate={navigate} />
+          {screen !== 'product' ? <BottomNav screen={screen} onNavigate={navigate} /> : null}
         </>
       ) : (
         <Suspense fallback={<ScreenFallback />}>
           <>
             <DemoHeader
               role={role}
-              branch={role === 'admin' ? adminBranch : undefined}
+              branch={role === 'admin' || role === 'courier' ? adminBranch : undefined}
               onExit={exitDemo}
             />
             {role === 'admin' ? (
@@ -1020,6 +1129,17 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 stock={stock}
                 onToggleStock={toggleStock}
                 onChangeBranch={() => setSheet('adminBranch')}
+              />
+            ) : role === 'courier' ? (
+              <CourierScreen
+                session={{ ...session, member: effectiveMember }}
+                branch={adminBranch}
+                customerName={userProfile.fullName}
+                customerWhatsapp={userProfile.whatsapp}
+                statusOverrides={courierStatusOverrides}
+                onSyncOrderStatus={handleSyncCourierOrderStatus}
+                onChangeBranch={() => setSheet('adminBranch')}
+                onToast={showToast}
               />
             ) : (
               <OwnerScreen branches={branches} stock={stock} />
@@ -1169,7 +1289,15 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
           {role === 'customer' && sheet === 'orderDetail' && createdOrderDetail ? (
             <OnlineOrderDetailSheet
               key={`created-${createdOrderDetail.id}`}
-              order={createdOrderDetail}
+              order={(() => {
+                const override = courierStatusOverrides[createdOrderDetail.id];
+                if (!override) return createdOrderDetail;
+                return {
+                  ...createdOrderDetail,
+                  order_status: override.status,
+                  payment_status: override.paymentStatus ?? createdOrderDetail.payment_status,
+                };
+              })()}
               branches={branches}
               activeBranch={branch}
               availability={availability}
@@ -1186,7 +1314,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
           {role === 'customer' && sheet === 'login' ? (
             <LoginSheet key="login" onClose={() => setSheet(null)} onSuccess={completeLogin} />
           ) : null}
-          {role === 'admin' && sheet === 'adminBranch' ? (
+          {(role === 'admin' || role === 'courier') && sheet === 'adminBranch' ? (
             <BranchSheet
               key="admin-branch"
               branches={branches}
@@ -1227,7 +1355,10 @@ export default function App() {
       setSession(next);
       setNotice(null);
       if (isPublicPath(getCurrentPathname())) {
-        navigatePath(sanitizeInternalPath(redirectAfterLogin), { replace: true });
+        const safeTarget = sanitizeInternalPath(redirectAfterLogin);
+        const destination =
+          next.member.role === 'courier' && safeTarget === HOME_PATH ? '/kurir' : safeTarget;
+        navigatePath(destination, { replace: true });
       }
     },
     [redirectAfterLogin],

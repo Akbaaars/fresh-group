@@ -17,13 +17,14 @@ import { AuthService } from '../auth/auth.service.js';
 import { signAccessToken } from '../auth/tokens.js';
 import { CartService } from '../cart/cart.service.js';
 import { CatalogService } from '../catalog/catalog.service.js';
+import { CourierService } from '../courier/courier.service.js';
 import {
   DATABASE,
   type Database,
   type DatabaseResult,
   type Queryable,
 } from '../database/database.types.js';
-import { applySeed, SEED_IDS } from '../database/seed-data.js';
+import { applySeed, DEFAULT_MEMBER_SEED_PASSWORD, SEED_IDS } from '../database/seed-data.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { createOrderSchema } from '../orders/orders.schema.js';
 import { OwnerService } from '../owner/owner.service.js';
@@ -126,10 +127,25 @@ test('katalog cabang memuat 55 SKU dengan harga dan stok dari database', async (
   assert.equal(beras?.base_price, 74500);
   assert.equal(beras?.promo_price, 67900);
   assert.equal(beras?.price, 67900);
+  assert.ok(beras?.description && beras.description.length > 30);
+  assert.ok(beras?.slug && beras.slug.length > 0);
+  assert.ok(response.items.every((item) => item.description.trim().length > 20));
 
   const tebus = response.items.find((item) => item.sku === 'FG-TEBUS-MINYAK-1L');
   assert.equal(tebus?.is_tebus_murah, true);
   assert.equal(tebus?.tebus_murah_min_spend, 50000);
+
+  const bySlug = await catalog.productBySlug(beras.slug, SEED_IDS.branches.oneMayang);
+  assert.equal(bySlug.product.sku, 'FG-SMB-003');
+  assert.equal(bySlug.branch.code, 'FG-JMB-01');
+
+  const bySku = await catalog.productBySlug('FG-SMB-003');
+  assert.equal(bySku.product.product_id, beras.product_id);
+
+  await assert.rejects(
+    () => catalog.productBySlug('produk-tidak-ada-xyz'),
+    (error: unknown) => error instanceof HttpException && error.getStatus() === 404,
+  );
 });
 
 test('promosi nasional dan khusus cabang dipisahkan dengan benar', async () => {
@@ -302,6 +318,9 @@ test('AppModule menyelesaikan seluruh dependensi NestJS tanpa env WhatsApp dan m
         '/v1/orders',
         '/v1/admin/orders',
         '/v1/admin/inventory',
+        '/v1/courier/orders',
+        `/v1/branches/${SEED_IDS.branches.oneMayang}/products`,
+        '/v1/products/FG-SMB-003',
         '/v1/owner/summary',
       ];
 
@@ -319,7 +338,12 @@ test('AppModule menyelesaikan seluruh dependensi NestJS tanpa env WhatsApp dan m
         testSecret,
         1,
       );
-      for (const route of ['/v1/admin/orders', '/v1/admin/inventory', '/v1/owner/summary']) {
+      for (const route of [
+        '/v1/admin/orders',
+        '/v1/admin/inventory',
+        '/v1/courier/orders',
+        '/v1/owner/summary',
+      ]) {
         const res = await fetch(`${base}${route}`, {
           headers: { authorization: `Bearer ${customerToken}` },
         });
@@ -363,6 +387,7 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
       { CartController },
       { OrdersController },
       { AdminController },
+      { CourierController },
       { OwnerController },
       { JwtAuthGuard },
       { RolesGuard },
@@ -374,6 +399,7 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
       import('../cart/cart.controller.js'),
       import('../orders/orders.controller.js'),
       import('../admin/admin.controller.js'),
+      import('../courier/courier.controller.js'),
       import('../owner/owner.controller.js'),
       import('../auth/jwt-auth.guard.js'),
       import('../auth/roles.guard.js'),
@@ -388,6 +414,7 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
         CartController,
         OrdersController,
         AdminController,
+        CourierController,
         OwnerController,
       ],
       providers: [
@@ -399,6 +426,7 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
         CartService,
         OrdersService,
         AdminService,
+        CourierService,
         OwnerService,
         JwtAuthGuard,
         RolesGuard,
@@ -595,6 +623,198 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
         headers: { authorization: `Bearer ${ownerToken}` },
       });
       assert.equal(ownerAdmin.status, 403);
+
+      // Branch products endpoint includes description and product detail resolves by slug
+      const branchProductsRes = await fetch(
+        `${base}/v1/branches/${SEED_IDS.branches.oneMayang}/products`,
+        { headers: { authorization: `Bearer ${session.access_token}` } },
+      );
+      assert.equal(branchProductsRes.status, 200);
+      const branchProductsBody = (await branchProductsRes.json()) as {
+        items: Array<{ sku: string; slug: string; description: string }>;
+      };
+      const berasItem = branchProductsBody.items.find((item) => item.sku === 'FG-SMB-003');
+      assert.ok(berasItem && berasItem.description.length > 20);
+
+      const detailRes = await fetch(
+        `${base}/v1/products/${encodeURIComponent(berasItem.slug)}?branch_id=${SEED_IDS.branches.oneMayang}`,
+        { headers: { authorization: `Bearer ${session.access_token}` } },
+      );
+      assert.equal(detailRes.status, 200);
+      const detailBody = (await detailRes.json()) as {
+        product: { sku: string; description: string };
+      };
+      assert.equal(detailBody.product.sku, 'FG-SMB-003');
+      assert.equal(detailBody.product.description, berasItem.description);
+
+      // Delivery order with custom schedule + courier login & isolated workflow
+      const customOrder = await orders.create(
+        MEMBER,
+        'dddd1111-2222-4333-8444-555566667777',
+        createOrderSchema.parse({
+          branch_id: SEED_IDS.branches.oneMayang,
+          fulfillment_type: 'delivery',
+          delivery_address: 'Jl. Kolonel Abunjani No. 12, Sipin, Jambi',
+          delivery_schedule_type: 'custom',
+          delivery_custom_time: 'Hari Ini, 15:00 WIB - hubungi sebelum tiba',
+          payment_method: 'COD',
+          items: [{ product_id: SEED_IDS.products.minyak, qty: 2 }],
+        }),
+      );
+      assert.equal(customOrder.order.delivery_schedule_type, 'custom');
+      assert.equal(
+        customOrder.order.delivery_custom_time,
+        'Hari Ini, 15:00 WIB - hubungi sebelum tiba',
+      );
+      await admin.updateOrderStatus(ADMIN, customOrder.order.id, { status: 'preparing' });
+
+      // Remove auto-created online_order ledger on a second order to verify courier credits points idempotently
+      const deferredOrder = await orders.create(
+        MEMBER,
+        'eeee1111-2222-4333-8444-555566667777',
+        createOrderSchema.parse({
+          branch_id: SEED_IDS.branches.oneMayang,
+          fulfillment_type: 'delivery',
+          delivery_address: 'Jl. Soemantri Brojonegoro No. 4, Jambi',
+          payment_method: 'QRIS',
+          items: [{ product_id: SEED_IDS.products.minyak, qty: 1 }],
+        }),
+      );
+      assert.equal(deferredOrder.order.delivery_schedule_type, 'instant');
+      await db.query(`DELETE FROM point_ledgers WHERE order_id = $1 AND source = 'online_order'`, [
+        deferredOrder.order.id,
+      ]);
+      await admin.updateOrderStatus(ADMIN, deferredOrder.order.id, { status: 'preparing' });
+
+      const pickupNoAddr = await orders.create(
+        MEMBER,
+        'ffff1111-2222-4333-8444-555566667777',
+        createOrderSchema.parse({
+          branch_id: SEED_IDS.branches.oneMayang,
+          fulfillment_type: 'pickup',
+          payment_method: 'KASIR',
+          items: [{ product_id: SEED_IDS.products.gula, qty: 1 }],
+        }),
+      );
+      assert.equal(pickupNoAddr.order.shipping_fee, 0);
+      assert.equal(pickupNoAddr.order.delivery_address, null);
+
+      const courierLogin = await fetch(`${base}/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          phoneNumber: '081274009901',
+          password: DEFAULT_MEMBER_SEED_PASSWORD,
+        }),
+      });
+      assert.equal(courierLogin.status, 200);
+      const courierSession = (await courierLogin.json()) as {
+        access_token: string;
+        member: { role: string; full_name: string };
+      };
+      assert.equal(courierSession.member.role, 'courier');
+      assert.equal(courierSession.member.full_name, 'Rian Hidayat');
+
+      // Customer blocked from courier endpoint; courier blocked from other branch & admin
+      const custCourier = await fetch(`${base}/v1/courier/orders`, {
+        headers: { authorization: `Bearer ${session.access_token}` },
+      });
+      assert.equal(custCourier.status, 403);
+
+      const courierOtherBranch = await fetch(
+        `${base}/v1/courier/orders?branch_id=${SEED_IDS.branches.ulu}`,
+        { headers: { authorization: `Bearer ${courierSession.access_token}` } },
+      );
+      assert.equal(courierOtherBranch.status, 403);
+
+      const courierAdminRes = await fetch(`${base}/v1/admin/orders`, {
+        headers: { authorization: `Bearer ${courierSession.access_token}` },
+      });
+      assert.equal(courierAdminRes.status, 403);
+
+      const courierListRes = await fetch(`${base}/v1/courier/orders`, {
+        headers: { authorization: `Bearer ${courierSession.access_token}` },
+      });
+      assert.equal(courierListRes.status, 200);
+      const courierList = (await courierListRes.json()) as {
+        orders: Array<{ id: string; delivery_schedule_type: string; order_status: string }>;
+      };
+      assert.ok(courierList.orders.some((o) => o.id === customOrder.order.id));
+      assert.ok(!courierList.orders.some((o) => o.id === pickupNoAddr.order.id));
+
+      // Cross-branch PATCH rejected with 403
+      const courierPatchOther = await fetch(
+        `${base}/v1/courier/orders/${otherBranchOrder.order.id}/status`,
+        {
+          method: 'PATCH',
+          headers: {
+            authorization: `Bearer ${courierSession.access_token}`,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ status: 'delivering' }),
+        },
+      );
+      assert.equal(courierPatchOther.status, 403);
+
+      // COD order: preparing -> delivering -> completed (payment settled to paid, no duplicate points)
+      const startCod = await fetch(`${base}/v1/courier/orders/${customOrder.order.id}/status`, {
+        method: 'PATCH',
+        headers: {
+          authorization: `Bearer ${courierSession.access_token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ status: 'delivering' }),
+      });
+      assert.equal(startCod.status, 200);
+      const startCodBody = (await startCod.json()) as {
+        order: { order_status: string; courier_id: string | null };
+      };
+      assert.equal(startCodBody.order.order_status, 'delivering');
+      assert.equal(startCodBody.order.courier_id, SEED_IDS.courier);
+
+      const completeCod = await fetch(`${base}/v1/courier/orders/${customOrder.order.id}/status`, {
+        method: 'PATCH',
+        headers: {
+          authorization: `Bearer ${courierSession.access_token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ status: 'completed' }),
+      });
+      assert.equal(completeCod.status, 200);
+      const completeCodBody = (await completeCod.json()) as {
+        order: { order_status: string; payment_status: string };
+        points_credited: number;
+      };
+      assert.equal(completeCodBody.order.order_status, 'completed');
+      assert.equal(completeCodBody.order.payment_status, 'paid');
+      assert.equal(completeCodBody.points_credited, 0);
+
+      // Deferred-ledger order: completing credits points_earned cleanly
+      const pointsBefore = (await account.profile(SEED_IDS.memberBeta)).member.points_balance;
+      await fetch(`${base}/v1/courier/orders/${deferredOrder.order.id}/status`, {
+        method: 'PATCH',
+        headers: {
+          authorization: `Bearer ${courierSession.access_token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ status: 'delivering' }),
+      });
+      const completeDeferred = await fetch(
+        `${base}/v1/courier/orders/${deferredOrder.order.id}/status`,
+        {
+          method: 'PATCH',
+          headers: {
+            authorization: `Bearer ${courierSession.access_token}`,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ status: 'completed' }),
+        },
+      );
+      assert.equal(completeDeferred.status, 200);
+      const completeDeferredBody = (await completeDeferred.json()) as { points_credited: number };
+      assert.equal(completeDeferredBody.points_credited, deferredOrder.order.points_earned);
+      const pointsAfter = (await account.profile(SEED_IDS.memberBeta)).member.points_balance;
+      assert.equal(pointsAfter, pointsBefore + deferredOrder.order.points_earned);
     } finally {
       await app.close();
     }

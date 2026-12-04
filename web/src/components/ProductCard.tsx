@@ -9,6 +9,7 @@ interface ProductCardProps {
   qty: number;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  onSelect?: (product: Product) => void;
   soldOut?: boolean;
   showTier?: boolean;
 }
@@ -18,6 +19,7 @@ export default function ProductCard({
   qty,
   onAdd,
   onDec,
+  onSelect,
   soldOut = product.soldOut ?? false,
   showTier = false,
 }: ProductCardProps) {
@@ -26,16 +28,37 @@ export default function ProductCard({
 
   return (
     <article className={`p-card${soldOut ? ' is-soldout' : ''}`}>
-      <div className="p-media">
-        <img src={product.img} alt={product.name} decoding="async" />
-        {isPromo ? <span className="p-disc tabular">-{pct}%</span> : null}
-        {product.jsm ? <span className="p-jsm">JSM</span> : null}
-      </div>
+      {onSelect ? (
+        <button
+          type="button"
+          className="p-media p-media-btn"
+          onClick={() => onSelect(product)}
+          aria-label={`Lihat detail ${product.name}`}
+        >
+          <img src={product.img} alt={product.name} decoding="async" />
+          {isPromo ? <span className="p-disc tabular">-{pct}%</span> : null}
+          {product.jsm ? <span className="p-jsm">JSM</span> : null}
+        </button>
+      ) : (
+        <div className="p-media">
+          <img src={product.img} alt={product.name} decoding="async" />
+          {isPromo ? <span className="p-disc tabular">-{pct}%</span> : null}
+          {product.jsm ? <span className="p-jsm">JSM</span> : null}
+        </div>
+      )}
       <div className="p-body">
         <p className="p-meta">
           {product.catLabel} · {product.unit}
         </p>
-        <h3>{product.name}</h3>
+        <h3>
+          {onSelect ? (
+            <button type="button" className="p-title-btn" onClick={() => onSelect(product)}>
+              {product.name}
+            </button>
+          ) : (
+            product.name
+          )}
+        </h3>
         <div className="p-price">
           {isPromo ? (
             <s className="tabular">{money(product.base)}</s>

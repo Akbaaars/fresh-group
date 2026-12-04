@@ -33,6 +33,7 @@ export const SEED_IDS = {
   memberBeta: '33333333-3333-4333-8333-333333333301',
   admin: '33333333-3333-4333-8333-333333333302',
   owner: '33333333-3333-4333-8333-333333333303',
+  courier: '33333333-3333-4333-8333-333333333304',
   products: {
     beras: '44444444-4444-4444-8444-444444444401',
     minyak: '44444444-4444-4444-8444-444444444402',
@@ -101,6 +102,7 @@ interface ProductSeed {
   name: string;
   category: string;
   unit: string;
+  description: string;
   imageUrl: string;
   isTebusMurah: boolean;
   tebusMinSpend: number | null;
@@ -288,6 +290,37 @@ function catalogImage(sku: string): string {
   return `/images/products/${sku}.png`;
 }
 
+export function buildProductDescription(
+  name: string,
+  category: string,
+  unit: string,
+  isTebusMurah = false,
+): string {
+  const tebusNote = isTebusMurah
+    ? ' Produk ini tersedia dengan harga spesial Tebus Murah setelah memenuhi syarat minimum belanja pada cabang aktif.'
+    : '';
+
+  if (category.includes('Buah')) {
+    return `${name} merupakan buah segar pilihan harian yang disortir langsung oleh tim kualitas Fresh Swalayan untuk menjaga rasa manis alami, aroma, dan tingkat kematangan terbaik. Dikemas higienis dalam satuan ${unit} agar aman selama pengantaran. Saran penyimpanan: simpan di laci pendingin kulkas (4–8°C) dan cuci bersih dengan air mengalir sebelum dikonsumsi.${tebusNote}`;
+  }
+  if (category.includes('Sayur')) {
+    return `${name} dipetik dan dikirim rutin dari mitra pemasok lokal agar tetap renyah, bersih, dan kaya nutrisi. Dikemas rapi dalam satuan ${unit} yang siap diolah untuk masakan harian keluarga. Saran penyimpanan: simpan dalam wadah tertutup atau chiller kulkas (2–6°C) dan segera konsumsi dalam 2–3 hari untuk kesegaran optimal.${tebusNote}`;
+  }
+  if (category.includes('Susu') || category.includes('Minum')) {
+    return `${name} diproses secara higienis dengan standar mutu terjaga untuk memenuhi kebutuhan hidrasi dan nutrisi keluarga setiap hari. Hadir dalam kemasan ${unit} yang tersegel rapat dan praktis disajikan. Saran penyimpanan: simpan di tempat sejuk dan kering jauh dari sinar matahari langsung; setelah dibuka, simpan di kulkas dan habiskan dalam 2–4 hari.${tebusNote}`;
+  }
+  if (category.includes('Makanan')) {
+    return `${name} dibuat dari bahan pilihan dengan cita rasa konsisten untuk menemani menu praktis dan camilan harian keluarga. Dikemas rapat dalam satuan ${unit} dengan tanggal kedaluwarsa terpantau di setiap cabang. Saran penyimpanan: simpan di tempat sejuk, kering, dan tertutup rapat setelah kemasan dibuka.${tebusNote}`;
+  }
+  if (category.includes('Perawatan')) {
+    return `${name} diformulasikan untuk perawatan kebersihan dan kenyamanan harian seluruh anggota keluarga dengan kualitas terjamin asli. Dikemas praktis dalam satuan ${unit} yang mudah digunakan dan disimpan. Saran penyimpanan: tutup rapat setelah pemakaian dan simpan di tempat kering pada suhu ruang serta hindari paparan panas berlebih.${tebusNote}`;
+  }
+  if (category.includes('Kebersihan') || category.includes('Rumah')) {
+    return `${name} membantu menjaga kebersihan rumah tangga secara efektif dan efisien dengan formula terpercaya. Hadir dalam kemasan ${unit} yang kuat dan tidak mudah bocor saat pengiriman. Saran penyimpanan: simpan di tempat kering pada suhu ruang, jauhkan dari jangkauan anak-anak dan bahan makanan.${tebusNote}`;
+  }
+  return `${name} merupakan bahan pokok berkualitas pilihan dengan mutu terjamin dan stok rutin di seluruh gerai Fresh Swalayan. Dikemas rapat dalam satuan ${unit} untuk menjaga kebersihan serta kualitas isi hingga ke dapur Anda. Saran penyimpanan: simpan di tempat sejuk, kering, dan terhindar dari sinar matahari langsung; tutup rapat kembali setelah dibuka.${tebusNote}`;
+}
+
 const CATALOG_PRODUCTS: ProductSeed[] = PRODUCT_CATALOG.map((product) => ({
   id: productIdForSku(product.sku),
   sku: product.sku,
@@ -295,6 +328,7 @@ const CATALOG_PRODUCTS: ProductSeed[] = PRODUCT_CATALOG.map((product) => ({
   name: product.name,
   category: product.category,
   unit: product.unit,
+  description: buildProductDescription(product.name, product.category, product.unit, false),
   imageUrl: catalogImage(product.sku),
   isTebusMurah: false,
   tebusMinSpend: null,
@@ -311,6 +345,12 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
     name: 'Vipco Minyak Goreng Sawit Pouch 1 Liter',
     category: 'Sembako & Bahan Pokok',
     unit: 'Pouch 1 Liter',
+    description: buildProductDescription(
+      'Vipco Minyak Goreng Sawit Pouch 1 Liter',
+      'Sembako & Bahan Pokok',
+      'Pouch 1 Liter',
+      true,
+    ),
     imageUrl: '/images/products/FG-SMB-002.png',
     isTebusMurah: true,
     tebusMinSpend: 50000,
@@ -325,6 +365,12 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
     name: 'Gulaku Gula Kristal Putih Premium 1 Kg',
     category: 'Sembako & Bahan Pokok',
     unit: 'Pack 1 Kg',
+    description: buildProductDescription(
+      'Gulaku Gula Kristal Putih Premium 1 Kg',
+      'Sembako & Bahan Pokok',
+      'Pack 1 Kg',
+      true,
+    ),
     imageUrl: '/images/products/FG-SMB-005.png',
     isTebusMurah: true,
     tebusMinSpend: 50000,
@@ -339,6 +385,12 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
     name: 'Frisian Flag Susu UHT Purefarm Full Cream 946 ml',
     category: 'Susu & Minuman',
     unit: 'Kotak 946 ml',
+    description: buildProductDescription(
+      'Frisian Flag Susu UHT Purefarm Full Cream 946 ml',
+      'Susu & Minuman',
+      'Kotak 946 ml',
+      true,
+    ),
     imageUrl: '/images/products/FG-MNM-001.png',
     isTebusMurah: true,
     tebusMinSpend: 50000,
@@ -348,7 +400,8 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
   },
 ];
 
-const PRODUCTS: ProductSeed[] = [...CATALOG_PRODUCTS, ...TEBUS_PRODUCTS];
+export const SEED_PRODUCTS = [...CATALOG_PRODUCTS, ...TEBUS_PRODUCTS];
+const PRODUCTS: ProductSeed[] = SEED_PRODUCTS;
 
 /**
  * Stok awal demo per cabang. FG-JMB-01 dipertahankan sesuai skenario uji
@@ -612,17 +665,34 @@ export async function applySeed(db: Queryable): Promise<void> {
     [SEED_IDS.owner],
   );
 
+  await db.query(
+    `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id, password_hash)
+     VALUES ($1, '081274009901', 'Rian Hidayat', 'FGC-JMB-01', 'courier', $2, $3)
+     ON CONFLICT (id) DO UPDATE SET
+       phone_number = EXCLUDED.phone_number,
+       full_name = EXCLUDED.full_name,
+       member_code = EXCLUDED.member_code,
+       role = EXCLUDED.role,
+       assigned_branch_id = EXCLUDED.assigned_branch_id,
+       password_hash = COALESCE(users.password_hash, EXCLUDED.password_hash)`,
+    [SEED_IDS.courier, SEED_IDS.branches.oneMayang, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
+  );
+
   for (const [productIndex, product] of PRODUCTS.entries()) {
     await db.query(
-      `INSERT INTO products (id, sku, barcode, name, category, unit, image_url,
+      `INSERT INTO products (id, sku, barcode, name, category, unit, description, image_url,
          is_tebus_murah, tebus_murah_min_spend)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (id) DO UPDATE SET
          sku = EXCLUDED.sku,
          barcode = EXCLUDED.barcode,
          name = EXCLUDED.name,
          category = EXCLUDED.category,
          unit = EXCLUDED.unit,
+         description = CASE
+           WHEN length(btrim(products.description)) = 0 THEN EXCLUDED.description
+           ELSE products.description
+         END,
          image_url = EXCLUDED.image_url,
          is_tebus_murah = EXCLUDED.is_tebus_murah,
          tebus_murah_min_spend = EXCLUDED.tebus_murah_min_spend`,
@@ -633,6 +703,7 @@ export async function applySeed(db: Queryable): Promise<void> {
         product.name,
         product.category,
         product.unit,
+        product.description,
         product.imageUrl,
         product.isTebusMurah,
         product.tebusMinSpend,

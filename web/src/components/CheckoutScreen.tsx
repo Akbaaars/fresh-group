@@ -4,19 +4,25 @@ import {
   ArrowLeft,
   ArrowRight,
   Banknote,
+  CalendarClock,
   Check,
   CheckCircle2,
+  Clock3,
   Coins,
   CreditCard,
   Info,
   MapPin,
+  Minus,
+  Plus,
   QrCode,
   ShieldCheck,
   ShoppingBasket,
   Store,
   Ticket,
+  Trash2,
   Truck,
   X,
+  Zap,
 } from 'lucide-react';
 import { getBranchDisplayDistance, getBranchOperationalStatus } from '../core/branch-logic';
 import type { Branch, Product, Voucher } from '../data/seed';
@@ -30,6 +36,7 @@ import {
   type ApiPaymentMethod,
   type CreateOrderPayload,
   type CreateOrderResult,
+  type DeliveryScheduleType,
 } from '../lib/api';
 import { firstOf } from '../lib/collections';
 import { triggerCelebration } from '../lib/confetti';
@@ -92,36 +99,18 @@ const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof Q
   { id: 'store', label: 'Bayar di Kasir Toko', hint: 'Bayar saat mengambil pesanan', Icon: Store },
 ];
 
-interface Slot {
-  id: string;
-  time: string;
-  dateLabel: string;
-  note?: string;
-}
+const DELIVERY_SLOTS = [
+  { id: 'morning', label: '09.00 – 11.00 WIB', hint: 'Pagi' },
+  { id: 'afternoon', label: '13.00 – 15.00 WIB', hint: 'Siang' },
+  { id: 'evening', label: '16.00 – 18.00 WIB', hint: 'Sore' },
+] as const;
 
-function buildSlots(): Slot[] {
+type ScheduleDay = 'Hari Ini' | 'Besok';
+
+function defaultCustomTime(): string {
   const now = new Date();
-  const dateOf = (offset: number) => {
-    const day = new Date(now);
-    day.setDate(day.getDate() + offset);
-    return day.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
-  };
-
-  const slots: Slot[] = [];
-  if (now.getHours() < 16) {
-    slots.push({
-      id: 'today',
-      time: '16.00–18.00',
-      dateLabel: `Hari ini, ${dateOf(0)}`,
-      note: 'Tercepat',
-    });
-  }
-  slots.push({ id: 'tomorrow-am', time: '08.00–10.00', dateLabel: `Besok, ${dateOf(1)}` });
-  slots.push({ id: 'tomorrow-pm', time: '16.00–18.00', dateLabel: `Besok, ${dateOf(1)}` });
-  if (slots.length < 3) {
-    slots.push({ id: 'after-am', time: '08.00–10.00', dateLabel: dateOf(2) });
-  }
-  return slots;
+  const nextHour = Math.min(20, Math.max(9, now.getHours() + 2));
+  return `${String(nextHour).padStart(2, '0')}:00`;
 }
 
 interface CheckoutScreenProps {
@@ -137,6 +126,8 @@ interface CheckoutScreenProps {
   onEditAddress?: () => void;
   onOpenBranch?: () => void;
   onToggleItem?: (id: string) => void;
+  onAdd?: (id: string) => void;
+  onDec?: (id: string) => void;
   onRemoveItem?: (id: string) => void;
   walletVouchers?: readonly VoucherWalletItem[];
   appliedVoucherCode?: string | null;
@@ -171,6 +162,8 @@ export default function CheckoutScreen({
   onEditAddress,
   onOpenBranch,
   onToggleItem,
+  onAdd,
+  onDec,
   onRemoveItem,
   walletVouchers,
   appliedVoucherCode,
@@ -187,9 +180,14 @@ export default function CheckoutScreen({
   const pickup = fulfillment === 'pickup';
   const branchStatus = getBranchOperationalStatus(branch);
   const branchDistance = getBranchDisplayDistance(branch, userCoords);
-  const [slots] = useState<Slot[]>(buildSlots);
-  const [slotId, setSlotId] = useState('');
-  const [payment, setPayment] = useState<Payment>('qris');
+  const [scheduleType, setScheduleType] = useState<DeliveryScheduleType>('instant');
+  const [slotDay, setSlotDay] = useState<ScheduleDay>('Hari Ini');
+  const [slotId, setSlotId] = useState<string>(firstOf(DELIVERY_SLOTS).id);
+  const [customDay, setCustomDay] = useState<ScheduleDay>('Hari Ini');
+  const [customTime, setCustomTime] = useState<string>(defaultCustomTime);
+  const [customTimeNote, setCustomTimeNote] = useState('');
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [payment, setPayment] = useState<Payment>(() => (pickup ? 'store' : 'cod'));
   const [localVoucherCode, setLocalVoucherCode] = useState<string | null>(null);
   const voucherCode = appliedVoucherCode !== undefined ? appliedVoucherCode : localVoucherCode;
   const setVoucherCode = (next: string | null) => {
@@ -310,8 +308,25 @@ export default function CheckoutScreen({
     isPrimary: true,
   };
 
-  const activeSlot = slots.find((slot) => slot.id === slotId) ?? firstOf(slots);
-  const paymentLabel = PAYMENTS.find((method) => method.id === payment)?.label ?? '';
+  const activeSlot = DELIVERY_SLOTS.find((slot) => slot.id === slotId) ?? firstOf(DELIVERY_SLOTS);
+  const trimmedCustomNote = customTimeNote.trim();
+  const formattedCustomTime = customTime.trim()
+    ? `${customDay}, ${customTime.trim().replace(':', '.')} WIB${trimmedCustomNote ? ` · ${trimmedCustomNote}` : ''}`
+    : '';
+  const deliverySlotLabel =
+    scheduleType === 'instant'
+      ? 'Secepatnya (30–60 Menit)'
+      : scheduleType === 'slot'
+        ? `${slotDay}, ${activeSlot.label}`
+        : formattedCustomTime || 'Waktu Custom';
+
+  const visiblePayments = useMemo(
+    () => PAYMENTS.filter((method) => (pickup ? method.id !== 'cod' : method.id !== 'store')),
+    [pickup],
+  );
+  const activePayment: Payment =
+    pickup && payment === 'cod' ? 'store' : !pickup && payment === 'store' ? 'cod' : payment;
+  const paymentLabel = PAYMENTS.find((method) => method.id === activePayment)?.label ?? '';
   const voucherSummary = selectedVoucher
     ? selectedVoucher.kind === 'fixed'
       ? `${selectedVoucher.code} · −${money(voucherDiscount)}`
@@ -320,8 +335,13 @@ export default function CheckoutScreen({
 
   const changeFulfillment = (next: Fulfillment) => {
     onFulfillment(next);
-    if (next === 'pickup' && selectedVoucher?.kind === 'shipping') setVoucherCode(null);
-    if (next === 'delivery' && payment === 'store') setPayment('qris');
+    setScheduleError(null);
+    if (next === 'pickup') {
+      if (selectedVoucher?.kind === 'shipping') setVoucherCode(null);
+      if (payment === 'cod') setPayment('store');
+    } else if (payment === 'store') {
+      setPayment('cod');
+    }
   };
 
   useDialogInteractions(review, () => setReview(false));
@@ -332,6 +352,11 @@ export default function CheckoutScreen({
       onLogin();
       return;
     }
+    if (!pickup && scheduleType === 'custom' && !customTime.trim()) {
+      setScheduleError('Pilih jam pengantaran custom terlebih dahulu.');
+      return;
+    }
+    setScheduleError(null);
     setSubmitError(null);
     setReview(true);
   };
@@ -344,6 +369,10 @@ export default function CheckoutScreen({
       );
       return;
     }
+    if (!pickup && scheduleType === 'custom' && !formattedCustomTime) {
+      setSubmitError('Pilih jam pengantaran custom terlebih dahulu.');
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
@@ -351,9 +380,15 @@ export default function CheckoutScreen({
       const payload: CreateOrderPayload = {
         branch_id: branchApiId(branch.id),
         fulfillment_type: fulfillment,
-        delivery_address: pickup ? undefined : effectiveAddress.streetDetail,
-        delivery_slot: `${activeSlot.dateLabel} · ${activeSlot.time}`,
-        payment_method: PAYMENT_TO_API[payment],
+        ...(pickup
+          ? {}
+          : {
+              delivery_address: effectiveAddress.streetDetail,
+              delivery_schedule_type: scheduleType,
+              delivery_slot: deliverySlotLabel,
+              ...(scheduleType === 'custom' ? { delivery_custom_time: formattedCustomTime } : {}),
+            }),
+        payment_method: PAYMENT_TO_API[activePayment],
         voucher_code:
           selectedVoucher && selectedVoucher.source !== 'tukar_poin'
             ? selectedVoucher.code
@@ -395,9 +430,16 @@ export default function CheckoutScreen({
               {createdOrder.order_number}
             </h1>
             <p className="cs-meta">
-              {createdOrder.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Pesan antar'} ·{' '}
-              {createdOrder.delivery_slot} ·{' '}
-              {PAYMENT_LABELS[createdOrder.payment_method] ?? 'Metode pembayaran'}
+              {createdOrder.fulfillment_type === 'pickup' ? 'Ambil di Toko' : 'Pesan Antar'}
+              {createdOrder.fulfillment_type === 'delivery'
+                ? ` · ${
+                    createdOrder.delivery_schedule_type === 'custom' &&
+                    createdOrder.delivery_custom_time
+                      ? `${createdOrder.delivery_custom_time} (Waktu Custom)`
+                      : createdOrder.delivery_slot
+                  }`
+                : ''}{' '}
+              · {PAYMENT_LABELS[createdOrder.payment_method] ?? 'Metode pembayaran'}
             </p>
             <dl className="review-list">
               <div>
@@ -407,7 +449,11 @@ export default function CheckoutScreen({
               <div>
                 <dt>Ongkos Kirim</dt>
                 <dd className="tabular">
-                  {createdOrder.shipping_fee === 0 ? 'Gratis' : money(createdOrder.shipping_fee)}
+                  {createdOrder.fulfillment_type === 'pickup'
+                    ? 'Rp 0'
+                    : createdOrder.shipping_fee === 0
+                      ? 'Gratis'
+                      : money(createdOrder.shipping_fee)}
                 </dd>
               </div>
               <div>
@@ -503,36 +549,8 @@ export default function CheckoutScreen({
           <div className="checkout-grid">
             <div className="checkout-col">
               <section className="checkout-card" aria-labelledby="co-fulfill">
-                <h2 id="co-fulfill">Metode pemenuhan</h2>
-                <div className="pickup-branch">
-                  <span className="pb-ico">
-                    {pickup ? (
-                      <Store size={15} aria-hidden="true" />
-                    ) : (
-                      <MapPin size={15} aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="pb-info">
-                    <strong>{branch.name}</strong>
-                    <small>
-                      {branch.city} · <span className="tabular">{branchDistance}</span> ·{' '}
-                      {branchStatus.label}{' '}
-                      <span className="tabular">{branchStatus.hoursLabel}</span>
-                    </small>
-                  </span>
-                  {onOpenBranch ? (
-                    <motion.button
-                      className="feature-branch-change-btn"
-                      type="button"
-                      onClick={onOpenBranch}
-                      whileTap={tap}
-                      transition={quick}
-                    >
-                      Ganti
-                    </motion.button>
-                  ) : null}
-                </div>
-                <div className="seg" role="radiogroup" aria-label="Metode pemenuhan">
+                <h2 id="co-fulfill">Pilih Layanan</h2>
+                <div className="seg" role="radiogroup" aria-label="Metode layanan pesanan">
                   <motion.button
                     type="button"
                     role="radio"
@@ -549,7 +567,7 @@ export default function CheckoutScreen({
                         transition={spring}
                       />
                     ) : null}
-                    <Truck size={14} aria-hidden="true" />
+                    <Truck size={14} strokeWidth={1.75} aria-hidden="true" />
                     <span>Pesan Antar</span>
                   </motion.button>
                   <motion.button
@@ -568,100 +586,298 @@ export default function CheckoutScreen({
                         transition={spring}
                       />
                     ) : null}
-                    <Store size={14} aria-hidden="true" />
-                    <span>Ambil di toko</span>
+                    <Store size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Ambil di Toko</span>
                   </motion.button>
                 </div>
               </section>
 
-              <section className="checkout-card" aria-labelledby="co-address">
-                <h2 id="co-address">{pickup ? 'Lokasi pengambilan' : 'Alamat pengiriman'}</h2>
-                <div className="address-card">
-                  <span className="pb-ico">
-                    {pickup ? (
-                      <Store size={15} aria-hidden="true" />
-                    ) : (
-                      <MapPin size={15} aria-hidden="true" />
-                    )}
-                  </span>
-                  <div>
-                    <strong>
-                      {pickup
-                        ? `Fresh Swalayan ${branch.name}`
-                        : `${effectiveAddress.label} · ${effectiveAddress.recipientName}`}
-                    </strong>
-                    <p>
-                      {pickup
-                        ? `${branch.address} · Buka ${branch.hours}`
-                        : `${effectiveAddress.whatsapp} · ${effectiveAddress.streetDetail}`}
-                    </p>
-                  </div>
-                </div>
-                {pickup ? null : (
-                  <div className="feature-co-addr-foot">
-                    <p className="field-hint">Alamat utama akun Anda ({effectiveAddress.city}).</p>
-                    {onEditAddress ? (
-                      <button className="text-link" type="button" onClick={onEditAddress}>
-                        Ubah alamat
-                      </button>
+              {pickup ? (
+                <section className="checkout-card" aria-labelledby="co-pickup-store">
+                  <div className="co-card-head-inline">
+                    <h2 id="co-pickup-store">Lokasi Gerai Pengambilan</h2>
+                    {onOpenBranch ? (
+                      <motion.button
+                        className="feature-branch-change-btn"
+                        type="button"
+                        onClick={onOpenBranch}
+                        whileTap={tap}
+                        transition={quick}
+                      >
+                        Ganti
+                      </motion.button>
                     ) : null}
                   </div>
-                )}
-              </section>
+                  <div className="address-card">
+                    <span className="pb-ico">
+                      <Store size={15} strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <strong>{branch.name}</strong>
+                      <p>{branch.address}</p>
+                      <p className="co-pickup-meta tabular">
+                        {branch.city} · {branchDistance} · {branchStatus.label}{' '}
+                        {branchStatus.hoursLabel}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="co-pickup-ship-pill tabular">
+                    <span>Ongkos Kirim</span>
+                    <strong>Rp 0</strong>
+                  </div>
+                </section>
+              ) : (
+                <>
+                  <section className="checkout-card" aria-labelledby="co-address">
+                    <div className="co-card-head-inline">
+                      <h2 id="co-address">Alamat Pengantaran</h2>
+                      {onOpenBranch ? (
+                        <button
+                          className="feature-branch-change-btn"
+                          type="button"
+                          onClick={onOpenBranch}
+                        >
+                          Gerai: {branch.name}
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="address-card">
+                      <span className="pb-ico">
+                        <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                      </span>
+                      <div>
+                        <strong>
+                          {effectiveAddress.label} · {effectiveAddress.recipientName}
+                        </strong>
+                        <p className="tabular">{effectiveAddress.whatsapp}</p>
+                        <p>{effectiveAddress.streetDetail}</p>
+                      </div>
+                    </div>
+                    <div className="feature-co-addr-foot">
+                      <p className="field-hint">
+                        Alamat utama akun Anda ({effectiveAddress.city}).
+                      </p>
+                      {onEditAddress ? (
+                        <button className="text-link" type="button" onClick={onEditAddress}>
+                          Ubah Alamat
+                        </button>
+                      ) : null}
+                    </div>
+                  </section>
 
-              <section className="checkout-card" aria-labelledby="co-slot">
-                <h2 id="co-slot">
-                  {pickup ? 'Pilih Waktu Pengambilan' : 'Pilih Waktu Pengantaran'}
-                </h2>
-                <div className="slot-list" role="radiogroup" aria-label="Jadwal pesanan">
-                  {slots.map((slot) => {
-                    const active = slot.id === activeSlot.id;
-                    return (
+                  <section className="checkout-card" aria-labelledby="co-slot">
+                    <h2 id="co-slot">
+                      Opsi Waktu Pengantaran <span className="co-muted">· opsional</span>
+                    </h2>
+                    <div
+                      className="co-schedule-list"
+                      role="radiogroup"
+                      aria-label="Opsi waktu pengantaran"
+                    >
                       <button
-                        key={slot.id}
                         type="button"
                         role="radio"
-                        aria-checked={active}
-                        className={`slot${active ? ' is-active' : ''}`}
-                        onClick={() => setSlotId(slot.id)}
+                        aria-checked={scheduleType === 'instant'}
+                        className={`slot${scheduleType === 'instant' ? ' is-active' : ''}`}
+                        onClick={() => {
+                          setScheduleType('instant');
+                          setScheduleError(null);
+                        }}
                       >
                         <span className="slot-dot" aria-hidden="true" />
                         <span className="slot-txt">
-                          <strong>{slot.time}</strong>
-                          <small>{slot.dateLabel}</small>
+                          <strong>
+                            <Zap size={13} strokeWidth={1.75} aria-hidden="true" /> Secepatnya
+                            (30–60 Menit)
+                          </strong>
+                          <small>Kurir toko mengantar segera setelah pesanan dikemas</small>
                         </span>
-                        {slot.note ? <span className="slot-note">{slot.note}</span> : null}
+                        <span className="slot-note">Bawaan</span>
                       </button>
-                    );
-                  })}
-                </div>
-              </section>
+
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={scheduleType === 'slot'}
+                        className={`slot${scheduleType === 'slot' ? ' is-active' : ''}`}
+                        onClick={() => {
+                          setScheduleType('slot');
+                          setScheduleError(null);
+                        }}
+                      >
+                        <span className="slot-dot" aria-hidden="true" />
+                        <span className="slot-txt">
+                          <strong>
+                            <Clock3 size={13} strokeWidth={1.75} aria-hidden="true" /> Pilih Slot
+                            Jadwal
+                          </strong>
+                          <small>Tentukan rentang jam pengantaran yang nyaman</small>
+                        </span>
+                      </button>
+
+                      {scheduleType === 'slot' ? (
+                        <div className="co-schedule-panel">
+                          <div className="co-day-chips" role="group" aria-label="Pilih hari slot">
+                            {(['Hari Ini', 'Besok'] as const).map((day) => (
+                              <button
+                                key={day}
+                                type="button"
+                                className={`co-day-chip${slotDay === day ? ' is-active' : ''}`}
+                                aria-pressed={slotDay === day}
+                                onClick={() => setSlotDay(day)}
+                              >
+                                {day}
+                              </button>
+                            ))}
+                          </div>
+                          <div
+                            className="co-slot-grid"
+                            role="radiogroup"
+                            aria-label="Rentang waktu"
+                          >
+                            {DELIVERY_SLOTS.map((slot) => {
+                              const active = slot.id === activeSlot.id;
+                              return (
+                                <button
+                                  key={slot.id}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={active}
+                                  className={`co-slot-btn${active ? ' is-active' : ''}`}
+                                  onClick={() => setSlotId(slot.id)}
+                                >
+                                  <strong className="tabular">{slot.label}</strong>
+                                  <small>{slot.hint}</small>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={scheduleType === 'custom'}
+                        className={`slot${scheduleType === 'custom' ? ' is-active' : ''}`}
+                        onClick={() => {
+                          setScheduleType('custom');
+                          setScheduleError(null);
+                        }}
+                      >
+                        <span className="slot-dot" aria-hidden="true" />
+                        <span className="slot-txt">
+                          <strong>
+                            <CalendarClock size={13} strokeWidth={1.75} aria-hidden="true" /> Waktu
+                            Custom
+                          </strong>
+                          <small>Atur hari, jam, dan catatan waktu pengantaran khusus</small>
+                        </span>
+                      </button>
+
+                      {scheduleType === 'custom' ? (
+                        <div className="co-schedule-panel co-custom-panel">
+                          <div className="co-day-chips" role="group" aria-label="Pilih hari custom">
+                            {(['Hari Ini', 'Besok'] as const).map((day) => (
+                              <button
+                                key={day}
+                                type="button"
+                                className={`co-day-chip${customDay === day ? ' is-active' : ''}`}
+                                aria-pressed={customDay === day}
+                                onClick={() => setCustomDay(day)}
+                              >
+                                {day}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="co-custom-fields">
+                            <label className="co-custom-field" htmlFor="co-custom-time-input">
+                              <span>Jam Pengantaran (WIB)</span>
+                              <input
+                                id="co-custom-time-input"
+                                type="time"
+                                className="co-time-input tabular"
+                                value={customTime}
+                                onChange={(event) => {
+                                  setCustomTime(event.target.value);
+                                  setScheduleError(null);
+                                }}
+                                required
+                              />
+                            </label>
+                            <label className="co-custom-field" htmlFor="co-custom-note-input">
+                              <span>Catatan waktu singkat (opsional)</span>
+                              <input
+                                id="co-custom-note-input"
+                                type="text"
+                                className="co-text-input"
+                                maxLength={60}
+                                value={customTimeNote}
+                                onChange={(event) => setCustomTimeNote(event.target.value)}
+                                placeholder="Misal: hubungi sebelum tiba"
+                              />
+                            </label>
+                          </div>
+                          {formattedCustomTime ? (
+                            <p className="co-custom-preview tabular">
+                              Jadwal dipilih: <strong>{formattedCustomTime}</strong>
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                    {scheduleError ? (
+                      <p className="form-error" role="alert">
+                        {scheduleError}
+                      </p>
+                    ) : null}
+                  </section>
+
+                  <section className="checkout-card" aria-labelledby="co-courier-info">
+                    <h2 id="co-courier-info">Pengantaran Kurir Toko</h2>
+                    <div className="co-courier-box">
+                      <span className="pb-ico">
+                        <Truck size={15} strokeWidth={1.75} aria-hidden="true" />
+                      </span>
+                      <div className="co-courier-copy">
+                        <strong>Kurir {branch.name}</strong>
+                        <p>
+                          Diantar langsung dari gerai {branch.city} ({branchDistance}). Gratis
+                          ongkir untuk belanja minimal{' '}
+                          <span className="tabular">{money(branch.freeShip)}</span>.
+                        </p>
+                      </div>
+                      <strong className={`co-courier-fee tabular${shippingFree ? ' is-free' : ''}`}>
+                        {shippingFree ? 'Gratis' : money(effectiveShipping)}
+                      </strong>
+                    </div>
+                  </section>
+                </>
+              )}
 
               <section className="checkout-card" aria-labelledby="co-pay">
                 <h2 id="co-pay">Pembayaran</h2>
                 <div className="pay-list" role="radiogroup" aria-label="Metode pembayaran">
-                  {PAYMENTS.map(({ id, label, hint, Icon }) => {
-                    const disabled = id === 'store' && !pickup;
-                    const active = payment === id;
+                  {visiblePayments.map(({ id, label, hint, Icon }) => {
+                    const active = activePayment === id;
                     return (
                       <button
                         key={id}
                         type="button"
                         role="radio"
                         aria-checked={active}
-                        disabled={disabled}
                         className={`pay-row${active ? ' is-active' : ''}`}
                         onClick={() => setPayment(id)}
                       >
                         <span className="pay-ico">
-                          <Icon size={15} aria-hidden="true" />
+                          <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
                         </span>
                         <span className="pay-txt">
                           <strong>{label}</strong>
-                          <small>{disabled ? 'Khusus pengambilan di toko' : hint}</small>
+                          <small>{hint}</small>
                         </span>
                         <span className="pay-check" aria-hidden="true">
-                          {active ? <Check size={13} /> : null}
+                          {active ? <Check size={13} strokeWidth={1.75} /> : null}
                         </span>
                       </button>
                     );
@@ -744,27 +960,50 @@ export default function CheckoutScreen({
                         <img src={product.img} alt="" decoding="async" />
                         <div className="si-info">
                           <strong>{product.name}</strong>
-                          <span>
-                            <span className="tabular">{money(product.price)}</span> ·{' '}
-                            <span className="tabular">{qty}×</span>
-                          </span>
+                          <span className="tabular">{money(product.price)}</span>
                           {hasBranchPriceDiff ? (
                             <span className="sum-item-price-note">Harga menyesuaikan cabang</span>
                           ) : null}
                           {!isAvailableItem ? (
                             <span className="sum-item-oos-badge">Stok Habis di Cabang Ini</span>
                           ) : null}
+                          {isAvailableItem && onAdd && onDec ? (
+                            <div
+                              className="sum-item-stepper"
+                              role="group"
+                              aria-label={`Jumlah ${product.name}`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => onDec(product.id)}
+                                aria-label={`Kurangi ${product.name}`}
+                              >
+                                <Minus size={12} strokeWidth={1.75} aria-hidden="true" />
+                              </button>
+                              <span className="tabular">{qty}</span>
+                              <button
+                                type="button"
+                                onClick={() => onAdd(product.id)}
+                                aria-label={`Tambah ${product.name}`}
+                              >
+                                <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="tabular">{qty}×</span>
+                          )}
                         </div>
                         <div className="sum-item-actions">
                           <b className="tabular">{money(product.price * qty)}</b>
-                          {!isAvailableItem && onRemoveItem ? (
+                          {onRemoveItem ? (
                             <button
                               type="button"
-                              className="sum-item-remove"
+                              className="sum-item-trash"
                               onClick={() => onRemoveItem(product.id)}
                               aria-label={`Hapus ${product.name} dari keranjang`}
+                              title="Hapus dari keranjang"
                             >
-                              Hapus
+                              <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
                             </button>
                           ) : null}
                         </div>
@@ -880,7 +1119,7 @@ export default function CheckoutScreen({
                     <span>Ongkos Kirim</span>
                     <span className={`tabular${effectiveShipping === 0 ? ' is-free' : ''}`}>
                       {pickup
-                        ? 'Ambil di toko'
+                        ? 'Rp 0'
                         : effectiveShipping === 0
                           ? 'Gratis'
                           : money(effectiveShipping)}
@@ -993,25 +1232,32 @@ export default function CheckoutScreen({
               <div className="sheet-body">
                 <dl className="review-list">
                   <div>
-                    <dt>Metode</dt>
+                    <dt>Layanan</dt>
                     <dd>
-                      {pickup ? 'Ambil di toko' : 'Pesan antar'} · {branch.name}
+                      {pickup ? 'Ambil di Toko' : 'Pesan Antar'} · {branch.name}
                     </dd>
                   </div>
                   <div>
-                    <dt>{pickup ? 'Lokasi' : 'Alamat'}</dt>
+                    <dt>{pickup ? 'Lokasi Gerai' : 'Alamat'}</dt>
                     <dd>
                       {pickup
-                        ? branch.address
+                        ? `${branch.address} (${branch.hours})`
                         : `${effectiveAddress.recipientName} · ${effectiveAddress.streetDetail}`}
                     </dd>
                   </div>
-                  <div>
-                    <dt>Jadwal</dt>
-                    <dd>
-                      {activeSlot.time} · {activeSlot.dateLabel}
-                    </dd>
-                  </div>
+                  {pickup ? null : (
+                    <div>
+                      <dt>Waktu Pengantaran</dt>
+                      <dd className="tabular">
+                        {deliverySlotLabel}
+                        {scheduleType === 'custom' ? (
+                          <span className="courier-custom-badge order-custom-inline">
+                            Waktu Custom
+                          </span>
+                        ) : null}
+                      </dd>
+                    </div>
+                  )}
                   <div>
                     <dt>Pembayaran</dt>
                     <dd>{paymentLabel}</dd>

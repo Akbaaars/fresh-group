@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DATABASE, type Database, type Queryable } from '../database/database.types.js';
-import type { CreateOrderInput } from './orders.schema.js';
+import type { CreateOrderInput, DeliveryScheduleType } from './orders.schema.js';
 import {
   calculateOrderTotals,
   OrderRuleError,
@@ -62,9 +62,12 @@ interface OrderRow {
   idempotency_key: string;
   user_id: string;
   branch_id: string;
+  courier_id: string | null;
   fulfillment_type: 'delivery' | 'pickup';
   delivery_address: string | null;
   delivery_slot: string;
+  delivery_schedule_type: DeliveryScheduleType;
+  delivery_custom_time: string | null;
   subtotal: string;
   discount_amount: string;
   points_redeemed: number;
@@ -124,9 +127,12 @@ export interface OrderResponse {
     id: string;
     order_number: string;
     branch_id: string;
+    courier_id: string | null;
     fulfillment_type: 'delivery' | 'pickup';
     delivery_address: string | null;
     delivery_slot: string;
+    delivery_schedule_type: DeliveryScheduleType;
+    delivery_custom_time: string | null;
     subtotal: number;
     discount_amount: number;
     points_redeemed: number;
@@ -471,18 +477,32 @@ export class OrdersService {
       new Date(),
     )}-${String(Number(sequence)).padStart(4, '0')}`;
 
-    const deliveryAddress =
-      input.fulfillment_type === 'pickup' ? null : (input.delivery_address ?? null);
+    const isPickup = input.fulfillment_type === 'pickup';
+    const deliveryAddress = isPickup ? null : (input.delivery_address ?? null);
+    const deliveryScheduleType: DeliveryScheduleType = isPickup
+      ? 'instant'
+      : (input.delivery_schedule_type ?? 'instant');
+    const deliveryCustomTime =
+      !isPickup && deliveryScheduleType === 'custom'
+        ? input.delivery_custom_time?.trim() || null
+        : null;
+    const deliverySlot = isPickup
+      ? input.delivery_slot?.trim() || 'Ambil di toko'
+      : deliveryScheduleType === 'custom'
+        ? input.delivery_slot?.trim() || deliveryCustomTime || 'Waktu Custom'
+        : input.delivery_slot?.trim() || 'Secepatnya (30–60 Menit)';
 
     const orderResult = await tx.query<OrderRow>(
       `INSERT INTO orders (
          order_number, idempotency_key, user_id, branch_id, fulfillment_type,
-         delivery_address, delivery_slot, subtotal, discount_amount, points_redeemed,
+         delivery_address, delivery_slot, delivery_schedule_type, delivery_custom_time,
+         subtotal, discount_amount, points_redeemed,
          shipping_fee, grand_total, points_earned, payment_method, voucher_id
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-       RETURNING id, order_number, idempotency_key, user_id, branch_id, fulfillment_type,
-         delivery_address, delivery_slot, subtotal, discount_amount, points_redeemed,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+       RETURNING id, order_number, idempotency_key, user_id, branch_id, courier_id,
+         fulfillment_type, delivery_address, delivery_slot, delivery_schedule_type,
+         delivery_custom_time, subtotal, discount_amount, points_redeemed,
          shipping_fee, grand_total, points_earned, payment_method, payment_status,
          order_status, pos_sync_status, created_at`,
       [
@@ -492,7 +512,9 @@ export class OrdersService {
         branch.id,
         input.fulfillment_type,
         deliveryAddress,
-        input.delivery_slot,
+        deliverySlot,
+        deliveryScheduleType,
+        deliveryCustomTime,
         totals.subtotal,
         totals.discountAmount,
         totals.pointsRedeemed,
@@ -622,9 +644,12 @@ export class OrdersService {
       id: order.id,
       order_number: order.order_number,
       branch_id: order.branch_id,
+      courier_id: order.courier_id ?? null,
       fulfillment_type: order.fulfillment_type,
       delivery_address: order.delivery_address,
       delivery_slot: order.delivery_slot,
+      delivery_schedule_type: order.delivery_schedule_type ?? 'instant',
+      delivery_custom_time: order.delivery_custom_time ?? null,
       subtotal: readAmount(order.subtotal, 'subtotal'),
       discount_amount: readAmount(order.discount_amount, 'diskon'),
       points_redeemed: order.points_redeemed,

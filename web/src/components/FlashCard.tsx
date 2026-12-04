@@ -11,6 +11,7 @@ interface FlashCardProps {
   soldOut?: boolean;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  onSelect?: (product: Product) => void;
 }
 
 export default function FlashCard({
@@ -19,15 +20,36 @@ export default function FlashCard({
   soldOut = product.soldOut ?? false,
   onAdd,
   onDec,
+  onSelect,
 }: FlashCardProps) {
   return (
     <article className="f-card">
-      <div className="f-media">
-        <img src={product.img} alt={product.name} decoding="async" />
-        <span className="f-disc">-{discountPercent(product)}%</span>
-      </div>
+      {onSelect ? (
+        <button
+          type="button"
+          className="f-media f-media-btn"
+          onClick={() => onSelect(product)}
+          aria-label={`Lihat detail ${product.name}`}
+        >
+          <img src={product.img} alt={product.name} decoding="async" />
+          <span className="f-disc">-{discountPercent(product)}%</span>
+        </button>
+      ) : (
+        <div className="f-media">
+          <img src={product.img} alt={product.name} decoding="async" />
+          <span className="f-disc">-{discountPercent(product)}%</span>
+        </div>
+      )}
       <div className="f-body">
-        <h3>{product.name}</h3>
+        <h3>
+          {onSelect ? (
+            <button type="button" className="p-title-btn" onClick={() => onSelect(product)}>
+              {product.name}
+            </button>
+          ) : (
+            product.name
+          )}
+        </h3>
         <div className="f-price">
           <s className="tabular">{money(product.base)}</s>
           <strong className="tabular">

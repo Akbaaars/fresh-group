@@ -6,7 +6,7 @@ import { hashPassword } from '../auth/password.js';
 import { env } from '../config/env.js';
 import type { Queryable } from './database.types.js';
 import { resolvePgSsl } from './pg-config.js';
-import { applySeed, DEFAULT_MEMBER_SEED_PASSWORD, SEED_IDS } from './seed-data.js';
+import { applySeed, DEFAULT_MEMBER_SEED_PASSWORD, SEED_IDS, SEED_PRODUCTS } from './seed-data.js';
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations', import.meta.url));
 const DB_CONNECT_TIMEOUT_MS = 10_000;
@@ -105,6 +105,27 @@ export async function ensureDemoSeedIfIncomplete(
       );
       if ((updated.rowCount ?? 0) > 0) {
         log('+ Kata sandi awal member Budi Santoso diterapkan');
+      }
+      await client.query(
+        `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id, password_hash)
+         VALUES ($1, '081274009901', 'Rian Hidayat', 'FGC-JMB-01', 'courier', $2, $3)
+         ON CONFLICT (id) DO UPDATE SET
+           role = EXCLUDED.role,
+           assigned_branch_id = EXCLUDED.assigned_branch_id,
+           password_hash = COALESCE(users.password_hash, EXCLUDED.password_hash)`,
+        [SEED_IDS.courier, SEED_IDS.branches.oneMayang, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
+      );
+      let descUpdated = 0;
+      for (const product of SEED_PRODUCTS) {
+        const res = await client.query(
+          `UPDATE products SET description = $2
+           WHERE id = $1 AND length(btrim(description)) = 0`,
+          [product.id, product.description],
+        );
+        descUpdated += res.rowCount ?? 0;
+      }
+      if (descUpdated > 0) {
+        log(`+ Deskripsi ${descUpdated} produk diisi otomatis`);
       }
       log(`= Seed cabang sudah lengkap (${total} cabang aktif)`);
       return;

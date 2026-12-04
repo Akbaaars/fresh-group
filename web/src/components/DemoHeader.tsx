@@ -13,7 +13,9 @@ export default function DemoHeader({ role, branch, onExit }: DemoHeaderProps) {
   const subtitle =
     role === 'admin' && branch
       ? `Operasional Toko · ${branch.name}, ${branch.city}`
-      : 'Ringkasan Bisnis';
+      : role === 'courier' && branch
+        ? `Kurir Pengantaran · ${branch.name}, ${branch.city}`
+        : 'Ringkasan Bisnis';
 
   return (
     <header className="app-head">

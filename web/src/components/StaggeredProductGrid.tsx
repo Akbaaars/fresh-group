@@ -11,6 +11,7 @@ interface StaggeredProductGridProps {
   availability: Record<string, boolean>;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  onSelectProduct?: (product: Product) => void;
   showTier?: boolean;
   skeletonCount?: number;
 }
@@ -41,6 +42,7 @@ export default function StaggeredProductGrid({
   availability,
   onAdd,
   onDec,
+  onSelectProduct,
   showTier = false,
   skeletonCount = 6,
 }: StaggeredProductGridProps) {
@@ -93,6 +95,7 @@ export default function StaggeredProductGrid({
             soldOut={availability[product.id] === false}
             onAdd={onAdd}
             onDec={onDec}
+            onSelect={onSelectProduct}
             showTier={showTier}
           />
         </motion.div>

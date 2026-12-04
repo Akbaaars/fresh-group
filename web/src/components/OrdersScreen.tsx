@@ -6,6 +6,7 @@ import { BRANCHES, MEMBER } from '../data/seed';
 import { firstOf } from '../lib/collections';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
 import type { OrderCancellationRecord, OrderReviewRecord } from '../features/order-detail/schema';
+import type { CourierStatusOverride } from './CourierScreen';
 
 const OnlineOrderDetailSheet = lazy(
   () => import('../features/order-detail/OnlineOrderDetailSheet'),
@@ -85,6 +86,7 @@ interface OrdersScreenProps {
   customerWhatsapp?: string;
   cancellations?: Record<string, OrderCancellationRecord>;
   reviews?: Record<string, OrderReviewRecord>;
+  statusOverrides?: Record<string, CourierStatusOverride>;
   onCancelOrder?: (orderId: string, reason: string, note: string) => void;
   onSubmitReview?: (orderId: string, rating: number, comment: string) => void;
   onReorderItems?: (items: Array<{ id: string; qty: number }>) => void;
@@ -102,6 +104,7 @@ export default function OrdersScreen({
   customerWhatsapp,
   cancellations = {},
   reviews = {},
+  statusOverrides = {},
   onCancelOrder = () => undefined,
   onSubmitReview = () => undefined,
   onReorderItems = () => undefined,
@@ -290,14 +293,28 @@ export default function OrdersScreen({
           ) : (
             <div className="order-list">
               {orders.map((order) => {
-                const effectiveStatus = cancellations[order.id] ? 'cancelled' : order.order_status;
+                const override = statusOverrides[order.id];
+                const effectiveOrder: ApiOrder = override
+                  ? {
+                      ...order,
+                      order_status: override.status,
+                      payment_status: override.paymentStatus ?? order.payment_status,
+                    }
+                  : order;
+                const effectiveStatus = cancellations[order.id]
+                  ? 'cancelled'
+                  : effectiveOrder.order_status;
                 const isActiveStatus =
                   effectiveStatus !== 'completed' && effectiveStatus !== 'cancelled';
+                const scheduleText =
+                  order.delivery_schedule_type === 'custom' && order.delivery_custom_time
+                    ? order.delivery_custom_time
+                    : order.delivery_slot;
                 return (
                   <motion.article
                     className="order-card order-card--interactive"
                     key={order.id}
-                    onClick={() => setSelectedOrder(order)}
+                    onClick={() => setSelectedOrder(effectiveOrder)}
                     whileTap={{ scale: 0.985 }}
                     transition={quick}
                   >
@@ -330,7 +347,12 @@ export default function OrdersScreen({
                     </ul>
                     <footer className="order-foot">
                       <span>
-                        {itemCount(order)} item · {order.delivery_slot}
+                        {itemCount(order)} item · {scheduleText}
+                        {order.delivery_schedule_type === 'custom' ? (
+                          <span className="courier-custom-badge order-custom-inline">
+                            Waktu Custom
+                          </span>
+                        ) : null}
                       </span>
                       <div className="feature-order-card-right">
                         <strong className="tabular">{money(order.grand_total)}</strong>
@@ -339,7 +361,7 @@ export default function OrdersScreen({
                           className="feature-card-detail-btn"
                           onClick={(event) => {
                             event.stopPropagation();
-                            setSelectedOrder(order);
+                            setSelectedOrder(effectiveOrder);
                           }}
                           aria-label={`Lihat detail pesanan ${order.order_number}`}
                         >
@@ -487,7 +509,15 @@ export default function OrdersScreen({
           {selectedOrder ? (
             <OnlineOrderDetailSheet
               key={selectedOrder.id}
-              order={selectedOrder}
+              order={(() => {
+                const override = statusOverrides[selectedOrder.id];
+                if (!override) return selectedOrder;
+                return {
+                  ...selectedOrder,
+                  order_status: override.status,
+                  payment_status: override.paymentStatus ?? selectedOrder.payment_status,
+                };
+              })()}
               branches={branches}
               activeBranch={activeBranch}
               availability={availability}

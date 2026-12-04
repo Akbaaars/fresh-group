@@ -41,6 +41,20 @@ export function sanitizeInternalPath(raw: string): string {
   return normalized === LOGIN_PATH ? HOME_PATH : normalized;
 }
 
+export function productSlugOf(product: { name: string }): string {
+  return product.name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function productPathFor(product: { name: string; sku?: string }): string {
+  const slug = productSlugOf(product) || product.sku?.toLowerCase() || 'produk';
+  return `/product/${encodeURIComponent(slug)}`;
+}
+
 export function parseAppRoute(pathname: string): ParsedRoute {
   const normalized = normalizePathname(pathname);
   if (normalized === LOGIN_PATH) {
@@ -48,6 +62,9 @@ export function parseAppRoute(pathname: string): ParsedRoute {
   }
   if (normalized === '/admin' || normalized.startsWith('/admin/')) {
     return { kind: 'protected', role: 'admin', screen: 'home' };
+  }
+  if (normalized === '/kurir' || normalized.startsWith('/kurir/')) {
+    return { kind: 'protected', role: 'courier', screen: 'home' };
   }
   if (normalized === '/owner' || normalized.startsWith('/owner/')) {
     return { kind: 'protected', role: 'owner', screen: 'home' };
@@ -78,18 +95,23 @@ export function parseAppRoute(pathname: string): ParsedRoute {
     } catch {
       decoded = rawSlug;
     }
-    return {
-      kind: 'protected',
-      role: 'customer',
-      screen: 'belanja',
-      productSlug: decoded.trim() || undefined,
-    };
+    const slug = decoded.trim();
+    if (slug) {
+      return {
+        kind: 'protected',
+        role: 'customer',
+        screen: 'product',
+        productSlug: slug,
+      };
+    }
+    return { kind: 'protected', role: 'customer', screen: 'belanja' };
   }
   return { kind: 'protected', role: 'customer', screen: 'home' };
 }
 
 export function pathForView(role: Role, screen: Screen): string {
   if (role === 'admin') return '/admin';
+  if (role === 'courier') return '/kurir';
   if (role === 'owner') return '/owner';
   switch (screen) {
     case 'home':
@@ -106,6 +128,8 @@ export function pathForView(role: Role, screen: Screen): string {
       return '/search';
     case 'checkout':
       return '/checkout';
+    case 'product':
+      return '/belanja';
     default:
       return '/';
   }

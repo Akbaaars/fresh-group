@@ -42,6 +42,7 @@ interface BelanjaScreenProps {
   onCategoryChange: (value: string) => void;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  onSelectProduct?: (product: Product) => void;
   onAddMany: (items: Array<{ id: string; qty: number }>) => void;
   onCreateList: (list: RoutineList) => void;
   onLogin: () => void;
@@ -62,6 +63,7 @@ export default function BelanjaScreen({
   onCategoryChange,
   onAdd,
   onDec,
+  onSelectProduct,
   onAddMany,
   onCreateList,
   onLogin,
@@ -185,17 +187,46 @@ export default function BelanjaScreen({
                     const isPromo = product.price < product.base;
                     return (
                       <article className="freq-card" key={product.id}>
-                        <div className="freq-media">
-                          <img src={product.img} alt={product.name} decoding="async" />
-                          <span
-                            className="freq-times tabular"
-                            aria-label={`${timesPerMonth} kali sebulan`}
+                        {onSelectProduct ? (
+                          <button
+                            type="button"
+                            className="freq-media freq-media-btn"
+                            onClick={() => onSelectProduct(product)}
+                            aria-label={`Lihat detail ${product.name}`}
                           >
-                            {timesPerMonth}× sebulan
-                          </span>
-                        </div>
+                            <img src={product.img} alt={product.name} decoding="async" />
+                            <span
+                              className="freq-times tabular"
+                              aria-label={`${timesPerMonth} kali sebulan`}
+                            >
+                              {timesPerMonth}× sebulan
+                            </span>
+                          </button>
+                        ) : (
+                          <div className="freq-media">
+                            <img src={product.img} alt={product.name} decoding="async" />
+                            <span
+                              className="freq-times tabular"
+                              aria-label={`${timesPerMonth} kali sebulan`}
+                            >
+                              {timesPerMonth}× sebulan
+                            </span>
+                          </div>
+                        )}
                         <div className="freq-body">
-                          <h3>{product.name}</h3>
+                          <h3>
+                            {onSelectProduct ? (
+                              <button
+                                type="button"
+                                className="p-title-btn"
+                                onClick={() => onSelectProduct(product)}
+                              >
+                                {product.name}
+                              </button>
+                            ) : (
+                              product.name
+                            )}
+                          </h3>
                           <p className="freq-meta">
                             {product.catLabel} · {product.unit}
                           </p>
@@ -367,6 +398,7 @@ export default function BelanjaScreen({
               availability={availability}
               onAdd={onAdd}
               onDec={onDec}
+              onSelectProduct={onSelectProduct}
               showTier
               skeletonCount={6}
             />

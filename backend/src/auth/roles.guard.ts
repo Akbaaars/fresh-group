@@ -62,10 +62,10 @@ export class RolesGuard implements CanActivate {
       });
     }
 
-    if (user.role === 'branch_admin' && !user.assignedBranchId) {
+    if ((user.role === 'branch_admin' || user.role === 'courier') && !user.assignedBranchId) {
       throw new ForbiddenException({
         error: 'BRANCH_SCOPE_REQUIRED',
-        message: 'Akun admin harus terikat pada satu cabang.',
+        message: 'Akun petugas cabang harus terikat pada satu cabang.',
       });
     }
 

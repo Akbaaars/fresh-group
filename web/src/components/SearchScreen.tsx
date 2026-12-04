@@ -44,6 +44,7 @@ interface SearchScreenProps {
   onOpenScan?: () => void;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  onSelectProduct?: (product: Product) => void;
   onCategory: (category: string) => void;
   onToast: (message: string) => void;
 }
@@ -63,6 +64,7 @@ export default function SearchScreen({
   onOpenScan,
   onAdd,
   onDec,
+  onSelectProduct,
   onCategory,
   onToast,
 }: SearchScreenProps) {
@@ -161,6 +163,7 @@ export default function SearchScreen({
                 availability={availability}
                 onAdd={onAdd}
                 onDec={onDec}
+                onSelectProduct={onSelectProduct}
                 showTier
                 skeletonCount={6}
               />

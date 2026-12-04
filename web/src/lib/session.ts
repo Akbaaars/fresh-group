@@ -1,6 +1,7 @@
 import type { ApiMemberProfile } from './api';
 
 export type MemberTier = 'SILVER' | 'GOLD';
+export type SessionRole = 'customer' | 'branch_admin' | 'courier' | 'owner';
 
 export interface SessionMember {
   id: string;
@@ -8,6 +9,7 @@ export interface SessionMember {
   memberCode: string;
   phoneMasked: string;
   points: number;
+  role?: SessionRole;
   tier?: MemberTier;
   freshStar?: number;
   stamp?: number;
@@ -22,7 +24,14 @@ export interface Session {
   member: SessionMember;
 }
 
-const VALID_ROLES = new Set(['customer', 'branch_admin', 'owner']);
+const VALID_ROLES = new Set<string>(['customer', 'branch_admin', 'courier', 'owner']);
+
+function normalizeSessionRole(role?: string): SessionRole | undefined {
+  if (role === 'customer' || role === 'branch_admin' || role === 'courier' || role === 'owner') {
+    return role;
+  }
+  return undefined;
+}
 
 export function normalizeMemberTier(tier?: string): MemberTier {
   if (tier && tier.toUpperCase().includes('GOLD')) {
@@ -43,6 +52,7 @@ export function memberFromProfile(profile: ApiMemberProfile): SessionMember {
     memberCode: profile.member_code,
     phoneMasked: profile.phone_masked,
     points: profile.points_balance,
+    role: normalizeSessionRole(profile.role),
     tier: normalizeMemberTier(profile.tier),
     freshStar: profile.fresh_star,
     stamp: profile.stamp,
@@ -124,6 +134,8 @@ function isSessionMember(value: unknown): value is SessionMember {
     typeof record.memberCode === 'string' &&
     typeof record.phoneMasked === 'string' &&
     typeof record.points === 'number' &&
+    (record.role === undefined ||
+      (typeof record.role === 'string' && VALID_ROLES.has(record.role))) &&
     optionalText('tier') &&
     optionalText('memberSince') &&
     optionalNumber('freshStar') &&

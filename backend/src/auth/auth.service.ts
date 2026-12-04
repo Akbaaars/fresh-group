@@ -71,7 +71,7 @@ function normalizeTier(raw: string): 'SILVER' | 'GOLD' {
 }
 
 function normalizeRole(raw: string): UserRole | null {
-  if (raw === 'customer' || raw === 'branch_admin' || raw === 'owner') {
+  if (raw === 'customer' || raw === 'branch_admin' || raw === 'courier' || raw === 'owner') {
     return raw;
   }
   return null;
@@ -186,7 +186,7 @@ export class AuthService {
       });
     }
 
-    if (role === 'branch_admin' && !user.assigned_branch_id) {
+    if ((role === 'branch_admin' || role === 'courier') && !user.assigned_branch_id) {
       throw new UnauthorizedException({
         error: 'INVALID_CREDENTIALS',
         message: 'Nomor WhatsApp atau kata sandi salah',
@@ -224,7 +224,8 @@ export class AuthService {
       {
         sub: user.id,
         role,
-        assigned_branch_id: role === 'branch_admin' ? user.assigned_branch_id : null,
+        assigned_branch_id:
+          role === 'branch_admin' || role === 'courier' ? user.assigned_branch_id : null,
       },
       this.config.jwtSecret,
       this.config.jwtTtlHours,
