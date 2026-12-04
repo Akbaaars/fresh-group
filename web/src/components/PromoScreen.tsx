@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
 import type { Branch } from '../data/seed';
-import { PRODUCTS, PROMO_CAMPAIGN, TEBUS_PRODUCTS, VOUCHERS, type Voucher } from '../data/seed';
+import { PRODUCTS, TEBUS_PRODUCTS, VOUCHERS, type Voucher } from '../data/seed';
 import { apiErrorMessage, fetchVouchers, type ApiVoucher } from '../lib/api';
 import { dateLabel, discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
@@ -17,7 +17,6 @@ const TABS = [
 ] as const;
 
 const PROMO_PRODUCTS = PRODUCTS.filter((product) => product.price < product.base);
-const HERO_PICKS = PROMO_PRODUCTS.slice(0, 4);
 const MAX_DISCOUNT = Math.max(...PROMO_PRODUCTS.map(discountPercent));
 const MAX_SAVING = Math.max(...PROMO_PRODUCTS.map((product) => product.base - product.price));
 
@@ -135,43 +134,6 @@ export default function PromoScreen({
   return (
     <main className="app-main">
       <div className="app-container">
-        <section className="promo-hero">
-          <div className="promo-hero-copy">
-            <span className="eyebrow">
-              <Tag size={12} aria-hidden="true" />
-              {PROMO_CAMPAIGN.kicker}
-            </span>
-            <h1>{PROMO_CAMPAIGN.name}</h1>
-            <p>{PROMO_CAMPAIGN.description}</p>
-            <div className="hero-cta promo-cta">
-              <button className="btn-primary" type="button" onClick={onShop}>
-                Belanja sekarang
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-              <button className="text-link" type="button" onClick={() => setTab('voucher')}>
-                Lihat voucher
-              </button>
-            </div>
-          </div>
-          <div
-            className="promo-hero-media promo-collage"
-            role="group"
-            aria-label="Produk promo pilihan"
-          >
-            {HERO_PICKS.map((product) => (
-              <figure key={product.id}>
-                <img src={product.img} alt={product.name} decoding="async" />
-                <figcaption
-                  className="tabular"
-                  aria-label={`Diskon ${discountPercent(product)} persen`}
-                >
-                  -{discountPercent(product)}%
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-
         <div className="promo-stats" role="group" aria-label="Ringkasan promo">
           <div className="promo-stat">
             <strong className="tabular">{PROMO_PRODUCTS.length}</strong>
