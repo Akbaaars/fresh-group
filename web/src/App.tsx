@@ -7,7 +7,7 @@ import type { PromoTab } from './components/PromoScreen';
 import Toast from './components/Toast';
 import type { Branch, Product, RoutineList } from './data/seed';
 import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS } from './data/seed';
-import type { CreateOrderResult } from './lib/api';
+import type { ApiOrder, CreateOrderResult } from './lib/api';
 import { ApiError, fetchBranches, fetchMe } from './lib/api';
 import { branchFromApi, resolveBranchById } from './lib/mapping';
 import { readBranchPref, saveBranchPref } from './lib/branchPref';
@@ -36,6 +36,14 @@ import {
   saveVoucherWallet,
   type VoucherWalletItem,
 } from './features/vouchers/schema';
+import {
+  loadOrderCancellations,
+  loadOrderReviews,
+  saveOrderCancellations,
+  saveOrderReviews,
+  type OrderCancellationRecord,
+  type OrderReviewRecord,
+} from './features/order-detail/schema';
 import { clearSession, loadSession, memberFromProfile, saveSession } from './lib/session';
 import type { StockState } from './lib/stock';
 import { isAvailable } from './lib/stock';
@@ -60,6 +68,7 @@ const AddressBookSheet = lazy(() => import('./features/user-settings/AddressBook
 const BranchSheet = lazy(() => import('./components/sheets/BranchSheet'));
 const FavoriteSheet = lazy(() => import('./components/sheets/FavoriteSheet'));
 const LoyaltyPointsScreen = lazy(() => import('./features/loyalty-points/LoyaltyPointsScreen'));
+const OnlineOrderDetailSheet = lazy(() => import('./features/order-detail/OnlineOrderDetailSheet'));
 const NoticeSheet = lazy(() => import('./components/sheets/NoticeSheet'));
 const RoleSheet = lazy(() => import('./components/sheets/RoleSheet'));
 const UnifiedScannerModal = lazy(() => import('./features/scanner/UnifiedScannerModal'));
@@ -157,6 +166,13 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   const [pointMutations, setPointMutations] = useState<PointMutation[]>(() => loadPointMutations());
   const [pointsDelta, setPointsDelta] = useState<number>(() => loadPointsDelta());
   const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(null);
+  const [orderCancellations, setOrderCancellations] = useState<
+    Record<string, OrderCancellationRecord>
+  >(() => loadOrderCancellations());
+  const [orderReviews, setOrderReviews] = useState<Record<string, OrderReviewRecord>>(() =>
+    loadOrderReviews(),
+  );
+  const [createdOrderDetail, setCreatedOrderDetail] = useState<ApiOrder | null>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
   const fallbackBranch = firstOf(branches);
@@ -339,6 +355,34 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
       return next;
     });
     showToast('Alamat utama pengiriman diperbarui.');
+  };
+
+  const handleCancelOrder = (orderId: string, reason: string, note: string) => {
+    const record: OrderCancellationRecord = {
+      orderId,
+      reason,
+      note,
+      cancelledAt: formatIndoDate(new Date()),
+    };
+    setOrderCancellations((current) => {
+      const next = { ...current, [orderId]: record };
+      saveOrderCancellations(next);
+      return next;
+    });
+  };
+
+  const handleSubmitOrderReview = (orderId: string, rating: number, comment: string) => {
+    const record: OrderReviewRecord = {
+      orderId,
+      rating,
+      comment,
+      submittedAt: formatIndoDate(new Date()),
+    };
+    setOrderReviews((current) => {
+      const next = { ...current, [orderId]: record };
+      saveOrderReviews(next);
+      return next;
+    });
   };
 
   const handleApplyVoucher = (voucher: VoucherWalletItem) => {
@@ -716,6 +760,16 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             ) : screen === 'orders' ? (
               <OrdersScreen
                 session={{ ...session, member: effectiveMember }}
+                branches={branches}
+                activeBranch={branch}
+                availability={availability}
+                customerWhatsapp={userProfile.whatsapp}
+                cancellations={orderCancellations}
+                reviews={orderReviews}
+                onCancelOrder={handleCancelOrder}
+                onSubmitReview={handleSubmitOrderReview}
+                onReorderItems={addMany}
+                onToast={showToast}
                 onLogin={() => setSheet('login')}
                 onShop={() => navigate('belanja')}
                 onOpenMember={() => setSheet('member')}
@@ -737,6 +791,10 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
                 onBack={() => navigate(returnTo)}
                 onShop={() => navigate('belanja')}
                 onOrders={() => navigate('orders')}
+                onOpenOrderDetail={(order) => {
+                  setCreatedOrderDetail(order);
+                  setSheet('orderDetail');
+                }}
                 onOrderCreated={handleOrderCreated}
               />
             ) : (
@@ -895,6 +953,23 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               mutations={pointMutations}
               onRedeem={handleRedeemPoints}
               onOpenVouchers={() => setSheet('vouchers')}
+              onClose={() => setSheet(null)}
+            />
+          ) : null}
+          {role === 'customer' && sheet === 'orderDetail' && createdOrderDetail ? (
+            <OnlineOrderDetailSheet
+              key={`created-${createdOrderDetail.id}`}
+              order={createdOrderDetail}
+              branches={branches}
+              activeBranch={branch}
+              availability={availability}
+              customerWhatsapp={userProfile.whatsapp}
+              cancellation={orderCancellations[createdOrderDetail.id]}
+              review={orderReviews[createdOrderDetail.id]}
+              onCancelOrder={handleCancelOrder}
+              onSubmitReview={handleSubmitOrderReview}
+              onReorderItems={addMany}
+              onToast={showToast}
               onClose={() => setSheet(null)}
             />
           ) : null}

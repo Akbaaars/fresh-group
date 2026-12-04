@@ -1,6 +1,18 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowRight, QrCode, ReceiptText, Store } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, ChevronRight, QrCode, ReceiptText, Store } from 'lucide-react';
+import type { Branch } from '../data/seed';
+import { BRANCHES, MEMBER } from '../data/seed';
+import { firstOf } from '../lib/collections';
+import { useDialogInteractions } from '../lib/useDialogInteractions';
+import type { OrderCancellationRecord, OrderReviewRecord } from '../features/order-detail/schema';
+
+const OnlineOrderDetailSheet = lazy(
+  () => import('../features/order-detail/OnlineOrderDetailSheet'),
+);
+const StoreEReceiptDetailSheet = lazy(
+  () => import('../features/order-detail/StoreEReceiptDetailSheet'),
+);
 import {
   apiErrorMessage,
   fetchOrders,
@@ -67,6 +79,16 @@ function itemCount(order: ApiOrder): number {
 
 interface OrdersScreenProps {
   session: Session | null;
+  branches?: readonly Branch[];
+  activeBranch?: Branch;
+  availability?: Record<string, boolean>;
+  customerWhatsapp?: string;
+  cancellations?: Record<string, OrderCancellationRecord>;
+  reviews?: Record<string, OrderReviewRecord>;
+  onCancelOrder?: (orderId: string, reason: string, note: string) => void;
+  onSubmitReview?: (orderId: string, rating: number, comment: string) => void;
+  onReorderItems?: (items: Array<{ id: string; qty: number }>) => void;
+  onToast?: (message: string) => void;
   onLogin: () => void;
   onShop: () => void;
   onOpenMember: () => void;
@@ -74,6 +96,16 @@ interface OrdersScreenProps {
 
 export default function OrdersScreen({
   session,
+  branches = BRANCHES,
+  activeBranch = firstOf(BRANCHES),
+  availability = {},
+  customerWhatsapp,
+  cancellations = {},
+  reviews = {},
+  onCancelOrder = () => undefined,
+  onSubmitReview = () => undefined,
+  onReorderItems = () => undefined,
+  onToast = () => undefined,
   onLogin,
   onShop,
   onOpenMember,
@@ -87,6 +119,13 @@ export default function OrdersScreen({
   const [receiptsLoading, setReceiptsLoading] = useState(false);
   const [receiptsError, setReceiptsError] = useState<string | null>(null);
   const [receiptsReloadKey, setReceiptsReloadKey] = useState(0);
+  const [selectedOrder, setSelectedOrder] = useState<ApiOrder | null>(null);
+  const [selectedReceipt, setSelectedReceipt] = useState<ApiReceipt | null>(null);
+
+  useDialogInteractions(Boolean(selectedOrder || selectedReceipt), () => {
+    setSelectedOrder(null);
+    setSelectedReceipt(null);
+  });
 
   useEffect(() => {
     if (!session) return;
@@ -250,40 +289,61 @@ export default function OrdersScreen({
             </div>
           ) : (
             <div className="order-list">
-              {orders.map((order) => (
-                <article className="order-card" key={order.id}>
-                  <header className="order-card-head">
-                    <div>
-                      <strong className="mono">{order.order_number}</strong>
-                      <span>{longDateLabel(order.created_at)}</span>
-                    </div>
-                    <span className={`order-status is-${order.order_status}`}>
-                      {STATUS_LABELS[order.order_status] ?? 'Status pesanan diperbarui'}
-                    </span>
-                  </header>
-                  <p className="order-meta">
-                    {order.branch_name ?? 'Cabang Fresh'} ·{' '}
-                    {order.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Antar ke alamat'} ·{' '}
-                    {PAYMENT_LABELS[order.payment_method] ?? 'Metode pembayaran'}
-                  </p>
-                  <ul className="order-items">
-                    {order.items.map((item) => (
-                      <li key={item.product_id}>
-                        <span>{item.name}</span>
-                        <span className="tabular">
-                          {item.qty}× · {money(item.unit_price * item.qty)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <footer className="order-foot">
-                    <span>
-                      {itemCount(order)} item · {order.delivery_slot}
-                    </span>
-                    <strong className="tabular">{money(order.grand_total)}</strong>
-                  </footer>
-                </article>
-              ))}
+              {orders.map((order) => {
+                const effectiveStatus = cancellations[order.id] ? 'cancelled' : order.order_status;
+                return (
+                  <article
+                    className="order-card order-card--interactive"
+                    key={order.id}
+                    onClick={() => setSelectedOrder(order)}
+                  >
+                    <header className="order-card-head">
+                      <div>
+                        <strong className="mono">{order.order_number}</strong>
+                        <span>{longDateLabel(order.created_at)}</span>
+                      </div>
+                      <span className={`order-status is-${effectiveStatus}`}>
+                        {STATUS_LABELS[effectiveStatus] ?? 'Status pesanan diperbarui'}
+                      </span>
+                    </header>
+                    <p className="order-meta">
+                      {order.branch_name ?? 'Cabang Fresh'} ·{' '}
+                      {order.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Antar ke alamat'} ·{' '}
+                      {PAYMENT_LABELS[order.payment_method] ?? 'Metode pembayaran'}
+                    </p>
+                    <ul className="order-items">
+                      {order.items.map((item) => (
+                        <li key={item.product_id}>
+                          <span>{item.name}</span>
+                          <span className="tabular">
+                            {item.qty}× · {money(item.unit_price * item.qty)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <footer className="order-foot">
+                      <span>
+                        {itemCount(order)} item · {order.delivery_slot}
+                      </span>
+                      <div className="feature-order-card-right">
+                        <strong className="tabular">{money(order.grand_total)}</strong>
+                        <button
+                          type="button"
+                          className="feature-card-detail-btn"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setSelectedOrder(order);
+                          }}
+                          aria-label={`Lihat detail pesanan ${order.order_number}`}
+                        >
+                          <span>Detail</span>
+                          <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </footer>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
@@ -363,7 +423,11 @@ export default function OrdersScreen({
           ) : (
             <div className="order-list">
               {receipts.map((receipt) => (
-                <article className="order-card" key={receipt.id}>
+                <article
+                  className="order-card order-card--interactive"
+                  key={receipt.id}
+                  onClick={() => setSelectedReceipt(receipt)}
+                >
                   <header className="order-card-head">
                     <div>
                       <strong className="mono">{receipt.receipt_number}</strong>
@@ -386,7 +450,21 @@ export default function OrdersScreen({
                   </ul>
                   <footer className="order-foot">
                     <span>{receipt.items.reduce((sum, item) => sum + item.qty, 0)} item</span>
-                    <strong className="tabular">{money(receipt.total_amount)}</strong>
+                    <div className="feature-order-card-right">
+                      <strong className="tabular">{money(receipt.total_amount)}</strong>
+                      <button
+                        type="button"
+                        className="feature-card-detail-btn"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedReceipt(receipt);
+                        }}
+                        aria-label={`Lihat struk toko ${receipt.receipt_number}`}
+                      >
+                        <span>Struk</span>
+                        <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
+                      </button>
+                    </div>
                   </footer>
                 </article>
               ))}
@@ -394,6 +472,41 @@ export default function OrdersScreen({
           )}
         </section>
       </div>
+
+      <AnimatePresence>
+        <Suspense fallback={null}>
+          {selectedOrder ? (
+            <OnlineOrderDetailSheet
+              key={selectedOrder.id}
+              order={selectedOrder}
+              branches={branches}
+              activeBranch={activeBranch}
+              availability={availability}
+              customerWhatsapp={customerWhatsapp ?? session?.member.phoneMasked ?? MEMBER.phone}
+              cancellation={cancellations[selectedOrder.id]}
+              review={reviews[selectedOrder.id]}
+              onCancelOrder={onCancelOrder}
+              onSubmitReview={onSubmitReview}
+              onReorderItems={onReorderItems}
+              onToast={onToast}
+              onClose={() => setSelectedOrder(null)}
+            />
+          ) : null}
+          {selectedReceipt ? (
+            <StoreEReceiptDetailSheet
+              key={selectedReceipt.id}
+              receipt={selectedReceipt}
+              branches={branches}
+              activeBranch={activeBranch}
+              availability={availability}
+              memberCode={session?.member.memberCode ?? MEMBER.code}
+              onReorderItems={onReorderItems}
+              onToast={onToast}
+              onClose={() => setSelectedReceipt(null)}
+            />
+          ) : null}
+        </Suspense>
+      </AnimatePresence>
     </main>
   );
 }

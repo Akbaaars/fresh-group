@@ -135,6 +135,7 @@ interface CheckoutScreenProps {
   onBack: () => void;
   onShop: () => void;
   onOrders: () => void;
+  onOpenOrderDetail?: (order: ApiOrder) => void;
   onOrderCreated: (
     result: CreateOrderResult,
     context?: { usedVoucherCode: string | null; pointsUsed: number },
@@ -157,6 +158,7 @@ export default function CheckoutScreen({
   onBack,
   onShop,
   onOrders,
+  onOpenOrderDetail,
   onOrderCreated,
 }: CheckoutScreenProps) {
   const pickup = fulfillment === 'pickup';
@@ -389,6 +391,15 @@ export default function CheckoutScreen({
                 Lihat pesanan
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
+              {onOpenOrderDetail ? (
+                <button
+                  className="feature-btn-secondary"
+                  type="button"
+                  onClick={() => onOpenOrderDetail(createdOrder)}
+                >
+                  Detail &amp; lacak pesanan
+                </button>
+              ) : null}
               <button className="text-link" type="button" onClick={onShop}>
                 Belanja lagi
                 <ArrowRight size={14} aria-hidden="true" />
