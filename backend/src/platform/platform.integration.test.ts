@@ -1,9 +1,12 @@
+import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { HttpException } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { resolveListenPort, validateBackendEnv } from '../config/env-schema.js';
 import { AccountService } from '../account/account.service.js';
 import { AdminService } from '../admin/admin.service.js';
 import type { AuthUser } from '../auth/auth-user.js';
@@ -241,4 +244,38 @@ test('ringkasan owner menghitung sembilan cabang aktif', async () => {
   assert.equal(summary.branches.length, 9);
   assert.ok(summary.totals.orders_today >= 2);
   assert.ok(summary.totals.revenue_today > 0);
+});
+
+test('resolveListenPort memprioritaskan WEBSITES_PORT, PORT, dan default 8080 di Azure', () => {
+  assert.equal(resolveListenPort(4000, { WEBSITES_PORT: '8080', PORT: '3001' }), 8080);
+  assert.equal(resolveListenPort(4000, { PORT: '3001' }), 3001);
+  assert.equal(resolveListenPort(4000, { WEBSITE_SITE_NAME: 'freshgroup' }), 8080);
+  assert.equal(resolveListenPort(4000, {}), 4000);
+});
+
+test('validateBackendEnv mendeteksi field wajib tanpa melempar exception', () => {
+  const invalid = validateBackendEnv({});
+  assert.equal(invalid.ok, false);
+  if (!invalid.ok) {
+    assert.ok(invalid.invalidFields.includes('DATABASE_URL'));
+    assert.ok(invalid.invalidFields.includes('JWT_SECRET'));
+  }
+});
+
+test('AppModule menyelesaikan seluruh dependensi NestJS tanpa error DI', async () => {
+  const prevDb = process.env.DATABASE_URL;
+  const prevSecret = process.env.JWT_SECRET;
+  process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/fresh_group';
+  process.env.JWT_SECRET = '0123456789abcdef0123456789abcdef';
+  try {
+    const { AppModule } = await import('../app.module.js');
+    const app = await NestFactory.create(AppModule, { logger: false });
+    await app.init();
+    await app.close();
+  } finally {
+    if (prevDb === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = prevDb;
+    if (prevSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = prevSecret;
+  }
 });

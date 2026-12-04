@@ -48,6 +48,7 @@ jobs:
           cp -R backend/dist deploy/backend/dist
           cp -R backend/db deploy/backend/db
           cp -R node_modules deploy/node_modules
+          rm -rf deploy/node_modules/.bin
 
       - name: Pastikan secret Azure credentials tersedia
         if: env.AZURE_CREDENTIALS == ''

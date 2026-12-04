@@ -8,6 +8,8 @@ import { resolvePgSsl } from './pg-config.js';
 import { applySeed } from './seed-data.js';
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations', import.meta.url));
+const DB_CONNECT_TIMEOUT_MS = 10_000;
+const DB_QUERY_TIMEOUT_MS = 30_000;
 
 export type MigrationLog = (message: string) => void;
 
@@ -15,6 +17,8 @@ function createClient(): Client {
   return new Client({
     connectionString: env.DATABASE_URL,
     ssl: resolvePgSsl(env.DATABASE_URL, env.DATABASE_SSL),
+    connectionTimeoutMillis: DB_CONNECT_TIMEOUT_MS,
+    query_timeout: DB_QUERY_TIMEOUT_MS,
   });
 }
 
@@ -29,7 +33,6 @@ export async function runMigrations(log: MigrationLog = () => undefined): Promis
 
   try {
     await client.query('SELECT pg_advisory_lock(7231001)');
-
     await client.query(
       `CREATE TABLE IF NOT EXISTS schema_migrations (
          filename TEXT PRIMARY KEY,
@@ -38,7 +41,6 @@ export async function runMigrations(log: MigrationLog = () => undefined): Promis
     );
 
     const files = (await readdir(MIGRATIONS_DIR)).filter((file) => file.endsWith('.sql')).sort();
-
     if (files.length === 0) {
       throw new Error(`Tidak ada file migrasi di ${MIGRATIONS_DIR}.`);
     }
