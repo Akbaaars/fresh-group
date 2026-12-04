@@ -212,7 +212,7 @@ export default function AccountScreen({
                   Alamat Pengiriman
                   <small>
                     {member
-                      ? (primaryAddress ?? MEMBER.address)
+                      ? (primaryAddress ?? 'Belum ada alamat pengiriman tersimpan')
                       : 'Masuk untuk melihat alamat pengiriman'}
                   </small>
                 </span>

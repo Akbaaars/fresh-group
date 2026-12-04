@@ -40,6 +40,8 @@ interface UserAuthRow {
   member_since: Date | string;
   voucher_count: number;
   password_hash: string | null;
+  failed_login_attempts: number | null;
+  locked_until: Date | string | null;
 }
 
 export interface AuthMemberPayload {
@@ -52,6 +54,7 @@ export interface AuthMemberPayload {
   birth_date: string;
   points_balance: number;
   role: UserRole;
+  assigned_branch_id: string | null;
   tier: 'SILVER' | 'GOLD';
   fresh_star: number;
   stamp: number;
@@ -123,15 +126,21 @@ export class AuthService {
         const inserted = await tx.query<{ id: string }>(
           `INSERT INTO users (
              phone_number, full_name, member_code, role, assigned_branch_id,
-             points_balance, tier, fresh_star, stamp, member_since, email, birth_date, password_hash
+             points_balance, tier, fresh_star, stamp, member_since, email, birth_date
            )
-           VALUES ($1, $2, $3, 'customer', NULL, 0, 'SILVER', 0, 0, CURRENT_DATE, '', NULL, $4)
+           VALUES ($1, $2, $3, 'customer', NULL, 0, 'SILVER', 0, 0, CURRENT_DATE, '', NULL)
            ON CONFLICT DO NOTHING
            RETURNING id`,
-          [input.phoneNumber, input.fullName, memberCode, passwordHash],
+          [input.phoneNumber, input.fullName, memberCode],
         );
 
-        if (inserted.rows[0]?.id) {
+        const createdId = inserted.rows[0]?.id;
+        if (createdId) {
+          await tx.query(
+            `INSERT INTO user_credentials (user_id, password_hash)
+             VALUES ($1, $2)`,
+            [createdId, passwordHash],
+          );
           const row = await this.findUserByPhone(tx, input.phoneNumber);
           if (row) return row;
         }
@@ -174,12 +183,45 @@ export class AuthService {
     );
 
     const user = await this.findUserByPhone(this.db, input.phoneNumber);
+    if (user?.locked_until) {
+      const lockedUntilMs = new Date(user.locked_until).getTime();
+      if (Number.isFinite(lockedUntilMs) && lockedUntilMs > Date.now()) {
+        const retryAfter = Math.max(1, Math.ceil((lockedUntilMs - Date.now()) / 1000));
+        throw new HttpException(
+          {
+            error: 'AUTH_RATE_LIMITED',
+            message: 'Terlalu banyak percobaan masuk yang gagal. Coba lagi dalam beberapa menit.',
+            retry_after_seconds: retryAfter,
+          },
+          429,
+        );
+      }
+    }
+
     const valid = verifyPassword(input.password, user?.password_hash);
     const role = user ? normalizeRole(user.role) : null;
 
     if (!user || !valid || !role) {
       this.recordAttempt(this.failedLoginsByPhone, input.phoneNumber, LOGIN_PHONE_WINDOW_MS);
       this.recordAttempt(this.failedLoginsByIp, requestIp, LOGIN_IP_WINDOW_MS);
+      if (user && user.password_hash) {
+        const lockExpired =
+          user.locked_until !== null && new Date(user.locked_until).getTime() <= Date.now();
+        const previousAttempts = lockExpired ? 0 : (user.failed_login_attempts ?? 0);
+        const nextAttempts = previousAttempts + 1;
+        const lockUntil =
+          nextAttempts >= LOGIN_PHONE_MAX_FAILURES
+            ? new Date(Date.now() + LOGIN_PHONE_WINDOW_MS).toISOString()
+            : null;
+        await this.db.query(
+          `UPDATE user_credentials
+           SET failed_login_attempts = $2,
+               locked_until = $3::timestamptz,
+               updated_at = NOW()
+           WHERE user_id = $1`,
+          [user.id, nextAttempts, lockUntil],
+        );
+      }
       throw new UnauthorizedException({
         error: 'INVALID_CREDENTIALS',
         message: 'Nomor WhatsApp atau kata sandi salah',
@@ -194,6 +236,15 @@ export class AuthService {
     }
 
     this.failedLoginsByPhone.delete(input.phoneNumber);
+    await this.db.query(
+      `UPDATE user_credentials
+       SET failed_login_attempts = 0,
+           locked_until = NULL,
+           last_login_at = NOW(),
+           updated_at = NOW()
+       WHERE user_id = $1`,
+      [user.id],
+    );
     return this.buildSessionResponse(user);
   }
 
@@ -208,10 +259,11 @@ export class AuthService {
     const result = await db.query<UserAuthRow>(
       `SELECT u.id, u.full_name, u.member_code, u.phone_number, u.email, u.birth_date,
               u.points_balance, u.role, u.assigned_branch_id, u.tier, u.fresh_star, u.stamp,
-              u.member_since, u.password_hash,
+              u.member_since, uc.password_hash, uc.failed_login_attempts, uc.locked_until,
               (SELECT COUNT(*)::int FROM user_vouchers uv
                WHERE uv.user_id = u.id AND uv.status = 'available') AS voucher_count
        FROM users u
+       LEFT JOIN user_credentials uc ON uc.user_id = u.id
        WHERE u.phone_number = $1`,
       [phone],
     );
@@ -220,12 +272,13 @@ export class AuthService {
 
   private buildSessionResponse(user: UserAuthRow): AuthSessionResponse {
     const role = normalizeRole(user.role) ?? 'customer';
+    const assignedBranchId =
+      role === 'branch_admin' || role === 'courier' ? user.assigned_branch_id : null;
     const token = signAccessToken(
       {
         sub: user.id,
         role,
-        assigned_branch_id:
-          role === 'branch_admin' || role === 'courier' ? user.assigned_branch_id : null,
+        assigned_branch_id: assignedBranchId,
       },
       this.config.jwtSecret,
       this.config.jwtTtlHours,
@@ -245,6 +298,7 @@ export class AuthService {
         birth_date: user.birth_date ? new Date(user.birth_date).toISOString().slice(0, 10) : '',
         points_balance: user.points_balance,
         role,
+        assigned_branch_id: assignedBranchId,
         tier: normalizeTier(user.tier),
         fresh_star: user.fresh_star,
         stamp: user.stamp,

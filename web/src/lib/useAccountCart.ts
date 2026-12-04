@@ -28,6 +28,8 @@ function cartFromApi(items: CartItemPayload[]): Record<string, number> {
 
 interface UseAccountCartOptions {
   token: string;
+  branchId?: string | null;
+  onServerBranch?: (branchId: string) => void;
   onExpired: () => void;
 }
 
@@ -36,7 +38,12 @@ interface UseAccountCartOptions {
  * dengan debounce setiap berubah. Tidak pernah ditulis ke localStorage.
  * Hook hanya dipasang selama ada sesi, jadi keluar otomatis mengosongkannya.
  */
-export function useAccountCart({ token, onExpired }: UseAccountCartOptions) {
+export function useAccountCart({
+  token,
+  branchId,
+  onServerBranch,
+  onExpired,
+}: UseAccountCartOptions) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [loadedToken, setLoadedToken] = useState<string | null>(null);
   const [loadFailure, setLoadFailure] = useState<{ token: string; message: string } | null>(null);
@@ -46,10 +53,15 @@ export function useAccountCart({ token, onExpired }: UseAccountCartOptions) {
   const savedRef = useRef('[]');
   const pendingRef = useRef<string | null>(null);
   const expiredRef = useRef(onExpired);
+  const serverBranchRef = useRef(onServerBranch);
 
   useEffect(() => {
     expiredRef.current = onExpired;
   }, [onExpired]);
+
+  useEffect(() => {
+    serverBranchRef.current = onServerBranch;
+  }, [onServerBranch]);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +74,9 @@ export function useAccountCart({ token, onExpired }: UseAccountCartOptions) {
         const next = cartFromApi(result.items);
         savedRef.current = serialize(next);
         setCart(next);
+        if (result.branch_id && result.items.length > 0) {
+          serverBranchRef.current?.(result.branch_id);
+        }
         setLoadFailure(null);
         setLoadedToken(token);
       })
@@ -92,10 +107,11 @@ export function useAccountCart({ token, onExpired }: UseAccountCartOptions) {
     if (snapshot === savedRef.current) return;
 
     const items = toPayload(cart);
+    const activeBranchId = items.length > 0 ? (branchId ?? null) : null;
     const timer = window.setTimeout(() => {
       pendingRef.current = snapshot;
       setSaveFailure(null);
-      saveCart(token, items)
+      saveCart(token, items, activeBranchId)
         .then(() => {
           if (pendingRef.current === snapshot) {
             savedRef.current = snapshot;
@@ -115,7 +131,7 @@ export function useAccountCart({ token, onExpired }: UseAccountCartOptions) {
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [cart, ready, saveAttempt, token]);
+  }, [branchId, cart, ready, saveAttempt, token]);
 
   return {
     cart,

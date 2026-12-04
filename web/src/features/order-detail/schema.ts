@@ -59,12 +59,12 @@ const reviewRecordSchema = z.object({
   submittedAt: z.string().min(2),
 });
 
-const CANCELLATIONS_KEY = 'fresh-group.order-cancellations.v1';
-const REVIEWS_KEY = 'fresh-group.order-reviews.v1';
+const CANCELLATIONS_PREFIX = 'fresh-group.order-cancellations.v2:';
+const REVIEWS_PREFIX = 'fresh-group.order-reviews.v2:';
 
-export function loadOrderCancellations(): Record<string, OrderCancellationRecord> {
+export function loadOrderCancellations(userId: string): Record<string, OrderCancellationRecord> {
   try {
-    const raw = window.localStorage.getItem(CANCELLATIONS_KEY);
+    const raw = window.localStorage.getItem(`${CANCELLATIONS_PREFIX}${userId}`);
     if (!raw) return {};
     const parsed = z.record(z.string(), cancellationRecordSchema).safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : {};
@@ -73,17 +73,20 @@ export function loadOrderCancellations(): Record<string, OrderCancellationRecord
   }
 }
 
-export function saveOrderCancellations(records: Record<string, OrderCancellationRecord>): void {
+export function saveOrderCancellations(
+  userId: string,
+  records: Record<string, OrderCancellationRecord>,
+): void {
   try {
-    window.localStorage.setItem(CANCELLATIONS_KEY, JSON.stringify(records));
+    window.localStorage.setItem(`${CANCELLATIONS_PREFIX}${userId}`, JSON.stringify(records));
   } catch {
     // Abaikan jika penyimpanan lokal dibatasi browser.
   }
 }
 
-export function loadOrderReviews(): Record<string, OrderReviewRecord> {
+export function loadOrderReviews(userId: string): Record<string, OrderReviewRecord> {
   try {
-    const raw = window.localStorage.getItem(REVIEWS_KEY);
+    const raw = window.localStorage.getItem(`${REVIEWS_PREFIX}${userId}`);
     if (!raw) return {};
     const parsed = z.record(z.string(), reviewRecordSchema).safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : {};
@@ -92,9 +95,12 @@ export function loadOrderReviews(): Record<string, OrderReviewRecord> {
   }
 }
 
-export function saveOrderReviews(records: Record<string, OrderReviewRecord>): void {
+export function saveOrderReviews(
+  userId: string,
+  records: Record<string, OrderReviewRecord>,
+): void {
   try {
-    window.localStorage.setItem(REVIEWS_KEY, JSON.stringify(records));
+    window.localStorage.setItem(`${REVIEWS_PREFIX}${userId}`, JSON.stringify(records));
   } catch {
     // Abaikan jika penyimpanan lokal dibatasi browser.
   }

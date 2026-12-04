@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { Toaster, toast } from 'sonner';
 import AppHeader from './components/AppHeader';
@@ -15,19 +15,29 @@ import {
 } from './core/branch-logic';
 import type { Branch, Product, RoutineList } from './data/seed';
 import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS, TEBUS_PRODUCTS } from './data/seed';
-import type { ApiOrder, CreateOrderResult } from './lib/api';
+import type { ApiCatalogItem, ApiOrder, CreateOrderResult } from './lib/api';
 import {
   ApiError,
+  apiErrorMessage,
   changePassword,
+  createAddress,
+  deleteAddress,
+  fetchAddresses,
+  fetchBranchCatalog,
   fetchBranches,
   fetchMe,
+  fetchPoints,
+  fetchVouchers,
+  redeemPoints,
+  setPrimaryAddress,
   setUnauthorizedHandler,
+  updateAddress,
+  updateMe,
 } from './lib/api';
-import { branchFromApi, resolveBranchById } from './lib/mapping';
+import { branchApiId, branchFromApi, productSlug, resolveBranchById } from './lib/mapping';
 import { readBranchPref, saveBranchPref } from './lib/branchPref';
 import { firstOf } from './lib/collections';
 import { triggerCelebration } from './lib/confetti';
-import { money } from './lib/format';
 import type { Coordinates } from './lib/geo';
 import {
   HOME_PATH,
@@ -42,29 +52,31 @@ import {
   sanitizeInternalPath,
   usePathname,
 } from './lib/router';
-import { displayMemberName, memberTierLabel, type Session } from './lib/session';
 import {
-  loadPointMutations,
+  clearLegacyAccountCaches,
+  clearSession,
+  displayMemberName,
+  loadSession,
+  memberFromProfile,
+  memberTierLabel,
+  saveSession,
+  type Session,
+} from './lib/session';
+import {
+  pointMutationFromApi,
   redeemRewardSchema,
-  savePointMutations,
   type PointMutation,
   type RewardCatalogItem,
 } from './features/loyalty-points/schema';
 import {
-  loadSavedAddresses,
-  loadUserProfile,
+  addressFromApi,
   primaryAddressOf,
-  saveAddresses,
-  saveUserProfile,
+  profileFromSessionMember,
   type AddressInput,
   type SavedAddress,
   type UserProfileData,
 } from './features/user-settings/schema';
-import {
-  loadVoucherWallet,
-  saveVoucherWallet,
-  type VoucherWalletItem,
-} from './features/vouchers/schema';
+import { voucherFromApi, type VoucherWalletItem } from './features/vouchers/schema';
 import {
   loadOrderCancellations,
   loadOrderReviews,
@@ -73,7 +85,6 @@ import {
   type OrderCancellationRecord,
   type OrderReviewRecord,
 } from './features/order-detail/schema';
-import { clearSession, loadSession, memberFromProfile, saveSession } from './lib/session';
 import type { StockState } from './lib/stock';
 import { isAvailable } from './lib/stock';
 import { useDialogInteractions } from './lib/useDialogInteractions';
@@ -135,12 +146,11 @@ function SheetFallback() {
 }
 
 const DEFAULT_BRANCH = firstOf(BRANCHES);
-const POINTS_DELTA_STORAGE_KEY = 'fresh-group.points-delta.v1';
-const COURIER_STATUS_STORAGE_KEY = 'fresh-group.courier-status.v1';
+const COURIER_STATUS_STORAGE_KEY_PREFIX = 'fresh-group.courier-status.v2:';
 
-function loadCourierStatusOverrides(): Record<string, CourierStatusOverride> {
+function loadCourierStatusOverrides(userId: string): Record<string, CourierStatusOverride> {
   try {
-    const raw = window.localStorage.getItem(COURIER_STATUS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(`${COURIER_STATUS_STORAGE_KEY_PREFIX}${userId}`);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
@@ -161,9 +171,15 @@ function loadCourierStatusOverrides(): Record<string, CourierStatusOverride> {
   }
 }
 
-function saveCourierStatusOverrides(overrides: Record<string, CourierStatusOverride>): void {
+function saveCourierStatusOverrides(
+  userId: string,
+  overrides: Record<string, CourierStatusOverride>,
+): void {
   try {
-    window.localStorage.setItem(COURIER_STATUS_STORAGE_KEY, JSON.stringify(overrides));
+    window.localStorage.setItem(
+      `${COURIER_STATUS_STORAGE_KEY_PREFIX}${userId}`,
+      JSON.stringify(overrides),
+    );
   } catch {
     // Abaikan jika penyimpanan lokal dibatasi browser.
   }
@@ -175,25 +191,6 @@ function formatIndoDate(date: Date): string {
     month: 'long',
     year: 'numeric',
   });
-}
-
-function loadPointsDelta(): number {
-  try {
-    const raw = window.localStorage.getItem(POINTS_DELTA_STORAGE_KEY);
-    if (!raw) return 0;
-    const value = Number(raw);
-    return Number.isFinite(value) ? Math.trunc(value) : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function savePointsDelta(delta: number): void {
-  try {
-    window.localStorage.setItem(POINTS_DELTA_STORAGE_KEY, String(delta));
-  } catch {
-    // Abaikan jika penyimpanan lokal dibatasi browser.
-  }
 }
 
 type LogoutReason = 'manual' | 'expired';
@@ -255,29 +252,45 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     validation: CartBranchValidation;
   } | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfileData>(() =>
-    loadUserProfile(displayMemberName(session.member.name)),
+    profileFromSessionMember(session.member),
   );
-  const [addresses, setAddresses] = useState<SavedAddress[]>(() => loadSavedAddresses());
-  const [walletVouchers, setWalletVouchers] = useState<VoucherWalletItem[]>(() =>
-    loadVoucherWallet(),
-  );
-  const [pointMutations, setPointMutations] = useState<PointMutation[]>(() => loadPointMutations());
-  const [pointsDelta, setPointsDelta] = useState<number>(() => loadPointsDelta());
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
+  const [walletVouchers, setWalletVouchers] = useState<VoucherWalletItem[]>([]);
+  const [walletVouchersLoaded, setWalletVouchersLoaded] = useState(false);
+  const [pointMutations, setPointMutations] = useState<PointMutation[]>([]);
   const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(null);
   const [orderCancellations, setOrderCancellations] = useState<
     Record<string, OrderCancellationRecord>
-  >(() => loadOrderCancellations());
+  >(() => loadOrderCancellations(session.member.id));
   const [orderReviews, setOrderReviews] = useState<Record<string, OrderReviewRecord>>(() =>
-    loadOrderReviews(),
+    loadOrderReviews(session.member.id),
   );
   const [courierStatusOverrides, setCourierStatusOverrides] = useState<
     Record<string, CourierStatusOverride>
-  >(() => loadCourierStatusOverrides());
+  >(() => loadCourierStatusOverrides(session.member.id));
   const [createdOrderDetail, setCreatedOrderDetail] = useState<ApiOrder | null>(null);
+  const [accountSyncTick, setAccountSyncTick] = useState(0);
+  const [liveCatalogState, setLiveCatalogState] = useState<{
+    branchApiId: string;
+    map: Record<string, ApiCatalogItem>;
+  } | null>(null);
+  const sessionRef = useRef(session);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
   const fallbackBranch = firstOf(branches);
   const branch = resolveBranchById(branches, branchId) ?? fallbackBranch;
   const adminBranch = resolveBranchById(branches, adminBranchId) ?? fallbackBranch;
+  const activeBranchApiId = useMemo(() => {
+    try {
+      return branchApiId(branch.id);
+    } catch {
+      return null;
+    }
+  }, [branch.id]);
+
   const showToast = (text: string) => {
     toast(text, { duration: 2800 });
   };
@@ -290,10 +303,10 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     () => ({
       ...session.member,
       name: userProfile.fullName,
-      points: Math.max(0, session.member.points + pointsDelta),
-      voucherCount: activeVoucherCount,
+      points: session.member.points,
+      voucherCount: walletVouchersLoaded ? activeVoucherCount : (session.member.voucherCount ?? 0),
     }),
-    [session.member, userProfile.fullName, pointsDelta, activeVoucherCount],
+    [session.member, userProfile.fullName, walletVouchersLoaded, activeVoucherCount],
   );
 
   useEffect(() => {
@@ -309,30 +322,97 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     };
   }, [session.token]);
 
-  // Selalu segarkan profil member (poin, voucher, level Silver/Gold) dari database saat sesi aktif.
-  const [profileSynced, setProfileSynced] = useState(false);
+  // Sinkronkan seluruh data milik akun (profil, tanggal lahir, tier Silver/Gold, poin, voucher, alamat) dari PostgreSQL.
   useEffect(() => {
-    if (profileSynced) return;
     let active = true;
-    fetchMe(session.token)
-      .then(({ member }) => {
-        if (!active) return;
-        setProfileSynced(true);
-        const refreshed = memberFromProfile(member);
+    const handleUnauthorized = (cause: unknown) => {
+      if (cause instanceof ApiError && cause.status === 401) {
+        onLogout('expired');
+      }
+    };
+
+    void Promise.allSettled([
+      fetchMe(session.token),
+      fetchAddresses(session.token),
+      fetchVouchers(session.token),
+      fetchPoints(session.token),
+    ]).then(([meResult, addrResult, voucherResult, pointsResult]) => {
+      if (!active) return;
+
+      const rejected = [meResult, addrResult, voucherResult, pointsResult].find(
+        (entry): entry is PromiseRejectedResult => entry.status === 'rejected',
+      );
+      if (rejected) {
+        handleUnauthorized(rejected.reason);
+      }
+
+      if (meResult.status === 'fulfilled') {
+        const current = sessionRef.current;
+        const refreshed = memberFromProfile(meResult.value.member);
+        const mergedMember = {
+          ...refreshed,
+          role: refreshed.role ?? current.member.role,
+        };
+        setUserProfile(profileFromSessionMember(mergedMember));
         onSession({
-          ...session,
-          member: { ...refreshed, role: refreshed.role ?? session.member.role },
+          ...current,
+          member: mergedMember,
         });
+      }
+
+      if (addrResult.status === 'fulfilled') {
+        setAddresses(addrResult.value.addresses.map(addressFromApi));
+      }
+
+      if (voucherResult.status === 'fulfilled') {
+        setWalletVouchers(voucherResult.value.vouchers.map(voucherFromApi));
+        setWalletVouchersLoaded(true);
+      }
+
+      if (pointsResult.status === 'fulfilled') {
+        setPointMutations(pointsResult.value.mutations.map(pointMutationFromApi));
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [session.token, accountSyncTick, onSession, onLogout]);
+
+  // Sinkronkan harga & stok live per cabang (`branch_inventories`) di atas master produk global.
+  useEffect(() => {
+    if (!branchId || !activeBranchApiId) return;
+    let active = true;
+    fetchBranchCatalog(session.token, activeBranchApiId)
+      .then(({ items }) => {
+        if (!active) return;
+        const nextMap: Record<string, ApiCatalogItem> = {};
+        for (const item of items) {
+          nextMap[item.sku] = item;
+          const slug = productSlug(item.product_id);
+          if (slug) nextMap[slug] = item;
+        }
+        setLiveCatalogState({ branchApiId: activeBranchApiId, map: nextMap });
       })
       .catch((cause: unknown) => {
         if (!active) return;
-        setProfileSynced(true);
         if (cause instanceof ApiError && cause.status === 401) onLogout('expired');
       });
     return () => {
       active = false;
     };
-  }, [profileSynced, session, onSession, onLogout]);
+  }, [branchId, activeBranchApiId, session.token, onLogout]);
+
+  const handleServerCartBranch = useCallback(
+    (serverBranchUuid: string) => {
+      setBranchId((current) => {
+        if (current) return current;
+        saveBranchPref({ branchId: serverBranchUuid, fulfillment });
+        return serverBranchUuid;
+      });
+    },
+    [fulfillment],
+  );
 
   const {
     cart,
@@ -344,21 +424,50 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     retrySave: retryCartSave,
   } = useAccountCart({
     token: session.token,
+    branchId: branchId ? activeBranchApiId : null,
+    onServerBranch: handleServerCartBranch,
     onExpired: () => onLogout('expired'),
   });
 
+  const liveCatalogMap = useMemo(
+    () =>
+      liveCatalogState && activeBranchApiId && liveCatalogState.branchApiId === activeBranchApiId
+        ? liveCatalogState.map
+        : null,
+    [liveCatalogState, activeBranchApiId],
+  );
+
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
   const branchProducts = useMemo(
-    () => PRODUCTS.map((product) => applyBranchProductPricing(branch, product)),
-    [branch],
+    () =>
+      PRODUCTS.map((product) => {
+        const live = liveCatalogMap?.[product.sku] ?? liveCatalogMap?.[product.id];
+        if (!live) return applyBranchProductPricing(branch, product);
+        return {
+          ...product,
+          base: live.base_price,
+          price: live.price,
+          description: live.description || product.description,
+          soldOut: !live.is_available || live.stock_qty <= 0,
+        };
+      }),
+    [branch, liveCatalogMap],
   );
   const availability = useMemo(() => {
     const map: Record<string, boolean> = {};
     for (const product of PRODUCTS) {
-      map[product.id] = isBranchStockAvailable(stock, branch, product);
+      const manualOverride = stock[branch.id]?.[product.id];
+      if (manualOverride !== undefined) {
+        map[product.id] = manualOverride;
+        continue;
+      }
+      const live = liveCatalogMap?.[product.sku] ?? liveCatalogMap?.[product.id];
+      map[product.id] = live
+        ? live.is_available && live.stock_qty > 0
+        : isBranchStockAvailable(stock, branch, product);
     }
     return map;
-  }, [stock, branch]);
+  }, [stock, branch, liveCatalogMap]);
 
   const add = (id: string) => {
     if (!cart[id]) showToast('Produk ditambahkan ke keranjang.');
@@ -473,7 +582,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const handleSyncCourierOrderStatus = (orderId: string, next: CourierStatusOverride) => {
     setCourierStatusOverrides((current) => {
       const updated = { ...current, [orderId]: next };
-      saveCourierStatusOverrides(updated);
+      saveCourierStatusOverrides(session.member.id, updated);
       return updated;
     });
   };
@@ -484,9 +593,17 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     showToast(`Selamat datang, ${displayMemberName(next.member.name)}.`);
   };
 
-  const handleSaveProfile = (next: UserProfileData) => {
-    setUserProfile(next);
-    saveUserProfile(next);
+  const handleSaveProfile = async (next: UserProfileData) => {
+    const { member } = await updateMe(session.token, {
+      full_name: next.fullName,
+      phone_number: next.whatsapp,
+      email: next.email,
+      birth_date: next.birthDate,
+    });
+    const refreshed = memberFromProfile(member);
+    const mergedMember = { ...refreshed, role: refreshed.role ?? session.member.role };
+    onSession({ ...session, member: mergedMember });
+    setUserProfile(profileFromSessionMember(mergedMember));
     showToast('Profil pengguna berhasil diperbarui.');
   };
 
@@ -495,50 +612,40 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     showToast('Kata sandi berhasil diperbarui.');
   };
 
-  const handleAddAddress = (input: AddressInput, makePrimary: boolean) => {
-    const newItem: SavedAddress = {
-      id: `addr-${Date.now()}`,
-      ...input,
-      isPrimary: makePrimary,
-    };
-    setAddresses((current) => {
-      const base = makePrimary ? current.map((item) => ({ ...item, isPrimary: false })) : current;
-      const next = makePrimary ? [newItem, ...base] : [...base, newItem];
-      saveAddresses(next);
-      return next;
+  const handleAddAddress = async (input: AddressInput, makePrimary: boolean) => {
+    const { addresses: updated } = await createAddress(session.token, {
+      label: input.label,
+      recipient_name: input.recipientName,
+      whatsapp: input.whatsapp,
+      city: input.city,
+      street_detail: input.streetDetail,
+      is_primary: makePrimary,
     });
+    setAddresses(updated.map(addressFromApi));
     showToast(`Alamat "${input.label}" berhasil ditambahkan.`);
   };
 
-  const handleUpdateAddress = (id: string, input: AddressInput) => {
-    setAddresses((current) => {
-      const next = current.map((item) => (item.id === id ? { ...item, ...input } : item));
-      saveAddresses(next);
-      return next;
+  const handleUpdateAddress = async (id: string, input: AddressInput) => {
+    const { addresses: updated } = await updateAddress(session.token, id, {
+      label: input.label,
+      recipient_name: input.recipientName,
+      whatsapp: input.whatsapp,
+      city: input.city,
+      street_detail: input.streetDetail,
     });
+    setAddresses(updated.map(addressFromApi));
     showToast(`Alamat "${input.label}" berhasil diperbarui.`);
   };
 
-  const handleRemoveAddress = (id: string) => {
-    setAddresses((current) => {
-      if (current.length <= 1) return current;
-      const filtered = current.filter((item) => item.id !== id);
-      const hasPrimary = filtered.some((item) => item.isPrimary);
-      const next = hasPrimary
-        ? filtered
-        : filtered.map((item, index) => ({ ...item, isPrimary: index === 0 }));
-      saveAddresses(next);
-      return next;
-    });
+  const handleRemoveAddress = async (id: string) => {
+    const { addresses: updated } = await deleteAddress(session.token, id);
+    setAddresses(updated.map(addressFromApi));
     showToast('Alamat berhasil dihapus.');
   };
 
-  const handleSetPrimaryAddress = (id: string) => {
-    setAddresses((current) => {
-      const next = current.map((item) => ({ ...item, isPrimary: item.id === id }));
-      saveAddresses(next);
-      return next;
-    });
+  const handleSetPrimaryAddress = async (id: string) => {
+    const { addresses: updated } = await setPrimaryAddress(session.token, id);
+    setAddresses(updated.map(addressFromApi));
     showToast('Alamat utama pengiriman diperbarui.');
   };
 
@@ -551,7 +658,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     };
     setOrderCancellations((current) => {
       const next = { ...current, [orderId]: record };
-      saveOrderCancellations(next);
+      saveOrderCancellations(session.member.id, next);
       return next;
     });
   };
@@ -565,7 +672,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     };
     setOrderReviews((current) => {
       const next = { ...current, [orderId]: record };
-      saveOrderReviews(next);
+      saveOrderReviews(session.member.id, next);
       return next;
     });
   };
@@ -575,9 +682,9 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     showToast(`Voucher ${voucher.code} dipasang untuk checkout.`);
   };
 
-  const handleRedeemPoints = (
+  const handleRedeemPoints = async (
     reward: RewardCatalogItem,
-  ): { ok: true; voucherCode: string } | { ok: false; error: string } => {
+  ): Promise<{ ok: true; voucherCode: string } | { ok: false; error: string }> => {
     const validation = redeemRewardSchema.safeParse({
       rewardId: reward.id,
       pointsCost: reward.pointsCost,
@@ -590,63 +697,31 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
       };
     }
 
-    const suffix = String(Date.now()).slice(-4);
-    const voucherCode = `${reward.codePrefix}-${suffix}`;
-    const expiryDate = new Date();
-    expiryDate.setDate(expiryDate.getDate() + 30);
+    try {
+      const result = await redeemPoints(session.token, reward.id);
+      const createdVoucher = voucherFromApi(result.voucher);
+      const createdMutation = pointMutationFromApi(result.mutation);
+      const nextActiveCount =
+        walletVouchers.filter((voucher) => voucher.status === 'active').length + 1;
 
-    const newVoucher: VoucherWalletItem = {
-      id: `vw-poin-${Date.now()}`,
-      code: voucherCode,
-      title: reward.title,
-      description: reward.description,
-      kind: reward.kind,
-      value: reward.value,
-      minSpend: reward.minSpend,
-      validUntil: formatIndoDate(expiryDate),
-      status: 'active',
-      terms: [
-        reward.minSpend > 0
-          ? `Minimal belanja ${money(reward.minSpend)} sebelum ongkos kirim.`
-          : 'Berlaku tanpa minimal belanja di semua cabang aktif.',
-        reward.kind === 'shipping'
-          ? 'Berlaku untuk pesanan dengan metode Antar ke alamat.'
-          : 'Berlaku untuk pesanan Antar ke alamat maupun Ambil di toko.',
-        'Hasil penukaran Fresh Poin, dapat dipakai satu kali saat checkout.',
-      ],
-      source: 'tukar_poin',
-    };
+      setWalletVouchers((current) => [createdVoucher, ...current]);
+      setWalletVouchersLoaded(true);
+      setPointMutations((current) => [createdMutation, ...current]);
+      onSession({
+        ...sessionRef.current,
+        member: {
+          ...sessionRef.current.member,
+          points: result.points_balance,
+          voucherCount: nextActiveCount,
+        },
+      });
 
-    setWalletVouchers((current) => {
-      const next = [newVoucher, ...current];
-      saveVoucherWallet(next);
-      return next;
-    });
-
-    setPointsDelta((current) => {
-      const next = current - reward.pointsCost;
-      savePointsDelta(next);
-      return next;
-    });
-
-    const newMutation: PointMutation = {
-      id: `pm-${Date.now()}`,
-      type: 'redeem',
-      amount: reward.pointsCost,
-      dateLabel: formatIndoDate(new Date()),
-      title: `Tukar Poin · ${reward.title}`,
-      description: `Voucher ${voucherCode} ditambahkan ke Dompet Voucher.`,
-    };
-
-    setPointMutations((current) => {
-      const next = [newMutation, ...current];
-      savePointMutations(next);
-      return next;
-    });
-
-    triggerCelebration('points');
-    showToast(`Voucher ${voucherCode} berhasil ditukar dan siap dipakai.`);
-    return { ok: true, voucherCode };
+      triggerCelebration('points');
+      showToast(`Voucher ${createdVoucher.code} berhasil ditukar dan siap dipakai.`);
+      return { ok: true, voucherCode: createdVoucher.code };
+    } catch (cause) {
+      return { ok: false, error: apiErrorMessage(cause) };
+    }
   };
 
   const handleOrderCreated = (
@@ -681,55 +756,24 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
       setUncheckedIds({});
     }
     onSession({
-      ...session,
-      member: { ...session.member, points: result.member.points_balance },
+      ...sessionRef.current,
+      member: { ...sessionRef.current.member, points: result.member.points_balance },
     });
-    setProfileSynced(false);
 
     if (context?.usedVoucherCode) {
       const usedCode = context.usedVoucherCode;
       const usedDate = formatIndoDate(new Date());
-      setWalletVouchers((current) => {
-        const next = current.map((voucher) =>
+      setWalletVouchers((current) =>
+        current.map((voucher) =>
           voucher.code === usedCode
             ? { ...voucher, status: 'used' as const, usedAt: usedDate }
             : voucher,
-        );
-        saveVoucherWallet(next);
-        return next;
-      });
+        ),
+      );
       if (appliedVoucherCode === usedCode) setAppliedVoucherCode(null);
     }
 
-    const mutationsToAdd: PointMutation[] = [];
-    if (context?.pointsUsed && context.pointsUsed > 0) {
-      mutationsToAdd.push({
-        id: `pm-use-${Date.now()}`,
-        type: 'redeem',
-        amount: context.pointsUsed,
-        dateLabel: formatIndoDate(new Date()),
-        title: `Potongan Checkout · ${result.order.order_number}`,
-        description: 'Penggunaan saldo Fresh Poin saat checkout pesanan.',
-      });
-    }
-    if (result.order.points_earned > 0) {
-      mutationsToAdd.push({
-        id: `pm-earn-${Date.now() + 1}`,
-        type: 'earn',
-        amount: result.order.points_earned,
-        dateLabel: formatIndoDate(new Date()),
-        title: `Poin Pesanan · ${result.order.order_number}`,
-        description: `Tambahan Fresh Poin dari belanja di ${branch.name}.`,
-      });
-    }
-    if (mutationsToAdd.length > 0) {
-      setPointMutations((current) => {
-        const next = [...mutationsToAdd, ...current];
-        savePointMutations(next);
-        return next;
-      });
-    }
-
+    setAccountSyncTick((tick) => tick + 1);
     showToast(`Pesanan ${result.order.order_number} berhasil dibuat.`);
   };
 
@@ -1093,7 +1137,11 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               <AccountScreen
                 routineCount={routineLists.length}
                 member={effectiveMember}
-                primaryAddress={`${primaryAddress.label} · ${primaryAddress.streetDetail}`}
+                primaryAddress={
+                  primaryAddress
+                    ? `${primaryAddress.label} · ${primaryAddress.streetDetail}`
+                    : undefined
+                }
                 onOpenAddress={() => setSheet('address')}
                 onOpenProfile={() => setSheet('profile')}
                 onOpenMember={() => setSheet('member')}
@@ -1156,7 +1204,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               branches={branches}
               activeBranch={branch}
               userCoords={userCoords}
-              primaryAddressCity={primaryAddress.city}
+              primaryAddressCity={primaryAddress?.city}
               conflictOverlay={
                 pendingBranchSwitch ? (
                   <BranchSwitchConflictDialog
@@ -1349,8 +1397,13 @@ export default function App() {
     return isPublicPath(initialPath) ? HOME_PATH : sanitizeInternalPath(initialPath);
   });
 
+  useEffect(() => {
+    clearLegacyAccountCaches();
+  }, []);
+
   const applySession = useCallback(
     (next: Session) => {
+      clearLegacyAccountCaches();
       saveSession(next);
       setSession(next);
       setNotice(null);

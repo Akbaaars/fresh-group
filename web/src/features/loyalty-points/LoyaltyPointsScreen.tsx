@@ -29,7 +29,7 @@ interface LoyaltyPointsScreenProps {
   mutations: readonly PointMutation[];
   onRedeem: (
     reward: RewardCatalogItem,
-  ) => { ok: true; voucherCode: string } | { ok: false; error: string };
+  ) => Promise<{ ok: true; voucherCode: string } | { ok: false; error: string }>;
   onOpenVouchers: () => void;
   onClose: () => void;
 }
@@ -47,21 +47,22 @@ export default function LoyaltyPointsScreen({
   const [confirmReward, setConfirmReward] = useState<RewardCatalogItem | null>(null);
   const [redeemError, setRedeemError] = useState<string | null>(null);
   const [redeemedVoucherCode, setRedeemedVoucherCode] = useState<string | null>(null);
+  const [redeeming, setRedeeming] = useState(false);
 
   useEffect(() => {
     if (!confirmReward) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !redeeming) {
         event.stopPropagation();
         setConfirmReward(null);
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [confirmReward]);
+  }, [confirmReward, redeeming]);
 
-  const handleConfirmRedeem = () => {
-    if (!confirmReward) return;
+  const handleConfirmRedeem = async () => {
+    if (!confirmReward || redeeming) return;
     const validation = redeemRewardSchema.safeParse({
       rewardId: confirmReward.id,
       pointsCost: confirmReward.pointsCost,
@@ -75,16 +76,21 @@ export default function LoyaltyPointsScreen({
       return;
     }
 
-    const result = onRedeem(confirmReward);
-    if (!result.ok) {
-      setRedeemError(result.error);
-      setConfirmReward(null);
-      return;
-    }
+    setRedeeming(true);
+    try {
+      const result = await onRedeem(confirmReward);
+      if (!result.ok) {
+        setRedeemError(result.error);
+        setConfirmReward(null);
+        return;
+      }
 
-    setRedeemError(null);
-    setRedeemedVoucherCode(result.voucherCode);
-    setConfirmReward(null);
+      setRedeemError(null);
+      setRedeemedVoucherCode(result.voucherCode);
+      setConfirmReward(null);
+    } finally {
+      setRedeeming(false);
+    }
   };
 
   const confirmSubOverlay = confirmReward ? (
@@ -110,10 +116,13 @@ export default function LoyaltyPointsScreen({
           <button
             className="icon-btn"
             type="button"
-            onClick={() => setConfirmReward(null)}
+            onClick={() => {
+              if (!redeeming) setConfirmReward(null);
+            }}
+            disabled={redeeming}
             aria-label="Tutup konfirmasi"
           >
-            <X size={18} aria-hidden="true" />
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
         <p className="feature-confirm-copy">
@@ -140,17 +149,19 @@ export default function LoyaltyPointsScreen({
             className="feature-btn-secondary"
             type="button"
             onClick={() => setConfirmReward(null)}
+            disabled={redeeming}
           >
             Batal
           </button>
           <motion.button
             className="btn-primary"
             type="button"
-            onClick={handleConfirmRedeem}
-            whileTap={tap}
+            onClick={() => void handleConfirmRedeem()}
+            disabled={redeeming}
+            whileTap={redeeming ? undefined : tap}
             transition={quick}
           >
-            Konfirmasi Tukar Poin
+            {redeeming ? 'Menukarkan…' : 'Konfirmasi Tukar Poin'}
           </motion.button>
         </div>
       </motion.div>
@@ -175,7 +186,7 @@ export default function LoyaltyPointsScreen({
           </SheetDescription>
         </div>
         <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
-          <X size={18} aria-hidden="true" />
+          <X size={18} strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
 
@@ -297,6 +308,12 @@ export default function LoyaltyPointsScreen({
                 </article>
               );
             })}
+          </div>
+        ) : mutations.length === 0 ? (
+          <div className="feature-address-card" role="status">
+            <p className="feature-address-detail">
+              Belum ada riwayat mutasi Fresh Poin pada akun Anda.
+            </p>
           </div>
         ) : (
           <ul className="feature-mutation-list">

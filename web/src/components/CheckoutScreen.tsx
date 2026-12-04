@@ -28,7 +28,7 @@ import { getBranchDisplayDistance, getBranchOperationalStatus } from '../core/br
 import type { Branch, Product, Voucher } from '../data/seed';
 import type { SavedAddress } from '../features/user-settings/schema';
 import type { VoucherWalletItem } from '../features/vouchers/schema';
-import { MEMBER, PRODUCTS, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
+import { PRODUCTS, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
 import {
   apiErrorMessage,
   createOrder,
@@ -45,7 +45,7 @@ import type { Coordinates } from '../lib/geo';
 import { branchApiId, productApiId } from '../lib/mapping';
 import { quick, spring, tap } from '../lib/motion';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
-import { displayMemberName, type Session } from '../lib/session';
+import type { Session } from '../lib/session';
 import type { Fulfillment } from '../types';
 import AnimatedNumber from './AnimatedNumber';
 
@@ -187,6 +187,7 @@ export default function CheckoutScreen({
   const [customTime, setCustomTime] = useState<string>(defaultCustomTime);
   const [customTimeNote, setCustomTimeNote] = useState('');
   const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [addressError, setAddressError] = useState<string | null>(null);
   const [payment, setPayment] = useState<Payment>(() => (pickup ? 'store' : 'cod'));
   const [localVoucherCode, setLocalVoucherCode] = useState<string | null>(null);
   const voucherCode = appliedVoucherCode !== undefined ? appliedVoucherCode : localVoucherCode;
@@ -295,18 +296,7 @@ export default function CheckoutScreen({
   const shipPct = shippingFree
     ? 100
     : Math.min(100, Math.round((subtotal / branch.freeShip) * 100));
-  const memberName = session
-    ? displayMemberName(session.member.name)
-    : displayMemberName(MEMBER.name);
-  const effectiveAddress = primaryAddress ?? {
-    id: 'addr-default',
-    label: 'Rumah',
-    recipientName: memberName,
-    whatsapp: MEMBER.phone,
-    city: 'Jambi',
-    streetDetail: MEMBER.address,
-    isPrimary: true,
-  };
+  const effectiveAddress = primaryAddress ?? null;
 
   const activeSlot = DELIVERY_SLOTS.find((slot) => slot.id === slotId) ?? firstOf(DELIVERY_SLOTS);
   const trimmedCustomNote = customTimeNote.trim();
@@ -336,6 +326,7 @@ export default function CheckoutScreen({
   const changeFulfillment = (next: Fulfillment) => {
     onFulfillment(next);
     setScheduleError(null);
+    setAddressError(null);
     if (next === 'pickup') {
       if (selectedVoucher?.kind === 'shipping') setVoucherCode(null);
       if (payment === 'cod') setPayment('store');
@@ -352,10 +343,16 @@ export default function CheckoutScreen({
       onLogin();
       return;
     }
+    if (!pickup && !effectiveAddress) {
+      setAddressError('Tambahkan alamat pengantaran terlebih dahulu.');
+      onEditAddress?.();
+      return;
+    }
     if (!pickup && scheduleType === 'custom' && !customTime.trim()) {
       setScheduleError('Pilih jam pengantaran custom terlebih dahulu.');
       return;
     }
+    setAddressError(null);
     setScheduleError(null);
     setSubmitError(null);
     setReview(true);
@@ -369,6 +366,10 @@ export default function CheckoutScreen({
       );
       return;
     }
+    if (!pickup && !effectiveAddress) {
+      setSubmitError('Tambahkan alamat pengantaran terlebih dahulu.');
+      return;
+    }
     if (!pickup && scheduleType === 'custom' && !formattedCustomTime) {
       setSubmitError('Pilih jam pengantaran custom terlebih dahulu.');
       return;
@@ -380,7 +381,7 @@ export default function CheckoutScreen({
       const payload: CreateOrderPayload = {
         branch_id: branchApiId(branch.id),
         fulfillment_type: fulfillment,
-        ...(pickup
+        ...(pickup || !effectiveAddress
           ? {}
           : {
               delivery_address: effectiveAddress.streetDetail,
@@ -389,10 +390,7 @@ export default function CheckoutScreen({
               ...(scheduleType === 'custom' ? { delivery_custom_time: formattedCustomTime } : {}),
             }),
         payment_method: PAYMENT_TO_API[activePayment],
-        voucher_code:
-          selectedVoucher && selectedVoucher.source !== 'tukar_poin'
-            ? selectedVoucher.code
-            : undefined,
+        voucher_code: selectedVoucher ? selectedVoucher.code : undefined,
         use_points: usePoints && pointsBalance > 0,
         items: items.map(({ product, qty }, index) => ({
           product_id: productApiId(product.id),
@@ -641,28 +639,64 @@ export default function CheckoutScreen({
                         </button>
                       ) : null}
                     </div>
-                    <div className="address-card">
-                      <span className="pb-ico">
-                        <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
-                      </span>
-                      <div>
-                        <strong>
-                          {effectiveAddress.label} · {effectiveAddress.recipientName}
-                        </strong>
-                        <p className="tabular">{effectiveAddress.whatsapp}</p>
-                        <p>{effectiveAddress.streetDetail}</p>
-                      </div>
-                    </div>
-                    <div className="feature-co-addr-foot">
-                      <p className="field-hint">
-                        Alamat utama akun Anda ({effectiveAddress.city}).
+                    {effectiveAddress ? (
+                      <>
+                        <div className="address-card">
+                          <span className="pb-ico">
+                            <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                          </span>
+                          <div>
+                            <strong>
+                              {effectiveAddress.label} · {effectiveAddress.recipientName}
+                            </strong>
+                            <p className="tabular">{effectiveAddress.whatsapp}</p>
+                            <p>{effectiveAddress.streetDetail}</p>
+                          </div>
+                        </div>
+                        <div className="feature-co-addr-foot">
+                          <p className="field-hint">
+                            Alamat utama akun Anda ({effectiveAddress.city}).
+                          </p>
+                          {onEditAddress ? (
+                            <button className="text-link" type="button" onClick={onEditAddress}>
+                              Ubah Alamat
+                            </button>
+                          ) : null}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="address-card">
+                          <span className="pb-ico">
+                            <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                          </span>
+                          <div>
+                            <strong>Belum ada alamat pengantaran tersimpan</strong>
+                            <p>Tambahkan alamat akun Anda untuk melanjutkan Pesan Antar.</p>
+                          </div>
+                        </div>
+                        <div className="feature-co-addr-foot">
+                          <p className="field-hint">Alamat tersimpan khusus pada akun Anda.</p>
+                          {onEditAddress ? (
+                            <button
+                              className="text-link"
+                              type="button"
+                              onClick={() => {
+                                setAddressError(null);
+                                onEditAddress();
+                              }}
+                            >
+                              Tambah Alamat
+                            </button>
+                          ) : null}
+                        </div>
+                      </>
+                    )}
+                    {addressError && !effectiveAddress ? (
+                      <p className="form-error" role="alert">
+                        {addressError}
                       </p>
-                      {onEditAddress ? (
-                        <button className="text-link" type="button" onClick={onEditAddress}>
-                          Ubah Alamat
-                        </button>
-                      ) : null}
-                    </div>
+                    ) : null}
                   </section>
 
                   <section className="checkout-card" aria-labelledby="co-slot">
@@ -1242,7 +1276,9 @@ export default function CheckoutScreen({
                     <dd>
                       {pickup
                         ? `${branch.address} (${branch.hours})`
-                        : `${effectiveAddress.recipientName} · ${effectiveAddress.streetDetail}`}
+                        : effectiveAddress
+                          ? `${effectiveAddress.recipientName} · ${effectiveAddress.streetDetail}`
+                          : 'Belum ada alamat'}
                     </dd>
                   </div>
                   {pickup ? null : (

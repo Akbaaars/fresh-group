@@ -610,8 +610,8 @@ export async function applySeed(db: Queryable): Promise<void> {
 
   await db.query(
     `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id,
-       points_balance, tier, fresh_star, stamp, member_since, email, birth_date, password_hash)
-     VALUES ($1, $2, $3, $4, 'customer', NULL, $5, $6, $7, $8, $9::date, $10, $11::date, $12)
+       points_balance, tier, fresh_star, stamp, member_since, email, birth_date)
+     VALUES ($1, $2, $3, $4, 'customer', NULL, $5, $6, $7, $8, $9::date, $10, $11::date)
      ON CONFLICT (id) DO UPDATE SET
        phone_number = EXCLUDED.phone_number,
        full_name = EXCLUDED.full_name,
@@ -623,8 +623,7 @@ export async function applySeed(db: Queryable): Promise<void> {
        stamp = EXCLUDED.stamp,
        member_since = EXCLUDED.member_since,
        email = EXCLUDED.email,
-       birth_date = EXCLUDED.birth_date,
-       password_hash = COALESCE(users.password_hash, EXCLUDED.password_hash)`,
+       birth_date = EXCLUDED.birth_date`,
     [
       MEMBER_SEED.id,
       MEMBER_SEED.phone,
@@ -637,8 +636,14 @@ export async function applySeed(db: Queryable): Promise<void> {
       MEMBER_SEED.memberSince,
       MEMBER_SEED.email,
       MEMBER_SEED.birthDate,
-      defaultMemberPasswordHash,
     ],
+  );
+
+  await db.query(
+    `INSERT INTO user_credentials (user_id, password_hash)
+     VALUES ($1, $2)
+     ON CONFLICT (user_id) DO NOTHING`,
+    [MEMBER_SEED.id, defaultMemberPasswordHash],
   );
 
   await db.query(
@@ -666,16 +671,22 @@ export async function applySeed(db: Queryable): Promise<void> {
   );
 
   await db.query(
-    `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id, password_hash)
-     VALUES ($1, '081274009901', 'Rian Hidayat', 'FGC-JMB-01', 'courier', $2, $3)
+    `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id)
+     VALUES ($1, '081274009901', 'Rian Hidayat', 'FGC-JMB-01', 'courier', $2)
      ON CONFLICT (id) DO UPDATE SET
        phone_number = EXCLUDED.phone_number,
        full_name = EXCLUDED.full_name,
        member_code = EXCLUDED.member_code,
        role = EXCLUDED.role,
-       assigned_branch_id = EXCLUDED.assigned_branch_id,
-       password_hash = COALESCE(users.password_hash, EXCLUDED.password_hash)`,
-    [SEED_IDS.courier, SEED_IDS.branches.oneMayang, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
+       assigned_branch_id = EXCLUDED.assigned_branch_id`,
+    [SEED_IDS.courier, SEED_IDS.branches.oneMayang],
+  );
+
+  await db.query(
+    `INSERT INTO user_credentials (user_id, password_hash)
+     VALUES ($1, $2)
+     ON CONFLICT (user_id) DO NOTHING`,
+    [SEED_IDS.courier, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
   );
 
   for (const [productIndex, product] of PRODUCTS.entries()) {

@@ -93,10 +93,15 @@ beforeEach(async () => {
     SEED_IDS.admin,
     SEED_IDS.owner,
   ]);
-  await db.query('UPDATE users SET password_hash = $2 WHERE id = $1', [
-    SEED_IDS.memberBeta,
-    hashPassword(DEFAULT_MEMBER_SEED_PASSWORD),
-  ]);
+  await db.query(
+    `INSERT INTO user_credentials (user_id, password_hash, failed_login_attempts, locked_until)
+     VALUES ($1, $2, 0, NULL)
+     ON CONFLICT (user_id) DO UPDATE SET
+       password_hash = EXCLUDED.password_hash,
+       failed_login_attempts = 0,
+       locked_until = NULL`,
+    [SEED_IDS.memberBeta, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
+  );
 });
 
 after(async () => {
@@ -171,13 +176,19 @@ test('register membuat akun customer baru dengan hash scrypt dan member_code FGJ
   assert.match(created.member.member_code, /^FGJ-2026-\d{4}$/);
 
   const stored = await db.query<{ password_hash: string }>(
-    'SELECT password_hash FROM users WHERE id = $1',
+    'SELECT password_hash FROM user_credentials WHERE user_id = $1',
     [created.member.id],
   );
   const hash = stored.rows[0]?.password_hash ?? '';
   assert.ok(hash.startsWith('scrypt$'));
   assert.notEqual(hash, 'Rahasia123');
   assert.equal(verifyPassword('Rahasia123', hash), true);
+
+  const userColumns = await db.query<{ column_name: string }>(
+    `SELECT column_name FROM information_schema.columns
+     WHERE table_name = 'users' AND column_name = 'password_hash'`,
+  );
+  assert.equal(userColumns.rows.length, 0);
 
   const loggedIn = await authService.login(
     { phoneNumber: '081299998888', password: 'Rahasia123' },

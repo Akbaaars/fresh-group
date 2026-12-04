@@ -7,6 +7,7 @@ export const cartItemSchema = z.object({
 
 export const cartSchema = z
   .object({
+    branch_id: z.string().uuid('branch_id harus UUID.').nullable().optional(),
     items: z.array(cartItemSchema).max(50, 'Keranjang maksimal 50 produk berbeda.'),
   })
   .superRefine((value, ctx) => {

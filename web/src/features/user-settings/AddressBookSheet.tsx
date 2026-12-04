@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { Check, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { apiErrorMessage } from '../../lib/api';
 import { spring } from '../../lib/motion';
 import { addressInputSchema, type AddressInput, type SavedAddress } from './schema';
 
@@ -8,10 +9,10 @@ interface AddressBookSheetProps {
   addresses: readonly SavedAddress[];
   defaultRecipient: string;
   defaultWhatsapp: string;
-  onAdd: (input: AddressInput, makePrimary: boolean) => void;
-  onUpdate: (id: string, input: AddressInput) => void;
-  onRemove: (id: string) => void;
-  onSetPrimary: (id: string) => void;
+  onAdd: (input: AddressInput, makePrimary: boolean) => Promise<void> | void;
+  onUpdate: (id: string, input: AddressInput) => Promise<void> | void;
+  onRemove: (id: string) => Promise<void> | void;
+  onSetPrimary: (id: string) => Promise<void> | void;
   onClose: () => void;
 }
 
@@ -38,6 +39,8 @@ export default function AddressBookSheet({
   const [streetDetail, setStreetDetail] = useState('');
   const [makePrimary, setMakePrimary] = useState(true);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [busy, setBusy] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const openCreate = () => {
     setMode('create');
@@ -47,8 +50,9 @@ export default function AddressBookSheet({
     setWhatsapp(defaultWhatsapp);
     setCity('Jambi');
     setStreetDetail('');
-    setMakePrimary(false);
+    setMakePrimary(addresses.length === 0);
     setErrors({});
+    setServerError(null);
   };
 
   const openEdit = (item: SavedAddress) => {
@@ -61,10 +65,12 @@ export default function AddressBookSheet({
     setStreetDetail(item.streetDetail);
     setMakePrimary(item.isPrimary);
     setErrors({});
+    setServerError(null);
   };
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    setServerError(null);
     const parsed = addressInputSchema.safeParse({
       label,
       recipientName,
@@ -82,12 +88,43 @@ export default function AddressBookSheet({
       return;
     }
     setErrors({});
-    if (mode === 'edit' && editingId) {
-      onUpdate(editingId, parsed.data);
-    } else {
-      onAdd(parsed.data, makePrimary);
+    setBusy(true);
+    try {
+      if (mode === 'edit' && editingId) {
+        await onUpdate(editingId, parsed.data);
+      } else {
+        await onAdd(parsed.data, makePrimary);
+      }
+      setMode('list');
+    } catch (cause) {
+      setServerError(apiErrorMessage(cause));
+    } finally {
+      setBusy(false);
     }
-    setMode('list');
+  };
+
+  const handleRemove = async (id: string) => {
+    setServerError(null);
+    setBusy(true);
+    try {
+      await onRemove(id);
+    } catch (cause) {
+      setServerError(apiErrorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSetPrimary = async (id: string) => {
+    setServerError(null);
+    setBusy(true);
+    try {
+      await onSetPrimary(id);
+    } catch (cause) {
+      setServerError(apiErrorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -129,78 +166,99 @@ export default function AddressBookSheet({
             </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
-            <X size={18} aria-hidden="true" />
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
         <div className="sheet-body feature-sheet-body">
+          {serverError ? (
+            <p className="form-error" role="alert">
+              {serverError}
+            </p>
+          ) : null}
           {mode === 'list' ? (
             <>
-              <div className="feature-address-list">
-                {addresses.map((item) => (
-                  <article
-                    key={item.id}
-                    className={`feature-address-card${item.isPrimary ? ' is-primary' : ''}`}
-                  >
-                    <div className="feature-address-top">
-                      <div className="feature-address-title">
-                        <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
-                        <strong>{item.label}</strong>
-                        {item.isPrimary ? (
-                          <span className="feature-primary-badge">Alamat Utama</span>
-                        ) : null}
-                      </div>
-                      <div className="feature-address-icons">
-                        <button
-                          className="feature-icon-action"
-                          type="button"
-                          onClick={() => openEdit(item)}
-                          aria-label={`Ubah alamat ${item.label}`}
-                        >
-                          <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                        {addresses.length > 1 ? (
+              {addresses.length === 0 ? (
+                <div className="feature-address-card" role="status">
+                  <p className="feature-address-detail">
+                    Belum ada alamat pengiriman tersimpan pada akun Anda.
+                  </p>
+                </div>
+              ) : (
+                <div className="feature-address-list">
+                  {addresses.map((item) => (
+                    <article
+                      key={item.id}
+                      className={`feature-address-card${item.isPrimary ? ' is-primary' : ''}`}
+                    >
+                      <div className="feature-address-top">
+                        <div className="feature-address-title">
+                          <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                          <strong>{item.label}</strong>
+                          {item.isPrimary ? (
+                            <span className="feature-primary-badge">Alamat Utama</span>
+                          ) : null}
+                        </div>
+                        <div className="feature-address-icons">
                           <button
-                            className="feature-icon-action is-danger"
+                            className="feature-icon-action"
                             type="button"
-                            onClick={() => onRemove(item.id)}
-                            aria-label={`Hapus alamat ${item.label}`}
+                            onClick={() => openEdit(item)}
+                            disabled={busy}
+                            aria-label={`Ubah alamat ${item.label}`}
                           >
-                            <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                            <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
                           </button>
-                        ) : null}
+                          {addresses.length > 1 ? (
+                            <button
+                              className="feature-icon-action is-danger"
+                              type="button"
+                              onClick={() => void handleRemove(item.id)}
+                              disabled={busy}
+                              aria-label={`Hapus alamat ${item.label}`}
+                            >
+                              <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
 
-                    <p className="feature-address-recipient">
-                      <strong>{item.recipientName}</strong> ·{' '}
-                      <span className="tabular">{item.whatsapp}</span>
-                    </p>
-                    <p className="feature-address-detail">
-                      {item.streetDetail} · {item.city}
-                    </p>
+                      <p className="feature-address-recipient">
+                        <strong>{item.recipientName}</strong> ·{' '}
+                        <span className="tabular">{item.whatsapp}</span>
+                      </p>
+                      <p className="feature-address-detail">
+                        {item.streetDetail} · {item.city}
+                      </p>
 
-                    {!item.isPrimary ? (
-                      <button
-                        className="feature-set-primary-btn"
-                        type="button"
-                        onClick={() => onSetPrimary(item.id)}
-                      >
-                        <Check size={14} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Jadikan Alamat Utama</span>
-                      </button>
-                    ) : null}
-                  </article>
-                ))}
-              </div>
+                      {!item.isPrimary ? (
+                        <button
+                          className="feature-set-primary-btn"
+                          type="button"
+                          onClick={() => void handleSetPrimary(item.id)}
+                          disabled={busy}
+                        >
+                          <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                          <span>Jadikan Alamat Utama</span>
+                        </button>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
+              )}
 
-              <button className="btn-primary btn-block" type="button" onClick={openCreate}>
+              <button
+                className="btn-primary btn-block"
+                type="button"
+                onClick={openCreate}
+                disabled={busy}
+              >
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 <span>Tambah Alamat Baru</span>
               </button>
             </>
           ) : (
-            <form className="feature-form" onSubmit={handleSubmit} noValidate>
+            <form className="feature-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
               <div className="feature-field">
                 <span className="field-label">Label Alamat</span>
                 <div className="city-chips" role="group" aria-label="Pilihan label alamat">
@@ -323,12 +381,16 @@ export default function AddressBookSheet({
                 <button
                   className="feature-btn-secondary"
                   type="button"
-                  onClick={() => setMode('list')}
+                  onClick={() => {
+                    setServerError(null);
+                    setMode('list');
+                  }}
+                  disabled={busy}
                 >
                   Kembali
                 </button>
-                <button className="btn-primary" type="submit">
-                  {mode === 'create' ? 'Simpan Alamat' : 'Perbarui Alamat'}
+                <button className="btn-primary" type="submit" disabled={busy}>
+                  {busy ? 'Menyimpan…' : mode === 'create' ? 'Simpan Alamat' : 'Perbarui Alamat'}
                 </button>
               </div>
             </form>

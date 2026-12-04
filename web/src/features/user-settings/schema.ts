@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { MEMBER } from '../../data/seed';
+import type { ApiMemberAddress } from '../../lib/api';
+import { displayMemberName, type SessionMember } from '../../lib/session';
 
 export const userProfileSchema = z.object({
   fullName: z
@@ -58,94 +59,31 @@ export const addressInputSchema = addressSchema.omit({ id: true, isPrimary: true
 
 export type AddressInput = z.infer<typeof addressInputSchema>;
 
-const PROFILE_STORAGE_KEY = 'fresh-group.profile.v1';
-const ADDRESSES_STORAGE_KEY = 'fresh-group.addresses.v1';
-
-export const DEFAULT_USER_PROFILE: UserProfileData = {
-  fullName: MEMBER.name,
-  whatsapp: MEMBER.phone,
-  email: '',
-  birthDate: '1994-05-14',
-};
-
-export const DEFAULT_ADDRESSES: SavedAddress[] = [
-  {
-    id: 'addr-utama-1',
-    label: 'Rumah',
-    recipientName: MEMBER.name,
-    whatsapp: MEMBER.phone,
-    city: 'Jambi',
-    streetDetail: MEMBER.address,
-    isPrimary: true,
-  },
-  {
-    id: 'addr-kantor-2',
-    label: 'Kantor',
-    recipientName: MEMBER.name,
-    whatsapp: MEMBER.phone,
-    city: 'Jambi',
-    streetDetail: 'Jl. Jenderal Sudirman No. 48, Tambak Sari, Kec. Jambi Selatan, Kota Jambi',
-    isPrimary: false,
-  },
-];
-
-export function loadUserProfile(fallbackName?: string): UserProfileData {
-  const initial: UserProfileData = {
-    ...DEFAULT_USER_PROFILE,
-    fullName: fallbackName?.trim() ? fallbackName.trim() : DEFAULT_USER_PROFILE.fullName,
+/** Membangun data profil awal langsung dari akun sesi yang sedang login (tanpa data akun lain). */
+export function profileFromSessionMember(member: SessionMember): UserProfileData {
+  return {
+    fullName: displayMemberName(member.name),
+    whatsapp: member.phoneNumber?.trim() || '',
+    email: member.email?.trim() || '',
+    birthDate: member.birthDate?.trim() || '',
   };
-  try {
-    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!raw) return initial;
-    const parsed = userProfileSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : initial;
-  } catch {
-    return initial;
-  }
 }
 
-export function saveUserProfile(profile: UserProfileData): void {
-  try {
-    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-  } catch {
-    // Abaikan jika penyimpanan lokal dibatasi browser.
-  }
+/** Memetakan alamat dari API PostgreSQL ke bentuk UI. */
+export function addressFromApi(api: ApiMemberAddress): SavedAddress {
+  return {
+    id: api.id,
+    label: api.label,
+    recipientName: api.recipient_name,
+    whatsapp: api.whatsapp,
+    city: api.city,
+    streetDetail: api.street_detail,
+    isPrimary: api.is_primary,
+  };
 }
 
-export function loadSavedAddresses(): SavedAddress[] {
-  try {
-    const raw = window.localStorage.getItem(ADDRESSES_STORAGE_KEY);
-    if (!raw) return DEFAULT_ADDRESSES;
-    const parsed = z.array(addressSchema).min(1).safeParse(JSON.parse(raw));
-    if (!parsed.success) return DEFAULT_ADDRESSES;
-    const hasPrimary = parsed.data.some((item) => item.isPrimary);
-    if (hasPrimary) return parsed.data;
-    return parsed.data.map((item, index) => ({ ...item, isPrimary: index === 0 }));
-  } catch {
-    return DEFAULT_ADDRESSES;
-  }
-}
-
-export function saveAddresses(addresses: readonly SavedAddress[]): void {
-  try {
-    window.localStorage.setItem(ADDRESSES_STORAGE_KEY, JSON.stringify(addresses));
-  } catch {
-    // Abaikan jika penyimpanan lokal dibatasi browser.
-  }
-}
-
-const FALLBACK_PRIMARY_ADDRESS: SavedAddress = {
-  id: 'addr-utama-1',
-  label: 'Rumah',
-  recipientName: MEMBER.name,
-  whatsapp: MEMBER.phone,
-  city: 'Jambi',
-  streetDetail: MEMBER.address,
-  isPrimary: true,
-};
-
-export function primaryAddressOf(addresses: readonly SavedAddress[]): SavedAddress {
-  return addresses.find((item) => item.isPrimary) ?? addresses[0] ?? FALLBACK_PRIMARY_ADDRESS;
+export function primaryAddressOf(addresses: readonly SavedAddress[]): SavedAddress | undefined {
+  return addresses.find((item) => item.isPrimary) ?? addresses[0];
 }
 
 export const changePasswordFormSchema = z

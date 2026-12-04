@@ -7,9 +7,13 @@ export interface SessionMember {
   id: string;
   name: string;
   memberCode: string;
+  phoneNumber?: string;
   phoneMasked: string;
+  email?: string;
+  birthDate?: string;
   points: number;
   role?: SessionRole;
+  assignedBranchId?: string | null;
   tier?: MemberTier;
   freshStar?: number;
   stamp?: number;
@@ -50,9 +54,13 @@ export function memberFromProfile(profile: ApiMemberProfile): SessionMember {
     id: profile.id,
     name: profile.full_name,
     memberCode: profile.member_code,
+    phoneNumber: profile.phone_number,
     phoneMasked: profile.phone_masked,
+    email: profile.email ?? '',
+    birthDate: profile.birth_date ?? '',
     points: profile.points_balance,
     role: normalizeSessionRole(profile.role),
+    assignedBranchId: profile.assigned_branch_id ?? null,
     tier: normalizeMemberTier(profile.tier),
     freshStar: profile.fresh_star,
     stamp: profile.stamp,
@@ -136,6 +144,12 @@ function isSessionMember(value: unknown): value is SessionMember {
     typeof record.points === 'number' &&
     (record.role === undefined ||
       (typeof record.role === 'string' && VALID_ROLES.has(record.role))) &&
+    (record.assignedBranchId === undefined ||
+      record.assignedBranchId === null ||
+      typeof record.assignedBranchId === 'string') &&
+    optionalText('phoneNumber') &&
+    optionalText('email') &&
+    optionalText('birthDate') &&
     optionalText('tier') &&
     optionalText('memberSince') &&
     optionalNumber('freshStar') &&
@@ -178,9 +192,31 @@ export function saveSession(session: Session): void {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
 }
 
+const LEGACY_ACCOUNT_STORAGE_KEYS = [
+  'fresh-group.profile.v1',
+  'fresh-group.addresses.v1',
+  'fresh-group.voucher-wallet.v1',
+  'fresh-group.point-mutations.v1',
+  'fresh-group.points-delta.v1',
+  'fresh-group.courier-status.v1',
+  'fresh-group.order-cancellations.v1',
+  'fresh-group.order-reviews.v1',
+] as const;
+
+export function clearLegacyAccountCaches(): void {
+  try {
+    for (const key of LEGACY_ACCOUNT_STORAGE_KEYS) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Abaikan jika penyimpanan lokal dibatasi browser.
+  }
+}
+
 export function clearSession(): void {
   try {
     window.localStorage.removeItem(STORAGE_KEY);
+    clearLegacyAccountCaches();
   } catch {
     // Abaikan jika penyimpanan lokal dibatasi browser.
   }

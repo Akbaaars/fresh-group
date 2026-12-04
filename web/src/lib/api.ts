@@ -101,6 +101,7 @@ export interface ApiMemberProfile {
   birth_date?: string;
   points_balance: number;
   role?: string;
+  assigned_branch_id?: string | null;
   tier: string;
   fresh_star: number;
   stamp: number;
@@ -131,10 +132,67 @@ export interface ApiVoucher {
   min_purchase: number;
   valid_until: string;
   status: string;
+  source?: 'bawaan' | 'tukar_poin';
+  used_at?: string | null;
 }
 
 export interface MemberVouchersResult {
   vouchers: ApiVoucher[];
+}
+
+export interface ApiMemberAddress {
+  id: string;
+  label: string;
+  recipient_name: string;
+  whatsapp: string;
+  city: string;
+  street_detail: string;
+  is_primary: boolean;
+}
+
+export interface UpsertAddressPayload {
+  label: string;
+  recipient_name: string;
+  whatsapp: string;
+  city: string;
+  street_detail: string;
+  is_primary?: boolean;
+}
+
+export interface MemberAddressesResult {
+  addresses: ApiMemberAddress[];
+}
+
+export interface MemberAddressMutationResult {
+  address: ApiMemberAddress;
+  addresses: ApiMemberAddress[];
+}
+
+export interface ApiPointMutation {
+  id: string;
+  type: 'earn' | 'redeem';
+  amount: number;
+  title: string;
+  description: string;
+  created_at: string;
+}
+
+export interface MemberPointsResult {
+  points_balance: number;
+  mutations: ApiPointMutation[];
+}
+
+export interface RedeemPointsResult {
+  points_balance: number;
+  voucher: ApiVoucher;
+  mutation: ApiPointMutation;
+}
+
+export interface UpdateProfilePayload {
+  full_name: string;
+  phone_number: string;
+  email: string;
+  birth_date: string;
 }
 
 export interface ApiReceiptItem {
@@ -196,6 +254,11 @@ export interface ApiCatalogItem {
   price: number;
   stock_qty: number;
   is_available: boolean;
+}
+
+export interface ApiBranchCatalogResult {
+  branch: ApiBranch;
+  items: ApiCatalogItem[];
 }
 
 export interface ApiProductDetailResult {
@@ -286,6 +349,7 @@ export interface CartItemPayload {
 export interface CartResult {
   items: CartItemPayload[];
   updated_at: string | null;
+  branch_id?: string;
 }
 
 export type ApiPaymentMethod = 'QRIS' | 'VA' | 'COD' | 'KASIR';
@@ -304,7 +368,7 @@ export interface CreateOrderPayload {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   token?: string;
   idempotencyKey?: string;
@@ -411,8 +475,71 @@ export function fetchMe(token: string): Promise<MemberProfileResult> {
   return request<MemberProfileResult>('/me', { token });
 }
 
+export function updateMe(
+  token: string,
+  payload: UpdateProfilePayload,
+): Promise<MemberProfileResult> {
+  return request<MemberProfileResult>('/me', { method: 'PATCH', token, body: payload });
+}
+
+export function fetchAddresses(token: string): Promise<MemberAddressesResult> {
+  return request<MemberAddressesResult>('/me/addresses', { token });
+}
+
+export function createAddress(
+  token: string,
+  payload: UpsertAddressPayload,
+): Promise<MemberAddressMutationResult> {
+  return request<MemberAddressMutationResult>('/me/addresses', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateAddress(
+  token: string,
+  addressId: string,
+  payload: UpsertAddressPayload,
+): Promise<MemberAddressMutationResult> {
+  return request<MemberAddressMutationResult>(`/me/addresses/${encodeURIComponent(addressId)}`, {
+    method: 'PATCH',
+    token,
+    body: payload,
+  });
+}
+
+export function setPrimaryAddress(
+  token: string,
+  addressId: string,
+): Promise<MemberAddressesResult> {
+  return request<MemberAddressesResult>(
+    `/me/addresses/${encodeURIComponent(addressId)}/primary`,
+    { method: 'PATCH', token },
+  );
+}
+
+export function deleteAddress(token: string, addressId: string): Promise<MemberAddressesResult> {
+  return request<MemberAddressesResult>(`/me/addresses/${encodeURIComponent(addressId)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
 export function fetchVouchers(token: string): Promise<MemberVouchersResult> {
   return request<MemberVouchersResult>('/me/vouchers', { token });
+}
+
+export function fetchPoints(token: string): Promise<MemberPointsResult> {
+  return request<MemberPointsResult>('/me/points', { token });
+}
+
+export function redeemPoints(token: string, rewardId: string): Promise<RedeemPointsResult> {
+  return request<RedeemPointsResult>('/me/points/redeem', {
+    method: 'POST',
+    token,
+    body: { reward_id: rewardId },
+  });
 }
 
 export function fetchReceipts(token: string): Promise<ReceiptsResult> {
@@ -423,12 +550,29 @@ export function fetchBranches(token: string): Promise<BranchesResult> {
   return request<BranchesResult>('/branches', { token });
 }
 
+export function fetchBranchCatalog(
+  token: string,
+  branchId: string,
+): Promise<ApiBranchCatalogResult> {
+  return request<ApiBranchCatalogResult>(`/branches/${encodeURIComponent(branchId)}/products`, {
+    token,
+  });
+}
+
 export function fetchCart(token: string): Promise<CartResult> {
   return request<CartResult>('/cart', { token });
 }
 
-export function saveCart(token: string, items: CartItemPayload[]): Promise<CartResult> {
-  return request<CartResult>('/cart', { method: 'PUT', body: { items }, token });
+export function saveCart(
+  token: string,
+  items: CartItemPayload[],
+  branchId?: string | null,
+): Promise<CartResult> {
+  return request<CartResult>('/cart', {
+    method: 'PUT',
+    body: branchId ? { items, branch_id: branchId } : { items },
+    token,
+  });
 }
 
 export function createOrder(

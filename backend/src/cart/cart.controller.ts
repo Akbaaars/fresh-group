@@ -21,6 +21,6 @@ export class CartController {
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(cartSchema)) body: CartInput,
   ): Promise<CartResponse> {
-    return this.cart.replace(user, body.items);
+    return this.cart.replace(user, body.items, body.branch_id ?? null);
   }
 }

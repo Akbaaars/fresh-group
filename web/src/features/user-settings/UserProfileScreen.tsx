@@ -24,7 +24,7 @@ interface UserProfileScreenProps {
   profile: UserProfileData;
   memberCode: string;
   tierLabel: 'Silver' | 'Gold';
-  onSave: (next: UserProfileData) => void;
+  onSave: (next: UserProfileData) => Promise<void> | void;
   onChangePassword?: (currentPassword: string, newPassword: string) => Promise<void>;
   onClose: () => void;
 }
@@ -45,6 +45,8 @@ export default function UserProfileScreen({
   const [email, setEmail] = useState(profile.email);
   const [birthDate, setBirthDate] = useState(profile.birthDate);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [profileServerError, setProfileServerError] = useState<string | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -58,8 +60,9 @@ export default function UserProfileScreen({
   const [passwordSavedNotice, setPasswordSavedNotice] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    setProfileServerError(null);
     const parsed = userProfileSchema.safeParse({
       fullName,
       whatsapp,
@@ -77,8 +80,16 @@ export default function UserProfileScreen({
       return;
     }
     setErrors({});
-    onSave(parsed.data);
-    setSavedNotice(true);
+    setProfileBusy(true);
+    try {
+      await onSave(parsed.data);
+      setSavedNotice(true);
+    } catch (cause) {
+      setSavedNotice(false);
+      setProfileServerError(apiErrorMessage(cause));
+    } finally {
+      setProfileBusy(false);
+    }
   };
 
   const handlePasswordSubmit = async (event: FormEvent) => {
@@ -153,7 +164,7 @@ export default function UserProfileScreen({
             </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
-            <X size={18} aria-hidden="true" />
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
@@ -173,7 +184,7 @@ export default function UserProfileScreen({
             </div>
           ) : null}
 
-          <form className="feature-form" onSubmit={handleSubmit} noValidate>
+          <form className="feature-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
             <div className="feature-field">
               <label className="field-label" htmlFor="profile-full-name">
                 <UserRound size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -187,9 +198,11 @@ export default function UserProfileScreen({
                 onChange={(event) => {
                   setFullName(event.target.value);
                   setSavedNotice(false);
+                  setProfileServerError(null);
                 }}
                 placeholder="Nama lengkap Anda"
                 aria-invalid={Boolean(errors.fullName)}
+                disabled={profileBusy}
               />
               {errors.fullName ? (
                 <p className="feature-field-error" role="alert">
@@ -212,9 +225,11 @@ export default function UserProfileScreen({
                 onChange={(event) => {
                   setWhatsapp(event.target.value);
                   setSavedNotice(false);
+                  setProfileServerError(null);
                 }}
                 placeholder="0812-xxxx-xxxx"
                 aria-invalid={Boolean(errors.whatsapp)}
+                disabled={profileBusy}
               />
               {errors.whatsapp ? (
                 <p className="feature-field-error" role="alert">
@@ -236,9 +251,11 @@ export default function UserProfileScreen({
                 onChange={(event) => {
                   setEmail(event.target.value);
                   setSavedNotice(false);
+                  setProfileServerError(null);
                 }}
                 placeholder="nama@email.com"
                 aria-invalid={Boolean(errors.email)}
+                disabled={profileBusy}
               />
               {errors.email ? (
                 <p className="feature-field-error" role="alert">
@@ -260,8 +277,10 @@ export default function UserProfileScreen({
                 onChange={(event) => {
                   setBirthDate(event.target.value);
                   setSavedNotice(false);
+                  setProfileServerError(null);
                 }}
                 aria-invalid={Boolean(errors.birthDate)}
+                disabled={profileBusy}
               />
               {errors.birthDate ? (
                 <p className="feature-field-error" role="alert">
@@ -270,9 +289,15 @@ export default function UserProfileScreen({
               ) : null}
             </div>
 
+            {profileServerError ? (
+              <p className="form-error" role="alert">
+                {profileServerError}
+              </p>
+            ) : null}
+
             <div className="feature-form-actions">
-              <button className="btn-primary btn-block" type="submit">
-                Simpan Perubahan Profil
+              <button className="btn-primary btn-block" type="submit" disabled={profileBusy}>
+                {profileBusy ? 'Menyimpan…' : 'Simpan Perubahan Profil'}
               </button>
             </div>
           </form>

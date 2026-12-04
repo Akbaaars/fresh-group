@@ -24,6 +24,8 @@ interface ProfileRow {
   email: string;
   birth_date: Date | string | null;
   points_balance: number;
+  role: string;
+  assigned_branch_id: string | null;
   tier: string;
   fresh_star: number;
   stamp: number;
@@ -92,6 +94,8 @@ export interface MemberProfile {
   email: string;
   birth_date: string;
   points_balance: number;
+  role: string;
+  assigned_branch_id: string | null;
   tier: string;
   fresh_star: number;
   stamp: number;
@@ -207,7 +211,8 @@ export class AccountService {
   async profile(userId: string): Promise<{ member: MemberProfile }> {
     const result = await this.db.query<ProfileRow>(
       `SELECT u.id, u.full_name, u.member_code, u.phone_number, u.email, u.birth_date,
-              u.points_balance, u.tier, u.fresh_star, u.stamp, u.member_since,
+              u.points_balance, u.role, u.assigned_branch_id, u.tier, u.fresh_star, u.stamp,
+              u.member_since,
               (SELECT COUNT(*)::int FROM user_vouchers uv
                WHERE uv.user_id = u.id AND uv.status = 'available') AS voucher_count
        FROM users u
@@ -232,6 +237,8 @@ export class AccountService {
         email: member.email ?? '',
         birth_date: member.birth_date ? new Date(member.birth_date).toISOString().slice(0, 10) : '',
         points_balance: member.points_balance,
+        role: member.role,
+        assigned_branch_id: member.assigned_branch_id,
         tier: normalizeTier(member.tier),
         fresh_star: member.fresh_star,
         stamp: member.stamp,
@@ -284,19 +291,24 @@ export class AccountService {
 
   async updatePassword(userId: string, input: ChangePasswordInput): Promise<{ message: string }> {
     await this.db.withTransaction(async (tx) => {
-      const existing = await tx.query<{ id: string; password_hash: string | null }>(
-        'SELECT id, password_hash FROM users WHERE id = $1 FOR UPDATE',
+      const existing = await tx.query<{ id: string }>(
+        'SELECT id FROM users WHERE id = $1 FOR UPDATE',
         [userId],
       );
-      const user = existing.rows[0];
-      if (!user) {
+      if (!existing.rows[0]) {
         throw new NotFoundException({
           error: 'MEMBER_NOT_FOUND',
           message: 'Akun member tidak ditemukan.',
         });
       }
 
-      if (user.password_hash && !verifyPassword(input.currentPassword, user.password_hash)) {
+      const credRes = await tx.query<{ password_hash: string }>(
+        'SELECT password_hash FROM user_credentials WHERE user_id = $1 FOR UPDATE',
+        [userId],
+      );
+      const currentHash = credRes.rows[0]?.password_hash ?? null;
+
+      if (currentHash && !verifyPassword(input.currentPassword, currentHash)) {
         throw new BadRequestException({
           error: 'INVALID_CURRENT_PASSWORD',
           message: 'Kata sandi saat ini tidak sesuai.',
@@ -304,7 +316,18 @@ export class AccountService {
       }
 
       const nextHash = hashPassword(input.newPassword);
-      await tx.query('UPDATE users SET password_hash = $2 WHERE id = $1', [userId, nextHash]);
+      await tx.query(
+        `INSERT INTO user_credentials (user_id, password_hash, password_updated_at, updated_at)
+         VALUES ($1, $2, NOW(), NOW())
+         ON CONFLICT (user_id) DO UPDATE SET
+           password_hash = EXCLUDED.password_hash,
+           password_updated_at = NOW(),
+           token_version = user_credentials.token_version + 1,
+           failed_login_attempts = 0,
+           locked_until = NULL,
+           updated_at = NOW()`,
+        [userId, nextHash],
+      );
     });
 
     return { message: 'Kata sandi berhasil diperbarui.' };

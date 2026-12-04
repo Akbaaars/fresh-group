@@ -99,21 +99,27 @@ export async function ensureDemoSeedIfIncomplete(
     const total = countResult.rows[0]?.total ?? 0;
     if (total >= 9) {
       const updated = await client.query(
-        `UPDATE users SET password_hash = $2
-         WHERE id = $1 AND password_hash IS NULL`,
+        `INSERT INTO user_credentials (user_id, password_hash)
+         SELECT id, $2 FROM users WHERE id = $1
+         ON CONFLICT (user_id) DO NOTHING`,
         [SEED_IDS.member, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
       );
       if ((updated.rowCount ?? 0) > 0) {
-        log('+ Kata sandi awal member Budi Santoso diterapkan');
+        log('+ Kredensial awal member Budi Santoso diterapkan');
       }
       await client.query(
-        `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id, password_hash)
-         VALUES ($1, '081274009901', 'Rian Hidayat', 'FGC-JMB-01', 'courier', $2, $3)
+        `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id)
+         VALUES ($1, '081274009901', 'Rian Hidayat', 'FGC-JMB-01', 'courier', $2)
          ON CONFLICT (id) DO UPDATE SET
            role = EXCLUDED.role,
-           assigned_branch_id = EXCLUDED.assigned_branch_id,
-           password_hash = COALESCE(users.password_hash, EXCLUDED.password_hash)`,
-        [SEED_IDS.courier, SEED_IDS.branches.oneMayang, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
+           assigned_branch_id = EXCLUDED.assigned_branch_id`,
+        [SEED_IDS.courier, SEED_IDS.branches.oneMayang],
+      );
+      await client.query(
+        `INSERT INTO user_credentials (user_id, password_hash)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id) DO NOTHING`,
+        [SEED_IDS.courier, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
       );
       let descUpdated = 0;
       for (const product of SEED_PRODUCTS) {

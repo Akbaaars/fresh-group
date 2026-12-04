@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ApiPointMutation } from '../../lib/api';
 
 export interface RewardCatalogItem {
   id: string;
@@ -65,69 +66,33 @@ export const redeemRewardSchema = z
     path: ['currentPoints'],
   });
 
-export const pointMutationSchema = z.object({
-  id: z.string().min(1),
-  type: z.enum(['earn', 'redeem']),
-  amount: z.number().int().positive(),
-  dateLabel: z.string().min(2),
-  title: z.string().min(2),
-  description: z.string().min(2),
-});
-
-export type PointMutation = z.infer<typeof pointMutationSchema>;
-
-const MUTATIONS_STORAGE_KEY = 'fresh-group.point-mutations.v1';
-
-export const DEFAULT_POINT_MUTATIONS: PointMutation[] = [
-  {
-    id: 'pm-1',
-    type: 'earn',
-    amount: 103,
-    dateLabel: '03 Desember 2026',
-    title: 'Poin Belanja Toko · Fresh Ulu Palembang',
-    description: 'Tambahan poin dari transaksi kasir QR Member.',
-  },
-  {
-    id: 'pm-2',
-    type: 'earn',
-    amount: 420,
-    dateLabel: '29 November 2026',
-    title: 'Pesanan Aplikasi · Fresh One Mayang',
-    description: 'Perolehan poin belanja kebutuhan rumah tangga.',
-  },
-  {
-    id: 'pm-3',
-    type: 'redeem',
-    amount: 2500,
-    dateLabel: '22 November 2026',
-    title: 'Potongan Checkout · Aplikasi',
-    description: 'Penggunaan saldo Fresh Poin untuk potongan pembayaran.',
-  },
-  {
-    id: 'pm-4',
-    type: 'earn',
-    amount: 1200,
-    dateLabel: '14 November 2026',
-    title: 'Bonus Poin Member',
-    description: 'Apresiasi transaksi rutin bulanan Fresh Group.',
-  },
-];
-
-export function loadPointMutations(): PointMutation[] {
-  try {
-    const raw = window.localStorage.getItem(MUTATIONS_STORAGE_KEY);
-    if (!raw) return DEFAULT_POINT_MUTATIONS;
-    const parsed = z.array(pointMutationSchema).safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : DEFAULT_POINT_MUTATIONS;
-  } catch {
-    return DEFAULT_POINT_MUTATIONS;
-  }
+export interface PointMutation {
+  id: string;
+  type: 'earn' | 'redeem';
+  amount: number;
+  dateLabel: string;
+  title: string;
+  description: string;
 }
 
-export function savePointMutations(mutations: readonly PointMutation[]): void {
-  try {
-    window.localStorage.setItem(MUTATIONS_STORAGE_KEY, JSON.stringify(mutations));
-  } catch {
-    // Abaikan jika penyimpanan lokal dibatasi browser.
-  }
+function formatIndoDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+/** Memetakan mutasi ledger poin dari PostgreSQL ke format kartu riwayat. */
+export function pointMutationFromApi(api: ApiPointMutation): PointMutation {
+  return {
+    id: api.id,
+    type: api.type,
+    amount: api.amount,
+    dateLabel: formatIndoDate(api.created_at),
+    title: api.title,
+    description: api.description,
+  };
 }
