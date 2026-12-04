@@ -1,20 +1,13 @@
 import type { FormEvent } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Clock3,
-  ScanLine,
-  Search,
-  ShoppingBasket,
-  ShoppingCart,
-  X,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import type { Branch } from '../data/seed';
+import { SquaresFour, type Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { ArrowLeft, ArrowRight, Clock3, ScanLine, Search, ShoppingCart, X } from 'lucide-react';
+import type { Branch, Product } from '../data/seed';
 import { PRODUCTS } from '../data/seed';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { PRODUCT_CATEGORY_ICONS } from '../lib/categoryIcons';
-import ProductCard from './ProductCard';
+import { quick, tap } from '../lib/motion';
+import StaggeredProductGrid from './StaggeredProductGrid';
 
 const SUGGESTIONS = [
   'Beras',
@@ -27,17 +20,18 @@ const SUGGESTIONS = [
   'Deterjen',
 ];
 
-const CATEGORIES: Array<{ key: string; label: string; Icon: LucideIcon }> = [
+const CATEGORIES: Array<{ key: string; label: string; Icon: PhosphorIcon }> = [
   ...PRODUCT_CATEGORIES.map(({ code, name, label }) => ({
     key: name,
     label,
     Icon: PRODUCT_CATEGORY_ICONS[code],
   })),
-  { key: 'Semua', label: 'Semua produk', Icon: ShoppingBasket },
+  { key: 'Semua', label: 'Semua produk', Icon: SquaresFour },
 ];
 
 interface SearchScreenProps {
   branch: Branch;
+  products?: readonly Product[];
   cart: Record<string, number>;
   availability: Record<string, boolean>;
   query: string;
@@ -56,6 +50,7 @@ interface SearchScreenProps {
 
 export default function SearchScreen({
   branch,
+  products = PRODUCTS,
   cart,
   availability,
   query,
@@ -74,7 +69,7 @@ export default function SearchScreen({
   const term = query.trim();
   const needles = term.toLowerCase();
   const results = needles
-    ? PRODUCTS.filter(
+    ? products.filter(
         (product) =>
           product.name.toLowerCase().includes(needles) ||
           product.brand.toLowerCase().includes(needles) ||
@@ -100,10 +95,10 @@ export default function SearchScreen({
         <div className="app-container">
           <div className="search-head-row">
             <button className="search-back" type="button" onClick={onBack} aria-label="Kembali">
-              <ArrowLeft size={18} aria-hidden="true" />
+              <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
             <form className="search-field" role="search" onSubmit={submit}>
-              <Search size={16} className="search-ico" aria-hidden="true" />
+              <Search size={16} strokeWidth={1.75} className="search-ico" aria-hidden="true" />
               <input
                 type="search"
                 autoFocus
@@ -119,7 +114,7 @@ export default function SearchScreen({
                   onClick={() => onQueryChange('')}
                   aria-label="Hapus pencarian"
                 >
-                  <X size={14} aria-hidden="true" />
+                  <X size={14} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               ) : null}
             </form>
@@ -140,7 +135,7 @@ export default function SearchScreen({
               onClick={onOpenCart}
               aria-label={`Buka keranjang, ${cartCount} item`}
             >
-              <ShoppingCart size={17} aria-hidden="true" />
+              <ShoppingCart size={17} strokeWidth={1.75} aria-hidden="true" />
               {cartCount > 0 ? (
                 <span className="search-cart-count tabular">{cartCount}</span>
               ) : null}
@@ -159,23 +154,20 @@ export default function SearchScreen({
               <span>Cabang {branch.name}</span>
             </div>
             {results.length > 0 ? (
-              <div className="p-grid">
-                {results.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    qty={cart[product.id] ?? 0}
-                    soldOut={availability[product.id] === false}
-                    onAdd={onAdd}
-                    onDec={onDec}
-                    showTier
-                  />
-                ))}
-              </div>
+              <StaggeredProductGrid
+                gridKey={`${branch.id}:search:${needles}`}
+                products={results}
+                cart={cart}
+                availability={availability}
+                onAdd={onAdd}
+                onDec={onDec}
+                showTier
+                skeletonCount={6}
+              />
             ) : (
               <div className="catalog-empty">
                 <span className="catalog-empty-ico">
-                  <Search size={20} aria-hidden="true" />
+                  <Search size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <h2>Produk tidak ditemukan</h2>
                 <p>Coba gunakan kata kunci lain atau periksa ejaan pencarian Anda.</p>
@@ -197,15 +189,17 @@ export default function SearchScreen({
                 </div>
                 <div className="search-chips">
                   {recent.map((item) => (
-                    <button
+                    <motion.button
                       key={item}
                       className="search-chip"
                       type="button"
                       onClick={() => onCommit(item)}
+                      whileTap={tap}
+                      transition={quick}
                     >
-                      <Clock3 size={12} aria-hidden="true" />
+                      <Clock3 size={12} strokeWidth={1.75} aria-hidden="true" />
                       {item}
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
               </section>
@@ -217,14 +211,16 @@ export default function SearchScreen({
               </div>
               <div className="search-chips">
                 {SUGGESTIONS.map((item) => (
-                  <button
+                  <motion.button
                     key={item}
                     className="search-chip"
                     type="button"
                     onClick={() => onCommit(item)}
+                    whileTap={tap}
+                    transition={quick}
                   >
                     {item}
-                  </button>
+                  </motion.button>
                 ))}
               </div>
             </section>
@@ -235,18 +231,25 @@ export default function SearchScreen({
               </div>
               <div className="search-cats">
                 {CATEGORIES.map(({ key, label, Icon }) => (
-                  <button
+                  <motion.button
                     key={key}
                     className="search-cat"
                     type="button"
                     onClick={() => onCategory(key)}
+                    whileTap={tap}
+                    transition={quick}
                   >
                     <span className="search-cat-ico">
-                      <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
+                      <Icon size={20} weight="duotone" aria-hidden="true" />
                     </span>
                     <span className="search-cat-label">{label}</span>
-                    <ArrowRight size={15} className="search-cat-arrow" aria-hidden="true" />
-                  </button>
+                    <ArrowRight
+                      size={15}
+                      strokeWidth={1.75}
+                      className="search-cat-arrow"
+                      aria-hidden="true"
+                    />
+                  </motion.button>
                 ))}
               </div>
             </section>

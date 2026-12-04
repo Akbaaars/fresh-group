@@ -1,16 +1,12 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, Heart, Plus, X } from 'lucide-react';
-import type { RoutineList } from '../../data/seed';
+import type { Product, RoutineList } from '../../data/seed';
 import { FREQUENT_ITEMS, PRODUCTS, ROUTINE_CADENCES } from '../../data/seed';
 import { money } from '../../lib/format';
 import { spring } from '../../lib/motion';
 
-const FREQUENT = FREQUENT_ITEMS.flatMap((entry) => {
-  const product = PRODUCTS.find((candidate) => candidate.id === entry.productId);
-  return product ? [{ ...entry, product }] : [];
-});
-
 interface FavoriteSheetProps {
+  products?: readonly Product[];
   cart: Record<string, number>;
   availability: Record<string, boolean>;
   lists: RoutineList[];
@@ -22,6 +18,7 @@ interface FavoriteSheetProps {
 }
 
 export default function FavoriteSheet({
+  products = PRODUCTS,
   cart,
   availability,
   lists,
@@ -31,6 +28,10 @@ export default function FavoriteSheet({
   onOpenRoutine,
   onClose,
 }: FavoriteSheetProps) {
+  const frequentList = FREQUENT_ITEMS.flatMap((entry) => {
+    const product = products.find((candidate) => candidate.id === entry.productId);
+    return product ? [{ ...entry, product }] : [];
+  });
   return (
     <div className="sheet-layer">
       <motion.button
@@ -67,7 +68,7 @@ export default function FavoriteSheet({
         <div className="sheet-body">
           <p className="suggest-label">Sering dibeli</p>
           <ul className="fav-rows">
-            {FREQUENT.map(({ product, timesPerMonth }) => {
+            {frequentList.map(({ product, timesPerMonth }) => {
               const qty = cart[product.id] ?? 0;
               const isOut = availability[product.id] === false;
               return (

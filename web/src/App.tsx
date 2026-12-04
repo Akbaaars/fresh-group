@@ -1,10 +1,16 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { Toaster, toast } from 'sonner';
 import AppHeader from './components/AppHeader';
 import BottomNav from './components/BottomNav';
 import FloatingActions from './components/FloatingActions';
 import type { PromoTab } from './components/PromoScreen';
-import Toast from './components/Toast';
+import {
+  applyBranchProductPricing,
+  isBranchStockAvailable,
+  validateCartForTargetBranch,
+  type CartBranchValidation,
+} from './core/branch-logic';
 import type { Branch, Product, RoutineList } from './data/seed';
 import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS } from './data/seed';
 import type { ApiOrder, CreateOrderResult } from './lib/api';
@@ -12,7 +18,9 @@ import { ApiError, fetchBranches, fetchMe } from './lib/api';
 import { branchFromApi, resolveBranchById } from './lib/mapping';
 import { readBranchPref, saveBranchPref } from './lib/branchPref';
 import { firstOf } from './lib/collections';
+import { triggerCelebration } from './lib/confetti';
 import { money } from './lib/format';
+import type { Coordinates } from './lib/geo';
 import { displayMemberName, memberTierLabel, type Session } from './lib/session';
 import {
   loadPointMutations,
@@ -65,6 +73,10 @@ const OwnerScreen = lazy(() => import('./components/OwnerScreen'));
 const PromoScreen = lazy(() => import('./components/PromoScreen'));
 const SearchScreen = lazy(() => import('./components/SearchScreen'));
 const AddressBookSheet = lazy(() => import('./features/user-settings/AddressBookSheet'));
+const BranchSelectorSheet = lazy(() => import('./features/branch-selector/BranchSelectorSheet'));
+const BranchSwitchConflictDialog = lazy(
+  () => import('./features/branch-selector/BranchSwitchConflictDialog'),
+);
 const BranchSheet = lazy(() => import('./components/sheets/BranchSheet'));
 const FavoriteSheet = lazy(() => import('./components/sheets/FavoriteSheet'));
 const LoyaltyPointsScreen = lazy(() => import('./features/loyalty-points/LoyaltyPointsScreen'));
@@ -156,6 +168,12 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [branches, setBranches] = useState<Branch[]>(BRANCHES);
+  const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
+  const [uncheckedIds, setUncheckedIds] = useState<Record<string, boolean>>({});
+  const [pendingBranchSwitch, setPendingBranchSwitch] = useState<{
+    targetBranch: Branch;
+    validation: CartBranchValidation;
+  } | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfileData>(() =>
     loadUserProfile(displayMemberName(session.member.name)),
   );
@@ -173,12 +191,13 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     loadOrderReviews(),
   );
   const [createdOrderDetail, setCreatedOrderDetail] = useState<ApiOrder | null>(null);
-  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
   const fallbackBranch = firstOf(branches);
   const branch = resolveBranchById(branches, branchId) ?? fallbackBranch;
   const adminBranch = resolveBranchById(branches, adminBranchId) ?? fallbackBranch;
-  const showToast = (text: string) => setToast({ id: Date.now(), text });
+  const showToast = (text: string) => {
+    toast(text, { duration: 2800 });
+  };
   const primaryAddress = useMemo(() => primaryAddressOf(addresses), [addresses]);
   const activeVoucherCount = useMemo(
     () => walletVouchers.filter((voucher) => voucher.status === 'active').length,
@@ -242,15 +261,26 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   });
 
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
-  const branchLocked = cartCount > 0;
+  const branchProducts = useMemo(
+    () => PRODUCTS.map((product) => applyBranchProductPricing(branch, product)),
+    [branch],
+  );
   const availability = useMemo(() => {
     const map: Record<string, boolean> = {};
-    for (const product of PRODUCTS) map[product.id] = isAvailable(stock, branch.id, product);
+    for (const product of PRODUCTS) {
+      map[product.id] = isBranchStockAvailable(stock, branch, product);
+    }
     return map;
-  }, [stock, branch.id]);
+  }, [stock, branch]);
 
   const add = (id: string) => {
     if (!cart[id]) showToast('Produk ditambahkan ke keranjang.');
+    setUncheckedIds((current) => {
+      if (!current[id]) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
     setCart((current) => ({
       ...current,
       [id]: Math.min(99, (current[id] ?? 0) + 1),
@@ -269,7 +299,18 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
       return next;
     });
 
-  const addMany = (items: Array<{ id: string; qty: number }>) =>
+  const addMany = (items: Array<{ id: string; qty: number }>) => {
+    setUncheckedIds((current) => {
+      const next = { ...current };
+      let changed = false;
+      for (const item of items) {
+        if (next[item.id]) {
+          delete next[item.id];
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
     setCart((current) => {
       const next = { ...current };
       for (const item of items) {
@@ -277,6 +318,33 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
       }
       return next;
     });
+  };
+
+  const toggleCartItem = (id: string) =>
+    setUncheckedIds((current) => {
+      const next = { ...current };
+      if (next[id]) {
+        delete next[id];
+      } else {
+        next[id] = true;
+      }
+      return next;
+    });
+
+  const removeCartItem = (id: string) => {
+    setCart((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    setUncheckedIds((current) => {
+      if (!current[id]) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    showToast('Produk dihapus dari keranjang.');
+  };
 
   const addRoutineList = (list: RoutineList) => setRoutineLists((current) => [list, ...current]);
 
@@ -459,15 +527,42 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
       return next;
     });
 
+    triggerCelebration('points');
     showToast(`Voucher ${voucherCode} berhasil ditukar dan siap dipakai.`);
     return { ok: true, voucherCode };
   };
 
   const handleOrderCreated = (
     result: CreateOrderResult,
-    context?: { usedVoucherCode: string | null; pointsUsed: number },
+    context?: {
+      usedVoucherCode: string | null;
+      pointsUsed: number;
+      submittedProductIds?: string[];
+    },
   ) => {
-    setCart({});
+    const submittedIds = context?.submittedProductIds;
+    if (submittedIds && submittedIds.length > 0) {
+      const submittedSet = new Set(submittedIds);
+      setCart((current) => {
+        const next: Record<string, number> = {};
+        for (const [id, qty] of Object.entries(current)) {
+          if (!submittedSet.has(id) && qty > 0) {
+            next[id] = qty;
+          }
+        }
+        return next;
+      });
+      setUncheckedIds((current) => {
+        const next = { ...current };
+        for (const id of submittedIds) {
+          delete next[id];
+        }
+        return next;
+      });
+    } else {
+      setCart({});
+      setUncheckedIds({});
+    }
     onSession({
       ...session,
       member: { ...session.member, points: result.member.points_balance },
@@ -552,16 +647,51 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   };
 
   const selectBranch = (next: Branch) => {
-    if (branchLocked && next.id !== branch.id) return;
+    if (next.id === branch.id) {
+      setPendingBranchSwitch(null);
+      setSheet(null);
+      return;
+    }
+    const validation = validateCartForTargetBranch(cart, next, branch, stock, PRODUCTS);
+    if (cartCount > 0 && validation.hasConflicts) {
+      setPendingBranchSwitch({ targetBranch: next, validation });
+      return;
+    }
     setBranchId(next.id);
     saveBranchPref({ branchId: next.id, fulfillment });
+    setPendingBranchSwitch(null);
     setSheet(null);
     showToast(`Cabang aktif: ${next.name}, ${next.city}.`);
   };
 
+  const confirmPendingBranchSwitch = () => {
+    if (!pendingBranchSwitch) return;
+    const { targetBranch, validation } = pendingBranchSwitch;
+    setCart(validation.validCart);
+    setUncheckedIds((current) => {
+      const next: Record<string, boolean> = {};
+      for (const [id, flagged] of Object.entries(current)) {
+        if (flagged && validation.validCart[id]) {
+          next[id] = true;
+        }
+      }
+      return next;
+    });
+    setBranchId(targetBranch.id);
+    saveBranchPref({ branchId: targetBranch.id, fulfillment });
+    setPendingBranchSwitch(null);
+    setSheet(null);
+    showToast('Cabang diubah. Beberapa produk telah disesuaikan dengan ketersediaan di gerai ini');
+  };
+
+  const cancelPendingBranchSwitch = () => {
+    setPendingBranchSwitch(null);
+  };
+
   const clearCartForBranchChange = () => {
     setCart({});
-    showToast('Keranjang dikosongkan. Anda kini dapat memilih cabang lain.');
+    setUncheckedIds({});
+    showToast('Keranjang dikosongkan.');
   };
 
   const enterRole = (next: Role) => {
@@ -603,13 +733,17 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     showToast(`${product.name}: ${available ? 'habis' : 'tersedia'} di ${adminBranch.name}.`);
   };
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2800);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
-
-  useDialogInteractions(Boolean(sheet), () => setSheet(null), sheet);
+  useDialogInteractions(
+    Boolean(sheet) || Boolean(pendingBranchSwitch),
+    () => {
+      if (pendingBranchSwitch) {
+        setPendingBranchSwitch(null);
+        return;
+      }
+      setSheet(null);
+    },
+    sheet,
+  );
 
   if (!cartReady || cartLoadError) {
     const loading = !cartReady && !cartLoadError;
@@ -634,7 +768,6 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             </>
           )}
         </div>
-        <Toast id={toast?.id ?? 0} message={toast?.text ?? null} />
       </div>
     );
   }
@@ -656,7 +789,6 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             onClearCart={clearCartForBranchChange}
           />
         </Suspense>
-        <Toast id={toast?.id ?? 0} message={toast?.text ?? null} />
       </div>
     );
   }
@@ -670,7 +802,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
           {screen !== 'search' ? (
             <AppHeader
               branch={branch}
-              branchLocked={branchLocked}
+              userCoords={userCoords}
               screen={screen}
               onOpenSearch={openSearch}
               onOpenBranch={() => setSheet('branch')}
@@ -694,6 +826,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             {screen === 'home' ? (
               <HomeScreen
                 branch={branch}
+                products={branchProducts}
                 fulfillment={fulfillment}
                 cart={cart}
                 availability={availability}
@@ -710,6 +843,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             ) : screen === 'search' ? (
               <SearchScreen
                 branch={branch}
+                products={branchProducts}
                 cart={cart}
                 availability={availability}
                 query={searchQuery}
@@ -728,6 +862,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             ) : screen === 'belanja' ? (
               <BelanjaScreen
                 branch={branch}
+                products={branchProducts}
                 cart={cart}
                 availability={availability}
                 lists={routineLists}
@@ -747,6 +882,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             ) : screen === 'promo' ? (
               <PromoScreen
                 branch={branch}
+                products={branchProducts}
                 cart={cart}
                 availability={availability}
                 token={session.token}
@@ -777,11 +913,18 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             ) : screen === 'checkout' ? (
               <CheckoutScreen
                 branch={branch}
+                products={branchProducts}
+                availability={availability}
+                userCoords={userCoords}
                 fulfillment={fulfillment}
                 cart={cart}
+                uncheckedIds={uncheckedIds}
                 session={{ ...session, member: effectiveMember }}
                 primaryAddress={primaryAddress}
                 onEditAddress={() => setSheet('address')}
+                onOpenBranch={() => setSheet('branch')}
+                onToggleItem={toggleCartItem}
+                onRemoveItem={removeCartItem}
                 walletVouchers={walletVouchers}
                 appliedVoucherCode={appliedVoucherCode}
                 onAppliedVoucherChange={setAppliedVoucherCode}
@@ -848,17 +991,40 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
       <AnimatePresence>
         <Suspense fallback={<SheetFallback />}>
           {role === 'customer' && sheet === 'branch' ? (
-            <BranchSheet
+            <BranchSelectorSheet
               key="branch"
               branches={branches}
-              branch={branch}
-              fulfillment={fulfillment}
-              variant="customer"
-              locked={branchLocked}
-              onFulfillment={changeFulfillment}
-              onSelect={selectBranch}
-              onClearCart={clearCartForBranchChange}
-              onClose={() => setSheet(null)}
+              activeBranch={branch}
+              userCoords={userCoords}
+              primaryAddressCity={primaryAddress.city}
+              conflictOverlay={
+                pendingBranchSwitch ? (
+                  <BranchSwitchConflictDialog
+                    key={`conflict-${pendingBranchSwitch.targetBranch.id}`}
+                    currentBranch={branch}
+                    targetBranch={pendingBranchSwitch.targetBranch}
+                    validation={pendingBranchSwitch.validation}
+                    onConfirm={confirmPendingBranchSwitch}
+                    onCancel={cancelPendingBranchSwitch}
+                  />
+                ) : null
+              }
+              onUserCoordsChange={setUserCoords}
+              onSelectBranch={selectBranch}
+              onClose={() => {
+                setPendingBranchSwitch(null);
+                setSheet(null);
+              }}
+            />
+          ) : null}
+          {role === 'customer' && sheet !== 'branch' && pendingBranchSwitch ? (
+            <BranchSwitchConflictDialog
+              key={`conflict-${pendingBranchSwitch.targetBranch.id}`}
+              currentBranch={branch}
+              targetBranch={pendingBranchSwitch.targetBranch}
+              validation={pendingBranchSwitch.validation}
+              onConfirm={confirmPendingBranchSwitch}
+              onCancel={cancelPendingBranchSwitch}
             />
           ) : null}
           {role === 'customer' && sheet === 'scan' ? (
@@ -866,6 +1032,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               key="scanner-price"
               initialTab="price"
               branch={branch}
+              products={branchProducts}
               availability={availability}
               member={effectiveMember}
               onAdd={add}
@@ -877,6 +1044,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
           {role === 'customer' && sheet === 'favorites' ? (
             <FavoriteSheet
               key="favorites"
+              products={branchProducts}
               cart={cart}
               availability={availability}
               lists={routineLists}
@@ -905,6 +1073,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               key="scanner-member"
               initialTab="member"
               branch={branch}
+              products={branchProducts}
               availability={availability}
               member={effectiveMember}
               onAdd={add}
@@ -998,8 +1167,6 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
           ) : null}
         </Suspense>
       </AnimatePresence>
-
-      <Toast id={toast?.id ?? 0} message={toast?.text ?? null} />
     </div>
   );
 }
@@ -1022,11 +1189,27 @@ export default function App() {
 
   if (!session) {
     return (
-      <Suspense fallback={<ScreenFallback />}>
-        <LoginGate notice={notice} onSuccess={applySession} />
-      </Suspense>
+      <MotionConfig reducedMotion="user">
+        <Suspense fallback={<ScreenFallback />}>
+          <LoginGate notice={notice} onSuccess={applySession} />
+        </Suspense>
+        <Toaster
+          position="bottom-center"
+          className="fresh-toaster"
+          toastOptions={{ className: 'fresh-toast' }}
+        />
+      </MotionConfig>
     );
   }
 
-  return <CustomerApp session={session} onSession={applySession} onLogout={endSession} />;
+  return (
+    <MotionConfig reducedMotion="user">
+      <CustomerApp session={session} onSession={applySession} onLogout={endSession} />
+      <Toaster
+        position="bottom-center"
+        className="fresh-toaster"
+        toastOptions={{ className: 'fresh-toast' }}
+      />
+    </MotionConfig>
+  );
 }

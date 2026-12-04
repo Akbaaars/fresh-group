@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LayoutGrid, ListChecks, Minus, Plus, Search, UserRound, X } from 'lucide-react';
-import type { Branch, RoutineCadence, RoutineDraft, RoutineList } from '../data/seed';
+import type { Branch, Product, RoutineCadence, RoutineDraft, RoutineList } from '../data/seed';
 import { FREQUENT_ITEMS, PRODUCTS, ROUTINE_CADENCES } from '../data/seed';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
-import ProductCard from './ProductCard';
 import RoutineListCard from './RoutineListCard';
 import RoutineSheet from './RoutineSheet';
+import StaggeredProductGrid from './StaggeredProductGrid';
 
 type ShopTab = 'routine' | 'catalog';
 
@@ -17,10 +17,6 @@ const CATEGORY_LABELS = new Map([
   ['Semua', 'Semua'],
   ...PRODUCT_CATEGORIES.map((category) => [category.name, category.label] as const),
 ]);
-const FREQUENT = FREQUENT_ITEMS.flatMap((entry) => {
-  const product = PRODUCTS.find((candidate) => candidate.id === entry.productId);
-  return product ? [{ ...entry, product }] : [];
-});
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -34,6 +30,7 @@ const nextDateFor = (cadence: RoutineCadence) => {
 
 interface BelanjaScreenProps {
   branch: Branch;
+  products?: readonly Product[];
   cart: Record<string, number>;
   availability: Record<string, boolean>;
   lists: RoutineList[];
@@ -53,6 +50,7 @@ interface BelanjaScreenProps {
 
 export default function BelanjaScreen({
   branch,
+  products = PRODUCTS,
   cart,
   availability,
   lists,
@@ -75,8 +73,13 @@ export default function BelanjaScreen({
   });
   const [listSheetOpen, setListSheetOpen] = useState(false);
 
+  const frequentList = FREQUENT_ITEMS.flatMap((entry) => {
+    const product = products.find((candidate) => candidate.id === entry.productId);
+    return product ? [{ ...entry, product }] : [];
+  });
+
   const term = query.trim().toLowerCase();
-  const visible = PRODUCTS.filter((product) => {
+  const visible = products.filter((product) => {
     const inCategory = category === 'Semua' || product.cat === category;
     const matchesTerm =
       !term ||
@@ -172,11 +175,11 @@ export default function BelanjaScreen({
                     <h2>Sering dibeli</h2>
                     <p>Produk pilihan berdasarkan frekuensi contoh.</p>
                   </div>
-                  <span className="routine-count">{FREQUENT.length} produk</span>
+                  <span className="routine-count">{frequentList.length} produk</span>
                 </div>
 
                 <div className="freq-rail">
-                  {FREQUENT.map(({ product, timesPerMonth }) => {
+                  {frequentList.map(({ product, timesPerMonth }) => {
                     const qty = cart[product.id] ?? 0;
                     const isOut = availability[product.id] === false;
                     const isPromo = product.price < product.base;
@@ -229,15 +232,17 @@ export default function BelanjaScreen({
                               </button>
                             </div>
                           ) : (
-                            <button
+                            <motion.button
                               className="btn-add"
                               type="button"
                               onClick={() => onAdd(product.id)}
                               aria-label={`Tambah ${product.name} ke keranjang`}
+                              whileTap={tap}
+                              transition={quick}
                             >
                               <Plus size={13} aria-hidden="true" />
                               Tambah
-                            </button>
+                            </motion.button>
                           )}
                         </div>
                       </article>
@@ -252,14 +257,16 @@ export default function BelanjaScreen({
                     <h2>Daftar saya</h2>
                     <p>{lists.length} daftar · tersedia selama Anda menggunakan aplikasi.</p>
                   </div>
-                  <button
+                  <motion.button
                     className="btn-new-list"
                     type="button"
                     onClick={() => setListSheetOpen(true)}
+                    whileTap={tap}
+                    transition={quick}
                   >
                     <Plus size={14} aria-hidden="true" />
                     Buat daftar
-                  </button>
+                  </motion.button>
                 </div>
 
                 <div className="routine-lists">
@@ -327,8 +334,8 @@ export default function BelanjaScreen({
             {CATEGORIES.map((item) => {
               const count =
                 item === 'Semua'
-                  ? PRODUCTS.length
-                  : PRODUCTS.filter((product) => product.cat === item).length;
+                  ? products.length
+                  : products.filter((product) => product.cat === item).length;
               return (
                 <motion.button
                   key={item}
@@ -353,19 +360,16 @@ export default function BelanjaScreen({
           </div>
 
           {visible.length > 0 ? (
-            <div className="p-grid">
-              {visible.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  qty={cart[product.id] ?? 0}
-                  soldOut={availability[product.id] === false}
-                  onAdd={onAdd}
-                  onDec={onDec}
-                  showTier
-                />
-              ))}
-            </div>
+            <StaggeredProductGrid
+              gridKey={`${branch.id}:${category}:${term}`}
+              products={visible}
+              cart={cart}
+              availability={availability}
+              onAdd={onAdd}
+              onDec={onDec}
+              showTier
+              skeletonCount={6}
+            />
           ) : (
             <div className="catalog-empty">
               <span className="catalog-empty-ico">
@@ -387,7 +391,7 @@ export default function BelanjaScreen({
         {listSheetOpen ? (
           <RoutineSheet
             key="routine-sheet"
-            products={PRODUCTS.filter((product) => availability[product.id] !== false)}
+            products={products.filter((product) => availability[product.id] !== false)}
             onClose={() => setListSheetOpen(false)}
             onCreate={createList}
           />

@@ -1,8 +1,8 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Minus, Plus } from 'lucide-react';
 import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
-import { quick, tap } from '../lib/motion';
+import { quick, spring, tap } from '../lib/motion';
 
 interface ProductCardProps {
   product: Product;
@@ -10,7 +10,6 @@ interface ProductCardProps {
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   soldOut?: boolean;
-  showLabelBar?: boolean;
   showTier?: boolean;
 }
 
@@ -20,7 +19,6 @@ export default function ProductCard({
   onAdd,
   onDec,
   soldOut = product.soldOut ?? false,
-  showLabelBar = false,
   showTier = false,
 }: ProductCardProps) {
   const isPromo = product.price < product.base;
@@ -30,9 +28,8 @@ export default function ProductCard({
     <article className={`p-card${soldOut ? ' is-soldout' : ''}`}>
       <div className="p-media">
         <img src={product.img} alt={product.name} decoding="async" />
-        {isPromo ? <span className="p-disc">-{pct}%</span> : null}
+        {isPromo ? <span className="p-disc tabular">-{pct}%</span> : null}
         {product.jsm ? <span className="p-jsm">JSM</span> : null}
-        {showLabelBar ? <span className="p-catbar">{product.catLabel}</span> : null}
       </div>
       <div className="p-body">
         <p className="p-meta">
@@ -46,7 +43,7 @@ export default function ProductCard({
             <span className="p-normal">Harga cabang</span>
           )}
           <strong className={`tabular${isPromo ? ' is-promo' : ''}`}>{money(product.price)}</strong>
-          <span className="p-points">+{product.points} poin</span>
+          <span className="p-points tabular">+{product.points} poin</span>
         </div>
         {showTier && product.grosir ? (
           <span className="p-tier">
@@ -54,24 +51,24 @@ export default function ProductCard({
           </span>
         ) : null}
         {showTier && isPromo ? (
-          <p className="p-saving">Hemat {money(product.base - product.price)}</p>
+          <p className="p-saving tabular">Hemat {money(product.base - product.price)}</p>
         ) : null}
         {soldOut ? (
           <button className="btn-add" type="button" disabled>
             Stok habis
           </button>
         ) : (
-          <AnimatePresence mode="wait" initial={false}>
+          <motion.div className="cart-morph-slot" layout transition={spring}>
             {qty > 0 ? (
               <motion.div
                 key="quantity"
+                layout="position"
                 className="stepper"
                 role="group"
                 aria-label={`Jumlah ${product.name}`}
-                initial={{ opacity: 0, y: 2 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -2 }}
-                transition={quick}
+                initial={{ opacity: 0.7, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={spring}
               >
                 <motion.button
                   type="button"
@@ -80,12 +77,12 @@ export default function ProductCard({
                   whileTap={tap}
                   transition={quick}
                 >
-                  <Minus size={14} aria-hidden="true" />
+                  <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
                 </motion.button>
                 <motion.span
                   key={qty}
                   className="tabular"
-                  initial={{ scale: 0.9, opacity: 0.7 }}
+                  initial={{ scale: 0.88, opacity: 0.65 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={quick}
                 >
@@ -98,27 +95,27 @@ export default function ProductCard({
                   whileTap={tap}
                   transition={quick}
                 >
-                  <Plus size={14} aria-hidden="true" />
+                  <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
                 </motion.button>
               </motion.div>
             ) : (
               <motion.button
                 key="add"
+                layout="position"
                 className="btn-add"
                 type="button"
                 onClick={() => onAdd(product.id)}
                 aria-label={`Tambah ${product.name} ke keranjang`}
-                initial={{ opacity: 0, y: 2 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -2 }}
-                transition={quick}
+                initial={{ opacity: 0.7, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={spring}
                 whileTap={tap}
               >
-                <Plus size={14} aria-hidden="true" />
-                <span>Tambah</span>
+                <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>Keranjang</span>
               </motion.button>
             )}
-          </AnimatePresence>
+          </motion.div>
         )}
       </div>
     </article>

@@ -54,6 +54,16 @@ export const SEED_IDS = {
     promoOneMayang: '66666666-6666-4666-8666-666666666604',
   },
   receipt: '77777777-7777-4777-8777-777777777701',
+  addresses: {
+    utama: '88888888-8888-4888-8888-888888888801',
+    kantor: '88888888-8888-4888-8888-888888888802',
+  },
+  pointLedgers: {
+    receipt: '99999999-9999-4999-8999-999999999901',
+    order: '99999999-9999-4999-8999-999999999902',
+    redeem: '99999999-9999-4999-8999-999999999903',
+    bonus: '99999999-9999-4999-8999-999999999904',
+  },
 } as const;
 
 export const SEED_POINTS_MEMBER = 12500;
@@ -270,15 +280,8 @@ const PROMO_PRICES: Record<string, number> = {
   'FG-MNM-001': 17900,
 };
 
-function catalogImage(sku: string, categoryCode: string): string {
-  if (sku === 'FG-SMB-003') return '/images/beras.jpg';
-  if (sku === 'FG-SMB-001') return '/images/minyak.jpg';
-  if (sku === 'FG-SMB-005') return '/images/gula.jpg';
-  if (sku === 'FG-SMB-008') return '/images/protein.jpg';
-  if (categoryCode === 'CAT-03') return '/images/susu.jpg';
-  if (categoryCode === 'CAT-04') return '/images/buah.jpg';
-  if (categoryCode === 'CAT-05') return '/images/sayur.jpg';
-  return '/images/product-placeholder.svg';
+function catalogImage(sku: string): string {
+  return `/images/products/${sku}.png`;
 }
 
 const CATALOG_PRODUCTS: ProductSeed[] = PRODUCT_CATALOG.map((product) => ({
@@ -288,7 +291,7 @@ const CATALOG_PRODUCTS: ProductSeed[] = PRODUCT_CATALOG.map((product) => ({
   name: product.name,
   category: product.category,
   unit: product.unit,
-  imageUrl: catalogImage(product.sku, product.categoryCode),
+  imageUrl: catalogImage(product.sku),
   isTebusMurah: false,
   tebusMinSpend: null,
   basePrice: product.sellPrice,
@@ -304,7 +307,7 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
     name: 'Vipco Minyak Goreng Sawit Pouch 1 Liter',
     category: 'Sembako & Bahan Pokok',
     unit: 'Pouch 1 Liter',
-    imageUrl: '/images/minyak.jpg',
+    imageUrl: '/images/products/FG-SMB-002.png',
     isTebusMurah: true,
     tebusMinSpend: 50000,
     basePrice: 18500,
@@ -318,7 +321,7 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
     name: 'Gulaku Gula Kristal Putih Premium 1 Kg',
     category: 'Sembako & Bahan Pokok',
     unit: 'Pack 1 Kg',
-    imageUrl: '/images/gula.jpg',
+    imageUrl: '/images/products/FG-SMB-005.png',
     isTebusMurah: true,
     tebusMinSpend: 50000,
     basePrice: 17500,
@@ -332,7 +335,7 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
     name: 'Frisian Flag Susu UHT Purefarm Full Cream 946 ml',
     category: 'Susu & Minuman',
     unit: 'Kotak 946 ml',
-    imageUrl: '/images/susu.jpg',
+    imageUrl: '/images/products/FG-MNM-001.png',
     isTebusMurah: true,
     tebusMinSpend: 50000,
     basePrice: 18900,
@@ -381,6 +384,8 @@ const MEMBER_SEED = {
   phone: '081274001122',
   name: 'Budi Santoso',
   code: 'FGJ-2026-8841',
+  email: '',
+  birthDate: '1994-05-14',
   tier: 'GOLD',
   points: SEED_POINTS_MEMBER,
   freshStar: 450,
@@ -546,8 +551,8 @@ export async function applySeed(db: Queryable): Promise<void> {
 
   await db.query(
     `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id,
-       points_balance, tier, fresh_star, stamp, member_since)
-     VALUES ($1, $2, $3, $4, 'customer', NULL, $5, $6, $7, $8, $9::date)
+       points_balance, tier, fresh_star, stamp, member_since, email, birth_date)
+     VALUES ($1, $2, $3, $4, 'customer', NULL, $5, $6, $7, $8, $9::date, $10, $11::date)
      ON CONFLICT (id) DO UPDATE SET
        phone_number = EXCLUDED.phone_number,
        full_name = EXCLUDED.full_name,
@@ -557,7 +562,9 @@ export async function applySeed(db: Queryable): Promise<void> {
        tier = EXCLUDED.tier,
        fresh_star = EXCLUDED.fresh_star,
        stamp = EXCLUDED.stamp,
-       member_since = EXCLUDED.member_since`,
+       member_since = EXCLUDED.member_since,
+       email = EXCLUDED.email,
+       birth_date = EXCLUDED.birth_date`,
     [
       MEMBER_SEED.id,
       MEMBER_SEED.phone,
@@ -568,6 +575,8 @@ export async function applySeed(db: Queryable): Promise<void> {
       MEMBER_SEED.freshStar,
       MEMBER_SEED.stamp,
       MEMBER_SEED.memberSince,
+      MEMBER_SEED.email,
+      MEMBER_SEED.birthDate,
     ],
   );
 
@@ -720,6 +729,104 @@ export async function applySeed(db: Queryable): Promise<void> {
          qty = EXCLUDED.qty,
          unit_price = EXCLUDED.unit_price`,
       [SEED_IDS.receipt, item.productId, item.qty, item.unitPrice],
+    );
+  }
+
+  const addressSeeds = [
+    {
+      id: SEED_IDS.addresses.utama,
+      label: 'Rumah',
+      recipientName: MEMBER_SEED.name,
+      whatsapp: MEMBER_SEED.phone,
+      city: 'Jambi',
+      streetDetail: 'Jl. Prof. Dr. Sumantri Brojonegoro No. 18, Sipin, Kec. Telanaipura, Kota Jambi',
+      isPrimary: true,
+    },
+    {
+      id: SEED_IDS.addresses.kantor,
+      label: 'Kantor',
+      recipientName: MEMBER_SEED.name,
+      whatsapp: MEMBER_SEED.phone,
+      city: 'Jambi',
+      streetDetail: 'Jl. Jenderal Sudirman No. 48, Tambak Sari, Kec. Jambi Selatan, Kota Jambi',
+      isPrimary: false,
+    },
+  ];
+  for (const addr of addressSeeds) {
+    await db.query(
+      `INSERT INTO user_addresses (
+         id, user_id, label, recipient_name, whatsapp, city, street_detail, is_primary
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        addr.id,
+        MEMBER_SEED.id,
+        addr.label,
+        addr.recipientName,
+        addr.whatsapp,
+        addr.city,
+        addr.streetDetail,
+        addr.isPrimary,
+      ],
+    );
+  }
+
+  const pointLedgerSeeds = [
+    {
+      id: SEED_IDS.pointLedgers.receipt,
+      source: 'offline_pos_scan',
+      delta: 129,
+      balanceAfter: 12500,
+      title: 'Poin Belanja Toko · Fresh Ulu Palembang',
+      description: 'Tambahan poin dari transaksi kasir QR Member.',
+      createdAt: '2026-11-28T10:15:00+07:00',
+    },
+    {
+      id: SEED_IDS.pointLedgers.order,
+      source: 'online_order',
+      delta: 420,
+      balanceAfter: 12371,
+      title: 'Pesanan Aplikasi · Fresh One Mayang',
+      description: 'Perolehan poin belanja kebutuhan rumah tangga.',
+      createdAt: '2026-11-25T14:20:00+07:00',
+    },
+    {
+      id: SEED_IDS.pointLedgers.redeem,
+      source: 'redemption',
+      delta: -2500,
+      balanceAfter: 11951,
+      title: 'Potongan Checkout · Aplikasi',
+      description: 'Penggunaan saldo Fresh Poin untuk potongan pembayaran.',
+      createdAt: '2026-11-22T09:10:00+07:00',
+    },
+    {
+      id: SEED_IDS.pointLedgers.bonus,
+      source: 'online_order',
+      delta: 1200,
+      balanceAfter: 14451,
+      title: 'Bonus Poin Member',
+      description: 'Apresiasi transaksi rutin bulanan Fresh Group.',
+      createdAt: '2026-11-14T16:00:00+07:00',
+    },
+  ];
+  for (const ledger of pointLedgerSeeds) {
+    await db.query(
+      `INSERT INTO point_ledgers (
+         id, user_id, order_id, source, delta_points, balance_after, title, description, created_at
+       )
+       VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8::timestamptz)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        ledger.id,
+        MEMBER_SEED.id,
+        ledger.source,
+        ledger.delta,
+        ledger.balanceAfter,
+        ledger.title,
+        ledger.description,
+        ledger.createdAt,
+      ],
     );
   }
 }

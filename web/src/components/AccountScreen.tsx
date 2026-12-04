@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   ChevronRight,
@@ -16,7 +17,9 @@ import {
 } from 'lucide-react';
 import { MEMBER } from '../data/seed';
 import { dateLabel } from '../lib/format';
+import { quick, tap } from '../lib/motion';
 import { displayMemberName, memberTierLabel, type SessionMember } from '../lib/session';
+import AnimatedNumber from './AnimatedNumber';
 
 interface AccountScreenProps {
   routineCount: number;
@@ -129,11 +132,13 @@ export default function AccountScreen({
           </button>
 
           {member ? (
-            <button
-              className="account-member-card"
+            <motion.button
+              className="account-member-card is-foil-shimmer"
               type="button"
               onClick={onOpenMember}
               aria-label={`Buka Kartu Kasir ${tier}`}
+              whileTap={{ scale: 0.985 }}
+              transition={quick}
             >
               <span className="account-member-icon" aria-hidden="true">
                 <Crown size={20} strokeWidth={2} />
@@ -145,7 +150,7 @@ export default function AccountScreen({
               <span className="account-member-go" aria-hidden="true">
                 <ArrowRight size={16} strokeWidth={2.2} />
               </span>
-            </button>
+            </motion.button>
           ) : (
             <section className="account-guest" aria-label="Masuk member">
               <span className="account-guest-ico">
@@ -163,19 +168,27 @@ export default function AccountScreen({
 
           <nav className="account-shortcuts" aria-label="Pintasan akun">
             {shortcuts.map(({ label, value, Icon, loyalty, onClick }) => (
-              <button
+              <motion.button
                 className={`account-shortcut${loyalty ? ' is-loyalty' : ''}`}
                 key={label}
                 type="button"
                 onClick={onClick}
                 aria-label={`${label}: ${value}`}
+                whileTap={tap}
+                transition={quick}
               >
                 <span className="account-shortcut-icon">
                   <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <span>{label}</span>
-                <strong className="tabular">{value}</strong>
-              </button>
+                <strong className="tabular">
+                  {label === 'Fresh Poin' && member ? (
+                    <AnimatedNumber value={member.points} />
+                  ) : (
+                    value
+                  )}
+                </strong>
+              </motion.button>
             ))}
           </nav>
         </section>

@@ -38,6 +38,8 @@ interface MemberRow {
   full_name: string;
   member_code: string;
   phone_number: string;
+  email: string;
+  birth_date: Date | string | null;
   points_balance: number;
   role: string;
   tier: string;
@@ -72,7 +74,10 @@ export interface VerifyOtpResponse {
     id: string;
     full_name: string;
     member_code: string;
+    phone_number: string;
     phone_masked: string;
+    email: string;
+    birth_date: string;
     points_balance: number;
     role: 'customer';
     tier: string;
@@ -217,8 +222,8 @@ export class OtpService {
       await tx.query('UPDATE otp_challenges SET consumed_at = NOW() WHERE id = $1', [challenge.id]);
 
       const memberResult = await tx.query<MemberRow>(
-        `SELECT u.id, u.full_name, u.member_code, u.phone_number, u.points_balance, u.role,
-                u.tier, u.fresh_star, u.stamp, u.member_since,
+        `SELECT u.id, u.full_name, u.member_code, u.phone_number, u.email, u.birth_date,
+                u.points_balance, u.role, u.tier, u.fresh_star, u.stamp, u.member_since,
                 (SELECT COUNT(*)::int FROM user_vouchers uv
                  WHERE uv.user_id = u.id AND uv.status = 'available') AS voucher_count
          FROM users u WHERE u.phone_number = $1`,
@@ -250,7 +255,10 @@ export class OtpService {
             id: member.id,
             full_name: member.full_name,
             member_code: member.member_code,
+            phone_number: member.phone_number,
             phone_masked: maskPhone(member.phone_number),
+            email: member.email ?? '',
+            birth_date: member.birth_date ? new Date(member.birth_date).toISOString().slice(0, 10) : '',
             points_balance: member.points_balance,
             role: 'customer',
             tier: normalizeTier(member.tier),

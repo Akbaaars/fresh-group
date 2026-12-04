@@ -1,9 +1,29 @@
 const DEFAULT_API_ORIGIN =
   'https://freshgroup-gkh0dmbxh3ewehhh.indonesiacentral-01.azurewebsites.net';
-const API_BASE = `${(import.meta.env.VITE_API_URL ?? DEFAULT_API_ORIGIN)
-  .trim()
-  .replace(/\/+$/, '')
-  .replace(/\/v1$/i, '')}/v1`;
+
+function resolveApiBase(): string {
+  const configured = import.meta.env.VITE_API_URL?.trim();
+  if (configured) {
+    return `${configured.replace(/\/+$/, '').replace(/\/v1$/i, '')}/v1`;
+  }
+  if (import.meta.env.DEV) {
+    return '/v1';
+  }
+  if (typeof window !== 'undefined') {
+    const { hostname } = window.location;
+    if (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '0.0.0.0' ||
+      hostname.endsWith('.run.app')
+    ) {
+      return '/v1';
+    }
+  }
+  return `${DEFAULT_API_ORIGIN}/v1`;
+}
+
+const API_BASE = resolveApiBase();
 const REQUEST_TIMEOUT_MS = 12_000;
 
 export function apiErrorMessage(error: unknown): string {

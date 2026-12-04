@@ -186,12 +186,16 @@ export const BRANCHES: Branch[] = [
 
 export const CITIES: City[] = ['Jambi', 'Palembang', 'Tangerang'];
 
+function skuImage(sku: string): string {
+  return `/images/products/${sku}.png`;
+}
+
 const PRODUCT_PRESENTATION: Record<string, Partial<Product>> = {
   'FG-SMB-003': {
     id: 'beras',
     base: 74500,
     price: 67900,
-    img: '/images/beras.jpg',
+    img: skuImage('FG-SMB-003'),
     jsm: true,
     grosir: { qty: 2, price: 65900 },
   },
@@ -199,7 +203,7 @@ const PRODUCT_PRESENTATION: Record<string, Partial<Product>> = {
     id: 'minyak',
     base: 35900,
     price: 32500,
-    img: '/images/minyak.jpg',
+    img: skuImage('FG-SMB-001'),
     jsm: true,
     grosir: { qty: 3, price: 31500 },
   },
@@ -207,14 +211,14 @@ const PRODUCT_PRESENTATION: Record<string, Partial<Product>> = {
     id: 'apel',
     base: 37900,
     price: 35000,
-    img: '/images/buah.jpg',
+    img: skuImage('FG-BUH-002'),
     jsm: true,
   },
   'FG-MNM-001': {
     id: 'susu',
     base: 18900,
     price: 17900,
-    img: '/images/susu.jpg',
+    img: skuImage('FG-MNM-001'),
     jsm: true,
     grosir: { qty: 3, price: 17200 },
   },
@@ -222,39 +226,29 @@ const PRODUCT_PRESENTATION: Record<string, Partial<Product>> = {
     id: 'telur',
     base: 28500,
     price: 28500,
-    img: '/images/protein.jpg',
+    img: skuImage('FG-SMB-008'),
     soldOut: true,
   },
   'FG-SMB-005': {
     id: 'gula',
     base: 17500,
     price: 17500,
-    img: '/images/gula.jpg',
+    img: skuImage('FG-SMB-005'),
     grosir: { qty: 5, price: 16800 },
   },
   'FG-MKN-001': {
     id: 'ayam',
     base: 3200,
     price: 3200,
-    img: '/images/product-placeholder.svg',
+    img: skuImage('FG-MKN-001'),
   },
   'FG-SYR-001': {
     id: 'sayur',
     base: 4500,
     price: 4500,
-    img: '/images/sayur.jpg',
+    img: skuImage('FG-SYR-001'),
   },
 };
-
-function productImage(sku: string, categoryCode: ProductCategoryCode): string {
-  if (sku === 'FG-SMB-006' || sku === 'FG-SMB-007') return '/images/product-placeholder.svg';
-  if (categoryCode === 'CAT-01') return '/images/product-placeholder.svg';
-  if (categoryCode === 'CAT-02') return '/images/product-placeholder.svg';
-  if (categoryCode === 'CAT-03') return '/images/susu.jpg';
-  if (categoryCode === 'CAT-04') return '/images/buah.jpg';
-  if (categoryCode === 'CAT-05') return '/images/sayur.jpg';
-  return '/images/product-placeholder.svg';
-}
 
 export const PRODUCTS: Product[] = PRODUCT_CATALOG.map((catalogProduct) => {
   const category = PRODUCT_CATEGORIES.find((item) => item.code === catalogProduct.categoryCode);
@@ -277,7 +271,7 @@ export const PRODUCTS: Product[] = PRODUCT_CATALOG.map((catalogProduct) => {
     base: presentation.base ?? catalogProduct.sellPrice,
     price,
     points: Math.floor(price / 1000),
-    img: presentation.img ?? productImage(catalogProduct.sku, catalogProduct.categoryCode),
+    img: presentation.img ?? skuImage(catalogProduct.sku),
     ...(presentation.jsm ? { jsm: true } : {}),
     ...(presentation.soldOut ? { soldOut: true } : {}),
     ...(presentation.grosir ? { grosir: presentation.grosir } : {}),
@@ -375,7 +369,7 @@ export const TEBUS_PRODUCTS: Product[] = [
     base: 18500,
     price: 12900,
     points: 13,
-    img: '/images/minyak.jpg',
+    img: '/images/products/FG-SMB-002.png',
   },
   {
     id: 'tebus-gula',
@@ -391,7 +385,7 @@ export const TEBUS_PRODUCTS: Product[] = [
     base: 17500,
     price: 11500,
     points: 12,
-    img: '/images/gula.jpg',
+    img: '/images/products/FG-SMB-005.png',
   },
   {
     id: 'tebus-susu',
@@ -407,7 +401,7 @@ export const TEBUS_PRODUCTS: Product[] = [
     base: 18900,
     price: 13900,
     points: 14,
-    img: '/images/susu.jpg',
+    img: '/images/products/FG-MNM-001.png',
   },
 ];
 

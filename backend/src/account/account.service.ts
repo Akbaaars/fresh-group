@@ -1,11 +1,26 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { randomInt } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { DATABASE, type Database } from '../database/database.types.js';
+import {
+  SERVER_REWARD_CATALOG,
+  type RedeemPointsInput,
+  type UpdateProfileInput,
+  type UpsertAddressInput,
+} from './account.schema.js';
 
 interface ProfileRow {
   id: string;
   full_name: string;
   member_code: string;
   phone_number: string;
+  email: string;
+  birth_date: Date | string | null;
   points_balance: number;
   tier: string;
   fresh_star: number;
@@ -24,6 +39,8 @@ interface VoucherRow {
   min_purchase: string;
   valid_until: Date | string;
   status: string;
+  source: string | null;
+  used_at: Date | string | null;
 }
 
 interface ReceiptRow {
@@ -43,11 +60,35 @@ interface ReceiptItemRow {
   unit_price: string;
 }
 
+interface AddressRow {
+  id: string;
+  label: string;
+  recipient_name: string;
+  whatsapp: string;
+  city: string;
+  street_detail: string;
+  is_primary: boolean;
+}
+
+interface PointLedgerRow {
+  id: string;
+  source: string;
+  delta_points: number;
+  balance_after: number;
+  title: string;
+  description: string;
+  created_at: Date | string;
+  order_number: string | null;
+}
+
 export interface MemberProfile {
   id: string;
   full_name: string;
   member_code: string;
+  phone_number: string;
   phone_masked: string;
+  email: string;
+  birth_date: string;
   points_balance: number;
   tier: string;
   fresh_star: number;
@@ -66,6 +107,8 @@ export interface MemberVoucher {
   min_purchase: number;
   valid_until: string;
   status: string;
+  source: 'bawaan' | 'tukar_poin';
+  used_at: string | null;
 }
 
 export interface StoreReceiptItem {
@@ -83,6 +126,25 @@ export interface StoreReceipt {
   points_earned: number;
   purchased_at: string;
   items: StoreReceiptItem[];
+}
+
+export interface MemberAddress {
+  id: string;
+  label: string;
+  recipient_name: string;
+  whatsapp: string;
+  city: string;
+  street_detail: string;
+  is_primary: boolean;
+}
+
+export interface PointMutationItem {
+  id: string;
+  type: 'earn' | 'redeem';
+  amount: number;
+  title: string;
+  description: string;
+  created_at: string;
 }
 
 function toAmount(value: string | number): number {
@@ -107,14 +169,43 @@ function maskPhone(phone: string): string {
   return `${digits.slice(0, 4)}-****-${digits.slice(-4)}`;
 }
 
+function toAddress(row: AddressRow): MemberAddress {
+  return {
+    id: row.id,
+    label: row.label,
+    recipient_name: row.recipient_name,
+    whatsapp: row.whatsapp,
+    city: row.city,
+    street_detail: row.street_detail,
+    is_primary: row.is_primary,
+  };
+}
+
+function defaultLedgerTitle(row: PointLedgerRow): string {
+  if (row.title.trim()) return row.title.trim();
+  const suffix = row.order_number ? ` · ${row.order_number}` : '';
+  if (row.source === 'redemption') return `Potongan Checkout${suffix}`;
+  if (row.source === 'refund') return `Pengembalian Poin${suffix}`;
+  if (row.source === 'offline_pos_scan') return `Poin Belanja Toko${suffix}`;
+  return `Poin Pesanan${suffix}`;
+}
+
+function defaultLedgerDescription(row: PointLedgerRow): string {
+  if (row.description.trim()) return row.description.trim();
+  if (row.source === 'redemption') return 'Penggunaan saldo Fresh Poin.';
+  if (row.source === 'refund') return 'Penyesuaian poin dari pembatalan pesanan.';
+  if (row.source === 'offline_pos_scan') return 'Tambahan poin dari transaksi kasir QR Member.';
+  return 'Tambahan Fresh Poin dari belanja di Fresh Group.';
+}
+
 @Injectable()
 export class AccountService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   async profile(userId: string): Promise<{ member: MemberProfile }> {
     const result = await this.db.query<ProfileRow>(
-      `SELECT u.id, u.full_name, u.member_code, u.phone_number, u.points_balance,
-              u.tier, u.fresh_star, u.stamp, u.member_since,
+      `SELECT u.id, u.full_name, u.member_code, u.phone_number, u.email, u.birth_date,
+              u.points_balance, u.tier, u.fresh_star, u.stamp, u.member_since,
               (SELECT COUNT(*)::int FROM user_vouchers uv
                WHERE uv.user_id = u.id AND uv.status = 'available') AS voucher_count
        FROM users u
@@ -134,7 +225,10 @@ export class AccountService {
         id: member.id,
         full_name: member.full_name,
         member_code: member.member_code,
+        phone_number: member.phone_number,
         phone_masked: maskPhone(member.phone_number),
+        email: member.email ?? '',
+        birth_date: member.birth_date ? new Date(member.birth_date).toISOString().slice(0, 10) : '',
         points_balance: member.points_balance,
         tier: normalizeTier(member.tier),
         fresh_star: member.fresh_star,
@@ -145,14 +239,227 @@ export class AccountService {
     };
   }
 
+  async updateProfile(
+    userId: string,
+    input: UpdateProfileInput,
+  ): Promise<{ member: MemberProfile }> {
+    await this.db.withTransaction(async (tx) => {
+      const existing = await tx.query<{ id: string }>(
+        'SELECT id FROM users WHERE id = $1 FOR UPDATE',
+        [userId],
+      );
+      if (!existing.rows[0]) {
+        throw new NotFoundException({
+          error: 'MEMBER_NOT_FOUND',
+          message: 'Akun member tidak ditemukan.',
+        });
+      }
+
+      const duplicate = await tx.query<{ id: string }>(
+        'SELECT id FROM users WHERE phone_number = $1 AND id <> $2',
+        [input.phone_number, userId],
+      );
+      if (duplicate.rows[0]) {
+        throw new ConflictException({
+          error: 'PHONE_ALREADY_IN_USE',
+          message: 'Nomor WhatsApp sudah terdaftar pada akun lain.',
+        });
+      }
+
+      await tx.query(
+        `UPDATE users
+         SET full_name = $2,
+             phone_number = $3,
+             email = $4,
+             birth_date = NULLIF($5, '')::date
+         WHERE id = $1`,
+        [userId, input.full_name, input.phone_number, input.email, input.birth_date],
+      );
+    });
+
+    return this.profile(userId);
+  }
+
+  async addresses(userId: string): Promise<{ addresses: MemberAddress[] }> {
+    const result = await this.db.query<AddressRow>(
+      `SELECT id, label, recipient_name, whatsapp, city, street_detail, is_primary
+       FROM user_addresses
+       WHERE user_id = $1
+       ORDER BY is_primary DESC, created_at ASC`,
+      [userId],
+    );
+    return {
+      addresses: result.rows.map(toAddress),
+    };
+  }
+
+  async createAddress(
+    userId: string,
+    input: UpsertAddressInput,
+  ): Promise<{ address: MemberAddress; addresses: MemberAddress[] }> {
+    const createdId = await this.db.withTransaction(async (tx) => {
+      const countRes = await tx.query<{ total: number }>(
+        'SELECT COUNT(*)::int AS total FROM user_addresses WHERE user_id = $1',
+        [userId],
+      );
+      const shouldMakePrimary = (countRes.rows[0]?.total ?? 0) === 0 || Boolean(input.is_primary);
+      if (shouldMakePrimary) {
+        await tx.query('UPDATE user_addresses SET is_primary = FALSE WHERE user_id = $1', [userId]);
+      }
+
+      const inserted = await tx.query<{ id: string }>(
+        `INSERT INTO user_addresses (
+           user_id, label, recipient_name, whatsapp, city, street_detail, is_primary
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING id`,
+        [
+          userId,
+          input.label,
+          input.recipient_name,
+          input.whatsapp,
+          input.city,
+          input.street_detail,
+          shouldMakePrimary,
+        ],
+      );
+      return inserted.rows[0]?.id ?? '';
+    });
+
+    const list = await this.addresses(userId);
+    const created = list.addresses.find((item) => item.id === createdId) ?? list.addresses[0];
+    if (!created) {
+      throw new Error('Gagal membaca alamat yang baru disimpan.');
+    }
+    return { address: created, addresses: list.addresses };
+  }
+
+  async updateAddress(
+    userId: string,
+    addressId: string,
+    input: UpsertAddressInput,
+  ): Promise<{ address: MemberAddress; addresses: MemberAddress[] }> {
+    await this.db.withTransaction(async (tx) => {
+      const result = await tx.query<{ id: string }>(
+        `UPDATE user_addresses
+         SET label = $3,
+             recipient_name = $4,
+             whatsapp = $5,
+             city = $6,
+             street_detail = $7,
+             updated_at = NOW()
+         WHERE id = $1 AND user_id = $2
+         RETURNING id`,
+        [
+          addressId,
+          userId,
+          input.label,
+          input.recipient_name,
+          input.whatsapp,
+          input.city,
+          input.street_detail,
+        ],
+      );
+      if (!result.rows[0]) {
+        throw new NotFoundException({
+          error: 'ADDRESS_NOT_FOUND',
+          message: 'Alamat tidak ditemukan.',
+        });
+      }
+      if (input.is_primary) {
+        await tx.query(
+          'UPDATE user_addresses SET is_primary = (id = $2), updated_at = NOW() WHERE user_id = $1',
+          [userId, addressId],
+        );
+      }
+    });
+
+    const list = await this.addresses(userId);
+    const updated = list.addresses.find((item) => item.id === addressId) ?? list.addresses[0];
+    if (!updated) {
+      throw new NotFoundException({
+        error: 'ADDRESS_NOT_FOUND',
+        message: 'Alamat tidak ditemukan.',
+      });
+    }
+    return { address: updated, addresses: list.addresses };
+  }
+
+  async setPrimaryAddress(
+    userId: string,
+    addressId: string,
+  ): Promise<{ addresses: MemberAddress[] }> {
+    await this.db.withTransaction(async (tx) => {
+      const target = await tx.query<{ id: string }>(
+        'SELECT id FROM user_addresses WHERE id = $1 AND user_id = $2 FOR UPDATE',
+        [addressId, userId],
+      );
+      if (!target.rows[0]) {
+        throw new NotFoundException({
+          error: 'ADDRESS_NOT_FOUND',
+          message: 'Alamat tidak ditemukan.',
+        });
+      }
+      await tx.query(
+        'UPDATE user_addresses SET is_primary = (id = $2), updated_at = NOW() WHERE user_id = $1',
+        [userId, addressId],
+      );
+    });
+
+    return this.addresses(userId);
+  }
+
+  async deleteAddress(userId: string, addressId: string): Promise<{ addresses: MemberAddress[] }> {
+    await this.db.withTransaction(async (tx) => {
+      const current = await tx.query<{ id: string; is_primary: boolean }>(
+        `SELECT id, is_primary
+         FROM user_addresses
+         WHERE user_id = $1
+         ORDER BY is_primary DESC, created_at ASC
+         FOR UPDATE`,
+        [userId],
+      );
+      const target = current.rows.find((row) => row.id === addressId);
+      if (!target) {
+        throw new NotFoundException({
+          error: 'ADDRESS_NOT_FOUND',
+          message: 'Alamat tidak ditemukan.',
+        });
+      }
+      if (current.rows.length <= 1) {
+        throw new ConflictException({
+          error: 'LAST_ADDRESS_REQUIRED',
+          message: 'Sisakan minimal satu alamat pengiriman pada akun Anda.',
+        });
+      }
+
+      await tx.query('DELETE FROM user_addresses WHERE id = $1 AND user_id = $2', [
+        addressId,
+        userId,
+      ]);
+
+      if (target.is_primary) {
+        const nextPrimary = current.rows.find((row) => row.id !== addressId);
+        if (nextPrimary) {
+          await tx.query(
+            'UPDATE user_addresses SET is_primary = TRUE, updated_at = NOW() WHERE id = $1',
+            [nextPrimary.id],
+          );
+        }
+      }
+    });
+
+    return this.addresses(userId);
+  }
+
   async vouchers(userId: string): Promise<{ vouchers: MemberVoucher[] }> {
     const result = await this.db.query<VoucherRow>(
       `SELECT v.id, v.code, v.title, v.description, v.discount_type, v.discount_value,
-              v.min_purchase, v.valid_until, uv.status
+              v.min_purchase, v.valid_until, uv.status, uv.source, uv.used_at
        FROM user_vouchers uv
        JOIN vouchers v ON v.id = uv.voucher_id
        WHERE uv.user_id = $1
-       ORDER BY uv.status, v.valid_until`,
+       ORDER BY uv.status, uv.claimed_at DESC, v.valid_until`,
       [userId],
     );
 
@@ -167,8 +474,168 @@ export class AccountService {
         min_purchase: toAmount(row.min_purchase),
         valid_until: toIso(row.valid_until),
         status: row.status,
+        source: row.source === 'tukar_poin' ? 'tukar_poin' : 'bawaan',
+        used_at: row.used_at ? toIso(row.used_at) : null,
       })),
     };
+  }
+
+  async points(
+    userId: string,
+  ): Promise<{ points_balance: number; mutations: PointMutationItem[] }> {
+    const userRes = await this.db.query<{ points_balance: number }>(
+      'SELECT points_balance FROM users WHERE id = $1',
+      [userId],
+    );
+    const userRow = userRes.rows[0];
+    if (!userRow) {
+      throw new NotFoundException({
+        error: 'MEMBER_NOT_FOUND',
+        message: 'Akun member tidak ditemukan.',
+      });
+    }
+
+    const ledgerRes = await this.db.query<PointLedgerRow>(
+      `SELECT pl.id, pl.source, pl.delta_points, pl.balance_after, pl.title, pl.description,
+              pl.created_at, o.order_number
+       FROM point_ledgers pl
+       LEFT JOIN orders o ON o.id = pl.order_id
+       WHERE pl.user_id = $1
+       ORDER BY pl.created_at DESC
+       LIMIT 50`,
+      [userId],
+    );
+
+    return {
+      points_balance: userRow.points_balance,
+      mutations: ledgerRes.rows.map((row) => ({
+        id: row.id,
+        type: row.delta_points >= 0 ? 'earn' : 'redeem',
+        amount: Math.abs(row.delta_points),
+        title: defaultLedgerTitle(row),
+        description: defaultLedgerDescription(row),
+        created_at: toIso(row.created_at),
+      })),
+    };
+  }
+
+  async redeemPoints(
+    userId: string,
+    input: RedeemPointsInput,
+  ): Promise<{
+    points_balance: number;
+    voucher: MemberVoucher;
+    mutation: PointMutationItem;
+  }> {
+    const reward = SERVER_REWARD_CATALOG.find((item) => item.id === input.reward_id);
+    if (!reward) {
+      throw new BadRequestException({
+        error: 'REWARD_NOT_FOUND',
+        message: 'Pilihan hadiah penukaran poin tidak ditemukan.',
+      });
+    }
+
+    return this.db.withTransaction(async (tx) => {
+      const userRes = await tx.query<{ points_balance: number }>(
+        'SELECT points_balance FROM users WHERE id = $1 FOR UPDATE',
+        [userId],
+      );
+      const member = userRes.rows[0];
+      if (!member) {
+        throw new NotFoundException({
+          error: 'MEMBER_NOT_FOUND',
+          message: 'Akun member tidak ditemukan.',
+        });
+      }
+      if (member.points_balance < reward.pointsCost) {
+        throw new BadRequestException({
+          error: 'INSUFFICIENT_POINTS',
+          message: 'Saldo Fresh Poin Anda belum mencukupi untuk penukaran ini.',
+        });
+      }
+
+      const nextBalance = member.points_balance - reward.pointsCost;
+      await tx.query('UPDATE users SET points_balance = $1 WHERE id = $2', [nextBalance, userId]);
+
+      const suffix = `${randomInt(1000, 10000)}${Date.now().toString(36).slice(-2).toUpperCase()}`;
+      const voucherCode = `${reward.codePrefix}-${suffix}`;
+
+      const voucherRes = await tx.query<{
+        id: string;
+        code: string;
+        title: string;
+        description: string;
+        discount_type: string;
+        discount_value: string;
+        min_purchase: string;
+        valid_until: Date | string;
+      }>(
+        `INSERT INTO vouchers (
+           code, title, description, discount_type, discount_value, min_purchase,
+           quota, valid_until, is_active
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, 1, NOW() + INTERVAL '30 days', TRUE)
+         RETURNING id, code, title, description, discount_type, discount_value, min_purchase, valid_until`,
+        [
+          voucherCode,
+          reward.title,
+          reward.description,
+          reward.kind,
+          reward.value,
+          reward.minSpend,
+        ],
+      );
+      const createdVoucher = voucherRes.rows[0];
+      if (!createdVoucher) {
+        throw new Error('Gagal membuat voucher penukaran poin.');
+      }
+
+      await tx.query(
+        `INSERT INTO user_vouchers (user_id, voucher_id, status, source)
+         VALUES ($1, $2, 'available', 'tukar_poin')`,
+        [userId, createdVoucher.id],
+      );
+
+      const ledgerTitle = `Tukar Poin · ${reward.title}`;
+      const ledgerDesc = `Voucher ${voucherCode} ditambahkan ke Dompet Voucher.`;
+      const ledgerRes = await tx.query<{ id: string; created_at: Date | string }>(
+        `INSERT INTO point_ledgers (
+           user_id, order_id, source, delta_points, balance_after, title, description
+         )
+         VALUES ($1, NULL, 'redemption', $2, $3, $4, $5)
+         RETURNING id, created_at`,
+        [userId, -reward.pointsCost, nextBalance, ledgerTitle, ledgerDesc],
+      );
+      const ledger = ledgerRes.rows[0];
+      if (!ledger) {
+        throw new Error('Gagal mencatat mutasi penukaran poin.');
+      }
+
+      return {
+        points_balance: nextBalance,
+        voucher: {
+          id: createdVoucher.id,
+          code: createdVoucher.code,
+          title: createdVoucher.title,
+          description: createdVoucher.description,
+          discount_type: createdVoucher.discount_type,
+          discount_value: toAmount(createdVoucher.discount_value),
+          min_purchase: toAmount(createdVoucher.min_purchase),
+          valid_until: toIso(createdVoucher.valid_until),
+          status: 'available',
+          source: 'tukar_poin',
+          used_at: null,
+        },
+        mutation: {
+          id: ledger.id,
+          type: 'redeem',
+          amount: reward.pointsCost,
+          title: ledgerTitle,
+          description: ledgerDesc,
+          created_at: toIso(ledger.created_at),
+        },
+      };
+    });
   }
 
   async receipts(userId: string): Promise<{ receipts: StoreReceipt[] }> {

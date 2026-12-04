@@ -312,8 +312,7 @@ export default function LocationGate({
 
         <p className="gate-foot">
           <ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />
-          Cabang bisa diganti selama keranjang masih kosong. Setelah keranjang berisi, cabang
-          dikunci agar harga dan total tidak berubah.
+          Cabang aktif dapat Anda ganti kapan saja dari beranda maupun checkout.
         </p>
       </motion.div>
     </div>

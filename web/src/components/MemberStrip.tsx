@@ -1,10 +1,13 @@
+import { motion } from 'framer-motion';
 import { Barcode, ChevronRight, Coins, Crown, Ticket } from 'lucide-react';
+import { quick, tap } from '../lib/motion';
 import {
   displayMemberName,
   memberTierLabel,
   normalizeMemberTier,
   type SessionMember,
 } from '../lib/session';
+import AnimatedNumber from './AnimatedNumber';
 
 interface MemberStripProps {
   member: SessionMember | null;
@@ -29,18 +32,20 @@ export default function MemberStrip({
   const openMemberOrLogin = member ? onOpenMember : onLogin;
   const openPointsOrLogin = member ? (onOpenPoints ?? onOpenMember) : onLogin;
   const openVouchersOrLogin = member ? (onOpenVouchers ?? onOpenMember) : onLogin;
-  const topClass = `member-top ${tierCode === 'SILVER' ? 'member-top--silver' : 'member-top--gold'}`;
+  const topClass = `member-top ${tierCode === 'SILVER' ? 'member-top--silver' : 'member-top--gold is-foil-shimmer'}`;
 
   return (
     <section
       className="member-strip"
       aria-label={member ? `Keanggotaan ${tierLabel} Member` : 'Keanggotaan'}
     >
-      <button
+      <motion.button
         className={topClass}
         type="button"
         onClick={openMemberOrLogin}
         aria-label={member ? `Buka keanggotaan ${tierLabel} Member` : 'Masuk ke akun member Fresh'}
+        whileTap={{ scale: 0.99 }}
+        transition={quick}
       >
         <span className="member-greeting">
           {firstName ? `Hai, ${firstName}` : 'Hai, selamat datang'}
@@ -58,35 +63,41 @@ export default function MemberStrip({
           </span>
           <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
         </span>
-      </button>
+      </motion.button>
       <div className="member-stats member-stats--three">
-        <button
+        <motion.button
           className="member-pill"
           type="button"
           onClick={openPointsOrLogin}
           aria-label={`Fresh Poin: ${member ? member.points.toLocaleString('id-ID') : 'Masuk untuk lihat'}`}
+          whileTap={tap}
+          transition={quick}
         >
           <span className="member-pill-label">Fresh Poin</span>
           <span className="member-pill-val">
             <Coins size={13} strokeWidth={1.75} className="mp-ico-loyalty" aria-hidden="true" />
             <strong className="tabular">
-              {member ? member.points.toLocaleString('id-ID') : '—'}
+              {member ? <AnimatedNumber value={member.points} /> : '—'}
             </strong>
           </span>
-        </button>
-        <button
+        </motion.button>
+        <motion.button
           className="member-pill"
           type="button"
           onClick={openVouchersOrLogin}
           aria-label={`Voucher: ${vouchers !== null ? vouchers : 'Masuk untuk lihat'}`}
+          whileTap={tap}
+          transition={quick}
         >
           <span className="member-pill-label">Voucher</span>
           <span className="member-pill-val">
             <Ticket size={13} strokeWidth={1.75} className="mp-ico-loyalty" aria-hidden="true" />
-            <strong className="tabular">{vouchers !== null ? vouchers : '—'}</strong>
+            <strong className="tabular">
+              {vouchers !== null ? <AnimatedNumber value={vouchers} /> : '—'}
+            </strong>
           </span>
-        </button>
-        <button
+        </motion.button>
+        <motion.button
           className="member-pill member-pill--barcode"
           type="button"
           onClick={openMemberOrLogin}
@@ -94,12 +105,14 @@ export default function MemberStrip({
             member ? `Buka barcode member ${member.memberCode}` : 'Masuk untuk buka barcode member'
           }
           title="Barcode member"
+          whileTap={tap}
+          transition={quick}
         >
           <span className="member-pill-val">
             <Barcode size={16} strokeWidth={1.75} className="mp-ico-fresh" aria-hidden="true" />
             <strong>Barcode</strong>
           </span>
-        </button>
+        </motion.button>
       </div>
     </section>
   );

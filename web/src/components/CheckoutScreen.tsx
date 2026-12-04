@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -9,7 +9,6 @@ import {
   Coins,
   CreditCard,
   Info,
-  Lock,
   MapPin,
   QrCode,
   ShieldCheck,
@@ -19,7 +18,8 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import type { Branch, Voucher } from '../data/seed';
+import { getBranchDisplayDistance, getBranchOperationalStatus } from '../core/branch-logic';
+import type { Branch, Product, Voucher } from '../data/seed';
 import type { SavedAddress } from '../features/user-settings/schema';
 import type { VoucherWalletItem } from '../features/vouchers/schema';
 import { MEMBER, PRODUCTS, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
@@ -32,16 +32,21 @@ import {
   type CreateOrderResult,
 } from '../lib/api';
 import { firstOf } from '../lib/collections';
+import { triggerCelebration } from '../lib/confetti';
 import { money } from '../lib/format';
+import type { Coordinates } from '../lib/geo';
 import { branchApiId, productApiId } from '../lib/mapping';
 import { quick, spring, tap } from '../lib/motion';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
 import { displayMemberName, type Session } from '../lib/session';
 import type { Fulfillment } from '../types';
+import AnimatedNumber from './AnimatedNumber';
 
 type Payment = 'qris' | 'va' | 'cod' | 'store';
 
-const CATALOG = [...PRODUCTS, ...TEBUS_PRODUCTS];
+const BASE_PRICE_MAP = new Map<string, number>(
+  PRODUCTS.map((product) => [product.id, product.price]),
+);
 const TEBUS_IDS = new Set(TEBUS_PRODUCTS.map((product) => product.id));
 const TEBUS_MIN_SPEND = 50000;
 const PAYMENT_TO_API: Record<Payment, ApiPaymentMethod> = {
@@ -121,11 +126,18 @@ function buildSlots(): Slot[] {
 
 interface CheckoutScreenProps {
   branch: Branch;
+  products?: readonly Product[];
+  availability?: Record<string, boolean>;
+  userCoords?: Coordinates | null;
   fulfillment: Fulfillment;
   cart: Record<string, number>;
+  uncheckedIds?: Record<string, boolean>;
   session: Session | null;
   primaryAddress?: SavedAddress;
   onEditAddress?: () => void;
+  onOpenBranch?: () => void;
+  onToggleItem?: (id: string) => void;
+  onRemoveItem?: (id: string) => void;
   walletVouchers?: readonly VoucherWalletItem[];
   appliedVoucherCode?: string | null;
   onAppliedVoucherChange?: (code: string | null) => void;
@@ -138,17 +150,28 @@ interface CheckoutScreenProps {
   onOpenOrderDetail?: (order: ApiOrder) => void;
   onOrderCreated: (
     result: CreateOrderResult,
-    context?: { usedVoucherCode: string | null; pointsUsed: number },
+    context?: {
+      usedVoucherCode: string | null;
+      pointsUsed: number;
+      submittedProductIds?: string[];
+    },
   ) => void;
 }
 
 export default function CheckoutScreen({
   branch,
+  products = PRODUCTS,
+  availability = {},
+  userCoords = null,
   fulfillment,
   cart,
+  uncheckedIds = {},
   session,
   primaryAddress,
   onEditAddress,
+  onOpenBranch,
+  onToggleItem,
+  onRemoveItem,
   walletVouchers,
   appliedVoucherCode,
   onAppliedVoucherChange,
@@ -162,6 +185,8 @@ export default function CheckoutScreen({
   onOrderCreated,
 }: CheckoutScreenProps) {
   const pickup = fulfillment === 'pickup';
+  const branchStatus = getBranchOperationalStatus(branch);
+  const branchDistance = getBranchDisplayDistance(branch, userCoords);
   const [slots] = useState<Slot[]>(buildSlots);
   const [slotId, setSlotId] = useState('');
   const [payment, setPayment] = useState<Payment>('qris');
@@ -182,13 +207,25 @@ export default function CheckoutScreen({
   const [createdOrder, setCreatedOrder] = useState<ApiOrder | null>(null);
   const idempotencyKey = useMemo(() => crypto.randomUUID(), []);
 
+  const cartEntries = useMemo(() => {
+    const catalog = [...products, ...TEBUS_PRODUCTS];
+    return catalog.flatMap((product) => {
+      const qty = cart[product.id] ?? 0;
+      if (qty <= 0) return [];
+      const isAvailableItem = TEBUS_IDS.has(product.id)
+        ? true
+        : (availability[product.id] ?? !product.soldOut);
+      const isChecked = isAvailableItem && !uncheckedIds[product.id];
+      const baseCatalogPrice = BASE_PRICE_MAP.get(product.id);
+      const hasBranchPriceDiff =
+        baseCatalogPrice !== undefined && product.price !== baseCatalogPrice;
+      return [{ product, qty, isAvailableItem, isChecked, hasBranchPriceDiff }];
+    });
+  }, [products, cart, availability, uncheckedIds]);
+
   const items = useMemo(
-    () =>
-      CATALOG.flatMap((product) => {
-        const qty = cart[product.id] ?? 0;
-        return qty > 0 ? [{ product, qty }] : [];
-      }),
-    [cart],
+    () => cartEntries.filter((entry) => entry.isChecked && entry.isAvailableItem),
+    [cartEntries],
   );
 
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
@@ -198,7 +235,8 @@ export default function CheckoutScreen({
   );
   const hasTebus = items.some((item) => TEBUS_IDS.has(item.product.id));
   const tebusBlocked = hasTebus && regularSubtotal < TEBUS_MIN_SPEND;
-  const shipping = pickup ? 0 : subtotal >= branch.freeShip ? 0 : branch.deliveryFee;
+  const shipping =
+    pickup || items.length === 0 ? 0 : subtotal >= branch.freeShip ? 0 : branch.deliveryFee;
 
   const availableVouchers = useMemo<Array<Voucher & { source: 'bawaan' | 'tukar_poin' }>>(() => {
     if (!walletVouchers) {
@@ -237,6 +275,25 @@ export default function CheckoutScreen({
   const pointsDiscount = usePoints ? pointsRedeemable : 0;
   const total = Math.max(0, subtotal - voucherDiscount - pointsDiscount + effectiveShipping);
   const shippingFree = effectiveShipping === 0;
+  const thresholdFreeShip = !pickup && items.length > 0 && subtotal >= branch.freeShip;
+  const freeShipTrackRef = useRef<{ contextKey: string; reached: boolean }>({
+    contextKey: `${branch.id}:${fulfillment}`,
+    reached: thresholdFreeShip,
+  });
+
+  useEffect(() => {
+    const contextKey = `${branch.id}:${fulfillment}`;
+    const prev = freeShipTrackRef.current;
+    if (prev.contextKey !== contextKey) {
+      freeShipTrackRef.current = { contextKey, reached: thresholdFreeShip };
+      return;
+    }
+    if (!prev.reached && thresholdFreeShip) {
+      triggerCelebration('freeship');
+    }
+    freeShipTrackRef.current = { contextKey, reached: thresholdFreeShip };
+  }, [branch.id, fulfillment, thresholdFreeShip]);
+
   const shipPct = shippingFree
     ? 100
     : Math.min(100, Math.round((subtotal / branch.freeShip) * 100));
@@ -270,6 +327,7 @@ export default function CheckoutScreen({
   useDialogInteractions(review, () => setReview(false));
 
   const requestReview = () => {
+    if (items.length === 0) return;
     if (!session) {
       onLogin();
       return;
@@ -279,7 +337,7 @@ export default function CheckoutScreen({
   };
 
   const submitOrder = async () => {
-    if (!session || submitting) return;
+    if (!session || submitting || items.length === 0) return;
     if (tebusBlocked) {
       setSubmitError(
         `Tambahkan produk belanja biasa senilai minimal ${money(TEBUS_MIN_SPEND)} untuk menggunakan Tebus Murah.`,
@@ -309,9 +367,11 @@ export default function CheckoutScreen({
       };
       const result = await createOrder(session.token, payload, idempotencyKey);
       setCreatedOrder(result.order);
+      triggerCelebration('checkout');
       onOrderCreated(result, {
         usedVoucherCode: selectedVoucher?.code ?? null,
         pointsUsed: pointsDiscount,
+        submittedProductIds: items.map(({ product }) => product.id),
       });
       setReview(false);
       window.scrollTo(0, 0);
@@ -427,7 +487,7 @@ export default function CheckoutScreen({
           </span>
         </div>
 
-        {items.length === 0 ? (
+        {cartEntries.length === 0 ? (
           <section className="checkout-card checkout-empty">
             <span className="ce-ico">
               <ShoppingBasket size={22} aria-hidden="true" />
@@ -444,7 +504,7 @@ export default function CheckoutScreen({
             <div className="checkout-col">
               <section className="checkout-card" aria-labelledby="co-fulfill">
                 <h2 id="co-fulfill">Metode pemenuhan</h2>
-                <div className="pickup-branch is-locked">
+                <div className="pickup-branch">
                   <span className="pb-ico">
                     {pickup ? (
                       <Store size={15} aria-hidden="true" />
@@ -455,21 +515,23 @@ export default function CheckoutScreen({
                   <span className="pb-info">
                     <strong>{branch.name}</strong>
                     <small>
-                      {branch.city} · {pickup ? 'Ambil di toko' : 'Pesan antar'} · Buka{' '}
-                      {branch.hours}
+                      {branch.city} · <span className="tabular">{branchDistance}</span> ·{' '}
+                      {branchStatus.label}{' '}
+                      <span className="tabular">{branchStatus.hoursLabel}</span>
                     </small>
                   </span>
-                  <span className="pb-lock">
-                    <Lock size={14} aria-hidden="true" />
-                  </span>
+                  {onOpenBranch ? (
+                    <motion.button
+                      className="feature-branch-change-btn"
+                      type="button"
+                      onClick={onOpenBranch}
+                      whileTap={tap}
+                      transition={quick}
+                    >
+                      Ganti
+                    </motion.button>
+                  ) : null}
                 </div>
-                <p className="field-hint lock-hint">
-                  <Lock size={11} aria-hidden="true" />
-                  <span>
-                    Harga dan ketersediaan mengikuti cabang ini. Kosongkan keranjang dari Beranda
-                    sebelum memilih cabang lain.
-                  </span>
-                </p>
                 <div className="seg" role="radiogroup" aria-label="Metode pemenuhan">
                   <motion.button
                     type="button"
@@ -661,19 +723,60 @@ export default function CheckoutScreen({
                 )}
 
                 <div className="sum-items">
-                  {items.map(({ product, qty }) => (
-                    <div className="sum-item" key={product.id}>
-                      <img src={product.img} alt="" decoding="async" />
-                      <div className="si-info">
-                        <strong>{product.name}</strong>
-                        <span>
-                          {money(product.price)} · <span className="tabular">{qty}×</span>
-                        </span>
+                  {cartEntries.map(
+                    ({ product, qty, isAvailableItem, isChecked, hasBranchPriceDiff }) => (
+                      <div
+                        className={`sum-item${!isAvailableItem ? ' is-unavailable' : !isChecked ? ' is-unchecked' : ''}`}
+                        key={product.id}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sum-item-check"
+                          checked={isChecked}
+                          disabled={!isAvailableItem}
+                          onChange={() => onToggleItem?.(product.id)}
+                          aria-label={
+                            isAvailableItem
+                              ? `Pilih ${product.name} untuk checkout`
+                              : `${product.name} stok habis di cabang ini`
+                          }
+                        />
+                        <img src={product.img} alt="" decoding="async" />
+                        <div className="si-info">
+                          <strong>{product.name}</strong>
+                          <span>
+                            <span className="tabular">{money(product.price)}</span> ·{' '}
+                            <span className="tabular">{qty}×</span>
+                          </span>
+                          {hasBranchPriceDiff ? (
+                            <span className="sum-item-price-note">Harga menyesuaikan cabang</span>
+                          ) : null}
+                          {!isAvailableItem ? (
+                            <span className="sum-item-oos-badge">Stok Habis di Cabang Ini</span>
+                          ) : null}
+                        </div>
+                        <div className="sum-item-actions">
+                          <b className="tabular">{money(product.price * qty)}</b>
+                          {!isAvailableItem && onRemoveItem ? (
+                            <button
+                              type="button"
+                              className="sum-item-remove"
+                              onClick={() => onRemoveItem(product.id)}
+                              aria-label={`Hapus ${product.name} dari keranjang`}
+                            >
+                              Hapus
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
-                      <b className="tabular">{money(product.price * qty)}</b>
-                    </div>
-                  ))}
+                    ),
+                  )}
                 </div>
+                {items.length === 0 ? (
+                  <p className="feature-co-selection-alert" role="status">
+                    Pilih minimal satu produk yang tersedia di cabang ini untuk melanjutkan.
+                  </p>
+                ) : null}
 
                 <div className="sum-block">
                   <div className="feature-co-voucher-head">
@@ -801,13 +904,22 @@ export default function CheckoutScreen({
                   </div>
                   <div className="sum-row is-total">
                     <span>Total Pembayaran</span>
-                    <strong className="tabular">{money(total)}</strong>
+                    <strong className="tabular">
+                      <AnimatedNumber value={total} variant="currency" />
+                    </strong>
                   </div>
                 </div>
-                <button className="btn-primary btn-block" type="button" onClick={requestReview}>
+                <motion.button
+                  className="btn-primary btn-block"
+                  type="button"
+                  onClick={requestReview}
+                  disabled={items.length === 0}
+                  whileTap={tap}
+                  transition={quick}
+                >
                   Periksa Pesanan
                   <ArrowRight size={15} aria-hidden="true" />
-                </button>
+                </motion.button>
                 <p className="trust-line">
                   <ShieldCheck size={12} aria-hidden="true" />
                   Total akhir dihitung kembali saat Anda membuat pesanan.
@@ -818,16 +930,19 @@ export default function CheckoutScreen({
         )}
       </div>
 
-      {items.length > 0 ? (
+      {cartEntries.length > 0 ? (
         <div className="checkout-bar">
           <div className="checkout-bar-total">
             <span>Total Pembayaran</span>
-            <strong className="tabular">{money(total)}</strong>
+            <strong className="tabular">
+              <AnimatedNumber value={total} variant="currency" />
+            </strong>
           </div>
           <motion.button
             className="btn-primary"
             type="button"
             onClick={requestReview}
+            disabled={items.length === 0}
             whileTap={tap}
             transition={quick}
           >
@@ -921,7 +1036,9 @@ export default function CheckoutScreen({
                   ) : null}
                   <div className="is-total">
                     <dt>Total</dt>
-                    <dd className="tabular">{money(total)}</dd>
+                    <dd className="tabular">
+                      <AnimatedNumber value={total} variant="currency" />
+                    </dd>
                   </div>
                 </dl>
                 {tebusBlocked ? (

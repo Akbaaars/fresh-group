@@ -1,8 +1,9 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Minus, Plus } from 'lucide-react';
 import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
-import { quick, tap } from '../lib/motion';
+import { quick, spring, tap } from '../lib/motion';
+import AnimatedNumber from './AnimatedNumber';
 
 interface FlashCardProps {
   product: Product;
@@ -24,30 +25,31 @@ export default function FlashCard({
       <div className="f-media">
         <img src={product.img} alt={product.name} decoding="async" />
         <span className="f-disc">-{discountPercent(product)}%</span>
-        <span className="f-catbar">{product.catLabel}</span>
       </div>
       <div className="f-body">
         <h3>{product.name}</h3>
         <div className="f-price">
           <s className="tabular">{money(product.base)}</s>
-          <strong className="tabular">{money(product.price)}</strong>
+          <strong className="tabular">
+            <AnimatedNumber value={product.price} variant="currency" />
+          </strong>
         </div>
         {soldOut ? (
           <button className="f-add" type="button" disabled>
             Stok habis
           </button>
         ) : (
-          <AnimatePresence mode="wait" initial={false}>
+          <motion.div className="cart-morph-slot" layout transition={spring}>
             {qty > 0 ? (
               <motion.div
                 key="quantity"
+                layout="position"
                 className="f-stepper"
                 role="group"
                 aria-label={`Jumlah ${product.name}`}
-                initial={{ opacity: 0, y: 2 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -2 }}
-                transition={quick}
+                initial={{ opacity: 0.7, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={spring}
               >
                 <motion.button
                   type="button"
@@ -61,7 +63,7 @@ export default function FlashCard({
                 <motion.span
                   key={qty}
                   className="tabular"
-                  initial={{ scale: 0.9, opacity: 0.7 }}
+                  initial={{ scale: 0.88, opacity: 0.65 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={quick}
                 >
@@ -80,21 +82,21 @@ export default function FlashCard({
             ) : (
               <motion.button
                 key="add"
+                layout="position"
                 className="f-add"
                 type="button"
                 onClick={() => onAdd(product.id)}
                 aria-label={`Tambah ${product.name} ke keranjang`}
-                initial={{ opacity: 0, y: 2 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -2 }}
-                transition={quick}
+                initial={{ opacity: 0.7, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={spring}
                 whileTap={tap}
               >
                 <Plus size={13} aria-hidden="true" />
                 Keranjang
               </motion.button>
             )}
-          </AnimatePresence>
+          </motion.div>
         )}
       </div>
     </article>

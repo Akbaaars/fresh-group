@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, ChevronDown, Heart, Lock, ScanLine, Search } from 'lucide-react';
+import { Bell, ChevronDown, Heart, ScanLine, Search } from 'lucide-react';
+import { getBranchDisplayDistance, getBranchOperationalStatus } from '../core/branch-logic';
 import type { Branch } from '../data/seed';
 import { LOGO_IMAGE } from '../data/seed';
+import type { Coordinates } from '../lib/geo';
 import { quick, spring, tap } from '../lib/motion';
 import type { Screen } from '../types';
 
@@ -121,7 +123,7 @@ function StickySearch({ anchorRef, onOpenSearch, onOpenNotices }: StickySearchPr
 
 interface AppHeaderProps {
   branch: Branch;
-  branchLocked: boolean;
+  userCoords?: Coordinates | null;
   screen: Screen;
   onOpenSearch: () => void;
   onOpenBranch: () => void;
@@ -133,7 +135,7 @@ interface AppHeaderProps {
 
 export default function AppHeader({
   branch,
-  branchLocked,
+  userCoords = null,
   screen,
   onOpenSearch,
   onOpenBranch,
@@ -145,6 +147,8 @@ export default function AppHeader({
   const isHome = screen === 'home';
   const isAccount = screen === 'account';
   const searchRowRef = useRef<HTMLDivElement>(null);
+  const status = getBranchOperationalStatus(branch);
+  const distanceLabel = getBranchDisplayDistance(branch, userCoords);
 
   return (
     <header
@@ -156,11 +160,7 @@ export default function AppHeader({
             className="branch-btn"
             type="button"
             onClick={onOpenBranch}
-            aria-label={
-              branchLocked
-                ? `Cabang terkunci. Aktif ${branch.name}, ${branch.city}. Kosongkan keranjang untuk pindah cabang`
-                : `Ganti cabang. Aktif ${branch.name}, ${branch.city}`
-            }
+            aria-label={`Ganti cabang. Aktif ${branch.name}, ${branch.city}, ${distanceLabel}, ${status.label} ${status.hoursLabel}`}
             whileTap={{ scale: 0.98 }}
             transition={quick}
           >
@@ -168,18 +168,18 @@ export default function AppHeader({
             <span className="branch-txt">
               <span className="branch-top">
                 <span className="branch-name">{branch.name}</span>
-                {branchLocked ? (
-                  <Lock size={12} strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <ChevronDown size={13} strokeWidth={1.75} aria-hidden="true" />
-                )}
+                <span className="branch-switch-pill">
+                  <span>Ganti</span>
+                  <ChevronDown size={12} strokeWidth={1.75} aria-hidden="true" />
+                </span>
               </span>
               <span className="branch-sub">
-                {branch.city}
-                <span className="branch-hours">
-                  {' · Buka '}
-                  <span className="tabular">{branch.hours}</span>
+                <span className="tabular">{distanceLabel}</span>
+                <span aria-hidden="true"> · </span>
+                <span className={`branch-open-state${status.isOpen ? ' is-open' : ''}`}>
+                  {status.label}
                 </span>
+                <span className="branch-hours tabular"> {status.hoursLabel}</span>
               </span>
             </span>
           </motion.button>

@@ -291,11 +291,15 @@ export default function OrdersScreen({
             <div className="order-list">
               {orders.map((order) => {
                 const effectiveStatus = cancellations[order.id] ? 'cancelled' : order.order_status;
+                const isActiveStatus =
+                  effectiveStatus !== 'completed' && effectiveStatus !== 'cancelled';
                 return (
-                  <article
+                  <motion.article
                     className="order-card order-card--interactive"
                     key={order.id}
                     onClick={() => setSelectedOrder(order)}
+                    whileTap={{ scale: 0.985 }}
+                    transition={quick}
                   >
                     <header className="order-card-head">
                       <div>
@@ -303,7 +307,10 @@ export default function OrdersScreen({
                         <span>{longDateLabel(order.created_at)}</span>
                       </div>
                       <span className={`order-status is-${effectiveStatus}`}>
-                        {STATUS_LABELS[effectiveStatus] ?? 'Status pesanan diperbarui'}
+                        {isActiveStatus ? (
+                          <span className="order-status-pulse" aria-hidden="true" />
+                        ) : null}
+                        <span>{STATUS_LABELS[effectiveStatus] ?? 'Status pesanan diperbarui'}</span>
                       </span>
                     </header>
                     <p className="order-meta">
@@ -337,11 +344,11 @@ export default function OrdersScreen({
                           aria-label={`Lihat detail pesanan ${order.order_number}`}
                         >
                           <span>Detail</span>
-                          <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
+                          <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
                         </button>
                       </div>
                     </footer>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>
@@ -423,10 +430,12 @@ export default function OrdersScreen({
           ) : (
             <div className="order-list">
               {receipts.map((receipt) => (
-                <article
+                <motion.article
                   className="order-card order-card--interactive"
                   key={receipt.id}
                   onClick={() => setSelectedReceipt(receipt)}
+                  whileTap={{ scale: 0.985 }}
+                  transition={quick}
                 >
                   <header className="order-card-head">
                     <div>
@@ -462,19 +471,19 @@ export default function OrdersScreen({
                         aria-label={`Lihat struk toko ${receipt.receipt_number}`}
                       >
                         <span>Struk</span>
-                        <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
+                        <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
                       </button>
                     </div>
                   </footer>
-                </article>
+                </motion.article>
               ))}
             </div>
           )}
         </section>
       </div>
 
-      <AnimatePresence>
-        <Suspense fallback={null}>
+      <Suspense fallback={null}>
+        <AnimatePresence>
           {selectedOrder ? (
             <OnlineOrderDetailSheet
               key={selectedOrder.id}
@@ -505,8 +514,8 @@ export default function OrdersScreen({
               onClose={() => setSelectedReceipt(null)}
             />
           ) : null}
-        </Suspense>
-      </AnimatePresence>
+        </AnimatePresence>
+      </Suspense>
     </main>
   );
 }

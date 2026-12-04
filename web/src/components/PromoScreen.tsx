@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
-import type { Branch } from '../data/seed';
+import type { Branch, Product } from '../data/seed';
 import { PRODUCTS, TEBUS_PRODUCTS, VOUCHERS, type Voucher } from '../data/seed';
 import { apiErrorMessage, fetchVouchers, type ApiVoucher } from '../lib/api';
 import { dateLabel, discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
-import ProductCard from './ProductCard';
+import AnimatedNumber from './AnimatedNumber';
+import PromoHeroCarousel from './PromoHeroCarousel';
+import StaggeredProductGrid from './StaggeredProductGrid';
 
 export type PromoTab = 'special' | 'tebus' | 'voucher';
 
@@ -16,12 +19,9 @@ const TABS = [
   { id: 'voucher', label: 'Voucher', Icon: Ticket },
 ] as const;
 
-const PROMO_PRODUCTS = PRODUCTS.filter((product) => product.price < product.base);
-const MAX_DISCOUNT = Math.max(...PROMO_PRODUCTS.map(discountPercent));
-const MAX_SAVING = Math.max(...PROMO_PRODUCTS.map((product) => product.base - product.price));
-
 interface PromoScreenProps {
   branch: Branch;
+  products?: readonly Product[];
   cart: Record<string, number>;
   availability: Record<string, boolean>;
   token?: string | null;
@@ -47,6 +47,7 @@ function toVoucher(voucher: ApiVoucher): Voucher {
 
 export default function PromoScreen({
   branch,
+  products = PRODUCTS,
   cart,
   availability,
   token = null,
@@ -57,12 +58,24 @@ export default function PromoScreen({
   onOpenWallet,
   onToast,
 }: PromoScreenProps) {
+  const promoProducts = products.filter((product) => product.price < product.base);
+  const maxDiscount =
+    promoProducts.length > 0 ? Math.max(...promoProducts.map(discountPercent)) : 0;
+  const maxSaving =
+    promoProducts.length > 0
+      ? Math.max(...promoProducts.map((product) => product.base - product.price))
+      : 0;
   const [tab, setTab] = useState<PromoTab>(initialTab);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [vouchers, setVouchers] = useState<Voucher[]>(token ? [] : VOUCHERS);
   const [voucherLoading, setVoucherLoading] = useState(Boolean(token));
   const [voucherError, setVoucherError] = useState<string | null>(null);
   const [voucherAttempt, setVoucherAttempt] = useState(0);
+  const [tebusEmblaRef] = useEmblaCarousel({
+    align: 'start',
+    dragFree: true,
+    containScroll: 'trimSnaps',
+  });
 
   useEffect(() => {
     if (!token) return;
@@ -85,7 +98,7 @@ export default function PromoScreen({
     };
   }, [token, voucherAttempt]);
 
-  const subtotal = PRODUCTS.reduce(
+  const subtotal = products.reduce(
     (sum, product) => sum + (cart[product.id] ?? 0) * product.price,
     0,
   );
@@ -134,21 +147,37 @@ export default function PromoScreen({
   return (
     <main className="app-main">
       <div className="app-container">
+        <PromoHeroCarousel
+          branch={branch}
+          promoCount={promoProducts.length}
+          maxDiscount={maxDiscount}
+          voucherCount={vouchers.length}
+          onSelectTab={setTab}
+        />
+
         <div className="promo-stats" role="group" aria-label="Ringkasan promo">
           <div className="promo-stat">
-            <strong className="tabular">{PROMO_PRODUCTS.length}</strong>
+            <strong className="tabular">
+              <AnimatedNumber value={promoProducts.length} />
+            </strong>
             <span>Produk promo</span>
           </div>
           <div className="promo-stat is-promo">
-            <strong className="tabular">-{MAX_DISCOUNT}%</strong>
+            <strong className="tabular">
+              <AnimatedNumber value={maxDiscount} prefix="-" suffix="%" />
+            </strong>
             <span>Diskon maks.</span>
           </div>
           <div className="promo-stat">
-            <strong className="tabular">{money(MAX_SAVING)}</strong>
+            <strong className="tabular">
+              <AnimatedNumber value={maxSaving} variant="currency" />
+            </strong>
             <span>Hemat maks.</span>
           </div>
           <div className="promo-stat">
-            <strong className="tabular">{vouchers.length}</strong>
+            <strong className="tabular">
+              <AnimatedNumber value={vouchers.length} />
+            </strong>
             <span>Kode voucher</span>
           </div>
         </div>
@@ -191,25 +220,23 @@ export default function PromoScreen({
             <div>
               <h2>Harga spesial</h2>
               <p>
-                {PROMO_PRODUCTS.length} produk dengan harga di bawah normal di {branch.name}.
+                {promoProducts.length} produk dengan harga di bawah normal di {branch.name}.
               </p>
             </div>
-            <span className="promo-pill">Diskon s.d. {MAX_DISCOUNT}%</span>
+            <span className="promo-pill">Diskon s.d. {maxDiscount}%</span>
           </div>
 
-          <div className="p-grid promo-grid">
-            {PROMO_PRODUCTS.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                qty={cart[product.id] ?? 0}
-                soldOut={availability[product.id] === false}
-                onAdd={onAdd}
-                onDec={onDec}
-                showTier
-              />
-            ))}
-          </div>
+          <StaggeredProductGrid
+            gridKey={`${branch.id}:promo`}
+            className="p-grid promo-grid"
+            products={promoProducts}
+            cart={cart}
+            availability={availability}
+            onAdd={onAdd}
+            onDec={onDec}
+            showTier
+            skeletonCount={6}
+          />
         </section>
 
         <section
@@ -231,7 +258,7 @@ export default function PromoScreen({
           </div>
 
           <motion.div
-            className={`tebus-status${unlocked ? ' is-open' : ''}`}
+            className={`tebus-status is-foil-shimmer${unlocked ? ' is-open' : ''}`}
             layout
             transition={spring}
           >
@@ -278,28 +305,43 @@ export default function PromoScreen({
             </p>
           </motion.div>
 
-          <div className="tebus-list">
-            {TEBUS_PRODUCTS.map((product) => (
-              <article className="tebus-item" key={product.id}>
-                <img src={product.img} alt={product.name} decoding="async" />
-                <div className="tebus-item-main">
-                  <span className="tebus-tag">Tebus di kasir</span>
-                  <h3>{product.name}</h3>
-                  <p>{product.unit}</p>
-                </div>
-                <div className="tebus-item-price">
-                  <s className="tabular">{money(product.base)}</s>
-                  <strong className="tabular">{money(product.price)}</strong>
-                  <small>Hemat {money(product.base - product.price)}</small>
-                </div>
-              </article>
-            ))}
+          <div className="tebus-carousel-viewport" ref={tebusEmblaRef}>
+            <div className="tebus-list tebus-carousel-track">
+              {TEBUS_PRODUCTS.map((product) => (
+                <motion.article
+                  className="tebus-item tebus-carousel-slide"
+                  key={product.id}
+                  whileTap={{ scale: 0.98 }}
+                  transition={quick}
+                >
+                  <img src={product.img} alt={product.name} decoding="async" />
+                  <div className="tebus-item-main">
+                    <span className="tebus-tag">Tebus di kasir</span>
+                    <h3>{product.name}</h3>
+                    <p>{product.unit}</p>
+                  </div>
+                  <div className="tebus-item-price">
+                    <s className="tabular">{money(product.base)}</s>
+                    <strong className="tabular">
+                      <AnimatedNumber value={product.price} variant="currency" />
+                    </strong>
+                    <small>Hemat {money(product.base - product.price)}</small>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
           </div>
 
-          <button className="btn-primary tebus-cta" type="button" onClick={onShop}>
+          <motion.button
+            className="btn-primary tebus-cta"
+            type="button"
+            onClick={onShop}
+            whileTap={tap}
+            transition={quick}
+          >
             {unlocked ? 'Belanja kebutuhan lain' : 'Lengkapi belanja'}
             <ArrowRight size={15} aria-hidden="true" />
-          </button>
+          </motion.button>
         </section>
 
         <section
@@ -317,9 +359,15 @@ export default function PromoScreen({
             <div className="feature-promo-actions">
               <span className="promo-pill">{vouchers.length} kode</span>
               {onOpenWallet ? (
-                <button className="feature-btn-ghost" type="button" onClick={onOpenWallet}>
+                <motion.button
+                  className="feature-btn-ghost"
+                  type="button"
+                  onClick={onOpenWallet}
+                  whileTap={tap}
+                  transition={quick}
+                >
                   Dompet Voucher
-                </button>
+                </motion.button>
               ) : null}
             </div>
           </div>
@@ -382,7 +430,7 @@ export default function PromoScreen({
                       </div>
                     </dl>
                   </div>
-                  <button
+                  <motion.button
                     className="btn-copy"
                     type="button"
                     onClick={() => copyVoucher(voucher.code)}
@@ -391,6 +439,8 @@ export default function PromoScreen({
                         ? `Kode ${voucher.code} tersalin`
                         : `Salin kode ${voucher.code}`
                     }
+                    whileTap={tap}
+                    transition={quick}
                   >
                     {copiedCode === voucher.code ? (
                       <>
@@ -403,7 +453,7 @@ export default function PromoScreen({
                         Salin
                       </>
                     )}
-                  </button>
+                  </motion.button>
                 </article>
               ))}
             </div>
