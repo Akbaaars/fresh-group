@@ -27,7 +27,7 @@ async function main(): Promise<void> {
     await applySeed(db);
     await client.query('COMMIT');
     console.log(
-      'Seed demo diterapkan: Budi Santoso, 9 cabang di 3 kota, 55 produk, 3 voucher, promo, dan struk toko.',
+      'Seed diterapkan: Budi Santoso (081274001122, FGJ-2026-8841 dengan kata sandi ter-hash), 9 cabang di 3 kota, 55 produk, 3 voucher, promo, dan struk toko.',
     );
   } catch (error) {
     await client.query('ROLLBACK');

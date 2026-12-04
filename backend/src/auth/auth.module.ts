@@ -3,13 +3,17 @@ import { env } from '../config/env.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { AUTH_CONFIG, type AuthConfig } from './auth.config.js';
 import { AuthController } from './auth.controller.js';
-import { OtpService } from './otp.service.js';
+import { AuthService } from './auth.service.js';
+import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { RolesGuard } from './roles.guard.js';
 
 @Module({
   imports: [DatabaseModule],
   controllers: [AuthController],
   providers: [
-    OtpService,
+    AuthService,
+    JwtAuthGuard,
+    RolesGuard,
     {
       provide: AUTH_CONFIG,
       useFactory: (): AuthConfig => ({
@@ -18,5 +22,6 @@ import { OtpService } from './otp.service.js';
       }),
     },
   ],
+  exports: [AUTH_CONFIG, JwtAuthGuard, RolesGuard],
 })
 export class AuthModule {}

@@ -19,8 +19,18 @@ interface AuthenticatedRequest {
 export class CustomerAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const authorization = request.headers.authorization;
 
+    if (request.user) {
+      if (request.user.role !== 'customer') {
+        throw new ForbiddenException({
+          error: 'FORBIDDEN_ROLE',
+          message: 'Endpoint ini hanya untuk pelanggan.',
+        });
+      }
+      return true;
+    }
+
+    const authorization = request.headers.authorization;
     if (!authorization?.startsWith('Bearer ')) {
       throw new UnauthorizedException({
         error: 'UNAUTHENTICATED',

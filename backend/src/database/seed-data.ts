@@ -1,5 +1,9 @@
+import { hashPassword } from '../auth/password.js';
 import type { Queryable } from './database.types.js';
 import { PRODUCT_CATALOG } from './product-catalog.js';
+
+export const DEFAULT_MEMBER_SEED_PASSWORD =
+  process.env.SEED_MEMBER_PASSWORD?.trim() || 'Fresh12345';
 
 export const SEED_IDS = {
   regions: {
@@ -549,10 +553,12 @@ export async function applySeed(db: Queryable): Promise<void> {
     );
   }
 
+  const defaultMemberPasswordHash = hashPassword(DEFAULT_MEMBER_SEED_PASSWORD);
+
   await db.query(
     `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id,
-       points_balance, tier, fresh_star, stamp, member_since, email, birth_date)
-     VALUES ($1, $2, $3, $4, 'customer', NULL, $5, $6, $7, $8, $9::date, $10, $11::date)
+       points_balance, tier, fresh_star, stamp, member_since, email, birth_date, password_hash)
+     VALUES ($1, $2, $3, $4, 'customer', NULL, $5, $6, $7, $8, $9::date, $10, $11::date, $12)
      ON CONFLICT (id) DO UPDATE SET
        phone_number = EXCLUDED.phone_number,
        full_name = EXCLUDED.full_name,
@@ -564,7 +570,8 @@ export async function applySeed(db: Queryable): Promise<void> {
        stamp = EXCLUDED.stamp,
        member_since = EXCLUDED.member_since,
        email = EXCLUDED.email,
-       birth_date = EXCLUDED.birth_date`,
+       birth_date = EXCLUDED.birth_date,
+       password_hash = COALESCE(users.password_hash, EXCLUDED.password_hash)`,
     [
       MEMBER_SEED.id,
       MEMBER_SEED.phone,
@@ -577,6 +584,7 @@ export async function applySeed(db: Queryable): Promise<void> {
       MEMBER_SEED.memberSince,
       MEMBER_SEED.email,
       MEMBER_SEED.birthDate,
+      defaultMemberPasswordHash,
     ],
   );
 

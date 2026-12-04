@@ -5,14 +5,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
-import { HttpException } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { HttpException, Module } from '@nestjs/common';
+import { APP_GUARD, NestFactory } from '@nestjs/core';
+import type { AddressInfo } from 'node:net';
 import { resolveListenPort, validateBackendEnv } from '../config/env-schema.js';
 import { AccountService } from '../account/account.service.js';
 import { AdminService } from '../admin/admin.service.js';
+import { AUTH_CONFIG, type AuthConfig } from '../auth/auth.config.js';
 import type { AuthUser } from '../auth/auth-user.js';
+import { AuthService } from '../auth/auth.service.js';
+import { signAccessToken } from '../auth/tokens.js';
+import { CartService } from '../cart/cart.service.js';
 import { CatalogService } from '../catalog/catalog.service.js';
-import type { Database, DatabaseResult, Queryable } from '../database/database.types.js';
+import {
+  DATABASE,
+  type Database,
+  type DatabaseResult,
+  type Queryable,
+} from '../database/database.types.js';
 import { applySeed, SEED_IDS } from '../database/seed-data.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { createOrderSchema } from '../orders/orders.schema.js';
@@ -256,16 +266,338 @@ test('validateBackendEnv mendeteksi field wajib tanpa melempar exception', () =>
   }
 });
 
-test('AppModule menyelesaikan seluruh dependensi NestJS tanpa error DI', async () => {
+test('AppModule menyelesaikan seluruh dependensi NestJS tanpa env WhatsApp dan memblokir endpoint tanpa JWT', async () => {
+  const testSecret = '0123456789abcdef0123456789abcdef';
+  const prevDb = process.env.DATABASE_URL;
+  const prevSecret = process.env.JWT_SECRET;
+  const prevMode = process.env.OTP_DELIVERY_MODE;
+  const prevWaUrl = process.env.WHATSAPP_API_URL;
+  const prevWaToken = process.env.WHATSAPP_API_TOKEN;
+  process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/fresh_group';
+  process.env.JWT_SECRET = testSecret;
+  delete process.env.OTP_DELIVERY_MODE;
+  delete process.env.WHATSAPP_API_URL;
+  delete process.env.WHATSAPP_API_TOKEN;
+  try {
+    const validEnv = validateBackendEnv({
+      DATABASE_URL: process.env.DATABASE_URL,
+      JWT_SECRET: process.env.JWT_SECRET,
+    });
+    assert.equal(validEnv.ok, true);
+    const { AppModule } = await import('../app.module.js');
+    const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
+    app.setGlobalPrefix('v1');
+    await app.listen(0, '127.0.0.1');
+    try {
+      const address = app.getHttpServer().address() as AddressInfo;
+      const base = `http://127.0.0.1:${address.port}`;
+
+      const protectedPaths = [
+        '/v1/health',
+        '/v1/branches',
+        `/v1/catalog?branch_id=${SEED_IDS.branches.oneMayang}`,
+        `/v1/promotions?branch_id=${SEED_IDS.branches.oneMayang}`,
+        '/v1/me',
+        '/v1/cart',
+        '/v1/orders',
+        '/v1/admin/orders',
+        '/v1/admin/inventory',
+        '/v1/owner/summary',
+      ];
+
+      for (const route of protectedPaths) {
+        const res = await fetch(`${base}${route}`);
+        assert.equal(res.status, 401, `tanpa token harus 401 pada ${route}`);
+        const badRes = await fetch(`${base}${route}`, {
+          headers: { authorization: 'Bearer invalid.jwt.token' },
+        });
+        assert.equal(badRes.status, 401, `token tidak valid harus 401 pada ${route}`);
+      }
+
+      const customerToken = signAccessToken(
+        { sub: SEED_IDS.memberBeta, role: 'customer', assigned_branch_id: null },
+        testSecret,
+        1,
+      );
+      for (const route of ['/v1/admin/orders', '/v1/admin/inventory', '/v1/owner/summary']) {
+        const res = await fetch(`${base}${route}`, {
+          headers: { authorization: `Bearer ${customerToken}` },
+        });
+        assert.equal(res.status, 403, `customer harus 403 pada ${route}`);
+      }
+    } finally {
+      await app.close();
+    }
+  } finally {
+    if (prevDb === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = prevDb;
+    if (prevSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = prevSecret;
+    if (prevMode === undefined) delete process.env.OTP_DELIVERY_MODE;
+    else process.env.OTP_DELIVERY_MODE = prevMode;
+    if (prevWaUrl === undefined) delete process.env.WHATSAPP_API_URL;
+    else process.env.WHATSAPP_API_URL = prevWaUrl;
+    if (prevWaToken === undefined) delete process.env.WHATSAPP_API_TOKEN;
+    else process.env.WHATSAPP_API_TOKEN = prevWaToken;
+  }
+});
+
+test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat role serta cabang', async () => {
+  const testSecret = 'e2e-jwt-secret-minimal-32-karakter-aman';
   const prevDb = process.env.DATABASE_URL;
   const prevSecret = process.env.JWT_SECRET;
   process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/fresh_group';
-  process.env.JWT_SECRET = '0123456789abcdef0123456789abcdef';
+  process.env.JWT_SECRET = testSecret;
+
+  const authConfig: AuthConfig = {
+    jwtSecret: testSecret,
+    jwtTtlHours: 24,
+  };
+
   try {
-    const { AppModule } = await import('../app.module.js');
-    const app = await NestFactory.create(AppModule, { logger: false });
-    await app.init();
-    await app.close();
+    const [
+      { HealthController },
+      { AuthController },
+      { CatalogController },
+      { AccountController },
+      { CartController },
+      { OrdersController },
+      { AdminController },
+      { OwnerController },
+      { JwtAuthGuard },
+      { RolesGuard },
+    ] = await Promise.all([
+      import('../health.controller.js'),
+      import('../auth/auth.controller.js'),
+      import('../catalog/catalog.controller.js'),
+      import('../account/account.controller.js'),
+      import('../cart/cart.controller.js'),
+      import('../orders/orders.controller.js'),
+      import('../admin/admin.controller.js'),
+      import('../owner/owner.controller.js'),
+      import('../auth/jwt-auth.guard.js'),
+      import('../auth/roles.guard.js'),
+    ]);
+
+    @Module({
+      controllers: [
+        HealthController,
+        AuthController,
+        CatalogController,
+        AccountController,
+        CartController,
+        OrdersController,
+        AdminController,
+        OwnerController,
+      ],
+      providers: [
+        { provide: DATABASE, useValue: db },
+        { provide: AUTH_CONFIG, useValue: authConfig },
+        AuthService,
+        CatalogService,
+        AccountService,
+        CartService,
+        OrdersService,
+        AdminService,
+        OwnerService,
+        JwtAuthGuard,
+        RolesGuard,
+        { provide: APP_GUARD, useClass: JwtAuthGuard },
+        { provide: APP_GUARD, useClass: RolesGuard },
+      ],
+    })
+    class TestHttpModule {}
+
+    const otherBranchOrder = await orders.create(
+      MEMBER,
+      'cccc1111-2222-4333-8444-555566667777',
+      createOrderSchema.parse({
+        branch_id: SEED_IDS.branches.ulu,
+        fulfillment_type: 'pickup',
+        delivery_slot: 'Ambil di toko sore ini',
+        payment_method: 'KASIR',
+        items: [{ product_id: SEED_IDS.products.apel, qty: 1 }],
+      }),
+    );
+
+    const app = await NestFactory.create(TestHttpModule, { logger: false, abortOnError: false });
+    app.setGlobalPrefix('v1');
+    await app.listen(0, '127.0.0.1');
+
+    try {
+      const address = app.getHttpServer().address() as AddressInfo;
+      const base = `http://127.0.0.1:${address.port}`;
+
+      // Register & login are public (no Authorization header needed)
+      const regRes = await fetch(`${base}/v1/auth/register`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          fullName: 'Dewi Anggraini',
+          phoneNumber: '+62 812-7777-6666',
+          password: 'Password123',
+        }),
+      });
+      assert.equal(regRes.status, 201);
+      const regBody = (await regRes.json()) as {
+        access_token: string;
+        member: { role: string; member_code: string; full_name: string };
+      };
+      assert.equal(regBody.member.role, 'customer');
+      assert.equal(regBody.member.full_name, 'Dewi Anggraini');
+      assert.match(regBody.member.member_code, /^FGJ-2026-\d{4}$/);
+
+      // Duplicate phone rejected with 409 and clear message
+      const dupRes = await fetch(`${base}/v1/auth/register`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          fullName: 'Duplikat Dewi',
+          phoneNumber: '081277776666',
+          password: 'Password123',
+        }),
+      });
+      assert.equal(dupRes.status, 409);
+      const dupBody = (await dupRes.json()) as { message: string };
+      assert.equal(dupBody.message, 'Nomor WhatsApp sudah terdaftar, silakan masuk');
+
+      // Wrong password rejected with 401 and clear message
+      const badLogin = await fetch(`${base}/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phoneNumber: '081277776666', password: 'SalahPassword' }),
+      });
+      assert.equal(badLogin.status, 401);
+      const badLoginBody = (await badLogin.json()) as { message: string };
+      assert.equal(badLoginBody.message, 'Nomor WhatsApp atau kata sandi salah');
+
+      // Valid login returns JWT
+      const loginRes = await fetch(`${base}/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phoneNumber: '081277776666', password: 'Password123' }),
+      });
+      assert.equal(loginRes.status, 200);
+      const session = (await loginRes.json()) as {
+        access_token: string;
+        member: { role: string; member_code: string };
+      };
+      assert.equal(session.member.member_code, regBody.member.member_code);
+
+      // PATCH /v1/me/password requires JWT and updates password hash
+      const unauthPw = await fetch(`${base}/v1/me/password`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ currentPassword: 'Password123', newPassword: 'BaruPassword1' }),
+      });
+      assert.equal(unauthPw.status, 401);
+
+      const changePw = await fetch(`${base}/v1/me/password`, {
+        method: 'PATCH',
+        headers: {
+          authorization: `Bearer ${session.access_token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ currentPassword: 'Password123', newPassword: 'BaruPassword1' }),
+      });
+      assert.equal(changePw.status, 200);
+
+      const reloginRes = await fetch(`${base}/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ phoneNumber: '081277776666', password: 'BaruPassword1' }),
+      });
+      assert.equal(reloginRes.status, 200);
+
+      // Customer token accesses customer endpoints
+      const branchesRes = await fetch(`${base}/v1/branches`, {
+        headers: { authorization: `Bearer ${session.access_token}` },
+      });
+      assert.equal(branchesRes.status, 200);
+
+      const meRes = await fetch(`${base}/v1/me`, {
+        headers: { authorization: `Bearer ${session.access_token}` },
+      });
+      assert.equal(meRes.status, 200);
+
+      // Customer blocked from admin & owner
+      const custAdmin = await fetch(`${base}/v1/admin/orders`, {
+        headers: { authorization: `Bearer ${session.access_token}` },
+      });
+      assert.equal(custAdmin.status, 403);
+
+      const custOwner = await fetch(`${base}/v1/owner/summary`, {
+        headers: { authorization: `Bearer ${session.access_token}` },
+      });
+      assert.equal(custOwner.status, 403);
+
+      // Branch admin allowed on own branch, blocked on other branch & owner
+      const adminToken = signAccessToken(
+        {
+          sub: SEED_IDS.admin,
+          role: 'branch_admin',
+          assigned_branch_id: SEED_IDS.branches.oneMayang,
+        },
+        testSecret,
+        1,
+      );
+      const ownOrders = await fetch(`${base}/v1/admin/orders`, {
+        headers: { authorization: `Bearer ${adminToken}` },
+      });
+      assert.equal(ownOrders.status, 200);
+
+      const otherOrders = await fetch(
+        `${base}/v1/admin/orders?branch_id=${SEED_IDS.branches.ulu}`,
+        {
+          headers: { authorization: `Bearer ${adminToken}` },
+        },
+      );
+      assert.equal(otherOrders.status, 403);
+
+      const otherInv = await fetch(
+        `${base}/v1/admin/inventory?branch_id=${SEED_IDS.branches.ulu}`,
+        {
+          headers: { authorization: `Bearer ${adminToken}` },
+        },
+      );
+      assert.equal(otherInv.status, 403);
+
+      const patchOtherOrder = await fetch(
+        `${base}/v1/admin/orders/${otherBranchOrder.order.id}/status`,
+        {
+          method: 'PATCH',
+          headers: {
+            authorization: `Bearer ${adminToken}`,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ status: 'preparing' }),
+        },
+      );
+      assert.equal(patchOtherOrder.status, 403);
+
+      const adminOwner = await fetch(`${base}/v1/owner/summary`, {
+        headers: { authorization: `Bearer ${adminToken}` },
+      });
+      assert.equal(adminOwner.status, 403);
+
+      // Owner allowed on owner summary, blocked on admin orders
+      const ownerToken = signAccessToken(
+        { sub: SEED_IDS.owner, role: 'owner', assigned_branch_id: null },
+        testSecret,
+        1,
+      );
+      const ownerSummary = await fetch(`${base}/v1/owner/summary`, {
+        headers: { authorization: `Bearer ${ownerToken}` },
+      });
+      assert.equal(ownerSummary.status, 200);
+
+      const ownerAdmin = await fetch(`${base}/v1/admin/orders`, {
+        headers: { authorization: `Bearer ${ownerToken}` },
+      });
+      assert.equal(ownerAdmin.status, 403);
+    } finally {
+      await app.close();
+    }
   } finally {
     if (prevDb === undefined) delete process.env.DATABASE_URL;
     else process.env.DATABASE_URL = prevDb;

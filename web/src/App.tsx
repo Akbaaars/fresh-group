@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { Toaster, toast } from 'sonner';
 import AppHeader from './components/AppHeader';
+import AuthGuard from './components/AuthGuard';
 import BottomNav from './components/BottomNav';
 import FloatingActions from './components/FloatingActions';
 import type { PromoTab } from './components/PromoScreen';
@@ -14,13 +15,30 @@ import {
 import type { Branch, Product, RoutineList } from './data/seed';
 import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS } from './data/seed';
 import type { ApiOrder, CreateOrderResult } from './lib/api';
-import { ApiError, fetchBranches, fetchMe } from './lib/api';
+import {
+  ApiError,
+  changePassword,
+  fetchBranches,
+  fetchMe,
+  setUnauthorizedHandler,
+} from './lib/api';
 import { branchFromApi, resolveBranchById } from './lib/mapping';
 import { readBranchPref, saveBranchPref } from './lib/branchPref';
 import { firstOf } from './lib/collections';
 import { triggerCelebration } from './lib/confetti';
 import { money } from './lib/format';
 import type { Coordinates } from './lib/geo';
+import {
+  HOME_PATH,
+  LOGIN_PATH,
+  getCurrentPathname,
+  isPublicPath,
+  navigatePath,
+  parseAppRoute,
+  pathForView,
+  sanitizeInternalPath,
+  usePathname,
+} from './lib/router';
 import { displayMemberName, memberTierLabel, type Session } from './lib/session';
 import {
   loadPointMutations,
@@ -145,22 +163,41 @@ type LogoutReason = 'manual' | 'expired';
 
 interface CustomerAppProps {
   session: Session;
+  pathname: string;
   onSession: (session: Session) => void;
   onLogout: (reason: LogoutReason) => void;
 }
 
-function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
-  const [role, setRole] = useState<Role>('customer');
-  const [screen, setScreen] = useState<Screen>('home');
+function queryForProductSlug(slug: string | undefined): string {
+  if (!slug) return '';
+  const lower = slug.toLowerCase();
+  const matched = PRODUCTS.find(
+    (product) =>
+      product.id.toLowerCase() === lower ||
+      product.sku.toLowerCase() === lower ||
+      product.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') === lower,
+  );
+  return matched ? matched.name : slug.replace(/-/g, ' ');
+}
+
+function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProps) {
+  const parsedRoute = useMemo(() => parseAppRoute(pathname), [pathname]);
+  const role: Role = parsedRoute.kind === 'protected' ? parsedRoute.role : 'customer';
+  const screen: Screen = parsedRoute.kind === 'protected' ? parsedRoute.screen : 'home';
+  const routeProductSlug = parsedRoute.kind === 'protected' ? parsedRoute.productSlug : undefined;
+
   const [branchId, setBranchId] = useState<string | null>(() => readBranchPref()?.branchId ?? null);
   const [adminBranchId, setAdminBranchId] = useState(DEFAULT_BRANCH.id);
   const [stock, setStock] = useState<StockState>({});
   const [fulfillment, setFulfillment] = useState<Fulfillment>(
     () => readBranchPref()?.fulfillment ?? 'delivery',
   );
-  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogQuery, setCatalogQuery] = useState(() => queryForProductSlug(routeProductSlug));
   const [catalogCategory, setCatalogCategory] = useState('Semua');
-  const [catalogOnEntry, setCatalogOnEntry] = useState(false);
+  const [catalogOnEntry, setCatalogOnEntry] = useState(() => Boolean(routeProductSlug));
   const [searchQuery, setSearchQuery] = useState('');
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [promoEntryTab, setPromoEntryTab] = useState<PromoTab>('special');
@@ -215,7 +252,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
 
   useEffect(() => {
     let active = true;
-    fetchBranches()
+    fetchBranches(session.token)
       .then(({ branches: apiBranches }) => {
         if (!active || apiBranches.length === 0) return;
         setBranches(apiBranches.map(branchFromApi));
@@ -224,7 +261,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [session.token]);
 
   // Selalu segarkan profil member (poin, voucher, level Silver/Gold) dari database saat sesi aktif.
   const [profileSynced, setProfileSynced] = useState(false);
@@ -356,13 +393,13 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     }
     if (next === 'promo') setPromoEntryTab('special');
     if (next !== 'checkout') setReturnTo(next);
-    setScreen(next);
+    navigatePath(pathForView('customer', next));
     window.scrollTo(0, 0);
   };
 
   const openCheckout = () => {
     if (screen !== 'checkout') setReturnTo(screen);
-    setScreen('checkout');
+    navigatePath(pathForView('customer', 'checkout'));
     window.scrollTo(0, 0);
   };
 
@@ -376,6 +413,11 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     setUserProfile(next);
     saveUserProfile(next);
     showToast('Profil pengguna berhasil diperbarui.');
+  };
+
+  const handleChangePassword = async (currentPassword: string, newPassword: string) => {
+    await changePassword(session.token, currentPassword, newPassword);
+    showToast('Kata sandi berhasil diperbarui.');
   };
 
   const handleAddAddress = (input: AddressInput, makePrimary: boolean) => {
@@ -618,13 +660,13 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
 
   const openVouchers = () => {
     setPromoEntryTab('voucher');
-    setScreen('promo');
+    navigatePath(pathForView('customer', 'promo'));
     window.scrollTo(0, 0);
   };
 
   const openSearch = () => {
     setSearchQuery('');
-    setScreen('search');
+    navigatePath(pathForView('customer', 'search'));
     window.scrollTo(0, 0);
   };
 
@@ -637,7 +679,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     setCatalogQuery('');
     setCatalogCategory(category);
     setCatalogOnEntry(true);
-    setScreen('belanja');
+    navigatePath(pathForView('customer', 'belanja'));
     window.scrollTo(0, 0);
   };
 
@@ -697,9 +739,8 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   const enterRole = (next: Role) => {
     setSheet(null);
     if (next === 'admin') setAdminBranchId(branch.id);
-    setRole(next);
-    setScreen('home');
     setReturnTo('home');
+    navigatePath(pathForView(next, 'home'));
     window.scrollTo(0, 0);
     showToast(
       next === 'admin'
@@ -711,9 +752,8 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   };
 
   const exitDemo = () => {
-    setRole('customer');
-    setScreen('home');
     setReturnTo('home');
+    navigatePath(HOME_PATH);
     window.scrollTo(0, 0);
     showToast('Anda kembali ke Aplikasi Pelanggan.');
   };
@@ -1089,6 +1129,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
               memberCode={effectiveMember.memberCode}
               tierLabel={memberTierLabel(effectiveMember.tier)}
               onSave={handleSaveProfile}
+              onChangePassword={handleChangePassword}
               onClose={() => setSheet(null)}
             />
           ) : null}
@@ -1172,39 +1213,79 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
 }
 
 export default function App() {
+  const pathname = usePathname();
   const [session, setSession] = useState<Session | null>(() => loadSession());
   const [notice, setNotice] = useState<string | null>(null);
+  const [redirectAfterLogin, setRedirectAfterLogin] = useState<string>(() => {
+    const initialPath = getCurrentPathname();
+    return isPublicPath(initialPath) ? HOME_PATH : sanitizeInternalPath(initialPath);
+  });
 
-  const applySession = (next: Session) => {
-    saveSession(next);
-    setSession(next);
-    setNotice(null);
-  };
+  const applySession = useCallback(
+    (next: Session) => {
+      saveSession(next);
+      setSession(next);
+      setNotice(null);
+      if (isPublicPath(getCurrentPathname())) {
+        navigatePath(sanitizeInternalPath(redirectAfterLogin), { replace: true });
+      }
+    },
+    [redirectAfterLogin],
+  );
 
-  const endSession = (reason: LogoutReason) => {
+  const endSession = useCallback((reason: LogoutReason) => {
     clearSession();
     setSession(null);
-    setNotice(reason === 'expired' ? 'Sesi Anda berakhir. Masuk kembali untuk melanjutkan.' : null);
-  };
+    if (reason === 'manual') {
+      setRedirectAfterLogin(HOME_PATH);
+      setNotice(null);
+    } else {
+      setNotice('Sesi Anda berakhir. Masuk kembali untuk melanjutkan.');
+    }
+    navigatePath(LOGIN_PATH, { replace: true });
+  }, []);
 
-  if (!session) {
-    return (
-      <MotionConfig reducedMotion="user">
-        <Suspense fallback={<ScreenFallback />}>
-          <LoginGate notice={notice} onSuccess={applySession} />
-        </Suspense>
-        <Toaster
-          position="bottom-center"
-          className="fresh-toaster"
-          toastOptions={{ className: 'fresh-toast' }}
-        />
-      </MotionConfig>
-    );
-  }
+  const captureRedirect = useCallback((targetPath: string) => {
+    setRedirectAfterLogin(sanitizeInternalPath(targetPath));
+  }, []);
+
+  const handleInvalidSession = useCallback(() => {
+    endSession('expired');
+  }, [endSession]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      endSession('expired');
+    });
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, [endSession]);
 
   return (
     <MotionConfig reducedMotion="user">
-      <CustomerApp session={session} onSession={applySession} onLogout={endSession} />
+      <AuthGuard
+        session={session}
+        pathname={pathname}
+        redirectAfterLogin={redirectAfterLogin}
+        onCaptureRedirect={captureRedirect}
+        onInvalidSession={handleInvalidSession}
+        loginView={
+          <Suspense fallback={<ScreenFallback />}>
+            <LoginGate notice={notice} onSuccess={applySession} />
+          </Suspense>
+        }
+      >
+        {(validSession) => (
+          <CustomerApp
+            key={validSession.member.id}
+            session={validSession}
+            pathname={pathname}
+            onSession={applySession}
+            onLogout={endSession}
+          />
+        )}
+      </AuthGuard>
       <Toaster
         position="bottom-center"
         className="fresh-toaster"

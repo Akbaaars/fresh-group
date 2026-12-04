@@ -1,5 +1,17 @@
+import { clearSession } from './session';
+
 const DEFAULT_API_ORIGIN =
   'https://freshgroup-gkh0dmbxh3ewehhh.indonesiacentral-01.azurewebsites.net';
+
+type UnauthorizedHandler = () => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+/**
+ * Mendaftarkan interceptor global untuk setiap respons 401 Unauthorized dari API.
+ */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
 
 function resolveApiBase(): string {
   const configured = import.meta.env.VITE_API_URL?.trim();
@@ -26,6 +38,14 @@ function resolveApiBase(): string {
 const API_BASE = resolveApiBase();
 const REQUEST_TIMEOUT_MS = 12_000;
 
+const SERVER_MESSAGE_CODES = new Set([
+  'INVALID_CREDENTIALS',
+  'PHONE_ALREADY_REGISTERED',
+  'INVALID_CURRENT_PASSWORD',
+  'AUTH_RATE_LIMITED',
+  'VALIDATION_ERROR',
+]);
+
 export function apiErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return 'Permintaan belum dapat diproses. Periksa koneksi internet Anda lalu coba kembali.';
@@ -34,15 +54,22 @@ export function apiErrorMessage(error: unknown): string {
   if (error.status === 0) {
     return 'Koneksi belum tersedia. Periksa jaringan internet Anda lalu coba kembali.';
   }
+  if (SERVER_MESSAGE_CODES.has(error.code) && error.message.trim().length > 0) {
+    return error.message;
+  }
   if (error.status === 401) {
-    return 'Sesi Anda berakhir atau kode verifikasi tidak sesuai. Masuk kembali atau minta kode baru.';
+    return 'Sesi Anda telah berakhir. Silakan masuk kembali.';
   }
   if (error.status === 404) return 'Informasi yang Anda cari belum tersedia.';
   if (error.status === 409) {
-    return 'Pesanan belum dapat diproses karena informasi keranjang berubah. Periksa kembali pesanan Anda.';
+    return error.message.trim().length > 0
+      ? error.message
+      : 'Pesanan belum dapat diproses karena informasi keranjang berubah. Periksa kembali pesanan Anda.';
   }
   if (error.status === 400 || error.status === 422) {
-    return 'Periksa kembali informasi yang Anda masukkan.';
+    return error.message.trim().length > 0
+      ? error.message
+      : 'Periksa kembali informasi yang Anda masukkan.';
   }
   if (error.status === 429) {
     return 'Terlalu banyak percobaan. Silakan coba kembali beberapa saat lagi.';
@@ -64,19 +91,14 @@ export class ApiError extends Error {
   }
 }
 
-export interface RequestOtpResult {
-  delivery: 'simulated';
-  masked_phone: string;
-  expires_in_seconds: number;
-  simulated_code: string;
-  notice: string;
-}
-
 export interface ApiMemberProfile {
   id: string;
   full_name: string;
   member_code: string;
+  phone_number?: string;
   phone_masked: string;
+  email?: string;
+  birth_date?: string;
   points_balance: number;
   tier: string;
   fresh_star: number;
@@ -85,7 +107,7 @@ export interface ApiMemberProfile {
   voucher_count: number;
 }
 
-export interface VerifyOtpResult {
+export interface AuthSessionResult {
   access_token: string;
   token_type: 'Bearer';
   expires_in: number;
@@ -219,7 +241,7 @@ export interface CreateOrderPayload {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
   body?: unknown;
   token?: string;
   idempotencyKey?: string;
@@ -269,6 +291,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/')) {
+      clearSession();
+      unauthorizedHandler?.();
+    }
     const code =
       typeof payload === 'object' &&
       payload !== null &&
@@ -281,17 +307,36 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return payload as T;
 }
 
-export function requestOtp(phoneNumber: string): Promise<RequestOtpResult> {
-  return request<RequestOtpResult>('/auth/request-otp', {
+export function loginWithPassword(
+  phoneNumber: string,
+  password: string,
+): Promise<AuthSessionResult> {
+  return request<AuthSessionResult>('/auth/login', {
     method: 'POST',
-    body: { phone_number: phoneNumber },
+    body: { phoneNumber, password },
   });
 }
 
-export function verifyOtp(phoneNumber: string, code: string): Promise<VerifyOtpResult> {
-  return request<VerifyOtpResult>('/auth/verify-otp', {
+export function registerMember(
+  fullName: string,
+  phoneNumber: string,
+  password: string,
+): Promise<AuthSessionResult> {
+  return request<AuthSessionResult>('/auth/register', {
     method: 'POST',
-    body: { phone_number: phoneNumber, code },
+    body: { fullName, phoneNumber, password },
+  });
+}
+
+export function changePassword(
+  token: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  return request<{ message: string }>('/me/password', {
+    method: 'PATCH',
+    token,
+    body: { currentPassword, newPassword },
   });
 }
 
@@ -311,8 +356,8 @@ export function fetchReceipts(token: string): Promise<ReceiptsResult> {
   return request<ReceiptsResult>('/receipts', { token });
 }
 
-export function fetchBranches(): Promise<BranchesResult> {
-  return request<BranchesResult>('/branches');
+export function fetchBranches(token: string): Promise<BranchesResult> {
+  return request<BranchesResult>('/branches', { token });
 }
 
 export function fetchCart(token: string): Promise<CartResult> {

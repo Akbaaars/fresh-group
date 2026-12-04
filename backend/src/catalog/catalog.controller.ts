@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { branchIdQuerySchema, type BranchIdQuery } from './catalog.schema.js';
 import {
@@ -10,7 +10,7 @@ import {
 
 @Controller()
 export class CatalogController {
-  constructor(private readonly catalog: CatalogService) {}
+  constructor(@Inject(CatalogService) private readonly catalog: CatalogService) {}
 
   @Get('branches')
   listBranches(): Promise<{ branches: BranchResponse[] }> {

@@ -6,9 +6,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { hashPassword, verifyPassword } from '../auth/password.js';
 import { DATABASE, type Database } from '../database/database.types.js';
 import {
   SERVER_REWARD_CATALOG,
+  type ChangePasswordInput,
   type RedeemPointsInput,
   type UpdateProfileInput,
   type UpsertAddressInput,
@@ -278,6 +280,34 @@ export class AccountService {
     });
 
     return this.profile(userId);
+  }
+
+  async updatePassword(userId: string, input: ChangePasswordInput): Promise<{ message: string }> {
+    await this.db.withTransaction(async (tx) => {
+      const existing = await tx.query<{ id: string; password_hash: string | null }>(
+        'SELECT id, password_hash FROM users WHERE id = $1 FOR UPDATE',
+        [userId],
+      );
+      const user = existing.rows[0];
+      if (!user) {
+        throw new NotFoundException({
+          error: 'MEMBER_NOT_FOUND',
+          message: 'Akun member tidak ditemukan.',
+        });
+      }
+
+      if (user.password_hash && !verifyPassword(input.currentPassword, user.password_hash)) {
+        throw new BadRequestException({
+          error: 'INVALID_CURRENT_PASSWORD',
+          message: 'Kata sandi saat ini tidak sesuai.',
+        });
+      }
+
+      const nextHash = hashPassword(input.newPassword);
+      await tx.query('UPDATE users SET password_hash = $2 WHERE id = $1', [userId, nextHash]);
+    });
+
+    return { message: 'Kata sandi berhasil diperbarui.' };
   }
 
   async addresses(userId: string): Promise<{ addresses: MemberAddress[] }> {

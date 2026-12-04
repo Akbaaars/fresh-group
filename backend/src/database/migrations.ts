@@ -2,10 +2,11 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
+import { hashPassword } from '../auth/password.js';
 import { env } from '../config/env.js';
 import type { Queryable } from './database.types.js';
 import { resolvePgSsl } from './pg-config.js';
-import { applySeed } from './seed-data.js';
+import { applySeed, DEFAULT_MEMBER_SEED_PASSWORD, SEED_IDS } from './seed-data.js';
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations', import.meta.url));
 const DB_CONNECT_TIMEOUT_MS = 10_000;
@@ -97,6 +98,14 @@ export async function ensureDemoSeedIfIncomplete(
     );
     const total = countResult.rows[0]?.total ?? 0;
     if (total >= 9) {
+      const updated = await client.query(
+        `UPDATE users SET password_hash = $2
+         WHERE id = $1 AND password_hash IS NULL`,
+        [SEED_IDS.member, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
+      );
+      if ((updated.rowCount ?? 0) > 0) {
+        log('+ Kata sandi awal member Budi Santoso diterapkan');
+      }
       log(`= Seed cabang sudah lengkap (${total} cabang aktif)`);
       return;
     }

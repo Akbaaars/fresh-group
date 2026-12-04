@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { phoneNumberSchema } from '../auth/otp.schema.js';
+import {
+  changePasswordSchema,
+  phoneNumberSchema,
+  type ChangePasswordInput,
+} from '../auth/auth.schema.js';
+
+export { changePasswordSchema, type ChangePasswordInput };
 
 export interface ServerRewardItem {
   id: string;

@@ -147,3 +147,26 @@ const FALLBACK_PRIMARY_ADDRESS: SavedAddress = {
 export function primaryAddressOf(addresses: readonly SavedAddress[]): SavedAddress {
   return addresses.find((item) => item.isPrimary) ?? addresses[0] ?? FALLBACK_PRIMARY_ADDRESS;
 }
+
+export const changePasswordFormSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, 'Kata sandi saat ini wajib diisi.')
+      .max(128, 'Kata sandi saat ini terlalu panjang.'),
+    newPassword: z
+      .string()
+      .min(6, 'Kata sandi baru minimal 6 karakter.')
+      .max(128, 'Kata sandi baru maksimal 128 karakter.'),
+    confirmPassword: z.string().min(1, 'Konfirmasi kata sandi baru wajib diisi.'),
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    path: ['newPassword'],
+    message: 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Konfirmasi kata sandi belum sama.',
+  });
+
+export type ChangePasswordFormData = z.infer<typeof changePasswordFormSchema>;

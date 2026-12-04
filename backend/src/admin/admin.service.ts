@@ -114,11 +114,17 @@ function maskPhone(phone: string): string {
   return `${digits.slice(0, 4)}-****-${digits.slice(-4)}`;
 }
 
-function requireBranch(user: AuthUser): string {
+function requireBranch(user: AuthUser, requestedBranchId?: string): string {
   if (user.role !== 'branch_admin' || !user.assignedBranchId) {
     throw new ForbiddenException({
       error: 'BRANCH_SCOPE_REQUIRED',
       message: 'Akun admin harus terikat pada satu cabang.',
+    });
+  }
+  if (requestedBranchId && requestedBranchId !== user.assignedBranchId) {
+    throw new ForbiddenException({
+      error: 'BRANCH_FORBIDDEN',
+      message: 'Admin cabang hanya dapat mengakses data cabang yang ditugaskan.',
     });
   }
   return user.assignedBranchId;
@@ -128,8 +134,12 @@ function requireBranch(user: AuthUser): string {
 export class AdminService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  async orders(user: AuthUser, limit: number): Promise<{ orders: AdminOrder[] }> {
-    const branchId = requireBranch(user);
+  async orders(
+    user: AuthUser,
+    limit: number,
+    requestedBranchId?: string,
+  ): Promise<{ orders: AdminOrder[] }> {
+    const branchId = requireBranch(user, requestedBranchId);
     const orderResult = await this.db.query<OrderRow>(
       `SELECT o.id, o.order_number, o.branch_id, b.name AS branch_name,
               u.full_name AS customer_name, u.phone_number AS customer_phone,
@@ -215,6 +225,16 @@ export class AdminService {
       );
       const order = orderResult.rows[0];
       if (!order) {
+        const existsElsewhere = await tx.query<{ branch_id: string }>(
+          'SELECT branch_id FROM orders WHERE id = $1',
+          [orderId],
+        );
+        if (existsElsewhere.rows[0]) {
+          throw new ForbiddenException({
+            error: 'BRANCH_FORBIDDEN',
+            message: 'Pesanan ini berada di luar cabang yang ditugaskan kepada Anda.',
+          });
+        }
         throw new NotFoundException({
           error: 'ORDER_NOT_FOUND',
           message: 'Pesanan tidak ditemukan di cabang Anda.',
@@ -288,8 +308,11 @@ export class AdminService {
     return { order: result };
   }
 
-  async inventory(user: AuthUser): Promise<{ items: AdminInventoryItem[] }> {
-    const branchId = requireBranch(user);
+  async inventory(
+    user: AuthUser,
+    requestedBranchId?: string,
+  ): Promise<{ items: AdminInventoryItem[] }> {
+    const branchId = requireBranch(user, requestedBranchId);
     const result = await this.db.query<InventoryRow>(
       `SELECT p.id AS product_id, p.sku, p.name, p.unit, bi.base_price, bi.promo_price,
               bi.stock_qty, bi.is_available

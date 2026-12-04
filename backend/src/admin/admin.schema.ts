@@ -28,6 +28,13 @@ export type UpdateInventoryInput = z.infer<typeof updateInventorySchema>;
 
 export const adminOrdersQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
+  branch_id: z.string().uuid('branch_id harus UUID yang valid.').optional(),
 });
 
 export type AdminOrdersQuery = z.infer<typeof adminOrdersQuerySchema>;
+
+export const adminBranchQuerySchema = z.object({
+  branch_id: z.string().uuid('branch_id harus UUID yang valid.').optional(),
+});
+
+export type AdminBranchQuery = z.infer<typeof adminBranchQuerySchema>;

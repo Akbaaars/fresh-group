@@ -3,7 +3,7 @@ import { History, ShieldCheck, ShoppingBasket, Sparkles } from 'lucide-react';
 import { LOGO_IMAGE } from '../data/seed';
 import { spring } from '../lib/motion';
 import type { Session } from '../lib/session';
-import OtpForm from './OtpForm';
+import AuthForm from './AuthForm';
 
 interface LoginGateProps {
   notice?: string | null;
@@ -21,12 +21,13 @@ export default function LoginGate({ notice, onSuccess }: LoginGateProps) {
       >
         <div className="gate-brand">
           <img className="gate-logo" src={LOGO_IMAGE} alt="" />
-          <span>Fresh Group</span>
+          <span>Fresh Swalayan</span>
         </div>
 
         <h1 className="gate-title">Selamat Datang di Fresh Swalayan</h1>
         <p className="gate-copy">
-          Belanja kebutuhan harian lebih hemat, kumpulkan poin di setiap transaksi.
+          Belanja kebutuhan harian lebih hemat, kumpulkan poin di setiap transaksi online maupun di
+          kasir toko.
         </p>
 
         {notice ? (
@@ -59,11 +60,11 @@ export default function LoginGate({ notice, onSuccess }: LoginGateProps) {
           </li>
         </ul>
 
-        <OtpForm onSuccess={onSuccess} />
+        <AuthForm onSuccess={onSuccess} />
 
         <p className="gate-foot">
           <ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />
-          Hanya nomor WhatsApp member terdaftar yang bisa masuk.
+          Gunakan satu akun member untuk belanja online maupun mengumpulkan poin di kasir toko.
         </p>
       </motion.div>
     </div>

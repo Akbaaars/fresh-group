@@ -1,12 +1,8 @@
-import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Post, Req } from '@nestjs/common';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import {
-  requestOtpSchema,
-  verifyOtpSchema,
-  type RequestOtpInput,
-  type VerifyOtpInput,
-} from './otp.schema.js';
-import { OtpService, type RequestOtpResponse, type VerifyOtpResponse } from './otp.service.js';
+import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from './auth.schema.js';
+import { AuthService, type AuthSessionResponse } from './auth.service.js';
+import { Public } from './public.decorator.js';
 
 interface IncomingRequest {
   ip?: string;
@@ -15,23 +11,27 @@ interface IncomingRequest {
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly otp: OtpService) {}
+  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
-  @Post('request-otp')
-  @HttpCode(200)
-  requestOtp(
-    @Body(new ZodValidationPipe(requestOtpSchema)) body: RequestOtpInput,
+  @Public()
+  @Post('register')
+  @HttpCode(201)
+  register(
+    @Body(new ZodValidationPipe(registerSchema)) body: RegisterInput,
     @Req() request: IncomingRequest,
-  ): Promise<RequestOtpResponse> {
+  ): Promise<AuthSessionResponse> {
     const ip = (request.ip ?? request.socket?.remoteAddress ?? 'unknown').slice(0, 64);
-    return this.otp.request(body.phone_number, ip);
+    return this.auth.register(body, ip);
   }
 
-  @Post('verify-otp')
+  @Public()
+  @Post('login')
   @HttpCode(200)
-  verifyOtp(
-    @Body(new ZodValidationPipe(verifyOtpSchema)) body: VerifyOtpInput,
-  ): Promise<VerifyOtpResponse> {
-    return this.otp.verify(body.phone_number, body.code);
+  login(
+    @Body(new ZodValidationPipe(loginSchema)) body: LoginInput,
+    @Req() request: IncomingRequest,
+  ): Promise<AuthSessionResponse> {
+    const ip = (request.ip ?? request.socket?.remoteAddress ?? 'unknown').slice(0, 64);
+    return this.auth.login(body, ip);
   }
 }

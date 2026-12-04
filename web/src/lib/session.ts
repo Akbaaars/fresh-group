@@ -22,6 +22,8 @@ export interface Session {
   member: SessionMember;
 }
 
+const VALID_ROLES = new Set(['customer', 'branch_admin', 'owner']);
+
 export function normalizeMemberTier(tier?: string): MemberTier {
   if (tier && tier.toUpperCase().includes('GOLD')) {
     return 'GOLD';
@@ -57,6 +59,57 @@ export function displayMemberName(name: string): string {
 }
 
 const STORAGE_KEY = 'fresh-group.session.v1';
+
+function decodeBase64Url(segment: string): string | null {
+  try {
+    const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
+    const padLength = (4 - (normalized.length % 4)) % 4;
+    const padded = normalized + '='.repeat(padLength);
+    return window.atob(padded);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Memeriksa struktur dan masa berlaku token JWT di sisi klien sebelum
+ * mengizinkan rute terlindungi. Verifikasi kriptografi penuh tetap dilakukan server.
+ */
+export function isValidJwtToken(token: string, nowMs = Date.now()): boolean {
+  const trimmed = token.trim();
+  if (!trimmed) return false;
+  const parts = trimmed.split('.');
+  if (parts.length !== 3) return false;
+  const [headerPart, payloadPart, signaturePart] = parts;
+  if (!headerPart || !payloadPart || !signaturePart) return false;
+  if (!/^[A-Za-z0-9_-]+$/.test(headerPart) || !/^[A-Za-z0-9_-]+$/.test(signaturePart)) {
+    return false;
+  }
+
+  const decodedPayload = decodeBase64Url(payloadPart);
+  if (!decodedPayload) return false;
+
+  try {
+    const payload: unknown = JSON.parse(decodedPayload);
+    if (typeof payload !== 'object' || payload === null) return false;
+    const record = payload as Record<string, unknown>;
+    if (typeof record.sub !== 'string' || record.sub.trim().length === 0) return false;
+    if (typeof record.role !== 'string' || !VALID_ROLES.has(record.role)) return false;
+    if (typeof record.exp !== 'number' || !Number.isFinite(record.exp)) return false;
+    return record.exp * 1000 > nowMs;
+  } catch {
+    return false;
+  }
+}
+
+export function isSessionValid(
+  session: Session | null | undefined,
+  nowMs = Date.now(),
+): session is Session {
+  if (!session) return false;
+  if (!Number.isFinite(session.expiresAt) || session.expiresAt <= nowMs) return false;
+  return isValidJwtToken(session.token, nowMs);
+}
 
 function isSessionMember(value: unknown): value is SessionMember {
   if (typeof value !== 'object' || value === null) return false;
@@ -94,12 +147,17 @@ export function loadSession(): Session | null {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    if (!isSession(parsed) || parsed.expiresAt <= Date.now()) {
+    if (!isSession(parsed) || !isSessionValid(parsed)) {
       window.localStorage.removeItem(STORAGE_KEY);
       return null;
     }
     return parsed;
   } catch {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Abaikan jika penyimpanan lokal tidak tersedia.
+    }
     return null;
   }
 }
@@ -109,5 +167,9 @@ export function saveSession(session: Session): void {
 }
 
 export function clearSession(): void {
-  window.localStorage.removeItem(STORAGE_KEY);
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Abaikan jika penyimpanan lokal dibatasi browser.
+  }
 }

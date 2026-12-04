@@ -947,19 +947,33 @@ s {
 
 /* ---------- Categories ---------- */
 .cat-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 2px;
+}
+
+.cat-row::-webkit-scrollbar {
+  display: none;
 }
 
 .cat {
   display: flex;
+  flex: 0 0 calc((100% - 24px) / 4.6);
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  min-width: 0;
-  padding: 6px 1px;
+  min-width: 68px;
+  padding: 6px 2px;
   border-radius: 10px;
+  scroll-snap-align: start;
   color: var(--text);
   font-size: 9.5px;
   font-weight: 600;
@@ -1183,9 +1197,11 @@ s {
   justify-content: center;
   gap: 4px;
   width: 100%;
-  min-height: 44px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 8px;
   margin-top: 6px;
-  border-radius: 8px;
+  border-radius: 7px;
   font-size: 10.5px;
   font-weight: 700;
 }
@@ -1223,9 +1239,9 @@ s {
 .stepper button {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
   color: var(--text);
 }
 
@@ -1369,7 +1385,9 @@ s {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-height: 44px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 8px;
   margin-top: 5px;
   border-radius: 7px;
   font-size: 11px;
@@ -1402,8 +1420,8 @@ s {
 .f-stepper button {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   border-radius: 5px;
   color: var(--text);
 }
@@ -1725,7 +1743,8 @@ s {
 
 .freq-body .btn-add,
 .freq-body .stepper {
-  min-height: 40px;
+  min-height: 30px;
+  height: 30px;
   margin-top: 7px;
 }
 
@@ -6005,11 +6024,16 @@ button.menu-row:hover {
   }
 
   .cat-row {
+    display: grid;
     grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: 8px;
+    overflow-x: visible;
+    padding: 0;
   }
 
   .cat {
+    flex: initial;
+    min-width: 0;
     padding: 10px 5px;
     border: 1px solid var(--line);
     border-radius: 10px;
@@ -6055,7 +6079,8 @@ button.menu-row:hover {
 
   .btn-add,
   .stepper {
-    min-height: 44px;
+    min-height: 32px;
+    height: 32px;
     font-size: 11.5px;
   }
 
@@ -6075,7 +6100,8 @@ button.menu-row:hover {
 
   .f-add,
   .f-stepper {
-    min-height: 44px;
+    min-height: 32px;
+    height: 32px;
   }
 
   .assurance {
@@ -6940,10 +6966,147 @@ button.menu-row:hover {
   }
 }
 
-/* ---------- Login OTP ---------- */
+/* ---------- Auth WhatsApp & Password ---------- */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--stone-100);
+}
+
+.auth-tab {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.auth-tab:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.auth-tab.is-active {
+  background: var(--surface);
+  color: var(--primary-strong);
+  box-shadow: 0 1px 2px rgba(24, 24, 21, 0.08);
+}
+
 .login-form {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.login-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input {
+  width: 100%;
+  padding-right: 42px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--muted);
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.password-toggle:hover:not(:disabled) {
+  background: var(--stone-100);
+  color: var(--text);
+}
+
+.field-hint {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.feature-password-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.feature-subsection-head {
+  margin-bottom: 12px;
+}
+
+.feature-subsection-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.feature-subsection-head h3 svg {
+  color: var(--primary);
+}
+
+.feature-subsection-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--primary);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--primary-strong);
+  font-size: 13px;
+  font-weight: 700;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--primary-soft);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .login-demo {
@@ -6961,7 +7124,7 @@ button.menu-row:hover {
 }
 
 .form-error {
-  margin: 10px 0 0;
+  margin: 0;
   padding: 9px 10px;
   border: 1px solid var(--promo-border);
   border-radius: 9px;
@@ -6972,7 +7135,54 @@ button.menu-row:hover {
 }
 
 .login-form .btn-primary {
-  margin-top: 14px;
+  margin-top: 4px;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.login-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--stone-50);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.login-quick-btn:hover:not(:disabled) {
+  border-color: var(--primary-200);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.login-quick-btn:disabled {
+  opacity: 0.6;
 }
 
 .login-note {
@@ -6991,7 +7201,8 @@ button.menu-row:hover {
   color: var(--primary);
 }
 
-.otp-demo {
+.otp-demo,
+.otp-code-card {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -7002,7 +7213,8 @@ button.menu-row:hover {
   background: var(--primary-soft);
 }
 
-.otp-demo span {
+.otp-demo span,
+.otp-code-card span {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -7010,13 +7222,15 @@ button.menu-row:hover {
   color: var(--primary);
 }
 
-.otp-demo strong {
+.otp-demo strong,
+.otp-code-card strong {
   font-size: 22px;
   letter-spacing: 0.28em;
   color: var(--text);
 }
 
-.otp-demo small {
+.otp-demo small,
+.otp-code-card small {
   font-size: 10px;
   line-height: 1.45;
   color: var(--stone-600);

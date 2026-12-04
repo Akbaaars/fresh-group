@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Inject,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -13,9 +14,11 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Roles, RolesGuard } from '../auth/roles.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
+  adminBranchQuerySchema,
   adminOrdersQuerySchema,
   updateInventorySchema,
   updateOrderStatusSchema,
+  type AdminBranchQuery,
   type AdminOrdersQuery,
   type UpdateInventoryInput,
   type UpdateOrderStatusInput,
@@ -26,14 +29,14 @@ import { AdminService, type AdminInventoryItem, type AdminOrder } from './admin.
 @UseGuards(RolesGuard)
 @Roles('branch_admin')
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(@Inject(AdminService) private readonly admin: AdminService) {}
 
   @Get('orders')
   orders(
     @CurrentUser() user: AuthUser,
     @Query(new ZodValidationPipe(adminOrdersQuerySchema)) query: AdminOrdersQuery,
   ): Promise<{ orders: AdminOrder[] }> {
-    return this.admin.orders(user, query.limit);
+    return this.admin.orders(user, query.limit, query.branch_id);
   }
 
   @Patch('orders/:id/status')
@@ -46,8 +49,11 @@ export class AdminController {
   }
 
   @Get('inventory')
-  inventory(@CurrentUser() user: AuthUser): Promise<{ items: AdminInventoryItem[] }> {
-    return this.admin.inventory(user);
+  inventory(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(adminBranchQuerySchema)) query: AdminBranchQuery,
+  ): Promise<{ items: AdminInventoryItem[] }> {
+    return this.admin.inventory(user, query.branch_id);
   }
 
   @Patch('inventory/:productId')

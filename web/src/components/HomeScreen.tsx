@@ -26,8 +26,8 @@ const CATEGORIES: Category[] = [
     label,
     Icon: PRODUCT_CATEGORY_ICONS[code],
   })),
-  { key: 'Semua', label: 'Semua', Icon: SquaresFour },
   { key: 'Promo', label: 'Promo', Icon: SealPercent, promo: true },
+  { key: 'Semua', label: 'Semua', Icon: SquaresFour },
 ];
 
 interface HomeScreenProps {

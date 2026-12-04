@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Inject, UseGuards } from '@nestjs/common';
 import { Roles, RolesGuard } from '../auth/roles.guard.js';
 import { OwnerService, type OwnerSummary } from './owner.service.js';
 
@@ -6,7 +6,7 @@ import { OwnerService, type OwnerSummary } from './owner.service.js';
 @UseGuards(RolesGuard)
 @Roles('owner')
 export class OwnerController {
-  constructor(private readonly owner: OwnerService) {}
+  constructor(@Inject(OwnerService) private readonly owner: OwnerService) {}
 
   @Get('summary')
   summary(): Promise<OwnerSummary> {

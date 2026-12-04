@@ -1,13 +1,25 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { CustomerAuthGuard } from '../auth/customer-auth.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
   addressIdParamSchema,
+  changePasswordSchema,
   redeemPointsSchema,
   updateProfileSchema,
   upsertAddressSchema,
+  type ChangePasswordInput,
   type RedeemPointsInput,
   type UpdateProfileInput,
   type UpsertAddressInput,
@@ -24,7 +36,7 @@ import {
 @Controller()
 @UseGuards(CustomerAuthGuard)
 export class AccountController {
-  constructor(private readonly account: AccountService) {}
+  constructor(@Inject(AccountService) private readonly account: AccountService) {}
 
   @Get('me')
   profile(@CurrentUser() user: AuthUser): Promise<{ member: MemberProfile }> {
@@ -37,6 +49,14 @@ export class AccountController {
     @Body(new ZodValidationPipe(updateProfileSchema)) body: UpdateProfileInput,
   ): Promise<{ member: MemberProfile }> {
     return this.account.updateProfile(user.userId, body);
+  }
+
+  @Patch('me/password')
+  updatePassword(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(changePasswordSchema)) body: ChangePasswordInput,
+  ): Promise<{ message: string }> {
+    return this.account.updatePassword(user.userId, body);
   }
 
   @Get('me/addresses')

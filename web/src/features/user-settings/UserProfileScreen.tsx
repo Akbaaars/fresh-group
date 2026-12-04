@@ -1,24 +1,43 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, CheckCircle2, Mail, Phone, UserRound, X } from 'lucide-react';
+import {
+  Calendar,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Mail,
+  Phone,
+  UserRound,
+  X,
+} from 'lucide-react';
+import { apiErrorMessage } from '../../lib/api';
 import { spring } from '../../lib/motion';
-import { userProfileSchema, type UserProfileData } from './schema';
+import {
+  changePasswordFormSchema,
+  userProfileSchema,
+  type ChangePasswordFormData,
+  type UserProfileData,
+} from './schema';
 
 interface UserProfileScreenProps {
   profile: UserProfileData;
   memberCode: string;
   tierLabel: 'Silver' | 'Gold';
   onSave: (next: UserProfileData) => void;
+  onChangePassword?: (currentPassword: string, newPassword: string) => Promise<void>;
   onClose: () => void;
 }
 
 type FieldErrors = Partial<Record<keyof UserProfileData, string>>;
+type PasswordFieldErrors = Partial<Record<keyof ChangePasswordFormData, string>>;
 
 export default function UserProfileScreen({
   profile,
   memberCode,
   tierLabel,
   onSave,
+  onChangePassword,
   onClose,
 }: UserProfileScreenProps) {
   const [fullName, setFullName] = useState(profile.fullName);
@@ -27,6 +46,17 @@ export default function UserProfileScreen({
   const [birthDate, setBirthDate] = useState(profile.birthDate);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [passwordErrors, setPasswordErrors] = useState<PasswordFieldErrors>({});
+  const [passwordServerError, setPasswordServerError] = useState<string | null>(null);
+  const [passwordSavedNotice, setPasswordSavedNotice] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -49,6 +79,46 @@ export default function UserProfileScreen({
     setErrors({});
     onSave(parsed.data);
     setSavedNotice(true);
+  };
+
+  const handlePasswordSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!onChangePassword) return;
+
+    setPasswordServerError(null);
+    setPasswordSavedNotice(false);
+
+    const parsed = changePasswordFormSchema.safeParse({
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    });
+    if (!parsed.success) {
+      const nextErrors: PasswordFieldErrors = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof ChangePasswordFormData | undefined;
+        if (key && !nextErrors[key]) nextErrors[key] = issue.message;
+      }
+      setPasswordErrors(nextErrors);
+      return;
+    }
+
+    setPasswordErrors({});
+    setPasswordBusy(true);
+    try {
+      await onChangePassword(parsed.data.currentPassword, parsed.data.newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowCurrent(false);
+      setShowNew(false);
+      setShowConfirm(false);
+      setPasswordSavedNotice(true);
+    } catch (cause) {
+      setPasswordServerError(apiErrorMessage(cause));
+    } finally {
+      setPasswordBusy(false);
+    }
   };
 
   return (
@@ -206,6 +276,185 @@ export default function UserProfileScreen({
               </button>
             </div>
           </form>
+
+          {onChangePassword ? (
+            <section
+              className="feature-password-section"
+              aria-labelledby="profile-password-heading"
+            >
+              <div className="feature-subsection-head">
+                <h3 id="profile-password-heading">
+                  <KeyRound size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Ubah Kata Sandi</span>
+                </h3>
+                <p>
+                  Gunakan kata sandi baru minimal 6 karakter untuk menjaga keamanan akun member
+                  Anda.
+                </p>
+              </div>
+
+              {passwordSavedNotice ? (
+                <div className="feature-inline-success" role="status">
+                  <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Kata sandi berhasil diperbarui.</span>
+                </div>
+              ) : null}
+
+              <form
+                className="feature-form"
+                onSubmit={(event) => void handlePasswordSubmit(event)}
+                noValidate
+              >
+                <div className="feature-field">
+                  <label className="field-label" htmlFor="profile-current-password">
+                    <span>Kata Sandi Saat Ini</span>
+                  </label>
+                  <div className="password-field">
+                    <input
+                      id="profile-current-password"
+                      className="field-input password-input"
+                      type={showCurrent ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      placeholder="Masukkan kata sandi saat ini"
+                      value={currentPassword}
+                      onChange={(event) => {
+                        setCurrentPassword(event.target.value);
+                        setPasswordSavedNotice(false);
+                        setPasswordServerError(null);
+                      }}
+                      aria-invalid={Boolean(passwordErrors.currentPassword)}
+                      disabled={passwordBusy}
+                    />
+                    <button
+                      className="password-toggle"
+                      type="button"
+                      onClick={() => setShowCurrent((prev) => !prev)}
+                      aria-label={
+                        showCurrent
+                          ? 'Sembunyikan kata sandi saat ini'
+                          : 'Tampilkan kata sandi saat ini'
+                      }
+                      aria-pressed={showCurrent}
+                      disabled={passwordBusy}
+                    >
+                      {showCurrent ? (
+                        <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  {passwordErrors.currentPassword ? (
+                    <p className="feature-field-error" role="alert">
+                      {passwordErrors.currentPassword}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="feature-field">
+                  <label className="field-label" htmlFor="profile-new-password">
+                    <span>Kata Sandi Baru</span>
+                  </label>
+                  <div className="password-field">
+                    <input
+                      id="profile-new-password"
+                      className="field-input password-input"
+                      type={showNew ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder="Minimal 6 karakter"
+                      value={newPassword}
+                      onChange={(event) => {
+                        setNewPassword(event.target.value);
+                        setPasswordSavedNotice(false);
+                        setPasswordServerError(null);
+                      }}
+                      aria-invalid={Boolean(passwordErrors.newPassword)}
+                      disabled={passwordBusy}
+                    />
+                    <button
+                      className="password-toggle"
+                      type="button"
+                      onClick={() => setShowNew((prev) => !prev)}
+                      aria-label={
+                        showNew ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'
+                      }
+                      aria-pressed={showNew}
+                      disabled={passwordBusy}
+                    >
+                      {showNew ? (
+                        <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  {passwordErrors.newPassword ? (
+                    <p className="feature-field-error" role="alert">
+                      {passwordErrors.newPassword}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="feature-field">
+                  <label className="field-label" htmlFor="profile-confirm-password">
+                    <span>Konfirmasi Kata Sandi Baru</span>
+                  </label>
+                  <div className="password-field">
+                    <input
+                      id="profile-confirm-password"
+                      className="field-input password-input"
+                      type={showConfirm ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder="Ulangi kata sandi baru"
+                      value={confirmPassword}
+                      onChange={(event) => {
+                        setConfirmPassword(event.target.value);
+                        setPasswordSavedNotice(false);
+                        setPasswordServerError(null);
+                      }}
+                      aria-invalid={Boolean(passwordErrors.confirmPassword)}
+                      disabled={passwordBusy}
+                    />
+                    <button
+                      className="password-toggle"
+                      type="button"
+                      onClick={() => setShowConfirm((prev) => !prev)}
+                      aria-label={
+                        showConfirm
+                          ? 'Sembunyikan konfirmasi kata sandi'
+                          : 'Tampilkan konfirmasi kata sandi'
+                      }
+                      aria-pressed={showConfirm}
+                      disabled={passwordBusy}
+                    >
+                      {showConfirm ? (
+                        <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  {passwordErrors.confirmPassword ? (
+                    <p className="feature-field-error" role="alert">
+                      {passwordErrors.confirmPassword}
+                    </p>
+                  ) : null}
+                </div>
+
+                {passwordServerError ? (
+                  <p className="form-error" role="alert">
+                    {passwordServerError}
+                  </p>
+                ) : null}
+
+                <div className="feature-form-actions">
+                  <button className="btn-secondary btn-block" type="submit" disabled={passwordBusy}>
+                    {passwordBusy ? 'Menyimpan kata sandi…' : 'Simpan Kata Sandi Baru'}
+                  </button>
+                </div>
+              </form>
+            </section>
+          ) : null}
         </div>
       </motion.div>
     </div>
