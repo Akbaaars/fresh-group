@@ -1,9 +1,14 @@
 import { motion } from 'framer-motion';
 import { QrCode, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { LOGO_IMAGE, MEMBER } from '../../data/seed';
+import { LOGO_IMAGE } from '../../data/seed';
 import { spring } from '../../lib/motion';
-import { displayMemberName, type SessionMember } from '../../lib/session';
+import {
+  displayMemberName,
+  memberTierLabel,
+  normalizeMemberTier,
+  type SessionMember,
+} from '../../lib/session';
 import Barcode from '../Barcode';
 
 interface MemberSheetProps {
@@ -13,6 +18,10 @@ interface MemberSheetProps {
 }
 
 export default function MemberSheet({ member, onLogin, onClose }: MemberSheetProps) {
+  const tierCode = normalizeMemberTier(member?.tier);
+  const tierLabel = memberTierLabel(member?.tier);
+  const vouchers = member ? (member.voucherCount ?? 0) : 0;
+
   return (
     <div className="sheet-layer">
       <motion.button
@@ -57,7 +66,9 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ ...spring, delay: 0.05 }}
               >
-                <div className="kasir-band">
+                <div
+                  className={`kasir-band ${tierCode === 'SILVER' ? 'kasir-band--silver' : 'kasir-band--gold'}`}
+                >
                   <span className="kasir-logo-pill">
                     <img src={LOGO_IMAGE} alt="" />
                   </span>
@@ -65,7 +76,11 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
                     <strong>Fresh Swalayan</strong>
                     <span>Kartu Kasir</span>
                   </div>
-                  <span className="kasir-level">{MEMBER.level}</span>
+                  <span
+                    className={`kasir-level ${tierCode === 'SILVER' ? 'kasir-level--silver' : 'kasir-level--gold'}`}
+                  >
+                    {tierLabel}
+                  </span>
                 </div>
                 <div className="kasir-body">
                   <p className="kasir-name">{displayMemberName(member.name)}</p>
@@ -88,12 +103,12 @@ export default function MemberSheet({ member, onLogin, onClose }: MemberSheetPro
                   <p className="kasir-scan-hint">Tunjukkan QR atau barcode kepada kasir.</p>
                   <div className="kasir-stats">
                     <div>
-                      <span>Poin</span>
+                      <span>Fresh Poin</span>
                       <strong className="tabular">{member.points.toLocaleString('id-ID')}</strong>
                     </div>
                     <div>
                       <span>Voucher</span>
-                      <strong className="tabular">{MEMBER.vouchers}</strong>
+                      <strong className="tabular">{vouchers}</strong>
                     </div>
                   </div>
                 </div>

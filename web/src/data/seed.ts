@@ -1,6 +1,6 @@
 import { PRODUCT_CATEGORIES, PRODUCT_CATALOG, type ProductCategoryCode } from './product-catalog';
 
-export type City = 'Jambi' | 'Palembang' | 'Tangerang';
+export type City = string;
 
 export interface Branch {
   id: string;
@@ -465,7 +465,7 @@ export const MEMBER = {
   phone: '0812-7400-1122',
   points: 12500,
   vouchers: 3,
-  level: 'PRIORITY GOLD',
+  level: 'GOLD',
   freshStar: 450,
   stamp: 4,
   memberSince: '02 Mar 2026',

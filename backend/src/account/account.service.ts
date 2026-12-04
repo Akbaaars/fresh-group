@@ -97,6 +97,10 @@ function toIso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
 
+function normalizeTier(raw: string): 'SILVER' | 'GOLD' {
+  return raw.toUpperCase().includes('GOLD') ? 'GOLD' : 'SILVER';
+}
+
 function maskPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   if (digits.length < 8) return phone;
@@ -132,7 +136,7 @@ export class AccountService {
         member_code: member.member_code,
         phone_masked: maskPhone(member.phone_number),
         points_balance: member.points_balance,
-        tier: member.tier,
+        tier: normalizeTier(member.tier),
         fresh_star: member.fresh_star,
         stamp: member.stamp,
         member_since: new Date(member.member_since).toISOString().slice(0, 10),

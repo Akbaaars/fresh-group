@@ -24,7 +24,7 @@ export interface RankedBranch {
   km: number;
 }
 
-/** Cabang terdekat dari satu titik, memakai koordinat perkiraan di seed. */
+/** Cabang terdekat dari satu titik, memakai koordinat cabang dari database. */
 export function rankBranches(branches: readonly Branch[], from: Coordinates): RankedBranch[] {
   return branches
     .map((branch) => ({ branch, km: distanceKm(from, branch) }))
@@ -35,11 +35,58 @@ export function nearestBranch(branches: readonly Branch[], from: Coordinates): R
   return firstOf(rankBranches(branches, from));
 }
 
-/** "±1,2 km" — tanda ± karena koordinat cabang adalah titik perkiraan. */
+export function citiesOfBranches(branches: readonly Branch[]): string[] {
+  return Array.from(new Set(branches.map((branch) => branch.city)));
+}
+
+/** "±1,2 km" — jarak garis lurus dari koordinat perangkat ke koordinat cabang. */
 export function formatKm(km: number): string {
   const value = km.toLocaleString('id-ID', {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
   return `±${value} km`;
+}
+
+export function geoErrorMessage(code: number): string {
+  if (code === 1) {
+    return 'Izin lokasi ditolak. Aktifkan izin lokasi di browser atau pilih cabang manual di bawah.';
+  }
+  if (code === 2) {
+    return 'Lokasi tidak tersedia saat ini. Coba lagi atau pilih cabang manual di bawah.';
+  }
+  return 'Pencarian lokasi terlalu lama. Coba lagi atau pilih cabang manual di bawah.';
+}
+
+export async function geoPermissionState(): Promise<PermissionState | 'unsupported'> {
+  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+    return 'unsupported';
+  }
+  if (!('permissions' in navigator) || typeof navigator.permissions?.query !== 'function') {
+    return 'prompt';
+  }
+  try {
+    const status = await navigator.permissions.query({ name: 'geolocation' });
+    return status.state;
+  } catch {
+    return 'prompt';
+  }
+}
+
+export function detectCurrentCoordinates(): Promise<Coordinates> {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      reject(new Error('UNSUPPORTED'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({ lat: position.coords.latitude, lng: position.coords.longitude });
+      },
+      (error) => {
+        reject(error);
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
+    );
+  });
 }

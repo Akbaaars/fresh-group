@@ -83,6 +83,10 @@ export interface VerifyOtpResponse {
   };
 }
 
+function normalizeTier(raw: string): 'SILVER' | 'GOLD' {
+  return raw.toUpperCase().includes('GOLD') ? 'GOLD' : 'SILVER';
+}
+
 function codeHash(secret: string, phone: string, code: string): string {
   return createHmac('sha256', secret).update(`${phone}:${code}`).digest('hex');
 }
@@ -249,7 +253,7 @@ export class OtpService {
             phone_masked: maskPhone(member.phone_number),
             points_balance: member.points_balance,
             role: 'customer',
-            tier: member.tier,
+            tier: normalizeTier(member.tier),
             fresh_star: member.fresh_star,
             stamp: member.stamp,
             member_since: new Date(member.member_since).toISOString().slice(0, 10),

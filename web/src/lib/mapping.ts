@@ -1,8 +1,13 @@
+import type { Branch } from '../data/seed';
+import type { ApiBranch } from './api';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const BRANCH_API_IDS: Record<string, string> = {
-  'br-jmb-01': '22222222-2222-4222-8222-222222222202',
-  'br-jmb-02': '22222222-2222-4222-8222-222222222205',
-  'br-jmb-03': '22222222-2222-4222-8222-222222222206',
-  'br-jmb-04': '22222222-2222-4222-8222-222222222201',
+  'br-jmb-01': '22222222-2222-4222-8222-222222222201',
+  'br-jmb-02': '22222222-2222-4222-8222-222222222202',
+  'br-jmb-03': '22222222-2222-4222-8222-222222222205',
+  'br-jmb-04': '22222222-2222-4222-8222-222222222206',
   'br-plg-01': '22222222-2222-4222-8222-222222222203',
   'br-plg-02': '22222222-2222-4222-8222-222222222207',
   'br-plg-03': '22222222-2222-4222-8222-222222222208',
@@ -54,19 +59,59 @@ function apiIdForSku(sku: string): string | null {
   const prefix = match?.[1];
   const sequenceText = match?.[2];
   if (!prefix || !sequenceText) return null;
-
   const category = SKU_PREFIXES[prefix];
   const sequence = Number(sequenceText);
   if (category === undefined || sequence < 1 || sequence > 99) return null;
-
   const suffix = String(category * 100 + sequence).padStart(12, '0');
   return `44444444-4444-4444-8444-${suffix}`;
 }
 
 export function branchApiId(branchId: string): string {
+  if (UUID_PATTERN.test(branchId)) return branchId;
   const id = BRANCH_API_IDS[branchId];
   if (!id) throw new Error(`Cabang ${branchId} belum dipetakan ke API.`);
   return id;
+}
+
+export function branchFromApi(api: ApiBranch): Branch {
+  const rawHours = Object.values(api.operational_hours)[0] ?? '08:00-21:00';
+  const hours = rawHours.replace(/:/g, '.').replace(/-/g, '–');
+  const addressParts = api.address
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const area = addressParts[1] ?? api.city;
+
+  return {
+    id: api.id,
+    code: api.code,
+    city: api.city,
+    name: api.name,
+    area,
+    hours,
+    distance: '-',
+    lat: api.latitude,
+    lng: api.longitude,
+    freeShip: api.free_shipping_min,
+    deliveryFee: api.delivery_fee,
+    tebusMin: 50000,
+    address: api.address,
+    whatsapp: api.whatsapp ?? undefined,
+  };
+}
+
+export function resolveBranchById(
+  branches: readonly Branch[],
+  savedId: string | null,
+): Branch | undefined {
+  if (!savedId) return undefined;
+  const direct = branches.find((item) => item.id === savedId);
+  if (direct) return direct;
+  const mappedUuid = BRANCH_API_IDS[savedId];
+  if (mappedUuid) {
+    return branches.find((item) => item.id === mappedUuid);
+  }
+  return undefined;
 }
 
 export function productApiId(productId: string): string {
@@ -81,7 +126,6 @@ export function productSlug(apiId: string): string | null {
   const entry = Object.entries(PRODUCT_API_IDS).find(([, id]) => id === apiId);
   if (entry) return entry[0];
   if (!/^44444444-4444-4444-8444-\d{12}$/.test(apiId)) return null;
-
   const suffix = Number(apiId.slice(-12));
   if (!Number.isInteger(suffix)) return null;
   const category = Math.floor(suffix / 100);

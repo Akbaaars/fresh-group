@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { MEMBER } from '../data/seed';
 import { dateLabel } from '../lib/format';
-import { displayMemberName, type SessionMember } from '../lib/session';
+import { displayMemberName, memberTierLabel, type SessionMember } from '../lib/session';
 
 interface AccountScreenProps {
   routineCount: number;
@@ -50,8 +50,8 @@ export default function AccountScreen({
         .join('')
         .slice(0, 2)
     : null;
-  const vouchers = member ? (member.voucherCount ?? MEMBER.vouchers) : 0;
-  const tier = member ? (member.tier ?? MEMBER.level) : MEMBER.level;
+  const vouchers = member ? (member.voucherCount ?? 0) : 0;
+  const tier = `${memberTierLabel(member?.tier)} Member`;
   const memberSince = member?.memberSince ? dateLabel(member.memberSince) : MEMBER.memberSince;
   const shortcuts = [
     {

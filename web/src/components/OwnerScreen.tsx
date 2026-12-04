@@ -1,5 +1,6 @@
 import { BarChart3, Building2, Eye, Info, Megaphone, PackageX } from 'lucide-react';
-import { BRANCHES, PRODUCTS, PROMO_CAMPAIGN, VOUCHERS } from '../data/seed';
+import type { Branch } from '../data/seed';
+import { PRODUCTS, PROMO_CAMPAIGN, VOUCHERS } from '../data/seed';
 import { money } from '../lib/format';
 import type { StockState } from '../lib/stock';
 import { isAvailable } from '../lib/stock';
@@ -16,14 +17,15 @@ function isOpenNow(hours: string, now: Date): boolean {
 }
 
 interface OwnerScreenProps {
+  branches: readonly Branch[];
   stock: StockState;
 }
 
-export default function OwnerScreen({ stock }: OwnerScreenProps) {
+export default function OwnerScreen({ branches, stock }: OwnerScreenProps) {
   const now = new Date();
   const alerts = PRODUCTS.flatMap((product) => {
-    const branches = BRANCHES.filter((branch) => !isAvailable(stock, branch.id, product));
-    return branches.length > 0 ? [{ product, branches }] : [];
+    const outBranches = branches.filter((branch) => !isAvailable(stock, branch.id, product));
+    return outBranches.length > 0 ? [{ product, branches: outBranches }] : [];
   });
   const outListings = alerts.reduce((sum, alert) => sum + alert.branches.length, 0);
 
@@ -37,7 +39,7 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
               Ringkasan Bisnis
             </span>
             <h1>Pantauan Grup</h1>
-            <p>{BRANCHES.length} cabang Fresh Group · Jambi, Palembang, Tangerang</p>
+            <p>{branches.length} cabang Fresh Group · Jambi, Palembang, Tangerang</p>
           </div>
           <span className="readonly-chip">
             <Eye size={13} aria-hidden="true" />
@@ -86,7 +88,7 @@ export default function OwnerScreen({ stock }: OwnerScreenProps) {
                 </div>
               </div>
               <ul className="branch-table">
-                {BRANCHES.map((branch) => {
+                {branches.map((branch) => {
                   const open = isOpenNow(branch.hours, now);
                   const out = PRODUCTS.filter(
                     (product) => !isAvailable(stock, branch.id, product),

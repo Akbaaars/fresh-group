@@ -1,13 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Lock, MapPin, Store, Truck, X } from 'lucide-react';
+import { Check, LocateFixed, Lock, MapPin, Store, Truck, X } from 'lucide-react';
 import type { Branch, City } from '../../data/seed';
-import { BRANCHES, CITIES } from '../../data/seed';
+import { firstOf } from '../../lib/collections';
 import { money } from '../../lib/format';
+import {
+  citiesOfBranches,
+  detectCurrentCoordinates,
+  formatKm,
+  geoErrorMessage,
+  geoPermissionState,
+  nearestBranch,
+  rankBranches,
+  type Coordinates,
+} from '../../lib/geo';
 import { quick, spring, tap } from '../../lib/motion';
 import type { Fulfillment } from '../../types';
 
 interface BranchSheetProps {
+  branches: readonly Branch[];
   branch: Branch;
   fulfillment: Fulfillment;
   variant?: 'customer' | 'admin';
@@ -18,7 +29,14 @@ interface BranchSheetProps {
   onClose: () => void;
 }
 
+type GeoState =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'ok'; name: string; km: number }
+  | { kind: 'error'; message: string };
+
 export default function BranchSheet({
+  branches,
   branch,
   fulfillment,
   variant = 'customer',
@@ -29,10 +47,73 @@ export default function BranchSheet({
   onClose,
 }: BranchSheetProps) {
   const isAdmin = variant === 'admin';
+  const cities = citiesOfBranches(branches);
   const [city, setCity] = useState<City>(branch.city);
+  const activeCity = cities.includes(city) ? city : (cities[0] ?? branch.city);
   const [confirmClear, setConfirmClear] = useState(false);
-  const cityBranches = BRANCHES.filter((item) => item.city === city);
+  const [coords, setCoords] = useState<Coordinates | null>(null);
+  const [geo, setGeo] = useState<GeoState>({ kind: 'idle' });
+
+  const cityBranches = branches.filter((item) => item.city === activeCity);
+  const ranked = coords ? rankBranches(branches, coords) : null;
+  const nearestId = ranked ? firstOf(ranked).branch.id : null;
+  const kmById = new Map<string, number>(
+    ranked ? ranked.map((row) => [row.branch.id, row.km]) : [],
+  );
   const branchLocked = locked && !isAdmin;
+
+  useEffect(() => {
+    if (isAdmin) return;
+    let active = true;
+    geoPermissionState()
+      .then((state) => {
+        if (!active || state !== 'granted') return;
+        setGeo({ kind: 'loading' });
+        return detectCurrentCoordinates()
+          .then((point) => {
+            if (!active) return;
+            const nearest = nearestBranch(branches, point);
+            setCoords(point);
+            setGeo({ kind: 'ok', name: nearest.branch.name, km: nearest.km });
+          })
+          .catch(() => {
+            if (active) setGeo({ kind: 'idle' });
+          });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [branches, isAdmin]);
+
+  const locate = () => {
+    setGeo({ kind: 'loading' });
+    detectCurrentCoordinates()
+      .then((point) => {
+        const nearest = nearestBranch(branches, point);
+        setCoords(point);
+        setCity(nearest.branch.city);
+        setGeo({ kind: 'ok', name: nearest.branch.name, km: nearest.km });
+        if (!branchLocked) {
+          onSelect(nearest.branch);
+        }
+      })
+      .catch((error: unknown) => {
+        setCoords(null);
+        if (error instanceof Error && error.message === 'UNSUPPORTED') {
+          setGeo({
+            kind: 'error',
+            message: 'Perangkat ini tidak mendukung lokasi. Pilih cabang manual di bawah.',
+          });
+          return;
+        }
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error
+            ? Number((error as { code?: unknown }).code)
+            : 2;
+        setGeo({ kind: 'error', message: geoErrorMessage(code) });
+      });
+  };
 
   return (
     <div className="sheet-layer">
@@ -65,13 +146,14 @@ export default function BranchSheet({
                 ? 'Pilih cabang untuk melihat informasi ketersediaan produknya.'
                 : branchLocked
                   ? 'Cabang terkunci karena keranjang sudah berisi.'
-                  : 'Harga dan ketersediaan mengikuti cabang aktif.'}
+                  : 'Daftar cabang diambil dari database. Izinkan lokasi untuk cabang terdekat.'}
             </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+
         <div className="sheet-body">
           {branchLocked ? (
             <div className="branch-lock" role="status">
@@ -89,54 +171,87 @@ export default function BranchSheet({
           ) : null}
 
           {isAdmin ? null : (
-            <div className="seg" role="group" aria-label="Metode pemenuhan">
-              <motion.button
-                type="button"
-                className={fulfillment === 'delivery' ? 'is-active' : ''}
-                aria-pressed={fulfillment === 'delivery'}
-                whileTap={tap}
-                transition={quick}
-                onClick={() => onFulfillment('delivery')}
+            <>
+              <div
+                className={`loc-geo${geo.kind === 'ok' ? ' is-ok' : geo.kind === 'error' ? ' is-error' : ''}`}
               >
-                {fulfillment === 'delivery' ? (
-                  <motion.span
-                    className="tab-ind"
-                    layoutId="branch-fulfillment"
-                    transition={spring}
-                  />
-                ) : null}
-                <Truck size={14} aria-hidden="true" />
-                <span>Pesan Antar</span>
-              </motion.button>
-              <motion.button
-                type="button"
-                className={fulfillment === 'pickup' ? 'is-active' : ''}
-                aria-pressed={fulfillment === 'pickup'}
-                whileTap={tap}
-                transition={quick}
-                onClick={() => onFulfillment('pickup')}
-              >
-                {fulfillment === 'pickup' ? (
-                  <motion.span
-                    className="tab-ind"
-                    layoutId="branch-fulfillment"
-                    transition={spring}
-                  />
-                ) : null}
-                <Store size={14} aria-hidden="true" />
-                <span>Ambil di Toko</span>
-              </motion.button>
-            </div>
+                <button
+                  className="loc-near"
+                  type="button"
+                  onClick={locate}
+                  disabled={geo.kind === 'loading' || branchLocked}
+                >
+                  {geo.kind === 'loading' ? (
+                    <span className="loc-spin" aria-hidden="true" />
+                  ) : (
+                    <LocateFixed size={16} strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>
+                    {geo.kind === 'loading'
+                      ? 'Mencari cabang terdekat…'
+                      : geo.kind === 'ok'
+                        ? 'Perbarui lokasi terdekat'
+                        : 'Gunakan lokasi terdekat'}
+                  </span>
+                </button>
+                <p className="loc-geo-note" role="status">
+                  {geo.kind === 'ok'
+                    ? `Cabang terdekat: ${geo.name} · ${formatKm(geo.km)} dari lokasi Anda.`
+                    : geo.kind === 'error'
+                      ? geo.message
+                      : 'Izinkan akses lokasi untuk menemukan dan memilih cabang terdekat.'}
+                </p>
+              </div>
+
+              <div className="seg" role="group" aria-label="Metode pemenuhan">
+                <motion.button
+                  type="button"
+                  className={fulfillment === 'delivery' ? 'is-active' : ''}
+                  aria-pressed={fulfillment === 'delivery'}
+                  whileTap={tap}
+                  transition={quick}
+                  onClick={() => onFulfillment('delivery')}
+                >
+                  {fulfillment === 'delivery' ? (
+                    <motion.span
+                      className="tab-ind"
+                      layoutId="branch-fulfillment"
+                      transition={spring}
+                    />
+                  ) : null}
+                  <Truck size={14} aria-hidden="true" />
+                  <span>Pesan Antar</span>
+                </motion.button>
+                <motion.button
+                  type="button"
+                  className={fulfillment === 'pickup' ? 'is-active' : ''}
+                  aria-pressed={fulfillment === 'pickup'}
+                  whileTap={tap}
+                  transition={quick}
+                  onClick={() => onFulfillment('pickup')}
+                >
+                  {fulfillment === 'pickup' ? (
+                    <motion.span
+                      className="tab-ind"
+                      layoutId="branch-fulfillment"
+                      transition={spring}
+                    />
+                  ) : null}
+                  <Store size={14} aria-hidden="true" />
+                  <span>Ambil di Toko</span>
+                </motion.button>
+              </div>
+            </>
           )}
 
           <div className="city-chips" role="tablist" aria-label="Kota cabang">
-            {CITIES.map((item) => (
+            {cities.map((item) => (
               <motion.button
                 key={item}
                 type="button"
                 role="tab"
-                aria-selected={city === item}
-                className={`chip${city === item ? ' is-active' : ''}`}
+                aria-selected={activeCity === item}
+                className={`chip${activeCity === item ? ' is-active' : ''}`}
                 whileTap={tap}
                 transition={quick}
                 onClick={() => setCity(item)}
@@ -167,11 +282,14 @@ export default function BranchSheet({
                     <MapPin size={15} aria-hidden="true" />
                   </span>
                   <span className="b-info">
-                    <strong>{item.name}</strong>
+                    <span className="b-title">
+                      <strong>{item.name}</strong>
+                      {item.id === nearestId ? <span className="b-near">Terdekat</span> : null}
+                    </span>
                     <small>{item.address}</small>
                     <small className="b-meta">
-                      Jarak contoh {item.distance} · Buka {item.hours} · Gratis ongkir ≥{' '}
-                      {money(item.freeShip)}
+                      {kmById.has(item.id) ? `${formatKm(kmById.get(item.id) ?? 0)} · ` : ''}
+                      Buka {item.hours} · Gratis ongkir ≥ {money(item.freeShip)}
                     </small>
                   </span>
                   {active ? (
@@ -213,7 +331,7 @@ export default function BranchSheet({
                 </>
               ) : (
                 <button className="text-link" type="button" onClick={() => setConfirmClear(true)}>
-                  Kosongkan keranjang & ganti cabang
+                  Kosongkan keranjang &amp; ganti cabang
                 </button>
               )}
             </div>

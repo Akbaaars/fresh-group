@@ -8,7 +8,8 @@ import Toast from './components/Toast';
 import type { Branch, Product, RoutineList } from './data/seed';
 import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS } from './data/seed';
 import type { CreateOrderResult } from './lib/api';
-import { ApiError, fetchMe } from './lib/api';
+import { ApiError, fetchBranches, fetchMe } from './lib/api';
+import { branchFromApi, resolveBranchById } from './lib/mapping';
 import { readBranchPref, saveBranchPref } from './lib/branchPref';
 import { firstOf } from './lib/collections';
 import { displayMemberName, type Session } from './lib/session';
@@ -92,15 +93,29 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   const [routineLists, setRoutineLists] = useState<RoutineList[]>(ROUTINE_LISTS);
   const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [branches, setBranches] = useState<Branch[]>(BRANCHES);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
-  const branch = BRANCHES.find((item) => item.id === branchId) ?? DEFAULT_BRANCH;
-  const adminBranch = BRANCHES.find((item) => item.id === adminBranchId) ?? DEFAULT_BRANCH;
-
+  const fallbackBranch = firstOf(branches);
+  const branch = resolveBranchById(branches, branchId) ?? fallbackBranch;
+  const adminBranch = resolveBranchById(branches, adminBranchId) ?? fallbackBranch;
   const showToast = (text: string) => setToast({ id: Date.now(), text });
 
-  // Sesi lama belum menyimpan data loyalitas; segarkan sekali dari /v1/me.
-  const [profileSynced, setProfileSynced] = useState(session.member.tier !== undefined);
+  useEffect(() => {
+    let active = true;
+    fetchBranches()
+      .then(({ branches: apiBranches }) => {
+        if (!active || apiBranches.length === 0) return;
+        setBranches(apiBranches.map(branchFromApi));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Selalu segarkan profil member (poin, voucher, level Silver/Gold) dari database saat sesi aktif.
+  const [profileSynced, setProfileSynced] = useState(false);
   useEffect(() => {
     if (profileSynced) return;
     let active = true;
@@ -202,6 +217,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
       ...session,
       member: { ...session.member, points: result.member.points_balance },
     });
+    setProfileSynced(false);
     showToast(`Pesanan ${result.order.order_number} berhasil dibuat.`);
   };
 
@@ -328,6 +344,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
       <div className="app">
         <Suspense fallback={<ScreenFallback />}>
           <LocationGate
+            branches={branches}
             fulfillment={fulfillment}
             cartCount={cartCount}
             onConfirm={(next, method) => {
@@ -494,7 +511,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
                 onChangeBranch={() => setSheet('adminBranch')}
               />
             ) : (
-              <OwnerScreen stock={stock} />
+              <OwnerScreen branches={branches} stock={stock} />
             )}
           </>
         </Suspense>
@@ -505,6 +522,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
           {role === 'customer' && sheet === 'branch' ? (
             <BranchSheet
               key="branch"
+              branches={branches}
               branch={branch}
               fulfillment={fulfillment}
               variant="customer"
@@ -573,6 +591,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
           {role === 'admin' && sheet === 'adminBranch' ? (
             <BranchSheet
               key="admin-branch"
+              branches={branches}
               branch={adminBranch}
               fulfillment={fulfillment}
               variant="admin"

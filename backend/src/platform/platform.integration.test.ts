@@ -142,7 +142,7 @@ test('promosi nasional dan khusus cabang dipisahkan dengan benar', async () => {
 test('profil member mengembalikan tier, Fresh Star, Stamp, dan jumlah voucher', async () => {
   const { member } = await account.profile(SEED_IDS.memberBeta);
   assert.equal(member.full_name, 'Budi Santoso');
-  assert.equal(member.tier, 'PRIORITY GOLD');
+  assert.equal(member.tier, 'GOLD');
   assert.equal(member.points_balance, 12500);
   assert.equal(member.fresh_star, 450);
   assert.equal(member.stamp, 4);

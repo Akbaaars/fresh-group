@@ -381,7 +381,7 @@ const MEMBER_SEED = {
   phone: '081274001122',
   name: 'Budi Santoso',
   code: 'FGJ-2026-8841',
-  tier: 'PRIORITY GOLD',
+  tier: 'GOLD',
   points: SEED_POINTS_MEMBER,
   freshStar: 450,
   stamp: 4,

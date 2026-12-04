@@ -1,26 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, LocateFixed, MapPin, ShieldCheck, Store, Truck } from 'lucide-react';
 import type { Branch, City } from '../data/seed';
-import { BRANCHES, CITIES, LOGO_IMAGE } from '../data/seed';
+import { LOGO_IMAGE } from '../data/seed';
 import { firstOf } from '../lib/collections';
 import { money } from '../lib/format';
-import type { Coordinates } from '../lib/geo';
-import { formatKm, nearestBranch, rankBranches } from '../lib/geo';
+import {
+  citiesOfBranches,
+  detectCurrentCoordinates,
+  formatKm,
+  geoErrorMessage,
+  geoPermissionState,
+  nearestBranch,
+  rankBranches,
+  type Coordinates,
+} from '../lib/geo';
 import { quick, spring, tap } from '../lib/motion';
 import type { Fulfillment } from '../types';
 
 interface LocationGateProps {
+  branches: readonly Branch[];
   fulfillment: Fulfillment;
   cartCount: number;
   onConfirm: (branch: Branch, fulfillment: Fulfillment) => void;
   onClearCart: () => void;
-}
-
-const DEFAULT_CITY: City = 'Jambi';
-
-function firstBranchOf(city: City): Branch {
-  return firstOf(BRANCHES.filter((item) => item.city === city));
 }
 
 type GeoState =
@@ -29,32 +32,25 @@ type GeoState =
   | { kind: 'ok'; name: string; km: number }
   | { kind: 'error'; message: string };
 
-function geoErrorMessage(code: number): string {
-  if (code === 1) {
-    return 'Izin lokasi ditolak. Pilih cabang secara manual di bawah. Lokasi Anda tidak disimpan atau dikirim.';
-  }
-  if (code === 2) {
-    return 'Lokasi tidak tersedia saat ini. Coba lagi atau pilih cabang manual di bawah.';
-  }
-  return 'Pencarian lokasi terlalu lama. Coba lagi atau pilih cabang manual di bawah.';
-}
-
 export default function LocationGate({
+  branches,
   fulfillment: initialFulfillment,
   cartCount,
   onConfirm,
   onClearCart,
 }: LocationGateProps) {
-  const [city, setCity] = useState<City>(DEFAULT_CITY);
-  const [branchId, setBranchId] = useState(() => firstBranchOf(DEFAULT_CITY).id);
+  const cities = citiesOfBranches(branches);
+  const [city, setCity] = useState<City>(() => cities[0] ?? 'Jambi');
+  const activeCity = cities.includes(city) ? city : (cities[0] ?? 'Jambi');
+  const cityBranches = branches.filter((item) => item.city === activeCity);
+  const [branchId, setBranchId] = useState<string>(() => branches[0]?.id ?? '');
   const [fulfillment, setFulfillment] = useState<Fulfillment>(initialFulfillment);
-  const [clearPrompt, setClearPrompt] = useState(false);
   const [coords, setCoords] = useState<Coordinates | null>(null);
   const [geo, setGeo] = useState<GeoState>({ kind: 'idle' });
+  const [clearPrompt, setClearPrompt] = useState(false);
 
-  const cityBranches = BRANCHES.filter((item) => item.city === city);
-  const selected = BRANCHES.find((item) => item.id === branchId) ?? firstOf(cityBranches);
-  const ranked = coords ? rankBranches(BRANCHES, coords) : null;
+  const selected = branches.find((item) => item.id === branchId) ?? firstOf(cityBranches);
+  const ranked = coords ? rankBranches(branches, coords) : null;
   const nearestId = ranked ? firstOf(ranked).branch.id : null;
   const kmById = new Map<string, number>(
     ranked ? ranked.map((row) => [row.branch.id, row.km]) : [],
@@ -62,33 +58,66 @@ export default function LocationGate({
 
   const pickCity = (next: City) => {
     setCity(next);
-    setBranchId(firstBranchOf(next).id);
+    const firstInCity = branches.find((item) => item.city === next);
+    if (firstInCity) setBranchId(firstInCity.id);
   };
 
+  useEffect(() => {
+    let active = true;
+    geoPermissionState()
+      .then((state) => {
+        if (!active || state !== 'granted') return;
+        setGeo({ kind: 'loading' });
+        return detectCurrentCoordinates()
+          .then((point) => {
+            if (!active) return;
+            const nearest = nearestBranch(branches, point);
+            setCoords(point);
+            setCity(nearest.branch.city);
+            setBranchId(nearest.branch.id);
+            setGeo({ kind: 'ok', name: nearest.branch.name, km: nearest.km });
+          })
+          .catch((error: unknown) => {
+            if (!active) return;
+            const code =
+              typeof error === 'object' && error !== null && 'code' in error
+                ? Number((error as { code?: unknown }).code)
+                : 2;
+            setCoords(null);
+            setGeo({ kind: 'error', message: geoErrorMessage(code) });
+          });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [branches]);
+
   const locate = () => {
-    if (!('geolocation' in navigator)) {
-      setGeo({
-        kind: 'error',
-        message: 'Perangkat ini tidak mendukung lokasi. Pilih cabang manual di bawah.',
-      });
-      return;
-    }
     setGeo({ kind: 'loading' });
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const point = { lat: position.coords.latitude, lng: position.coords.longitude };
-        const nearest = nearestBranch(BRANCHES, point);
+    detectCurrentCoordinates()
+      .then((point) => {
+        const nearest = nearestBranch(branches, point);
         setCoords(point);
         setCity(nearest.branch.city);
         setBranchId(nearest.branch.id);
         setGeo({ kind: 'ok', name: nearest.branch.name, km: nearest.km });
-      },
-      (error) => {
+      })
+      .catch((error: unknown) => {
         setCoords(null);
-        setGeo({ kind: 'error', message: geoErrorMessage(error.code) });
-      },
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 0 },
-    );
+        if (error instanceof Error && error.message === 'UNSUPPORTED') {
+          setGeo({
+            kind: 'error',
+            message: 'Perangkat ini tidak mendukung lokasi. Pilih cabang manual di bawah.',
+          });
+          return;
+        }
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error
+            ? Number((error as { code?: unknown }).code)
+            : 2;
+        setGeo({ kind: 'error', message: geoErrorMessage(code) });
+      });
   };
 
   const confirm = () => {
@@ -111,12 +140,11 @@ export default function LocationGate({
           <img className="gate-logo" src={LOGO_IMAGE} alt="" />
           <span>Fresh Group</span>
         </div>
-
         <span className="eyebrow">Pilih lokasi</span>
         <h1 className="gate-title">Belanja dari cabang mana?</h1>
         <p className="gate-copy">
-          Harga, stok, dan ongkir mengikuti cabang yang Anda pilih. Pilih lokasi sebelum melihat
-          barang.
+          Harga, stok, dan ongkir mengikuti cabang yang Anda pilih. Lokasi cabang dimuat langsung
+          dari database.
         </p>
 
         <div
@@ -137,7 +165,7 @@ export default function LocationGate({
               {geo.kind === 'loading'
                 ? 'Mencari cabang terdekat…'
                 : geo.kind === 'ok'
-                  ? 'Perbarui lokasi'
+                  ? 'Perbarui lokasi terdekat'
                   : 'Gunakan lokasi terdekat'}
             </span>
           </button>
@@ -146,7 +174,7 @@ export default function LocationGate({
               ? `Cabang terdekat: ${geo.name} · ${formatKm(geo.km)} dari lokasi Anda.`
               : geo.kind === 'error'
                 ? geo.message
-                : 'Izinkan akses lokasi untuk menemukan cabang terdekat. Lokasi Anda tidak disimpan atau dikirim.'}
+                : 'Izinkan akses lokasi browser untuk menemukan cabang terdekat secara otomatis.'}
           </p>
         </div>
 
@@ -184,13 +212,13 @@ export default function LocationGate({
         </div>
 
         <div className="city-chips" role="tablist" aria-label="Kota cabang">
-          {CITIES.map((item) => (
+          {cities.map((item) => (
             <motion.button
               key={item}
               type="button"
               role="tab"
-              aria-selected={city === item}
-              className={`chip${city === item ? ' is-active' : ''}`}
+              aria-selected={activeCity === item}
+              className={`chip${activeCity === item ? ' is-active' : ''}`}
               whileTap={tap}
               transition={quick}
               onClick={() => pickCity(item)}
@@ -223,10 +251,8 @@ export default function LocationGate({
                   </span>
                   <small>{item.address}</small>
                   <small className="b-meta">
-                    {kmById.has(item.id)
-                      ? `${formatKm(kmById.get(item.id) ?? 0)} dari lokasi Anda`
-                      : `Jarak contoh ${item.distance}`}{' '}
-                    · Buka {item.hours} · Gratis ongkir ≥ {money(item.freeShip)}
+                    {kmById.has(item.id) ? `${formatKm(kmById.get(item.id) ?? 0)} · ` : ''}
+                    Buka {item.hours} · Gratis ongkir ≥ {money(item.freeShip)}
                   </small>
                 </span>
                 {active ? (
@@ -278,7 +304,7 @@ export default function LocationGate({
                 whileTap={tap}
                 transition={quick}
               >
-                Kosongkan & mulai
+                Kosongkan &amp; mulai
               </motion.button>
             </div>
           </div>

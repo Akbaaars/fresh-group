@@ -1,12 +1,14 @@
 import type { ApiMemberProfile } from './api';
 
+export type MemberTier = 'SILVER' | 'GOLD';
+
 export interface SessionMember {
   id: string;
   name: string;
   memberCode: string;
   phoneMasked: string;
   points: number;
-  tier?: string;
+  tier?: MemberTier;
   freshStar?: number;
   stamp?: number;
   /** Tanggal ISO (YYYY-MM-DD) sejak member terdaftar. */
@@ -20,6 +22,17 @@ export interface Session {
   member: SessionMember;
 }
 
+export function normalizeMemberTier(tier?: string): MemberTier {
+  if (tier && tier.toUpperCase().includes('GOLD')) {
+    return 'GOLD';
+  }
+  return 'SILVER';
+}
+
+export function memberTierLabel(tier?: string): 'Silver' | 'Gold' {
+  return normalizeMemberTier(tier) === 'GOLD' ? 'Gold' : 'Silver';
+}
+
 /** Memetakan profil member dari API ke bentuk sesi yang dipakai UI. */
 export function memberFromProfile(profile: ApiMemberProfile): SessionMember {
   return {
@@ -28,7 +41,7 @@ export function memberFromProfile(profile: ApiMemberProfile): SessionMember {
     memberCode: profile.member_code,
     phoneMasked: profile.phone_masked,
     points: profile.points_balance,
-    tier: profile.tier,
+    tier: normalizeMemberTier(profile.tier),
     freshStar: profile.fresh_star,
     stamp: profile.stamp,
     memberSince: profile.member_since,
