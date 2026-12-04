@@ -12,7 +12,30 @@ import { ApiError, fetchBranches, fetchMe } from './lib/api';
 import { branchFromApi, resolveBranchById } from './lib/mapping';
 import { readBranchPref, saveBranchPref } from './lib/branchPref';
 import { firstOf } from './lib/collections';
-import { displayMemberName, type Session } from './lib/session';
+import { money } from './lib/format';
+import { displayMemberName, memberTierLabel, type Session } from './lib/session';
+import {
+  loadPointMutations,
+  redeemRewardSchema,
+  savePointMutations,
+  type PointMutation,
+  type RewardCatalogItem,
+} from './features/loyalty-points/schema';
+import {
+  loadSavedAddresses,
+  loadUserProfile,
+  primaryAddressOf,
+  saveAddresses,
+  saveUserProfile,
+  type AddressInput,
+  type SavedAddress,
+  type UserProfileData,
+} from './features/user-settings/schema';
+import {
+  loadVoucherWallet,
+  saveVoucherWallet,
+  type VoucherWalletItem,
+} from './features/vouchers/schema';
 import { clearSession, loadSession, memberFromProfile, saveSession } from './lib/session';
 import type { StockState } from './lib/stock';
 import { isAvailable } from './lib/stock';
@@ -33,13 +56,15 @@ const OrdersScreen = lazy(() => import('./components/OrdersScreen'));
 const OwnerScreen = lazy(() => import('./components/OwnerScreen'));
 const PromoScreen = lazy(() => import('./components/PromoScreen'));
 const SearchScreen = lazy(() => import('./components/SearchScreen'));
-const AddressSheet = lazy(() => import('./components/sheets/AddressSheet'));
+const AddressBookSheet = lazy(() => import('./features/user-settings/AddressBookSheet'));
 const BranchSheet = lazy(() => import('./components/sheets/BranchSheet'));
 const FavoriteSheet = lazy(() => import('./components/sheets/FavoriteSheet'));
-const MemberSheet = lazy(() => import('./components/sheets/MemberSheet'));
+const LoyaltyPointsScreen = lazy(() => import('./features/loyalty-points/LoyaltyPointsScreen'));
 const NoticeSheet = lazy(() => import('./components/sheets/NoticeSheet'));
 const RoleSheet = lazy(() => import('./components/sheets/RoleSheet'));
-const ScanSheet = lazy(() => import('./components/sheets/ScanSheet'));
+const UnifiedScannerModal = lazy(() => import('./features/scanner/UnifiedScannerModal'));
+const UserProfileScreen = lazy(() => import('./features/user-settings/UserProfileScreen'));
+const VoucherWalletScreen = lazy(() => import('./features/vouchers/VoucherWalletScreen'));
 
 function ScreenFallback() {
   return (
@@ -66,6 +91,34 @@ function SheetFallback() {
 }
 
 const DEFAULT_BRANCH = firstOf(BRANCHES);
+const POINTS_DELTA_STORAGE_KEY = 'fresh-group.points-delta.v1';
+
+function formatIndoDate(date: Date): string {
+  return date.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+function loadPointsDelta(): number {
+  try {
+    const raw = window.localStorage.getItem(POINTS_DELTA_STORAGE_KEY);
+    if (!raw) return 0;
+    const value = Number(raw);
+    return Number.isFinite(value) ? Math.trunc(value) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function savePointsDelta(delta: number): void {
+  try {
+    window.localStorage.setItem(POINTS_DELTA_STORAGE_KEY, String(delta));
+  } catch {
+    // Abaikan jika penyimpanan lokal dibatasi browser.
+  }
+}
 
 type LogoutReason = 'manual' | 'expired';
 
@@ -94,12 +147,36 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
   const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [branches, setBranches] = useState<Branch[]>(BRANCHES);
+  const [userProfile, setUserProfile] = useState<UserProfileData>(() =>
+    loadUserProfile(displayMemberName(session.member.name)),
+  );
+  const [addresses, setAddresses] = useState<SavedAddress[]>(() => loadSavedAddresses());
+  const [walletVouchers, setWalletVouchers] = useState<VoucherWalletItem[]>(() =>
+    loadVoucherWallet(),
+  );
+  const [pointMutations, setPointMutations] = useState<PointMutation[]>(() => loadPointMutations());
+  const [pointsDelta, setPointsDelta] = useState<number>(() => loadPointsDelta());
+  const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
   const fallbackBranch = firstOf(branches);
   const branch = resolveBranchById(branches, branchId) ?? fallbackBranch;
   const adminBranch = resolveBranchById(branches, adminBranchId) ?? fallbackBranch;
   const showToast = (text: string) => setToast({ id: Date.now(), text });
+  const primaryAddress = useMemo(() => primaryAddressOf(addresses), [addresses]);
+  const activeVoucherCount = useMemo(
+    () => walletVouchers.filter((voucher) => voucher.status === 'active').length,
+    [walletVouchers],
+  );
+  const effectiveMember = useMemo(
+    () => ({
+      ...session.member,
+      name: userProfile.fullName,
+      points: Math.max(0, session.member.points + pointsDelta),
+      voucherCount: activeVoucherCount,
+    }),
+    [session.member, userProfile.fullName, pointsDelta, activeVoucherCount],
+  );
 
   useEffect(() => {
     let active = true;
@@ -211,13 +288,192 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
     showToast(`Selamat datang, ${displayMemberName(next.member.name)}.`);
   };
 
-  const handleOrderCreated = (result: CreateOrderResult) => {
+  const handleSaveProfile = (next: UserProfileData) => {
+    setUserProfile(next);
+    saveUserProfile(next);
+    showToast('Profil pengguna berhasil diperbarui.');
+  };
+
+  const handleAddAddress = (input: AddressInput, makePrimary: boolean) => {
+    const newItem: SavedAddress = {
+      id: `addr-${Date.now()}`,
+      ...input,
+      isPrimary: makePrimary,
+    };
+    setAddresses((current) => {
+      const base = makePrimary ? current.map((item) => ({ ...item, isPrimary: false })) : current;
+      const next = makePrimary ? [newItem, ...base] : [...base, newItem];
+      saveAddresses(next);
+      return next;
+    });
+    showToast(`Alamat "${input.label}" berhasil ditambahkan.`);
+  };
+
+  const handleUpdateAddress = (id: string, input: AddressInput) => {
+    setAddresses((current) => {
+      const next = current.map((item) => (item.id === id ? { ...item, ...input } : item));
+      saveAddresses(next);
+      return next;
+    });
+    showToast(`Alamat "${input.label}" berhasil diperbarui.`);
+  };
+
+  const handleRemoveAddress = (id: string) => {
+    setAddresses((current) => {
+      if (current.length <= 1) return current;
+      const filtered = current.filter((item) => item.id !== id);
+      const hasPrimary = filtered.some((item) => item.isPrimary);
+      const next = hasPrimary
+        ? filtered
+        : filtered.map((item, index) => ({ ...item, isPrimary: index === 0 }));
+      saveAddresses(next);
+      return next;
+    });
+    showToast('Alamat berhasil dihapus.');
+  };
+
+  const handleSetPrimaryAddress = (id: string) => {
+    setAddresses((current) => {
+      const next = current.map((item) => ({ ...item, isPrimary: item.id === id }));
+      saveAddresses(next);
+      return next;
+    });
+    showToast('Alamat utama pengiriman diperbarui.');
+  };
+
+  const handleApplyVoucher = (voucher: VoucherWalletItem) => {
+    setAppliedVoucherCode(voucher.code);
+    showToast(`Voucher ${voucher.code} dipasang untuk checkout.`);
+  };
+
+  const handleRedeemPoints = (
+    reward: RewardCatalogItem,
+  ): { ok: true; voucherCode: string } | { ok: false; error: string } => {
+    const validation = redeemRewardSchema.safeParse({
+      rewardId: reward.id,
+      pointsCost: reward.pointsCost,
+      currentPoints: effectiveMember.points,
+    });
+    if (!validation.success) {
+      return {
+        ok: false,
+        error: validation.error.issues[0]?.message ?? 'Saldo Fresh Poin Anda belum mencukupi.',
+      };
+    }
+
+    const suffix = String(Date.now()).slice(-4);
+    const voucherCode = `${reward.codePrefix}-${suffix}`;
+    const expiryDate = new Date();
+    expiryDate.setDate(expiryDate.getDate() + 30);
+
+    const newVoucher: VoucherWalletItem = {
+      id: `vw-poin-${Date.now()}`,
+      code: voucherCode,
+      title: reward.title,
+      description: reward.description,
+      kind: reward.kind,
+      value: reward.value,
+      minSpend: reward.minSpend,
+      validUntil: formatIndoDate(expiryDate),
+      status: 'active',
+      terms: [
+        reward.minSpend > 0
+          ? `Minimal belanja ${money(reward.minSpend)} sebelum ongkos kirim.`
+          : 'Berlaku tanpa minimal belanja di semua cabang aktif.',
+        reward.kind === 'shipping'
+          ? 'Berlaku untuk pesanan dengan metode Antar ke alamat.'
+          : 'Berlaku untuk pesanan Antar ke alamat maupun Ambil di toko.',
+        'Hasil penukaran Fresh Poin, dapat dipakai satu kali saat checkout.',
+      ],
+      source: 'tukar_poin',
+    };
+
+    setWalletVouchers((current) => {
+      const next = [newVoucher, ...current];
+      saveVoucherWallet(next);
+      return next;
+    });
+
+    setPointsDelta((current) => {
+      const next = current - reward.pointsCost;
+      savePointsDelta(next);
+      return next;
+    });
+
+    const newMutation: PointMutation = {
+      id: `pm-${Date.now()}`,
+      type: 'redeem',
+      amount: reward.pointsCost,
+      dateLabel: formatIndoDate(new Date()),
+      title: `Tukar Poin · ${reward.title}`,
+      description: `Voucher ${voucherCode} ditambahkan ke Dompet Voucher.`,
+    };
+
+    setPointMutations((current) => {
+      const next = [newMutation, ...current];
+      savePointMutations(next);
+      return next;
+    });
+
+    showToast(`Voucher ${voucherCode} berhasil ditukar dan siap dipakai.`);
+    return { ok: true, voucherCode };
+  };
+
+  const handleOrderCreated = (
+    result: CreateOrderResult,
+    context?: { usedVoucherCode: string | null; pointsUsed: number },
+  ) => {
     setCart({});
     onSession({
       ...session,
       member: { ...session.member, points: result.member.points_balance },
     });
     setProfileSynced(false);
+
+    if (context?.usedVoucherCode) {
+      const usedCode = context.usedVoucherCode;
+      const usedDate = formatIndoDate(new Date());
+      setWalletVouchers((current) => {
+        const next = current.map((voucher) =>
+          voucher.code === usedCode
+            ? { ...voucher, status: 'used' as const, usedAt: usedDate }
+            : voucher,
+        );
+        saveVoucherWallet(next);
+        return next;
+      });
+      if (appliedVoucherCode === usedCode) setAppliedVoucherCode(null);
+    }
+
+    const mutationsToAdd: PointMutation[] = [];
+    if (context?.pointsUsed && context.pointsUsed > 0) {
+      mutationsToAdd.push({
+        id: `pm-use-${Date.now()}`,
+        type: 'redeem',
+        amount: context.pointsUsed,
+        dateLabel: formatIndoDate(new Date()),
+        title: `Potongan Checkout · ${result.order.order_number}`,
+        description: 'Penggunaan saldo Fresh Poin saat checkout pesanan.',
+      });
+    }
+    if (result.order.points_earned > 0) {
+      mutationsToAdd.push({
+        id: `pm-earn-${Date.now() + 1}`,
+        type: 'earn',
+        amount: result.order.points_earned,
+        dateLabel: formatIndoDate(new Date()),
+        title: `Poin Pesanan · ${result.order.order_number}`,
+        description: `Tambahan Fresh Poin dari belanja di ${branch.name}.`,
+      });
+    }
+    if (mutationsToAdd.length > 0) {
+      setPointMutations((current) => {
+        const next = [...mutationsToAdd, ...current];
+        savePointMutations(next);
+        return next;
+      });
+    }
+
     showToast(`Pesanan ${result.order.order_number} berhasil dibuat.`);
   };
 
@@ -397,10 +653,12 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
                 fulfillment={fulfillment}
                 cart={cart}
                 availability={availability}
-                member={session.member}
+                member={effectiveMember}
                 onAdd={add}
                 onDec={dec}
                 onOpenMember={() => setSheet('member')}
+                onOpenPoints={() => setSheet('points')}
+                onOpenVouchers={() => setSheet('vouchers')}
                 onLogin={() => setSheet('login')}
                 onNavigate={navigate}
                 onCategory={openCategory}
@@ -417,6 +675,7 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
                 onClearRecent={() => setRecentSearches([])}
                 onBack={() => navigate(returnTo)}
                 onOpenCart={openCheckout}
+                onOpenScan={() => setSheet('scan')}
                 onAdd={add}
                 onDec={dec}
                 onCategory={openCategory}
@@ -451,11 +710,12 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
                 onDec={dec}
                 initialTab={promoEntryTab}
                 onShop={() => navigate('belanja')}
+                onOpenWallet={() => setSheet('vouchers')}
                 onToast={showToast}
               />
             ) : screen === 'orders' ? (
               <OrdersScreen
-                session={session}
+                session={{ ...session, member: effectiveMember }}
                 onLogin={() => setSheet('login')}
                 onShop={() => navigate('belanja')}
                 onOpenMember={() => setSheet('member')}
@@ -465,7 +725,13 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
                 branch={branch}
                 fulfillment={fulfillment}
                 cart={cart}
-                session={session}
+                session={{ ...session, member: effectiveMember }}
+                primaryAddress={primaryAddress}
+                onEditAddress={() => setSheet('address')}
+                walletVouchers={walletVouchers}
+                appliedVoucherCode={appliedVoucherCode}
+                onAppliedVoucherChange={setAppliedVoucherCode}
+                onOpenVoucherWallet={() => setSheet('vouchers')}
                 onFulfillment={changeFulfillment}
                 onLogin={() => setSheet('login')}
                 onBack={() => navigate(returnTo)}
@@ -476,9 +742,13 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             ) : (
               <AccountScreen
                 routineCount={routineLists.length}
-                member={session.member}
+                member={effectiveMember}
+                primaryAddress={`${primaryAddress.label} · ${primaryAddress.streetDetail}`}
                 onOpenAddress={() => setSheet('address')}
+                onOpenProfile={() => setSheet('profile')}
                 onOpenMember={() => setSheet('member')}
+                onOpenPoints={() => setSheet('points')}
+                onOpenVouchers={() => setSheet('vouchers')}
                 onOpenPromo={openVouchers}
                 onOpenShop={() => navigate('belanja')}
                 onOpenOrders={() => navigate('orders')}
@@ -534,11 +804,14 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             />
           ) : null}
           {role === 'customer' && sheet === 'scan' ? (
-            <ScanSheet
-              key="scan"
+            <UnifiedScannerModal
+              key="scanner-price"
+              initialTab="price"
               branch={branch}
               availability={availability}
+              member={effectiveMember}
               onAdd={add}
+              onLogin={() => setSheet('login')}
               onToast={showToast}
               onClose={() => setSheet(null)}
             />
@@ -570,18 +843,58 @@ function CustomerApp({ session, onSession, onLogout }: CustomerAppProps) {
             />
           ) : null}
           {role === 'customer' && sheet === 'member' ? (
-            <MemberSheet
-              key="member"
-              member={session.member}
+            <UnifiedScannerModal
+              key="scanner-member"
+              initialTab="member"
+              branch={branch}
+              availability={availability}
+              member={effectiveMember}
+              onAdd={add}
               onLogin={() => setSheet('login')}
+              onToast={showToast}
+              onClose={() => setSheet(null)}
+            />
+          ) : null}
+          {role === 'customer' && sheet === 'profile' ? (
+            <UserProfileScreen
+              key="profile"
+              profile={userProfile}
+              memberCode={effectiveMember.memberCode}
+              tierLabel={memberTierLabel(effectiveMember.tier)}
+              onSave={handleSaveProfile}
               onClose={() => setSheet(null)}
             />
           ) : null}
           {role === 'customer' && sheet === 'address' ? (
-            <AddressSheet
+            <AddressBookSheet
               key="address"
-              member={session.member}
-              onLogin={() => setSheet('login')}
+              addresses={addresses}
+              defaultRecipient={userProfile.fullName}
+              defaultWhatsapp={userProfile.whatsapp}
+              onAdd={handleAddAddress}
+              onUpdate={handleUpdateAddress}
+              onRemove={handleRemoveAddress}
+              onSetPrimary={handleSetPrimaryAddress}
+              onClose={() => setSheet(null)}
+            />
+          ) : null}
+          {role === 'customer' && sheet === 'vouchers' ? (
+            <VoucherWalletScreen
+              key="vouchers"
+              vouchers={walletVouchers}
+              appliedVoucherCode={appliedVoucherCode}
+              onApplyVoucher={handleApplyVoucher}
+              onOpenPointsExchange={() => setSheet('points')}
+              onClose={() => setSheet(null)}
+            />
+          ) : null}
+          {role === 'customer' && sheet === 'points' ? (
+            <LoyaltyPointsScreen
+              key="points"
+              pointsBalance={effectiveMember.points}
+              mutations={pointMutations}
+              onRedeem={handleRedeemPoints}
+              onOpenVouchers={() => setSheet('vouchers')}
               onClose={() => setSheet(null)}
             />
           ) : null}

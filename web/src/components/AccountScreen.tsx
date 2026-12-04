@@ -21,8 +21,12 @@ import { displayMemberName, memberTierLabel, type SessionMember } from '../lib/s
 interface AccountScreenProps {
   routineCount: number;
   member: SessionMember | null;
+  primaryAddress?: string;
   onOpenAddress: () => void;
+  onOpenProfile?: () => void;
   onOpenMember: () => void;
+  onOpenPoints?: () => void;
+  onOpenVouchers?: () => void;
   onOpenPromo: () => void;
   onOpenShop: () => void;
   onOpenOrders: () => void;
@@ -34,8 +38,12 @@ interface AccountScreenProps {
 export default function AccountScreen({
   routineCount,
   member,
+  primaryAddress,
   onOpenAddress,
+  onOpenProfile,
   onOpenMember,
+  onOpenPoints,
+  onOpenVouchers,
   onOpenPromo,
   onOpenShop,
   onOpenOrders,
@@ -59,14 +67,14 @@ export default function AccountScreen({
       value: member ? member.points.toLocaleString('id-ID') : '—',
       Icon: Coins,
       loyalty: true,
-      onClick: member ? onOpenMember : onLogin,
+      onClick: member ? (onOpenPoints ?? onOpenMember) : onLogin,
     },
     {
       label: 'Voucher',
       value: member ? String(vouchers) : '—',
       Icon: Ticket,
       loyalty: true,
-      onClick: onOpenPromo,
+      onClick: member ? (onOpenVouchers ?? onOpenPromo) : onOpenPromo,
     },
     {
       label: 'Belanja Rutin',
@@ -91,10 +99,10 @@ export default function AccountScreen({
           <button
             className="profile-row"
             type="button"
-            onClick={member ? onOpenMember : onLogin}
+            onClick={member ? (onOpenProfile ?? onOpenMember) : onLogin}
             aria-label={
               member
-                ? `Buka kartu member ${displayMemberName(member.name)}`
+                ? `Ubah profil ${displayMemberName(member.name)}`
                 : 'Masuk ke akun member Fresh'
             }
           >
@@ -184,11 +192,19 @@ export default function AccountScreen({
                 </span>
                 <span className="m-text">
                   Alamat Pengiriman
-                  <small>{member ? MEMBER.address : 'Masuk untuk melihat alamat pengiriman'}</small>
+                  <small>
+                    {member
+                      ? (primaryAddress ?? MEMBER.address)
+                      : 'Masuk untuk melihat alamat pengiriman'}
+                  </small>
                 </span>
                 <ChevronRight className="m-chev" size={19} aria-hidden="true" />
               </button>
-              <button className="menu-row" type="button" onClick={onOpenPromo}>
+              <button
+                className="menu-row"
+                type="button"
+                onClick={member ? (onOpenVouchers ?? onOpenPromo) : onOpenPromo}
+              >
                 <span className="m-ico">
                   <Ticket size={21} aria-hidden="true" />
                 </span>
@@ -242,16 +258,20 @@ export default function AccountScreen({
                 </span>
                 <span className="menu-soon">Menyusul</span>
               </div>
-              <div className="menu-row is-static">
+              <button
+                className="menu-row"
+                type="button"
+                onClick={member ? (onOpenProfile ?? onOpenMember) : onLogin}
+              >
                 <span className="m-ico">
                   <Settings size={21} aria-hidden="true" />
                 </span>
                 <span className="m-text">
                   Pengaturan akun
-                  <small>Profil, keamanan, dan notifikasi</small>
+                  <small>Profil, nomor WhatsApp, dan data member Anda</small>
                 </span>
-                <span className="menu-soon">Menyusul</span>
-              </div>
+                <ChevronRight className="m-chev" size={19} aria-hidden="true" />
+              </button>
               <button className="menu-row" type="button" onClick={onOpenRoles}>
                 <span className="m-ico">
                   <PanelsTopLeft size={21} aria-hidden="true" />

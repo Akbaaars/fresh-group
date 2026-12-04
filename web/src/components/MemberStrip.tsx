@@ -9,16 +9,26 @@ import {
 interface MemberStripProps {
   member: SessionMember | null;
   onOpenMember: () => void;
+  onOpenPoints?: () => void;
+  onOpenVouchers?: () => void;
   onLogin: () => void;
 }
 
-export default function MemberStrip({ member, onOpenMember, onLogin }: MemberStripProps) {
+export default function MemberStrip({
+  member,
+  onOpenMember,
+  onOpenPoints,
+  onOpenVouchers,
+  onLogin,
+}: MemberStripProps) {
   const displayName = member ? displayMemberName(member.name) : null;
   const firstName = displayName?.split(' ')[0] ?? null;
   const tierCode = normalizeMemberTier(member?.tier);
   const tierLabel = memberTierLabel(member?.tier);
   const vouchers = member ? (member.voucherCount ?? 0) : null;
   const openMemberOrLogin = member ? onOpenMember : onLogin;
+  const openPointsOrLogin = member ? (onOpenPoints ?? onOpenMember) : onLogin;
+  const openVouchersOrLogin = member ? (onOpenVouchers ?? onOpenMember) : onLogin;
   const topClass = `member-top ${tierCode === 'SILVER' ? 'member-top--silver' : 'member-top--gold'}`;
 
   return (
@@ -53,7 +63,7 @@ export default function MemberStrip({ member, onOpenMember, onLogin }: MemberStr
         <button
           className="member-pill"
           type="button"
-          onClick={openMemberOrLogin}
+          onClick={openPointsOrLogin}
           aria-label={`Fresh Poin: ${member ? member.points.toLocaleString('id-ID') : 'Masuk untuk lihat'}`}
         >
           <span className="member-pill-label">Fresh Poin</span>
@@ -67,7 +77,7 @@ export default function MemberStrip({ member, onOpenMember, onLogin }: MemberStr
         <button
           className="member-pill"
           type="button"
-          onClick={openMemberOrLogin}
+          onClick={openVouchersOrLogin}
           aria-label={`Voucher: ${vouchers !== null ? vouchers : 'Masuk untuk lihat'}`}
         >
           <span className="member-pill-label">Voucher</span>

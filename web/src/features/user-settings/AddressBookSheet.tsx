@@ -1,0 +1,340 @@
+import { useState, type FormEvent } from 'react';
+import { motion } from 'framer-motion';
+import { Check, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { spring } from '../../lib/motion';
+import { addressInputSchema, type AddressInput, type SavedAddress } from './schema';
+
+interface AddressBookSheetProps {
+  addresses: readonly SavedAddress[];
+  defaultRecipient: string;
+  defaultWhatsapp: string;
+  onAdd: (input: AddressInput, makePrimary: boolean) => void;
+  onUpdate: (id: string, input: AddressInput) => void;
+  onRemove: (id: string) => void;
+  onSetPrimary: (id: string) => void;
+  onClose: () => void;
+}
+
+const LABEL_PRESETS = ['Rumah', 'Kantor', 'Apartemen', 'Lainnya'] as const;
+
+type FormErrors = Partial<Record<keyof AddressInput, string>>;
+
+export default function AddressBookSheet({
+  addresses,
+  defaultRecipient,
+  defaultWhatsapp,
+  onAdd,
+  onUpdate,
+  onRemove,
+  onSetPrimary,
+  onClose,
+}: AddressBookSheetProps) {
+  const [mode, setMode] = useState<'list' | 'create' | 'edit'>('list');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [label, setLabel] = useState('Rumah');
+  const [recipientName, setRecipientName] = useState(defaultRecipient);
+  const [whatsapp, setWhatsapp] = useState(defaultWhatsapp);
+  const [city, setCity] = useState('Jambi');
+  const [streetDetail, setStreetDetail] = useState('');
+  const [makePrimary, setMakePrimary] = useState(true);
+  const [errors, setErrors] = useState<FormErrors>({});
+
+  const openCreate = () => {
+    setMode('create');
+    setEditingId(null);
+    setLabel('Rumah');
+    setRecipientName(defaultRecipient);
+    setWhatsapp(defaultWhatsapp);
+    setCity('Jambi');
+    setStreetDetail('');
+    setMakePrimary(false);
+    setErrors({});
+  };
+
+  const openEdit = (item: SavedAddress) => {
+    setMode('edit');
+    setEditingId(item.id);
+    setLabel(item.label);
+    setRecipientName(item.recipientName);
+    setWhatsapp(item.whatsapp);
+    setCity(item.city);
+    setStreetDetail(item.streetDetail);
+    setMakePrimary(item.isPrimary);
+    setErrors({});
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const parsed = addressInputSchema.safeParse({
+      label,
+      recipientName,
+      whatsapp,
+      city,
+      streetDetail,
+    });
+    if (!parsed.success) {
+      const nextErrors: FormErrors = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof AddressInput | undefined;
+        if (key && !nextErrors[key]) nextErrors[key] = issue.message;
+      }
+      setErrors(nextErrors);
+      return;
+    }
+    setErrors({});
+    if (mode === 'edit' && editingId) {
+      onUpdate(editingId, parsed.data);
+    } else {
+      onAdd(parsed.data, makePrimary);
+    }
+    setMode('list');
+  };
+
+  return (
+    <div className="sheet-layer">
+      <motion.button
+        className="sheet-scrim"
+        type="button"
+        onClick={onClose}
+        aria-label="Tutup buku alamat"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.18 }}
+      />
+      <motion.div
+        className="sheet-panel feature-sheet-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="address-book-title"
+        initial={{ y: 36, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 28, opacity: 0 }}
+        transition={spring}
+      >
+        <div className="sheet-grab" aria-hidden="true" />
+        <div className="sheet-head">
+          <div>
+            <h2 id="address-book-title">
+              {mode === 'list'
+                ? 'Buku Alamat Anda'
+                : mode === 'create'
+                  ? 'Tambah Alamat Baru'
+                  : 'Ubah Alamat'}
+            </h2>
+            <p>
+              {mode === 'list'
+                ? 'Pilih Alamat Utama untuk digunakan secara otomatis saat pengiriman pesanan.'
+                : 'Lengkapi detail penerima dan patokan jalan agar kurir mudah menemukan lokasi Anda.'}
+            </p>
+          </div>
+          <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="sheet-body feature-sheet-body">
+          {mode === 'list' ? (
+            <>
+              <div className="feature-address-list">
+                {addresses.map((item) => (
+                  <article
+                    key={item.id}
+                    className={`feature-address-card${item.isPrimary ? ' is-primary' : ''}`}
+                  >
+                    <div className="feature-address-top">
+                      <div className="feature-address-title">
+                        <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                        <strong>{item.label}</strong>
+                        {item.isPrimary ? (
+                          <span className="feature-primary-badge">Alamat Utama</span>
+                        ) : null}
+                      </div>
+                      <div className="feature-address-icons">
+                        <button
+                          className="feature-icon-action"
+                          type="button"
+                          onClick={() => openEdit(item)}
+                          aria-label={`Ubah alamat ${item.label}`}
+                        >
+                          <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                        {addresses.length > 1 ? (
+                          <button
+                            className="feature-icon-action is-danger"
+                            type="button"
+                            onClick={() => onRemove(item.id)}
+                            aria-label={`Hapus alamat ${item.label}`}
+                          >
+                            <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <p className="feature-address-recipient">
+                      <strong>{item.recipientName}</strong> ·{' '}
+                      <span className="tabular">{item.whatsapp}</span>
+                    </p>
+                    <p className="feature-address-detail">
+                      {item.streetDetail} · {item.city}
+                    </p>
+
+                    {!item.isPrimary ? (
+                      <button
+                        className="feature-set-primary-btn"
+                        type="button"
+                        onClick={() => onSetPrimary(item.id)}
+                      >
+                        <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Jadikan Alamat Utama</span>
+                      </button>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+
+              <button className="btn-primary btn-block" type="button" onClick={openCreate}>
+                <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>Tambah Alamat Baru</span>
+              </button>
+            </>
+          ) : (
+            <form className="feature-form" onSubmit={handleSubmit} noValidate>
+              <div className="feature-field">
+                <span className="field-label">Label Alamat</span>
+                <div className="city-chips" role="group" aria-label="Pilihan label alamat">
+                  {LABEL_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={`chip${label === preset ? ' is-active' : ''}`}
+                      onClick={() => setLabel(preset)}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  id="addr-label"
+                  className="field-input"
+                  type="text"
+                  value={label}
+                  onChange={(event) => setLabel(event.target.value)}
+                  placeholder="Contoh: Rumah, Kantor"
+                  aria-label="Label alamat"
+                />
+                {errors.label ? (
+                  <p className="feature-field-error" role="alert">
+                    {errors.label}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="feature-field">
+                <label className="field-label" htmlFor="addr-recipient">
+                  Nama Penerima
+                </label>
+                <input
+                  id="addr-recipient"
+                  className="field-input"
+                  type="text"
+                  value={recipientName}
+                  onChange={(event) => setRecipientName(event.target.value)}
+                  placeholder="Nama penerima paket"
+                />
+                {errors.recipientName ? (
+                  <p className="feature-field-error" role="alert">
+                    {errors.recipientName}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="feature-field">
+                <label className="field-label" htmlFor="addr-whatsapp">
+                  Nomor WhatsApp
+                </label>
+                <input
+                  id="addr-whatsapp"
+                  className="field-input tabular"
+                  type="tel"
+                  inputMode="tel"
+                  value={whatsapp}
+                  onChange={(event) => setWhatsapp(event.target.value)}
+                  placeholder="0812-xxxx-xxxx"
+                />
+                {errors.whatsapp ? (
+                  <p className="feature-field-error" role="alert">
+                    {errors.whatsapp}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="feature-field">
+                <label className="field-label" htmlFor="addr-city">
+                  Kota / Wilayah
+                </label>
+                <input
+                  id="addr-city"
+                  className="field-input"
+                  type="text"
+                  value={city}
+                  onChange={(event) => setCity(event.target.value)}
+                  placeholder="Contoh: Jambi"
+                />
+                {errors.city ? (
+                  <p className="feature-field-error" role="alert">
+                    {errors.city}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="feature-field">
+                <label className="field-label" htmlFor="addr-street">
+                  Detail Jalan &amp; Patokan
+                </label>
+                <textarea
+                  id="addr-street"
+                  className="checkout-note"
+                  rows={3}
+                  value={streetDetail}
+                  onChange={(event) => setStreetDetail(event.target.value)}
+                  placeholder="Nama jalan, nomor rumah, RT/RW, dan patokan terdekat"
+                />
+                {errors.streetDetail ? (
+                  <p className="feature-field-error" role="alert">
+                    {errors.streetDetail}
+                  </p>
+                ) : null}
+              </div>
+
+              {mode === 'create' ? (
+                <label className="feature-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={makePrimary}
+                    onChange={(event) => setMakePrimary(event.target.checked)}
+                  />
+                  <span>Jadikan sebagai Alamat Utama saat checkout</span>
+                </label>
+              ) : null}
+
+              <div className="feature-form-row">
+                <button
+                  className="feature-btn-secondary"
+                  type="button"
+                  onClick={() => setMode('list')}
+                >
+                  Kembali
+                </button>
+                <button className="btn-primary" type="submit">
+                  {mode === 'create' ? 'Simpan Alamat' : 'Perbarui Alamat'}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+}

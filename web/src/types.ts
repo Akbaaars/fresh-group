@@ -14,4 +14,7 @@ export type Sheet =
   | 'scan'
   | 'favorites'
   | 'notices'
+  | 'profile'
+  | 'vouchers'
+  | 'points'
   | null;

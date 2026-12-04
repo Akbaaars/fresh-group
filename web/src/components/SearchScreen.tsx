@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Clock3,
+  ScanLine,
   Search,
   ShoppingBasket,
   ShoppingCart,
@@ -46,6 +47,7 @@ interface SearchScreenProps {
   onClearRecent: () => void;
   onBack: () => void;
   onOpenCart: () => void;
+  onOpenScan?: () => void;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onCategory: (category: string) => void;
@@ -63,6 +65,7 @@ export default function SearchScreen({
   onClearRecent,
   onBack,
   onOpenCart,
+  onOpenScan,
   onAdd,
   onDec,
   onCategory,
@@ -120,6 +123,17 @@ export default function SearchScreen({
                 </button>
               ) : null}
             </form>
+            {onOpenScan ? (
+              <button
+                className="search-cart"
+                type="button"
+                onClick={onOpenScan}
+                aria-label="Pindai barcode produk"
+                title="Cek harga barcode"
+              >
+                <ScanLine size={17} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            ) : null}
             <button
               className="search-cart"
               type="button"

@@ -30,6 +30,7 @@ interface PromoScreenProps {
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onShop: () => void;
+  onOpenWallet?: () => void;
   onToast: (message: string) => void;
 }
 
@@ -54,6 +55,7 @@ export default function PromoScreen({
   onAdd,
   onDec,
   onShop,
+  onOpenWallet,
   onToast,
 }: PromoScreenProps) {
   const [tab, setTab] = useState<PromoTab>(initialTab);
@@ -348,9 +350,16 @@ export default function PromoScreen({
           <div className="promo-head">
             <div>
               <h2>Voucher</h2>
-              <p>Voucher akun Anda. Salin kode, lalu pilih saat membuat pesanan.</p>
+              <p>Voucher akun Anda. Pilih dari dompet voucher atau salin kode saat checkout.</p>
             </div>
-            <span className="promo-pill">{vouchers.length} kode</span>
+            <div className="feature-promo-actions">
+              <span className="promo-pill">{vouchers.length} kode</span>
+              {onOpenWallet ? (
+                <button className="feature-btn-ghost" type="button" onClick={onOpenWallet}>
+                  Dompet Voucher
+                </button>
+              ) : null}
+            </div>
           </div>
 
           {voucherError ? (

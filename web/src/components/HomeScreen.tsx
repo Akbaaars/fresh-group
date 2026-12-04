@@ -48,6 +48,8 @@ interface HomeScreenProps {
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onOpenMember: () => void;
+  onOpenPoints?: () => void;
+  onOpenVouchers?: () => void;
   onLogin: () => void;
   onNavigate: (screen: Screen) => void;
   onCategory: (category: string) => void;
@@ -62,6 +64,8 @@ export default function HomeScreen({
   onAdd,
   onDec,
   onOpenMember,
+  onOpenPoints,
+  onOpenVouchers,
   onLogin,
   onNavigate,
   onCategory,
@@ -74,7 +78,13 @@ export default function HomeScreen({
     <main className="app-main home-main">
       <div className="home-band">
         <div className="app-container">
-          <MemberStrip member={member} onOpenMember={onOpenMember} onLogin={onLogin} />
+          <MemberStrip
+            member={member}
+            onOpenMember={onOpenMember}
+            onOpenPoints={onOpenPoints}
+            onOpenVouchers={onOpenVouchers}
+            onLogin={onLogin}
+          />
         </div>
       </div>
 

@@ -20,6 +20,8 @@ import {
   X,
 } from 'lucide-react';
 import type { Branch, Voucher } from '../data/seed';
+import type { SavedAddress } from '../features/user-settings/schema';
+import type { VoucherWalletItem } from '../features/vouchers/schema';
 import { MEMBER, PRODUCTS, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
 import {
   apiErrorMessage,
@@ -122,12 +124,21 @@ interface CheckoutScreenProps {
   fulfillment: Fulfillment;
   cart: Record<string, number>;
   session: Session | null;
+  primaryAddress?: SavedAddress;
+  onEditAddress?: () => void;
+  walletVouchers?: readonly VoucherWalletItem[];
+  appliedVoucherCode?: string | null;
+  onAppliedVoucherChange?: (code: string | null) => void;
+  onOpenVoucherWallet?: () => void;
   onFulfillment: (fulfillment: Fulfillment) => void;
   onLogin: () => void;
   onBack: () => void;
   onShop: () => void;
   onOrders: () => void;
-  onOrderCreated: (result: CreateOrderResult) => void;
+  onOrderCreated: (
+    result: CreateOrderResult,
+    context?: { usedVoucherCode: string | null; pointsUsed: number },
+  ) => void;
 }
 
 export default function CheckoutScreen({
@@ -135,6 +146,12 @@ export default function CheckoutScreen({
   fulfillment,
   cart,
   session,
+  primaryAddress,
+  onEditAddress,
+  walletVouchers,
+  appliedVoucherCode,
+  onAppliedVoucherChange,
+  onOpenVoucherWallet,
   onFulfillment,
   onLogin,
   onBack,
@@ -146,7 +163,15 @@ export default function CheckoutScreen({
   const [slots] = useState<Slot[]>(buildSlots);
   const [slotId, setSlotId] = useState('');
   const [payment, setPayment] = useState<Payment>('qris');
-  const [voucherCode, setVoucherCode] = useState<string | null>(null);
+  const [localVoucherCode, setLocalVoucherCode] = useState<string | null>(null);
+  const voucherCode = appliedVoucherCode !== undefined ? appliedVoucherCode : localVoucherCode;
+  const setVoucherCode = (next: string | null) => {
+    if (onAppliedVoucherChange) {
+      onAppliedVoucherChange(next);
+    } else {
+      setLocalVoucherCode(next);
+    }
+  };
   const [usePoints, setUsePoints] = useState(false);
   const [note, setNote] = useState('');
   const [review, setReview] = useState(false);
@@ -173,7 +198,24 @@ export default function CheckoutScreen({
   const tebusBlocked = hasTebus && regularSubtotal < TEBUS_MIN_SPEND;
   const shipping = pickup ? 0 : subtotal >= branch.freeShip ? 0 : branch.deliveryFee;
 
-  const selectedVoucher = VOUCHERS.find((voucher) => voucher.code === voucherCode) ?? null;
+  const availableVouchers = useMemo<Array<Voucher & { source: 'bawaan' | 'tukar_poin' }>>(() => {
+    if (!walletVouchers) {
+      return VOUCHERS.map((voucher) => ({ ...voucher, source: 'bawaan' }));
+    }
+    return walletVouchers
+      .filter((voucher) => voucher.status === 'active')
+      .map((voucher) => ({
+        code: voucher.code,
+        title: voucher.title,
+        description: voucher.description,
+        minSpend: voucher.minSpend,
+        validUntil: voucher.validUntil,
+        kind: voucher.kind,
+        value: voucher.value,
+        source: voucher.source,
+      }));
+  }, [walletVouchers]);
+  const selectedVoucher = availableVouchers.find((voucher) => voucher.code === voucherCode) ?? null;
   const voucherEligible = (voucher: Voucher) =>
     voucher.kind === 'fixed' ? subtotal >= voucher.minSpend : !pickup;
   const voucherDiscount =
@@ -199,6 +241,15 @@ export default function CheckoutScreen({
   const memberName = session
     ? displayMemberName(session.member.name)
     : displayMemberName(MEMBER.name);
+  const effectiveAddress = primaryAddress ?? {
+    id: 'addr-default',
+    label: 'Rumah',
+    recipientName: memberName,
+    whatsapp: MEMBER.phone,
+    city: 'Jambi',
+    streetDetail: MEMBER.address,
+    isPrimary: true,
+  };
 
   const activeSlot = slots.find((slot) => slot.id === slotId) ?? firstOf(slots);
   const paymentLabel = PAYMENTS.find((method) => method.id === payment)?.label ?? '';
@@ -240,10 +291,13 @@ export default function CheckoutScreen({
       const payload: CreateOrderPayload = {
         branch_id: branchApiId(branch.id),
         fulfillment_type: fulfillment,
-        delivery_address: pickup ? undefined : MEMBER.address,
+        delivery_address: pickup ? undefined : effectiveAddress.streetDetail,
         delivery_slot: `${activeSlot.dateLabel} · ${activeSlot.time}`,
         payment_method: PAYMENT_TO_API[payment],
-        voucher_code: voucherCode ?? undefined,
+        voucher_code:
+          selectedVoucher && selectedVoucher.source !== 'tukar_poin'
+            ? selectedVoucher.code
+            : undefined,
         use_points: usePoints && pointsBalance > 0,
         items: items.map(({ product, qty }, index) => ({
           product_id: productApiId(product.id),
@@ -253,7 +307,10 @@ export default function CheckoutScreen({
       };
       const result = await createOrder(session.token, payload, idempotencyKey);
       setCreatedOrder(result.order);
-      onOrderCreated(result);
+      onOrderCreated(result, {
+        usedVoucherCode: selectedVoucher?.code ?? null,
+        pointsUsed: pointsDiscount,
+      });
       setReview(false);
       window.scrollTo(0, 0);
     } catch (cause) {
@@ -456,20 +513,26 @@ export default function CheckoutScreen({
                   </span>
                   <div>
                     <strong>
-                      {pickup ? `Fresh Swalayan ${branch.name}` : `Rumah · ${memberName}`}
+                      {pickup
+                        ? `Fresh Swalayan ${branch.name}`
+                        : `${effectiveAddress.label} · ${effectiveAddress.recipientName}`}
                     </strong>
                     <p>
                       {pickup
                         ? `${branch.address} · Buka ${branch.hours}`
-                        : `${MEMBER.phone} · ${MEMBER.address}`}
+                        : `${effectiveAddress.whatsapp} · ${effectiveAddress.streetDetail}`}
                     </p>
                   </div>
                 </div>
                 {pickup ? null : (
-                  <p className="field-hint">
-                    Alamat utama akun Anda.
-                    {branch.city !== 'Jambi' ? '; alamat terdaftar di Kota Jambi' : ''}.
-                  </p>
+                  <div className="feature-co-addr-foot">
+                    <p className="field-hint">Alamat utama akun Anda ({effectiveAddress.city}).</p>
+                    {onEditAddress ? (
+                      <button className="text-link" type="button" onClick={onEditAddress}>
+                        Ubah alamat
+                      </button>
+                    ) : null}
+                  </div>
                 )}
               </section>
 
@@ -558,7 +621,7 @@ export default function CheckoutScreen({
                       <Truck size={13} aria-hidden="true" />
                       <span>
                         {selectedVoucher?.kind === 'shipping' && shippingFree ? (
-                          <strong>Ongkir gratis via ONGKIRGRATIS</strong>
+                          <strong>Ongkir gratis via {selectedVoucher.code}</strong>
                         ) : shippingFree ? (
                           <strong>Gratis ongkir aktif</strong>
                         ) : (
@@ -602,10 +665,17 @@ export default function CheckoutScreen({
                 </div>
 
                 <div className="sum-block">
-                  <span className="sum-block-title">
-                    <Ticket size={12} aria-hidden="true" />
-                    Voucher
-                  </span>
+                  <div className="feature-co-voucher-head">
+                    <span className="sum-block-title">
+                      <Ticket size={12} aria-hidden="true" />
+                      Voucher
+                    </span>
+                    {onOpenVoucherWallet ? (
+                      <button className="text-link" type="button" onClick={onOpenVoucherWallet}>
+                        Dompet Voucher
+                      </button>
+                    ) : null}
+                  </div>
                   <div className="vpick-list" role="radiogroup" aria-label="Voucher">
                     <button
                       type="button"
@@ -619,7 +689,7 @@ export default function CheckoutScreen({
                         <small>Harga normal</small>
                       </span>
                     </button>
-                    {VOUCHERS.map((voucher) => {
+                    {availableVouchers.map((voucher) => {
                       const eligible = voucherEligible(voucher);
                       const active = voucherCode === voucher.code;
                       return (
@@ -643,7 +713,9 @@ export default function CheckoutScreen({
                             </strong>
                             <small>
                               {voucher.kind === 'fixed'
-                                ? `Min. belanja ${money(voucher.minSpend)}`
+                                ? voucher.minSpend > 0
+                                  ? `Min. belanja ${money(voucher.minSpend)}`
+                                  : 'Tanpa min. belanja'
                                 : pickup
                                   ? 'Khusus pesanan antar'
                                   : 'Subsidi ongkir kurir'}
@@ -802,7 +874,11 @@ export default function CheckoutScreen({
                   </div>
                   <div>
                     <dt>{pickup ? 'Lokasi' : 'Alamat'}</dt>
-                    <dd>{pickup ? branch.address : `${memberName} · ${MEMBER.address}`}</dd>
+                    <dd>
+                      {pickup
+                        ? branch.address
+                        : `${effectiveAddress.recipientName} · ${effectiveAddress.streetDetail}`}
+                    </dd>
                   </div>
                   <div>
                     <dt>Jadwal</dt>
