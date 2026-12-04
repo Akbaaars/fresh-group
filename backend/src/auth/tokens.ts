@@ -4,7 +4,7 @@ import type { TokenClaims } from './auth-user.js';
 
 const tokenClaimsSchema = z.object({
   sub: z.string().uuid(),
-  role: z.enum(['customer', 'branch_admin', 'courier', 'owner']),
+  role: z.enum(['customer', 'branch_admin', 'hq_admin', 'courier']),
   assigned_branch_id: z.string().uuid().nullish(),
 });
 

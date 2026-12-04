@@ -74,7 +74,7 @@ function normalizeTier(raw: string): 'SILVER' | 'GOLD' {
 }
 
 function normalizeRole(raw: string): UserRole | null {
-  if (raw === 'customer' || raw === 'branch_admin' || raw === 'courier' || raw === 'owner') {
+  if (raw === 'customer' || raw === 'branch_admin' || raw === 'hq_admin' || raw === 'courier') {
     return raw;
   }
   return null;

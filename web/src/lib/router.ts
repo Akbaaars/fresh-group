@@ -63,11 +63,11 @@ export function parseAppRoute(pathname: string): ParsedRoute {
   if (normalized === '/admin' || normalized.startsWith('/admin/')) {
     return { kind: 'protected', role: 'admin', screen: 'home' };
   }
+  if (normalized === '/hq' || normalized.startsWith('/hq/')) {
+    return { kind: 'protected', role: 'hq', screen: 'home' };
+  }
   if (normalized === '/kurir' || normalized.startsWith('/kurir/')) {
     return { kind: 'protected', role: 'courier', screen: 'home' };
-  }
-  if (normalized === '/owner' || normalized.startsWith('/owner/')) {
-    return { kind: 'protected', role: 'owner', screen: 'home' };
   }
   if (normalized === '/belanja') {
     return { kind: 'protected', role: 'customer', screen: 'belanja' };
@@ -111,8 +111,8 @@ export function parseAppRoute(pathname: string): ParsedRoute {
 
 export function pathForView(role: Role, screen: Screen): string {
   if (role === 'admin') return '/admin';
+  if (role === 'hq') return '/hq';
   if (role === 'courier') return '/kurir';
-  if (role === 'owner') return '/owner';
   switch (screen) {
     case 'home':
       return '/';

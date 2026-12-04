@@ -32,6 +32,7 @@ export const SEED_IDS = {
   member: '33333333-3333-4333-8333-333333333301',
   memberBeta: '33333333-3333-4333-8333-333333333301',
   admin: '33333333-3333-4333-8333-333333333302',
+  hqAdmin: '33333333-3333-4333-8333-333333333303',
   owner: '33333333-3333-4333-8333-333333333303',
   courier: '33333333-3333-4333-8333-333333333304',
   products: {
@@ -648,7 +649,7 @@ export async function applySeed(db: Queryable): Promise<void> {
 
   await db.query(
     `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id)
-     VALUES ($1, '081274001133', 'Admin Fresh One Mayang', 'FGA-JMB-01', 'branch_admin', $2)
+     VALUES ($1, '081274002201', 'Kepala Toko Mayang', 'FGA-JMB-01', 'branch_admin', $2)
      ON CONFLICT (id) DO UPDATE SET
        phone_number = EXCLUDED.phone_number,
        full_name = EXCLUDED.full_name,
@@ -659,15 +660,29 @@ export async function applySeed(db: Queryable): Promise<void> {
   );
 
   await db.query(
+    `INSERT INTO user_credentials (user_id, password_hash)
+     VALUES ($1, $2)
+     ON CONFLICT (user_id) DO NOTHING`,
+    [SEED_IDS.admin, defaultMemberPasswordHash],
+  );
+
+  await db.query(
     `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id)
-     VALUES ($1, '081274001144', 'Owner Fresh Group', 'FGO-2026-0001', 'owner', NULL)
+     VALUES ($1, '081274000001', 'Admin Pusat Fresh Group', 'FGH-2026-0001', 'hq_admin', NULL)
      ON CONFLICT (id) DO UPDATE SET
        phone_number = EXCLUDED.phone_number,
        full_name = EXCLUDED.full_name,
        member_code = EXCLUDED.member_code,
        role = EXCLUDED.role,
        assigned_branch_id = EXCLUDED.assigned_branch_id`,
-    [SEED_IDS.owner],
+    [SEED_IDS.hqAdmin],
+  );
+
+  await db.query(
+    `INSERT INTO user_credentials (user_id, password_hash)
+     VALUES ($1, $2)
+     ON CONFLICT (user_id) DO NOTHING`,
+    [SEED_IDS.hqAdmin, defaultMemberPasswordHash],
   );
 
   await db.query(
@@ -686,7 +701,7 @@ export async function applySeed(db: Queryable): Promise<void> {
     `INSERT INTO user_credentials (user_id, password_hash)
      VALUES ($1, $2)
      ON CONFLICT (user_id) DO NOTHING`,
-    [SEED_IDS.courier, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
+    [SEED_IDS.courier, defaultMemberPasswordHash],
   );
 
   for (const [productIndex, product] of PRODUCTS.entries()) {
@@ -917,6 +932,114 @@ export async function applySeed(db: Queryable): Promise<void> {
         ledger.title,
         ledger.description,
         ledger.createdAt,
+      ],
+    );
+  }
+
+  const routineItemSeeds = [
+    {
+      productId: SEED_IDS.products.beras,
+      defaultQty: 1,
+      notes: 'Pilih karung yang utuh tidak sobek',
+      isFavorite: true,
+      orderCount: 8,
+      lastOrderedAt: '2026-11-28T10:15:00+07:00',
+    },
+    {
+      productId: SEED_IDS.products.minyak,
+      defaultQty: 2,
+      notes: null,
+      isFavorite: true,
+      orderCount: 6,
+      lastOrderedAt: '2026-11-25T14:20:00+07:00',
+    },
+    {
+      productId: SEED_IDS.products.susu,
+      defaultQty: 3,
+      notes: 'Varian Full Cream',
+      isFavorite: false,
+      orderCount: 5,
+      lastOrderedAt: '2026-11-25T14:20:00+07:00',
+    },
+    {
+      productId: SEED_IDS.products.telur,
+      defaultQty: 1,
+      notes: 'Pilih yang cangkangnya bersih',
+      isFavorite: true,
+      orderCount: 9,
+      lastOrderedAt: '2026-11-22T09:10:00+07:00',
+    },
+    {
+      productId: SEED_IDS.products.gula,
+      defaultQty: 2,
+      notes: null,
+      isFavorite: false,
+      orderCount: 4,
+      lastOrderedAt: '2026-11-18T11:00:00+07:00',
+    },
+    {
+      productId: SEED_IDS.products.ayam,
+      defaultQty: 1,
+      notes: 'Potong 8 bagian',
+      isFavorite: false,
+      orderCount: 7,
+      lastOrderedAt: '2026-11-20T08:30:00+07:00',
+    },
+  ];
+  for (const item of routineItemSeeds) {
+    await db.query(
+      `INSERT INTO user_routine_items (
+         user_id, product_id, default_qty, notes, is_favorite, order_count, last_ordered_at
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz)
+       ON CONFLICT (user_id, product_id) DO NOTHING`,
+      [
+        MEMBER_SEED.id,
+        item.productId,
+        item.defaultQty,
+        item.notes,
+        item.isFavorite,
+        item.orderCount,
+        item.lastOrderedAt,
+      ],
+    );
+  }
+
+  const bannerSeeds = [
+    {
+      id: 'aaaa1111-1111-4111-8111-111111111101',
+      title: 'Harga Super Mingguan Fresh Swalayan',
+      subtitle: 'Hemat hingga 25% untuk sembako, buah segar, dan kebutuhan dapur.',
+      badge: 'HARGA SUPER',
+      imageUrl: '/images/products/FG-SMB-001.png',
+      targetPath: '/promo',
+      sortOrder: 1,
+    },
+    {
+      id: 'aaaa1111-1111-4111-8111-111111111102',
+      title: 'Tebus Murah Mulai Belanja Rp 50.000',
+      subtitle: 'Lengkapi keranjang dan pilih produk tebus murah pilihan gerai.',
+      badge: 'TEBUS MURAH',
+      imageUrl: '/images/products/FG-SMB-002.png',
+      targetPath: '/promo',
+      sortOrder: 2,
+    },
+  ];
+  for (const banner of bannerSeeds) {
+    await db.query(
+      `INSERT INTO hero_banners (
+         id, title, subtitle, badge, image_url, target_path, starts_at, ends_at, sort_order, is_active
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, NOW() - INTERVAL '1 day', NOW() + INTERVAL '90 days', $7, TRUE)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        banner.id,
+        banner.title,
+        banner.subtitle,
+        banner.badge,
+        banner.imageUrl,
+        banner.targetPath,
+        banner.sortOrder,
       ],
     );
   }

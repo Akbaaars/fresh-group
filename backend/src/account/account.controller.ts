@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
@@ -16,12 +17,19 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
   addressIdParamSchema,
   changePasswordSchema,
+  createRoutineItemSchema,
   redeemPointsSchema,
+  routineItemIdParamSchema,
+  routineItemsQuerySchema,
   updateProfileSchema,
+  updateRoutineItemSchema,
   upsertAddressSchema,
   type ChangePasswordInput,
+  type CreateRoutineItemInput,
   type RedeemPointsInput,
+  type RoutineItemsQuery,
   type UpdateProfileInput,
+  type UpdateRoutineItemInput,
   type UpsertAddressInput,
 } from './account.schema.js';
 import {
@@ -30,6 +38,7 @@ import {
   type MemberProfile,
   type MemberVoucher,
   type PointMutationItem,
+  type RoutineItem,
   type StoreReceipt,
 } from './account.service.js';
 
@@ -124,5 +133,38 @@ export class AccountController {
   @Get('receipts')
   receipts(@CurrentUser() user: AuthUser): Promise<{ receipts: StoreReceipt[] }> {
     return this.account.receipts(user.userId);
+  }
+
+  @Get('me/routine-items')
+  routineItems(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(routineItemsQuerySchema)) query: RoutineItemsQuery,
+  ): Promise<{ items: RoutineItem[] }> {
+    return this.account.routineItems(user.userId, query.branchId);
+  }
+
+  @Post('me/routine-items')
+  createRoutineItem(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(createRoutineItemSchema)) body: CreateRoutineItemInput,
+  ): Promise<{ item: RoutineItem }> {
+    return this.account.createRoutineItem(user.userId, body);
+  }
+
+  @Patch('me/routine-items/:id')
+  updateRoutineItem(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(routineItemIdParamSchema)) itemId: string,
+    @Body(new ZodValidationPipe(updateRoutineItemSchema)) body: UpdateRoutineItemInput,
+  ): Promise<{ item: RoutineItem }> {
+    return this.account.updateRoutineItem(user.userId, itemId, body);
+  }
+
+  @Delete('me/routine-items/:id')
+  deleteRoutineItem(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ZodValidationPipe(routineItemIdParamSchema)) itemId: string,
+  ): Promise<{ deleted: true }> {
+    return this.account.deleteRoutineItem(user.userId, itemId);
   }
 }

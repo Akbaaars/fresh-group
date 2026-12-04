@@ -25,9 +25,9 @@ import {
   type Queryable,
 } from '../database/database.types.js';
 import { applySeed, DEFAULT_MEMBER_SEED_PASSWORD, SEED_IDS } from '../database/seed-data.js';
+import { HqService } from '../hq/hq.service.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { createOrderSchema } from '../orders/orders.schema.js';
-import { OwnerService } from '../owner/owner.service.js';
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations', import.meta.url));
 
@@ -76,7 +76,7 @@ let db: PGliteDatabase;
 let catalog: CatalogService;
 let account: AccountService;
 let admin: AdminService;
-let owner: OwnerService;
+let hq: HqService;
 let orders: OrdersService;
 
 before(async () => {
@@ -91,7 +91,7 @@ before(async () => {
   catalog = new CatalogService(db);
   account = new AccountService(db);
   admin = new AdminService(db);
-  owner = new OwnerService(db);
+  hq = new HqService(db);
   orders = new OrdersService(db);
 });
 
@@ -258,12 +258,16 @@ test('admin dapat memperbarui stok cabang tanpa menyentuh cabang lain', async ()
   );
 });
 
-test('ringkasan owner menghitung sembilan cabang aktif', async () => {
-  const summary = await owner.summary();
-  assert.equal(summary.totals.branches, 9);
+test('ringkasan HQ menghitung sembilan cabang aktif dan daftar rutin member memuat 6 item', async () => {
+  const summary = await hq.overview();
+  assert.equal(summary.totals.active_branches, 9);
   assert.equal(summary.branches.length, 9);
-  assert.ok(summary.totals.orders_today >= 2);
-  assert.ok(summary.totals.revenue_today > 0);
+  assert.ok(summary.totals.total_orders >= 2);
+  assert.ok(summary.totals.gross_revenue > 0);
+
+  const routine = await account.routineItems(SEED_IDS.memberBeta, SEED_IDS.branches.oneMayang);
+  assert.equal(routine.items.length, 6);
+  assert.ok(routine.items.every((item) => item.effective_price !== null));
 });
 
 test('resolveListenPort memprioritaskan WEBSITES_PORT, PORT, dan default 8080 di Azure', () => {
@@ -321,7 +325,8 @@ test('AppModule menyelesaikan seluruh dependensi NestJS tanpa env WhatsApp dan m
         '/v1/courier/orders',
         `/v1/branches/${SEED_IDS.branches.oneMayang}/products`,
         '/v1/products/FG-SMB-003',
-        '/v1/owner/summary',
+        '/v1/hq/overview',
+        '/v1/me/routine-items',
       ];
 
       for (const route of protectedPaths) {
@@ -342,7 +347,7 @@ test('AppModule menyelesaikan seluruh dependensi NestJS tanpa env WhatsApp dan m
         '/v1/admin/orders',
         '/v1/admin/inventory',
         '/v1/courier/orders',
-        '/v1/owner/summary',
+        '/v1/hq/overview',
       ]) {
         const res = await fetch(`${base}${route}`, {
           headers: { authorization: `Bearer ${customerToken}` },
@@ -388,7 +393,7 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
       { OrdersController },
       { AdminController },
       { CourierController },
-      { OwnerController },
+      { HqController },
       { JwtAuthGuard },
       { RolesGuard },
     ] = await Promise.all([
@@ -400,7 +405,7 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
       import('../orders/orders.controller.js'),
       import('../admin/admin.controller.js'),
       import('../courier/courier.controller.js'),
-      import('../owner/owner.controller.js'),
+      import('../hq/hq.controller.js'),
       import('../auth/jwt-auth.guard.js'),
       import('../auth/roles.guard.js'),
     ]);
@@ -415,7 +420,7 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
         OrdersController,
         AdminController,
         CourierController,
-        OwnerController,
+        HqController,
       ],
       providers: [
         { provide: DATABASE, useValue: db },
@@ -427,7 +432,7 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
         OrdersService,
         AdminService,
         CourierService,
-        OwnerService,
+        HqService,
         JwtAuthGuard,
         RolesGuard,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
@@ -548,16 +553,16 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
       });
       assert.equal(meRes.status, 200);
 
-      // Customer blocked from admin & owner
+      // Customer blocked from admin & hq
       const custAdmin = await fetch(`${base}/v1/admin/orders`, {
         headers: { authorization: `Bearer ${session.access_token}` },
       });
       assert.equal(custAdmin.status, 403);
 
-      const custOwner = await fetch(`${base}/v1/owner/summary`, {
+      const custHq = await fetch(`${base}/v1/hq/overview`, {
         headers: { authorization: `Bearer ${session.access_token}` },
       });
-      assert.equal(custOwner.status, 403);
+      assert.equal(custHq.status, 403);
 
       // Branch admin allowed on own branch, blocked on other branch & owner
       const adminToken = signAccessToken(
@@ -603,26 +608,26 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
       );
       assert.equal(patchOtherOrder.status, 403);
 
-      const adminOwner = await fetch(`${base}/v1/owner/summary`, {
+      const adminHq = await fetch(`${base}/v1/hq/overview`, {
         headers: { authorization: `Bearer ${adminToken}` },
       });
-      assert.equal(adminOwner.status, 403);
+      assert.equal(adminHq.status, 403);
 
-      // Owner allowed on owner summary, blocked on admin orders
-      const ownerToken = signAccessToken(
-        { sub: SEED_IDS.owner, role: 'owner', assigned_branch_id: null },
+      // HQ admin allowed on hq overview, blocked on admin orders
+      const hqToken = signAccessToken(
+        { sub: SEED_IDS.hqAdmin, role: 'hq_admin', assigned_branch_id: null },
         testSecret,
         1,
       );
-      const ownerSummary = await fetch(`${base}/v1/owner/summary`, {
-        headers: { authorization: `Bearer ${ownerToken}` },
+      const hqSummary = await fetch(`${base}/v1/hq/overview`, {
+        headers: { authorization: `Bearer ${hqToken}` },
       });
-      assert.equal(ownerSummary.status, 200);
+      assert.equal(hqSummary.status, 200);
 
-      const ownerAdmin = await fetch(`${base}/v1/admin/orders`, {
-        headers: { authorization: `Bearer ${ownerToken}` },
+      const hqAdminCheck = await fetch(`${base}/v1/admin/orders`, {
+        headers: { authorization: `Bearer ${hqToken}` },
       });
-      assert.equal(ownerAdmin.status, 403);
+      assert.equal(hqAdminCheck.status, 403);
 
       // Branch products endpoint includes description and product detail resolves by slug
       const branchProductsRes = await fetch(

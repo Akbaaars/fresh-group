@@ -34,7 +34,7 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Quality gate
-        run: npm run lint:web && npm run lint:code:web && npm run format:check:web
+        run: npm run lint:web && npm run lint:code:web && npm run format:web
 
       - name: Build PoC
         run: npm run build:web

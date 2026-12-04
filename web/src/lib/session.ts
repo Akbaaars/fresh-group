@@ -1,7 +1,7 @@
 import type { ApiMemberProfile } from './api';
 
 export type MemberTier = 'SILVER' | 'GOLD';
-export type SessionRole = 'customer' | 'branch_admin' | 'courier' | 'owner';
+export type SessionRole = 'customer' | 'branch_admin' | 'hq_admin' | 'courier';
 
 export interface SessionMember {
   id: string;
@@ -28,10 +28,10 @@ export interface Session {
   member: SessionMember;
 }
 
-const VALID_ROLES = new Set<string>(['customer', 'branch_admin', 'courier', 'owner']);
+const VALID_ROLES = new Set<string>(['customer', 'branch_admin', 'hq_admin', 'courier']);
 
 function normalizeSessionRole(role?: string): SessionRole | undefined {
-  if (role === 'customer' || role === 'branch_admin' || role === 'courier' || role === 'owner') {
+  if (role === 'customer' || role === 'branch_admin' || role === 'hq_admin' || role === 'courier') {
     return role;
   }
   return undefined;
@@ -76,7 +76,8 @@ export function displayMemberName(name: string): string {
   return trimmed || 'Member Fresh';
 }
 
-const STORAGE_KEY = 'fresh-group.session.v1';
+const STORAGE_KEY = 'auth_token';
+const LEGACY_SESSION_KEY = 'fresh-group.session.v1';
 
 function decodeBase64Url(segment: string): string | null {
   try {
@@ -129,55 +130,69 @@ export function isSessionValid(
   return isValidJwtToken(session.token, nowMs);
 }
 
-function isSessionMember(value: unknown): value is SessionMember {
-  if (typeof value !== 'object' || value === null) return false;
-  const record = value as Record<string, unknown>;
-  const optionalText = (key: string): boolean =>
-    record[key] === undefined || typeof record[key] === 'string';
-  const optionalNumber = (key: string): boolean =>
-    record[key] === undefined || typeof record[key] === 'number';
-  return (
-    typeof record.id === 'string' &&
-    typeof record.name === 'string' &&
-    typeof record.memberCode === 'string' &&
-    typeof record.phoneMasked === 'string' &&
-    typeof record.points === 'number' &&
-    (record.role === undefined ||
-      (typeof record.role === 'string' && VALID_ROLES.has(record.role))) &&
-    (record.assignedBranchId === undefined ||
-      record.assignedBranchId === null ||
-      typeof record.assignedBranchId === 'string') &&
-    optionalText('phoneNumber') &&
-    optionalText('email') &&
-    optionalText('birthDate') &&
-    optionalText('tier') &&
-    optionalText('memberSince') &&
-    optionalNumber('freshStar') &&
-    optionalNumber('stamp') &&
-    optionalNumber('voucherCount')
-  );
-}
+function decodeJwtClaims(token: string): {
+  sub: string;
+  role: SessionRole;
+  assignedBranchId: string | null;
+  expiresAt: number;
+} | null {
+  const trimmed = token.trim();
+  if (!trimmed) return null;
+  const parts = trimmed.split('.');
+  if (parts.length !== 3) return null;
+  const [headerPart, payloadPart, signaturePart] = parts;
+  if (!headerPart || !payloadPart || !signaturePart) return null;
+  if (!/^[A-Za-z0-9_-]+$/.test(headerPart) || !/^[A-Za-z0-9_-]+$/.test(signaturePart)) {
+    return null;
+  }
 
-function isSession(value: unknown): value is Session {
-  if (typeof value !== 'object' || value === null) return false;
-  const record = value as Record<string, unknown>;
-  return (
-    typeof record.token === 'string' &&
-    typeof record.expiresAt === 'number' &&
-    isSessionMember(record.member)
-  );
+  const decodedPayload = decodeBase64Url(payloadPart);
+  if (!decodedPayload) return null;
+
+  try {
+    const payload: unknown = JSON.parse(decodedPayload);
+    if (typeof payload !== 'object' || payload === null) return null;
+    const record = payload as Record<string, unknown>;
+    if (typeof record.sub !== 'string' || record.sub.trim().length === 0) return null;
+    const role = typeof record.role === 'string' ? normalizeSessionRole(record.role) : undefined;
+    if (!role) return null;
+    if (typeof record.exp !== 'number' || !Number.isFinite(record.exp)) return null;
+    const assignedBranchId =
+      typeof record.assigned_branch_id === 'string' ? record.assigned_branch_id : null;
+    return {
+      sub: record.sub,
+      role,
+      assignedBranchId,
+      expiresAt: record.exp * 1000,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function loadSession(): Session | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (!isSession(parsed) || !isSessionValid(parsed)) {
+    window.localStorage.removeItem(LEGACY_SESSION_KEY);
+    const token = window.localStorage.getItem(STORAGE_KEY);
+    if (!token) return null;
+    const claims = decodeJwtClaims(token);
+    if (!claims || claims.expiresAt <= Date.now()) {
       window.localStorage.removeItem(STORAGE_KEY);
       return null;
     }
-    return parsed;
+    return {
+      token,
+      expiresAt: claims.expiresAt,
+      member: {
+        id: claims.sub,
+        name: '',
+        memberCode: '',
+        phoneMasked: '',
+        points: 0,
+        role: claims.role,
+        assignedBranchId: claims.assignedBranchId,
+      },
+    };
   } catch {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -189,10 +204,12 @@ export function loadSession(): Session | null {
 }
 
 export function saveSession(session: Session): void {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  window.localStorage.removeItem(LEGACY_SESSION_KEY);
+  window.localStorage.setItem(STORAGE_KEY, session.token);
 }
 
 const LEGACY_ACCOUNT_STORAGE_KEYS = [
+  'fresh-group.session.v1',
   'fresh-group.profile.v1',
   'fresh-group.addresses.v1',
   'fresh-group.voucher-wallet.v1',

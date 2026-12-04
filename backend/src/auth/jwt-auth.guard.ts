@@ -58,10 +58,10 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const claims = verifyAccessToken(token, this.config.jwtSecret);
-      if (claims.role === 'branch_admin' && !claims.assigned_branch_id) {
+      if ((claims.role === 'branch_admin' || claims.role === 'courier') && !claims.assigned_branch_id) {
         throw new ForbiddenException({
           error: 'BRANCH_SCOPE_REQUIRED',
-          message: 'Akun admin harus terikat pada satu cabang.',
+          message: 'Akun petugas cabang harus terikat pada satu cabang.',
         });
       }
 

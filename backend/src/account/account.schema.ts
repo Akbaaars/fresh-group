@@ -121,3 +121,34 @@ export const redeemPointsSchema = z.object({
 });
 
 export type RedeemPointsInput = z.infer<typeof redeemPointsSchema>;
+
+export const routineItemsQuerySchema = z.object({
+  branchId: z.string().uuid('ID cabang tidak valid.').optional(),
+});
+
+export type RoutineItemsQuery = z.infer<typeof routineItemsQuerySchema>;
+
+export const routineItemIdParamSchema = z.string().uuid('ID item rutin tidak valid.');
+
+export const createRoutineItemSchema = z.object({
+  product_id: z.string().uuid('ID produk tidak valid.'),
+  default_qty: z.number().int().min(1).max(99).default(1),
+  notes: z.string().trim().max(240, 'Catatan maksimal 240 karakter.').nullable().optional(),
+  is_favorite: z.boolean().default(false),
+});
+
+export type CreateRoutineItemInput = z.infer<typeof createRoutineItemSchema>;
+
+export const updateRoutineItemSchema = z
+  .object({
+    default_qty: z.number().int().min(1).max(99).optional(),
+    notes: z.string().trim().max(240, 'Catatan maksimal 240 karakter.').nullable().optional(),
+    is_favorite: z.boolean().optional(),
+  })
+  .refine(
+    (data) =>
+      data.default_qty !== undefined || data.notes !== undefined || data.is_favorite !== undefined,
+    { message: 'Minimal satu field harus diperbarui.' },
+  );
+
+export type UpdateRoutineItemInput = z.infer<typeof updateRoutineItemSchema>;

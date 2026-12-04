@@ -8,7 +8,6 @@ import {
   ListChecks,
   LogOut,
   MapPin,
-  PanelsTopLeft,
   ReceiptText,
   Settings,
   ShieldCheck,
@@ -34,7 +33,6 @@ interface AccountScreenProps {
   onOpenShop: () => void;
   onOpenOrders: () => void;
   onLogin: () => void;
-  onOpenRoles: () => void;
   onLogout: () => void;
 }
 
@@ -51,7 +49,6 @@ export default function AccountScreen({
   onOpenShop,
   onOpenOrders,
   onLogin,
-  onOpenRoles,
   onLogout,
 }: AccountScreenProps) {
   const initials = member
@@ -287,16 +284,6 @@ export default function AccountScreen({
                 <span className="m-text">
                   Pengaturan akun
                   <small>Profil, nomor WhatsApp, dan data member Anda</small>
-                </span>
-                <ChevronRight className="m-chev" size={19} aria-hidden="true" />
-              </button>
-              <button className="menu-row" type="button" onClick={onOpenRoles}>
-                <span className="m-ico">
-                  <PanelsTopLeft size={21} aria-hidden="true" />
-                </span>
-                <span className="m-text">
-                  Ganti tampilan
-                  <small>Aplikasi Pelanggan, Operasional Toko, atau Ringkasan Bisnis</small>
                 </span>
                 <ChevronRight className="m-chev" size={19} aria-hidden="true" />
               </button>

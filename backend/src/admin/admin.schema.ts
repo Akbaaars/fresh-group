@@ -38,3 +38,15 @@ export const adminBranchQuerySchema = z.object({
 });
 
 export type AdminBranchQuery = z.infer<typeof adminBranchQuerySchema>;
+
+export const assignCourierSchema = z.object({
+  courier_id: z.string().uuid('courier_id harus UUID yang valid.'),
+});
+
+export type AssignCourierInput = z.infer<typeof assignCourierSchema>;
+
+export const updateBranchStatusSchema = z.object({
+  is_online_open: z.boolean(),
+});
+
+export type UpdateBranchStatusInput = z.infer<typeof updateBranchStatusSchema>;

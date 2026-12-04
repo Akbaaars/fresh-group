@@ -10,8 +10,8 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { CourierModule } from './courier/courier.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health.controller.js';
+import { HqModule } from './hq/hq.module.js';
 import { OrdersModule } from './orders/orders.module.js';
-import { OwnerModule } from './owner/owner.module.js';
 
 @Module({
   imports: [
@@ -23,7 +23,7 @@ import { OwnerModule } from './owner/owner.module.js';
     AccountModule,
     AdminModule,
     CourierModule,
-    OwnerModule,
+    HqModule,
   ],
   controllers: [HealthController],
   providers: [

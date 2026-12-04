@@ -3,7 +3,7 @@ export type Screen =
 
 export type Fulfillment = 'delivery' | 'pickup';
 
-export type Role = 'customer' | 'admin' | 'courier' | 'owner';
+export type Role = 'customer' | 'admin' | 'hq' | 'courier';
 
 export type Sheet =
   | 'branch'

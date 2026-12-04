@@ -618,3 +618,416 @@ export function updateCourierOrderStatus(
     },
   );
 }
+
+export interface ApiRoutineItem {
+  id: string;
+  product_id: string;
+  sku: string;
+  name: string;
+  category: string;
+  unit: string;
+  image_url: string;
+  default_qty: number;
+  notes: string | null;
+  is_favorite: boolean;
+  order_count: number;
+  last_ordered_at: string;
+  base_price: number | null;
+  promo_price: number | null;
+  effective_price: number | null;
+  stock_qty: number;
+  is_available: boolean;
+}
+
+export function fetchRoutineItems(
+  token: string,
+  branchId?: string,
+): Promise<{ items: ApiRoutineItem[] }> {
+  const qs = branchId ? `?branchId=${encodeURIComponent(branchId)}` : '';
+  return request<{ items: ApiRoutineItem[] }>(`/me/routine-items${qs}`, { token });
+}
+
+export function createRoutineItem(
+  token: string,
+  payload: {
+    product_id: string;
+    default_qty?: number;
+    notes?: string | null;
+    is_favorite?: boolean;
+  },
+): Promise<{ item: ApiRoutineItem }> {
+  return request<{ item: ApiRoutineItem }>('/me/routine-items', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateRoutineItem(
+  token: string,
+  itemId: string,
+  payload: {
+    default_qty?: number;
+    notes?: string | null;
+    is_favorite?: boolean;
+  },
+): Promise<{ item: ApiRoutineItem }> {
+  return request<{ item: ApiRoutineItem }>(`/me/routine-items/${encodeURIComponent(itemId)}`, {
+    method: 'PATCH',
+    token,
+    body: payload,
+  });
+}
+
+export function deleteRoutineItem(token: string, itemId: string): Promise<{ deleted: true }> {
+  return request<{ deleted: true }>(`/me/routine-items/${encodeURIComponent(itemId)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+export interface ApiAdminOrder {
+  id: string;
+  order_number: string;
+  courier_id: string | null;
+  courier_name: string | null;
+  customer_name: string;
+  customer_phone_masked: string;
+  fulfillment_type: 'delivery' | 'pickup';
+  delivery_address: string | null;
+  delivery_slot: string;
+  delivery_schedule_type: string;
+  delivery_custom_time: string | null;
+  subtotal: number;
+  discount_amount: number;
+  shipping_fee: number;
+  grand_total: number;
+  payment_method: string;
+  payment_status: string;
+  order_status: string;
+  created_at: string;
+  items: Array<{
+    product_id: string;
+    name: string;
+    qty: number;
+    unit_price: number;
+    notes: string | null;
+  }>;
+}
+
+export interface ApiAdminInventoryItem {
+  product_id: string;
+  sku: string;
+  name: string;
+  unit: string;
+  base_price: number;
+  promo_price: number | null;
+  stock_qty: number;
+  is_available: boolean;
+}
+
+export interface ApiAdminCourier {
+  id: string;
+  full_name: string;
+  phone_masked: string;
+}
+
+export interface ApiBranchOnlineStatus {
+  branch_id: string;
+  branch_code: string;
+  branch_name: string;
+  is_online_open: boolean;
+}
+
+export interface ApiCsvReportResult {
+  filename: string;
+  csv: string;
+  summary: {
+    total_orders: number;
+    completed_orders?: number;
+    gross_revenue: number;
+  };
+}
+
+export function fetchAdminOrders(token: string, limit = 50): Promise<{ orders: ApiAdminOrder[] }> {
+  return request<{ orders: ApiAdminOrder[] }>(`/admin/orders?limit=${limit}`, { token });
+}
+
+export function updateAdminOrderStatus(
+  token: string,
+  orderId: string,
+  status: 'preparing' | 'delivering' | 'ready_pickup' | 'completed' | 'cancelled',
+  note?: string,
+): Promise<{ order: ApiAdminOrder }> {
+  return request<{ order: ApiAdminOrder }>(`/admin/orders/${encodeURIComponent(orderId)}/status`, {
+    method: 'PATCH',
+    token,
+    body: note?.trim() ? { status, note: note.trim() } : { status },
+  });
+}
+
+export function fetchAdminInventory(token: string): Promise<{ items: ApiAdminInventoryItem[] }> {
+  return request<{ items: ApiAdminInventoryItem[] }>('/admin/inventory', { token });
+}
+
+export function updateAdminInventory(
+  token: string,
+  productId: string,
+  payload: { stock_qty?: number; is_available?: boolean },
+): Promise<{ item: ApiAdminInventoryItem }> {
+  return request<{ item: ApiAdminInventoryItem }>(
+    `/admin/inventory/${encodeURIComponent(productId)}`,
+    {
+      method: 'PATCH',
+      token,
+      body: payload,
+    },
+  );
+}
+
+export function fetchAdminCouriers(token: string): Promise<{ couriers: ApiAdminCourier[] }> {
+  return request<{ couriers: ApiAdminCourier[] }>('/admin/couriers', { token });
+}
+
+export function assignAdminOrderCourier(
+  token: string,
+  orderId: string,
+  courierId: string,
+): Promise<{ order_id: string; courier_id: string; courier_name: string }> {
+  return request<{ order_id: string; courier_id: string; courier_name: string }>(
+    `/admin/orders/${encodeURIComponent(orderId)}/courier`,
+    {
+      method: 'PATCH',
+      token,
+      body: { courier_id: courierId },
+    },
+  );
+}
+
+export function fetchAdminBranchStatus(token: string): Promise<{ branch: ApiBranchOnlineStatus }> {
+  return request<{ branch: ApiBranchOnlineStatus }>('/admin/branch-status', { token });
+}
+
+export function updateAdminBranchStatus(
+  token: string,
+  isOnlineOpen: boolean,
+): Promise<{ branch: ApiBranchOnlineStatus }> {
+  return request<{ branch: ApiBranchOnlineStatus }>('/admin/branch-status', {
+    method: 'PATCH',
+    token,
+    body: { is_online_open: isOnlineOpen },
+  });
+}
+
+export function fetchAdminDailyCsv(token: string): Promise<ApiCsvReportResult> {
+  return request<ApiCsvReportResult>('/admin/reports/daily-csv', { token });
+}
+
+export interface ApiHqBranchSummary {
+  branch_id: string;
+  branch_code: string;
+  branch_name: string;
+  city: string;
+  is_active: boolean;
+  is_online_open: boolean;
+  out_of_stock_count: number;
+  total_products: number;
+  orders_count: number;
+  gross_revenue: number;
+}
+
+export interface ApiHqOverview {
+  branches: ApiHqBranchSummary[];
+  totals: {
+    active_branches: number;
+    online_open_branches: number;
+    total_orders: number;
+    gross_revenue: number;
+  };
+}
+
+export interface ApiHqBanner {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  image_url: string;
+  target_path: string;
+  starts_at: string;
+  ends_at: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface ApiHqPromotion {
+  id: string;
+  branch_id: string | null;
+  code: string;
+  title: string;
+  description: string;
+  discount_type: string;
+  discount_value: number;
+  min_purchase: number;
+  starts_at: string;
+  ends_at: string;
+  is_active: boolean;
+}
+
+export interface ApiHqTebusMurahItem {
+  id: string;
+  product_id: string;
+  product_name: string;
+  sku: string;
+  branch_id: string | null;
+  required_min_spend: number;
+  special_price: number;
+  is_active: boolean;
+}
+
+export interface ApiHqVoucher {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  discount_type: string;
+  discount_value: number;
+  min_purchase: number;
+  quota: number;
+  points_cost: number | null;
+  valid_until: string;
+  is_active: boolean;
+}
+
+export interface ApiHqMasterProduct {
+  id: string;
+  sku: string;
+  name: string;
+  category: string;
+  unit: string;
+  description: string;
+  image_url: string;
+  is_tebus_murah: boolean;
+  tebus_murah_min_spend: number | null;
+  min_base_price: number;
+  min_promo_price: number | null;
+}
+
+export function fetchHqOverview(token: string): Promise<ApiHqOverview> {
+  return request<ApiHqOverview>('/hq/overview', { token });
+}
+
+export function fetchHqBanners(token: string): Promise<{ banners: ApiHqBanner[] }> {
+  return request<{ banners: ApiHqBanner[] }>('/hq/banners', { token });
+}
+
+export function upsertHqBanner(
+  token: string,
+  payload: Omit<ApiHqBanner, 'id'>,
+  id?: string,
+): Promise<{ banner: ApiHqBanner }> {
+  return request<{ banner: ApiHqBanner }>(id ? `/hq/banners/${encodeURIComponent(id)}` : '/hq/banners', {
+    method: id ? 'PATCH' : 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function deleteHqBanner(token: string, id: string): Promise<{ deleted: true }> {
+  return request<{ deleted: true }>(`/hq/banners/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+export function fetchHqPromotions(token: string): Promise<{ promotions: ApiHqPromotion[] }> {
+  return request<{ promotions: ApiHqPromotion[] }>('/hq/promotions', { token });
+}
+
+export function upsertHqPromotion(
+  token: string,
+  payload: Omit<ApiHqPromotion, 'id'>,
+  id?: string,
+): Promise<{ promotion: ApiHqPromotion }> {
+  return request<{ promotion: ApiHqPromotion }>(
+    id ? `/hq/promotions/${encodeURIComponent(id)}` : '/hq/promotions',
+    {
+      method: id ? 'PATCH' : 'POST',
+      token,
+      body: payload,
+    },
+  );
+}
+
+export function fetchHqTebusMurah(token: string): Promise<{ items: ApiHqTebusMurahItem[] }> {
+  return request<{ items: ApiHqTebusMurahItem[] }>('/hq/tebus-murah', { token });
+}
+
+export function upsertHqTebusMurah(
+  token: string,
+  payload: {
+    product_id: string;
+    branch_id: string | null;
+    required_min_spend: number;
+    special_price: number;
+    is_active: boolean;
+  },
+): Promise<{ item: ApiHqTebusMurahItem }> {
+  return request<{ item: ApiHqTebusMurahItem }>('/hq/tebus-murah', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function fetchHqVouchers(token: string): Promise<{ vouchers: ApiHqVoucher[] }> {
+  return request<{ vouchers: ApiHqVoucher[] }>('/hq/vouchers', { token });
+}
+
+export function upsertHqVoucher(
+  token: string,
+  payload: Omit<ApiHqVoucher, 'id'>,
+  id?: string,
+): Promise<{ voucher: ApiHqVoucher }> {
+  return request<{ voucher: ApiHqVoucher }>(
+    id ? `/hq/vouchers/${encodeURIComponent(id)}` : '/hq/vouchers',
+    {
+      method: id ? 'PATCH' : 'POST',
+      token,
+      body: payload,
+    },
+  );
+}
+
+export function fetchHqProducts(token: string): Promise<{ products: ApiHqMasterProduct[] }> {
+  return request<{ products: ApiHqMasterProduct[] }>('/hq/products', { token });
+}
+
+export function upsertHqProduct(
+  token: string,
+  payload: {
+    sku: string;
+    name: string;
+    category: string;
+    unit: string;
+    description: string;
+    image_url: string;
+    is_tebus_murah: boolean;
+    tebus_murah_min_spend: number | null;
+    promo_price?: number | null;
+    base_price?: number;
+  },
+  id?: string,
+): Promise<{ product: ApiHqMasterProduct }> {
+  return request<{ product: ApiHqMasterProduct }>(
+    id ? `/hq/products/${encodeURIComponent(id)}` : '/hq/products',
+    {
+      method: id ? 'PATCH' : 'POST',
+      token,
+      body: payload,
+    },
+  );
+}
+
+export function fetchHqRevenueCsv(token: string): Promise<ApiCsvReportResult> {
+  return request<ApiCsvReportResult>('/hq/reports/revenue-csv', { token });
+}

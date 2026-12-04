@@ -1,4 +1,4 @@
-export type UserRole = 'customer' | 'branch_admin' | 'courier' | 'owner';
+export type UserRole = 'customer' | 'branch_admin' | 'hq_admin' | 'courier';
 
 export interface AuthUser {
   userId: string;

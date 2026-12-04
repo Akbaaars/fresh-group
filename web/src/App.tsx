@@ -14,7 +14,7 @@ import {
   type CartBranchValidation,
 } from './core/branch-logic';
 import type { Branch, Product, RoutineList } from './data/seed';
-import { BRANCHES, LOGO_IMAGE, PRODUCTS, ROUTINE_LISTS, TEBUS_PRODUCTS } from './data/seed';
+import { BRANCHES, LOGO_IMAGE, PRODUCTS, TEBUS_PRODUCTS } from './data/seed';
 import type { ApiCatalogItem, ApiOrder, CreateOrderResult } from './lib/api';
 import {
   ApiError,
@@ -27,6 +27,7 @@ import {
   fetchBranches,
   fetchMe,
   fetchPoints,
+  fetchRoutineItems,
   fetchVouchers,
   redeemPoints,
   setPrimaryAddress,
@@ -86,7 +87,6 @@ import {
   type OrderReviewRecord,
 } from './features/order-detail/schema';
 import type { StockState } from './lib/stock';
-import { isAvailable } from './lib/stock';
 import { useDialogInteractions } from './lib/useDialogInteractions';
 import { useAccountCart } from './lib/useAccountCart';
 import type { Fulfillment, Role, Screen, Sheet } from './types';
@@ -102,7 +102,7 @@ const LocationGate = lazy(() => import('./components/LocationGate'));
 const LoginGate = lazy(() => import('./components/LoginGate'));
 const LoginSheet = lazy(() => import('./components/LoginSheet'));
 const OrdersScreen = lazy(() => import('./components/OrdersScreen'));
-const OwnerScreen = lazy(() => import('./components/OwnerScreen'));
+const HqScreen = lazy(() => import('./components/HqScreen'));
 const ProductDetailScreen = lazy(() => import('./components/ProductDetailScreen'));
 const PromoScreen = lazy(() => import('./components/PromoScreen'));
 const SearchScreen = lazy(() => import('./components/SearchScreen'));
@@ -116,7 +116,6 @@ const FavoriteSheet = lazy(() => import('./components/sheets/FavoriteSheet'));
 const LoyaltyPointsScreen = lazy(() => import('./features/loyalty-points/LoyaltyPointsScreen'));
 const OnlineOrderDetailSheet = lazy(() => import('./features/order-detail/OnlineOrderDetailSheet'));
 const NoticeSheet = lazy(() => import('./components/sheets/NoticeSheet'));
-const RoleSheet = lazy(() => import('./components/sheets/RoleSheet'));
 const UnifiedScannerModal = lazy(() => import('./features/scanner/UnifiedScannerModal'));
 const UserProfileScreen = lazy(() => import('./features/user-settings/UserProfileScreen'));
 const VoucherWalletScreen = lazy(() => import('./features/vouchers/VoucherWalletScreen'));
@@ -225,13 +224,30 @@ function findProductBySlug(
 
 function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProps) {
   const parsedRoute = useMemo(() => parseAppRoute(pathname), [pathname]);
-  const role: Role = parsedRoute.kind === 'protected' ? parsedRoute.role : 'customer';
+  const expectedRole: Role =
+    session.member.role === 'branch_admin'
+      ? 'admin'
+      : session.member.role === 'hq_admin'
+        ? 'hq'
+        : session.member.role === 'courier'
+          ? 'courier'
+          : 'customer';
+  const role: Role = expectedRole;
   const screen: Screen = parsedRoute.kind === 'protected' ? parsedRoute.screen : 'home';
   const routeProductSlug = parsedRoute.kind === 'protected' ? parsedRoute.productSlug : undefined;
 
+  useEffect(() => {
+    if (parsedRoute.kind === 'protected' && parsedRoute.role !== expectedRole) {
+      navigatePath(pathForView(expectedRole, 'home'), { replace: true });
+    }
+  }, [expectedRole, parsedRoute]);
+
   const [branchId, setBranchId] = useState<string | null>(() => readBranchPref()?.branchId ?? null);
-  const [adminBranchId, setAdminBranchId] = useState(DEFAULT_BRANCH.id);
-  const [stock, setStock] = useState<StockState>({});
+  const [adminBranchId, setAdminBranchId] = useState(() => {
+    const assigned = session.member.assignedBranchId;
+    return assigned ? (resolveBranchById(BRANCHES, assigned)?.id ?? DEFAULT_BRANCH.id) : DEFAULT_BRANCH.id;
+  });
+  const [stock] = useState<StockState>({});
   const [fulfillment, setFulfillment] = useState<Fulfillment>(
     () => readBranchPref()?.fulfillment ?? 'delivery',
   );
@@ -241,7 +257,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const [searchQuery, setSearchQuery] = useState('');
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [promoEntryTab, setPromoEntryTab] = useState<PromoTab>('special');
-  const [routineLists, setRoutineLists] = useState<RoutineList[]>(ROUTINE_LISTS);
+  const [routineLists, setRoutineLists] = useState<RoutineList[]>([]);
   const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [branches, setBranches] = useState<Branch[]>(BRANCHES);
@@ -378,6 +394,46 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
       active = false;
     };
   }, [session.token, accountSyncTick, onSession, onLogout]);
+
+  // Sinkronkan daftar belanja rutin & favorit pelanggan dari PostgreSQL sesuai stok cabang aktif.
+  useEffect(() => {
+    if (role !== 'customer') return;
+    let active = true;
+    fetchRoutineItems(session.token, activeBranchApiId ?? undefined)
+      .then(({ items }) => {
+        if (!active) return;
+        const favItems = items
+          .filter((item) => item.is_favorite)
+          .map((item) => ({ productId: item.sku, qty: item.default_qty }));
+        const routineItems = items
+          .filter((item) => !item.is_favorite)
+          .map((item) => ({ productId: item.sku, qty: item.default_qty }));
+        const lists: RoutineList[] = [];
+        if (favItems.length > 0) {
+          lists.push({
+            id: 'db-favorites',
+            name: 'Belanja Favorit',
+            cadence: 'weekly',
+            nextDate: 'Siap ditambah kapan saja',
+            items: favItems,
+          });
+        }
+        if (routineItems.length > 0) {
+          lists.push({
+            id: 'db-routine',
+            name: 'Belanja Rutin',
+            cadence: 'monthly',
+            nextDate: 'Terjadwal bulanan',
+            items: routineItems,
+          });
+        }
+        setRoutineLists(lists);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [activeBranchApiId, role, session.token, accountSyncTick]);
 
   // Sinkronkan harga & stok live per cabang (`branch_inventories`) di atas master produk global.
   useEffect(() => {
@@ -855,30 +911,6 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     showToast('Keranjang dikosongkan.');
   };
 
-  const enterRole = (next: Role) => {
-    setSheet(null);
-    if (next === 'admin' || next === 'courier') setAdminBranchId(branch.id);
-    setReturnTo('home');
-    navigatePath(pathForView(next, 'home'));
-    window.scrollTo(0, 0);
-    showToast(
-      next === 'admin'
-        ? 'Tampilan Operasional Toko.'
-        : next === 'courier'
-          ? 'Tampilan Kurir Pengantaran.'
-          : next === 'owner'
-            ? 'Tampilan Ringkasan Bisnis.'
-            : 'Tampilan Aplikasi Pelanggan.',
-    );
-  };
-
-  const exitDemo = () => {
-    setReturnTo('home');
-    navigatePath(HOME_PATH);
-    window.scrollTo(0, 0);
-    showToast('Anda kembali ke Aplikasi Pelanggan.');
-  };
-
   const selectAdminBranch = (next: Branch) => {
     setAdminBranchId(next.id);
     setSheet(null);
@@ -887,15 +919,6 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
         ? `Cabang kurir: ${next.name}, ${next.city}.`
         : `Admin bertugas: ${next.name}, ${next.city}.`,
     );
-  };
-
-  const toggleStock = (product: Product) => {
-    const available = isAvailable(stock, adminBranchId, product);
-    setStock((current) => ({
-      ...current,
-      [adminBranchId]: { ...current[adminBranchId], [product.id]: !available },
-    }));
-    showToast(`${product.name}: ${available ? 'habis' : 'tersedia'} di ${adminBranch.name}.`);
   };
 
   useDialogInteractions(
@@ -1151,7 +1174,6 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onOpenShop={() => navigate('belanja')}
                 onOpenOrders={() => navigate('orders')}
                 onLogin={() => setSheet('login')}
-                onOpenRoles={() => setSheet('roles')}
                 onLogout={() => onLogout('manual')}
               />
             )}
@@ -1169,14 +1191,13 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
             <DemoHeader
               role={role}
               branch={role === 'admin' || role === 'courier' ? adminBranch : undefined}
-              onExit={exitDemo}
+              onExit={() => onLogout('manual')}
             />
             {role === 'admin' ? (
               <AdminScreen
+                session={session}
                 branch={adminBranch}
-                stock={stock}
-                onToggleStock={toggleStock}
-                onChangeBranch={() => setSheet('adminBranch')}
+                onToast={showToast}
               />
             ) : role === 'courier' ? (
               <CourierScreen
@@ -1190,7 +1211,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onToast={showToast}
               />
             ) : (
-              <OwnerScreen branches={branches} stock={stock} />
+              <HqScreen session={session} onToast={showToast} />
             )}
           </>
         </Suspense>
@@ -1374,14 +1395,6 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               onClose={() => setSheet(null)}
             />
           ) : null}
-          {role === 'customer' && sheet === 'roles' ? (
-            <RoleSheet
-              key="roles"
-              role={role}
-              onSelect={enterRole}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
         </Suspense>
       </AnimatePresence>
     </div>
@@ -1410,7 +1423,13 @@ export default function App() {
       if (isPublicPath(getCurrentPathname())) {
         const safeTarget = sanitizeInternalPath(redirectAfterLogin);
         const destination =
-          next.member.role === 'courier' && safeTarget === HOME_PATH ? '/kurir' : safeTarget;
+          next.member.role === 'branch_admin'
+            ? '/admin'
+            : next.member.role === 'hq_admin'
+              ? '/hq'
+              : next.member.role === 'courier'
+                ? '/kurir'
+                : safeTarget;
         navigatePath(destination, { replace: true });
       }
     },

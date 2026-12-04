@@ -11,8 +11,10 @@ import { DATABASE, type Database } from '../database/database.types.js';
 import {
   SERVER_REWARD_CATALOG,
   type ChangePasswordInput,
+  type CreateRoutineItemInput,
   type RedeemPointsInput,
   type UpdateProfileInput,
+  type UpdateRoutineItemInput,
   type UpsertAddressInput,
 } from './account.schema.js';
 
@@ -31,6 +33,7 @@ interface ProfileRow {
   stamp: number;
   member_since: Date | string;
   voucher_count: number;
+  routine_item_count: number;
 }
 
 interface VoucherRow {
@@ -101,6 +104,28 @@ export interface MemberProfile {
   stamp: number;
   member_since: string;
   voucher_count: number;
+  routine_item_count: number;
+  primary_address: MemberAddress | null;
+}
+
+export interface RoutineItem {
+  id: string;
+  product_id: string;
+  sku: string;
+  name: string;
+  category: string;
+  unit: string;
+  image_url: string;
+  default_qty: number;
+  notes: string | null;
+  is_favorite: boolean;
+  order_count: number;
+  last_ordered_at: string;
+  base_price: number | null;
+  promo_price: number | null;
+  effective_price: number | null;
+  stock_qty: number;
+  is_available: boolean;
 }
 
 export interface MemberVoucher {
@@ -214,7 +239,9 @@ export class AccountService {
               u.points_balance, u.role, u.assigned_branch_id, u.tier, u.fresh_star, u.stamp,
               u.member_since,
               (SELECT COUNT(*)::int FROM user_vouchers uv
-               WHERE uv.user_id = u.id AND uv.status = 'available') AS voucher_count
+               WHERE uv.user_id = u.id AND uv.status = 'available') AS voucher_count,
+              (SELECT COUNT(*)::int FROM user_routine_items uri
+               WHERE uri.user_id = u.id) AS routine_item_count
        FROM users u
        WHERE u.id = $1`,
       [userId],
@@ -226,6 +253,15 @@ export class AccountService {
         message: 'Akun member tidak ditemukan.',
       });
     }
+
+    const primaryAddrResult = await this.db.query<AddressRow>(
+      `SELECT id, label, recipient_name, whatsapp, city, street_detail, is_primary
+       FROM user_addresses
+       WHERE user_id = $1
+       ORDER BY is_primary DESC, created_at ASC
+       LIMIT 1`,
+      [userId],
+    );
 
     return {
       member: {
@@ -244,6 +280,8 @@ export class AccountService {
         stamp: member.stamp,
         member_since: new Date(member.member_since).toISOString().slice(0, 10),
         voucher_count: member.voucher_count,
+        routine_item_count: member.routine_item_count,
+        primary_address: primaryAddrResult.rows[0] ? toAddress(primaryAddrResult.rows[0]) : null,
       },
     };
   }
@@ -730,5 +768,173 @@ export class AccountService {
         items: itemsByReceipt.get(row.id) ?? [],
       })),
     };
+  }
+
+  async routineItems(userId: string, branchId?: string): Promise<{ items: RoutineItem[] }> {
+    const result = await this.db.query<{
+      id: string;
+      product_id: string;
+      sku: string;
+      name: string;
+      category: string;
+      unit: string;
+      image_url: string;
+      default_qty: number;
+      notes: string | null;
+      is_favorite: boolean;
+      order_count: number;
+      last_ordered_at: Date | string;
+      base_price: string | null;
+      promo_price: string | null;
+      stock_qty: number | null;
+      is_available: boolean | null;
+    }>(
+      `SELECT uri.id, uri.product_id, p.sku, p.name, p.category, p.unit, p.image_url,
+              uri.default_qty, uri.notes, uri.is_favorite, uri.order_count, uri.last_ordered_at,
+              bi.base_price, bi.promo_price, bi.stock_qty, bi.is_available
+       FROM user_routine_items uri
+       JOIN products p ON p.id = uri.product_id
+       LEFT JOIN branch_inventories bi
+         ON bi.product_id = uri.product_id AND bi.branch_id = $2::uuid
+       WHERE uri.user_id = $1
+       ORDER BY uri.is_favorite DESC, uri.order_count DESC, uri.last_ordered_at DESC`,
+      [userId, branchId ?? null],
+    );
+
+    return {
+      items: result.rows.map((row) => {
+        const basePrice = row.base_price !== null ? toAmount(row.base_price) : null;
+        const promoPrice = row.promo_price !== null ? toAmount(row.promo_price) : null;
+        const effectivePrice = promoPrice ?? basePrice;
+        const stockQty = row.stock_qty ?? 0;
+        const isAvailable = Boolean(row.is_available) && stockQty > 0;
+        return {
+          id: row.id,
+          product_id: row.product_id,
+          sku: row.sku,
+          name: row.name,
+          category: row.category,
+          unit: row.unit,
+          image_url: row.image_url,
+          default_qty: row.default_qty,
+          notes: row.notes,
+          is_favorite: row.is_favorite,
+          order_count: row.order_count,
+          last_ordered_at: toIso(row.last_ordered_at),
+          base_price: basePrice,
+          promo_price: promoPrice,
+          effective_price: effectivePrice,
+          stock_qty: stockQty,
+          is_available: isAvailable,
+        };
+      }),
+    };
+  }
+
+  async createRoutineItem(
+    userId: string,
+    input: CreateRoutineItemInput,
+  ): Promise<{ item: RoutineItem }> {
+    const productExists = await this.db.query<{ id: string }>(
+      'SELECT id FROM products WHERE id = $1',
+      [input.product_id],
+    );
+    if (!productExists.rows[0]) {
+      throw new NotFoundException({
+        error: 'PRODUCT_NOT_FOUND',
+        message: 'Produk tidak ditemukan di katalog master.',
+      });
+    }
+
+    const upserted = await this.db.query<{ id: string }>(
+      `INSERT INTO user_routine_items (
+         user_id, product_id, default_qty, notes, is_favorite, order_count, last_ordered_at, updated_at
+       )
+       VALUES ($1, $2, $3, $4, $5, 1, NOW(), NOW())
+       ON CONFLICT (user_id, product_id) DO UPDATE SET
+         default_qty = EXCLUDED.default_qty,
+         notes = COALESCE(EXCLUDED.notes, user_routine_items.notes),
+         is_favorite = EXCLUDED.is_favorite,
+         updated_at = NOW()
+       RETURNING id`,
+      [userId, input.product_id, input.default_qty, input.notes ?? null, input.is_favorite],
+    );
+
+    const { items } = await this.routineItems(userId);
+    const created = items.find((item) => item.id === upserted.rows[0]?.id);
+    if (!created) {
+      throw new NotFoundException({
+        error: 'ROUTINE_ITEM_NOT_FOUND',
+        message: 'Item rutin tidak ditemukan setelah disimpan.',
+      });
+    }
+    return { item: created };
+  }
+
+  async updateRoutineItem(
+    userId: string,
+    itemId: string,
+    input: UpdateRoutineItemInput,
+  ): Promise<{ item: RoutineItem }> {
+    const current = await this.db.query<{
+      id: string;
+      default_qty: number;
+      notes: string | null;
+      is_favorite: boolean;
+    }>(
+      `SELECT id, default_qty, notes, is_favorite
+       FROM user_routine_items
+       WHERE id = $1 AND user_id = $2`,
+      [itemId, userId],
+    );
+    const existing = current.rows[0];
+    if (!existing) {
+      throw new NotFoundException({
+        error: 'ROUTINE_ITEM_NOT_FOUND',
+        message: 'Item belanja rutin tidak ditemukan.',
+      });
+    }
+
+    await this.db.query(
+      `UPDATE user_routine_items
+       SET default_qty = $3,
+           notes = $4,
+           is_favorite = $5,
+           updated_at = NOW()
+       WHERE id = $1 AND user_id = $2`,
+      [
+        itemId,
+        userId,
+        input.default_qty ?? existing.default_qty,
+        input.notes !== undefined ? input.notes : existing.notes,
+        input.is_favorite ?? existing.is_favorite,
+      ],
+    );
+
+    const { items } = await this.routineItems(userId);
+    const updated = items.find((item) => item.id === itemId);
+    if (!updated) {
+      throw new NotFoundException({
+        error: 'ROUTINE_ITEM_NOT_FOUND',
+        message: 'Item belanja rutin tidak ditemukan.',
+      });
+    }
+    return { item: updated };
+  }
+
+  async deleteRoutineItem(userId: string, itemId: string): Promise<{ deleted: true }> {
+    const deleted = await this.db.query<{ id: string }>(
+      `DELETE FROM user_routine_items
+       WHERE id = $1 AND user_id = $2
+       RETURNING id`,
+      [itemId, userId],
+    );
+    if (!deleted.rows[0]) {
+      throw new NotFoundException({
+        error: 'ROUTINE_ITEM_NOT_FOUND',
+        message: 'Item belanja rutin tidak ditemukan.',
+      });
+    }
+    return { deleted: true };
   }
 }

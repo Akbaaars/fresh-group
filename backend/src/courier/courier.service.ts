@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DATABASE, type Database } from '../database/database.types.js';
+import { incrementRoutineItemsForCompletedOrder } from '../orders/routine-tracker.js';
 import type { DeliveryScheduleType } from '../orders/orders.schema.js';
 import type { UpdateCourierOrderStatusInput } from './courier.schema.js';
 
@@ -290,6 +291,10 @@ export class CourierService {
          VALUES ($1, $2, $3)`,
         [order.id, input.status, input.note?.trim() || defaultNote],
       );
+
+      if (input.status === 'completed') {
+        await incrementRoutineItemsForCompletedOrder(tx, order.id, order.user_id);
+      }
 
       let pointsCredited = 0;
       if (input.status === 'completed' && order.points_earned > 0) {

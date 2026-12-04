@@ -109,6 +109,38 @@ export async function ensureDemoSeedIfIncomplete(
       }
       await client.query(
         `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id)
+         VALUES ($1, '081274002201', 'Kepala Toko Mayang', 'FGA-JMB-01', 'branch_admin', $2)
+         ON CONFLICT (id) DO UPDATE SET
+           phone_number = EXCLUDED.phone_number,
+           full_name = EXCLUDED.full_name,
+           role = EXCLUDED.role,
+           assigned_branch_id = EXCLUDED.assigned_branch_id`,
+        [SEED_IDS.admin, SEED_IDS.branches.oneMayang],
+      );
+      await client.query(
+        `INSERT INTO user_credentials (user_id, password_hash)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id) DO NOTHING`,
+        [SEED_IDS.admin, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
+      );
+      await client.query(
+        `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id)
+         VALUES ($1, '081274000001', 'Admin Pusat Fresh Group', 'FGH-2026-0001', 'hq_admin', NULL)
+         ON CONFLICT (id) DO UPDATE SET
+           phone_number = EXCLUDED.phone_number,
+           full_name = EXCLUDED.full_name,
+           role = EXCLUDED.role,
+           assigned_branch_id = EXCLUDED.assigned_branch_id`,
+        [SEED_IDS.hqAdmin],
+      );
+      await client.query(
+        `INSERT INTO user_credentials (user_id, password_hash)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id) DO NOTHING`,
+        [SEED_IDS.hqAdmin, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
+      );
+      await client.query(
+        `INSERT INTO users (id, phone_number, full_name, member_code, role, assigned_branch_id)
          VALUES ($1, '081274009901', 'Rian Hidayat', 'FGC-JMB-01', 'courier', $2)
          ON CONFLICT (id) DO UPDATE SET
            role = EXCLUDED.role,

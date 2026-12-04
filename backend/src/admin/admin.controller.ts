@@ -16,14 +16,24 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
   adminBranchQuerySchema,
   adminOrdersQuerySchema,
+  assignCourierSchema,
+  updateBranchStatusSchema,
   updateInventorySchema,
   updateOrderStatusSchema,
   type AdminBranchQuery,
   type AdminOrdersQuery,
+  type AssignCourierInput,
+  type UpdateBranchStatusInput,
   type UpdateInventoryInput,
   type UpdateOrderStatusInput,
 } from './admin.schema.js';
-import { AdminService, type AdminInventoryItem, type AdminOrder } from './admin.service.js';
+import {
+  AdminService,
+  type AdminInventoryItem,
+  type AdminOrder,
+  type BranchCourierOption,
+  type BranchOnlineStatus,
+} from './admin.service.js';
 
 @Controller('admin')
 @UseGuards(RolesGuard)
@@ -63,5 +73,41 @@ export class AdminController {
     @Body(new ZodValidationPipe(updateInventorySchema)) body: UpdateInventoryInput,
   ): Promise<{ item: AdminInventoryItem }> {
     return this.admin.updateInventory(user, productId, body);
+  }
+
+  @Get('couriers')
+  couriers(@CurrentUser() user: AuthUser): Promise<{ couriers: BranchCourierOption[] }> {
+    return this.admin.couriers(user);
+  }
+
+  @Patch('orders/:id/courier')
+  assignCourier(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) orderId: string,
+    @Body(new ZodValidationPipe(assignCourierSchema)) body: AssignCourierInput,
+  ): Promise<{ order_id: string; courier_id: string; courier_name: string }> {
+    return this.admin.assignCourier(user, orderId, body.courier_id);
+  }
+
+  @Get('branch-status')
+  branchStatus(@CurrentUser() user: AuthUser): Promise<{ branch: BranchOnlineStatus }> {
+    return this.admin.branchStatus(user);
+  }
+
+  @Patch('branch-status')
+  updateBranchStatus(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(updateBranchStatusSchema)) body: UpdateBranchStatusInput,
+  ): Promise<{ branch: BranchOnlineStatus }> {
+    return this.admin.updateBranchStatus(user, body.is_online_open);
+  }
+
+  @Get('reports/daily-csv')
+  dailyReportCsv(@CurrentUser() user: AuthUser): Promise<{
+    filename: string;
+    csv: string;
+    summary: { total_orders: number; completed_orders: number; gross_revenue: number };
+  }> {
+    return this.admin.dailyReportCsv(user);
   }
 }
