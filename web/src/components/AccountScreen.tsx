@@ -120,12 +120,17 @@ export default function AccountScreen({
                     {member.phoneMasked} · <span className="mono">{member.memberCode}</span>
                   </>
                 ) : (
-                  'Masuk dengan kode verifikasi untuk memakai akun member.'
+                  'Masuk dengan nomor WhatsApp dan kata sandi untuk memakai akun member.'
                 )}
               </span>
             </span>
             {member ? (
-              <ChevronRight className="profile-chevron" size={23} aria-hidden="true" />
+              <ChevronRight
+                className="profile-chevron"
+                size={23}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
             ) : (
               <span className="profile-login">Masuk</span>
             )}
@@ -141,20 +146,20 @@ export default function AccountScreen({
               transition={quick}
             >
               <span className="account-member-icon" aria-hidden="true">
-                <Crown size={20} strokeWidth={2} />
+                <Crown size={20} strokeWidth={1.75} />
               </span>
               <span className="account-member-copy">
                 <strong>{tier}</strong>
                 <span>Anggota sejak {memberSince}</span>
               </span>
               <span className="account-member-go" aria-hidden="true">
-                <ArrowRight size={16} strokeWidth={2.2} />
+                <ArrowRight size={16} strokeWidth={1.75} />
               </span>
             </motion.button>
           ) : (
             <section className="account-guest" aria-label="Masuk member">
               <span className="account-guest-ico">
-                <ShieldCheck size={22} aria-hidden="true" />
+                <ShieldCheck size={22} strokeWidth={1.75} aria-hidden="true" />
               </span>
               <div>
                 <h2>Member Fresh</h2>

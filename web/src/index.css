@@ -7201,48 +7201,6 @@ button.menu-row:hover {
   color: var(--primary);
 }
 
-.otp-demo,
-.otp-code-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--primary-100);
-  border-radius: 10px;
-  background: var(--primary-soft);
-}
-
-.otp-demo span,
-.otp-code-card span {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--primary);
-}
-
-.otp-demo strong,
-.otp-code-card strong {
-  font-size: 22px;
-  letter-spacing: 0.28em;
-  color: var(--text);
-}
-
-.otp-demo small,
-.otp-code-card small {
-  font-size: 10px;
-  line-height: 1.45;
-  color: var(--stone-600);
-}
-
-.otp-input {
-  height: 48px;
-  font-size: 19px;
-  letter-spacing: 0.4em;
-  text-align: center;
-}
-
 .login-actions {
   display: flex;
   align-items: center;

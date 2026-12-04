@@ -458,7 +458,7 @@ export default function OnlineOrderDetailSheet({
                     className={`feature-step${done ? ' is-done' : ''}${active ? ' is-active' : ''}`}
                   >
                     <span className="feature-step-dot" aria-hidden="true">
-                      {done ? <Check size={12} strokeWidth={2.5} /> : index + 1}
+                      {done ? <Check size={12} strokeWidth={1.75} /> : index + 1}
                     </span>
                     <div className="feature-step-copy">
                       <strong>{step.title}</strong>

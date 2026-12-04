@@ -198,11 +198,6 @@ export interface ApiCatalogItem {
   is_available: boolean;
 }
 
-export interface ApiBranchCatalogResult {
-  branch: ApiBranch;
-  items: ApiCatalogItem[];
-}
-
 export interface ApiProductDetailResult {
   branch: ApiBranch;
   product: ApiCatalogItem;
@@ -446,15 +441,6 @@ export function createOrder(
     body: payload,
     token,
     idempotencyKey,
-  });
-}
-
-export function fetchBranchProducts(
-  token: string,
-  branchId: string,
-): Promise<ApiBranchCatalogResult> {
-  return request<ApiBranchCatalogResult>(`/branches/${encodeURIComponent(branchId)}/products`, {
-    token,
   });
 }
 

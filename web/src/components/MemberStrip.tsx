@@ -51,7 +51,7 @@ export default function MemberStrip({
           {firstName ? `Hai, ${firstName}` : 'Hai, selamat datang'}
         </span>
         <span className="member-tier-meta">
-          <Crown size={14} strokeWidth={2} aria-hidden="true" />
+          <Crown size={14} strokeWidth={1.75} aria-hidden="true" />
           <span>
             {member ? (
               <>
@@ -61,7 +61,7 @@ export default function MemberStrip({
               'Masuk Member'
             )}
           </span>
-          <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+          <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
         </span>
       </motion.button>
       <div className="member-stats member-stats--three">

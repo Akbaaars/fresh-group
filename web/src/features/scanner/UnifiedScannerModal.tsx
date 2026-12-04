@@ -163,7 +163,7 @@ export default function UnifiedScannerModal({
                 <span className="feature-corner bl" />
                 <span className="feature-corner br" />
                 <span className="feature-laser" />
-                <ScanBarcode size={34} strokeWidth={1.5} className="feature-vf-icon" />
+                <ScanBarcode size={34} strokeWidth={1.75} className="feature-vf-icon" />
                 <small>Area bidik barcode kemasan di {branch.name}</small>
               </div>
             </div>

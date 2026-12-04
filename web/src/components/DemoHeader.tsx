@@ -34,7 +34,7 @@ export default function DemoHeader({ role, branch, onExit }: DemoHeaderProps) {
           onClick={onExit}
           aria-label="Kembali ke Aplikasi Pelanggan"
         >
-          <ArrowLeft size={14} aria-hidden="true" />
+          <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
           Keluar
         </button>
       </div>
