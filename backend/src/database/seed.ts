@@ -1,12 +1,13 @@
 import { Client } from 'pg';
 import { env } from '../config/env.js';
-import { applySeed } from './seed-data.js';
 import type { Queryable } from './database.types.js';
+import { resolvePgSsl } from './pg-config.js';
+import { applySeed } from './seed-data.js';
 
 function createClient(): Client {
   return new Client({
     connectionString: env.DATABASE_URL,
-    ssl: env.DATABASE_SSL === 'true' ? { rejectUnauthorized: true } : undefined,
+    ssl: resolvePgSsl(env.DATABASE_URL, env.DATABASE_SSL),
   });
 }
 

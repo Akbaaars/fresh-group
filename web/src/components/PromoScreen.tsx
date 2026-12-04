@@ -189,7 +189,7 @@ export default function PromoScreen({
           </div>
         </div>
 
-        <div className="shop-tabs promo-tabs" role="tablist" aria-label="Jenis promo">
+        <div className="promo-tabs" role="tablist" aria-label="Jenis promo">
           {TABS.map(({ id, label, Icon }) => (
             <motion.button
               key={id}

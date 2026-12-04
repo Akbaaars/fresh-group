@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { Pool } from 'pg';
 import { env } from '../config/env.js';
 import type { Database, DatabaseResult, Queryable } from './database.types.js';
+import { describeDatabaseTarget, resolvePgSsl } from './pg-config.js';
 
 @Injectable()
 export class PgDatabaseService implements Database, OnModuleDestroy {
@@ -9,13 +10,18 @@ export class PgDatabaseService implements Database, OnModuleDestroy {
   private readonly pool: Pool;
 
   constructor() {
+    const ssl = resolvePgSsl(env.DATABASE_URL, env.DATABASE_SSL);
     this.pool = new Pool({
       connectionString: env.DATABASE_URL,
-      ssl: env.DATABASE_SSL === 'true' ? { rejectUnauthorized: true } : undefined,
+      ssl,
       max: 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
     });
+
+    this.logger.log(
+      `PostgreSQL pool terkonfigurasi (${describeDatabaseTarget(env.DATABASE_URL)}, ssl=${ssl ? 'on' : 'off'})`,
+    );
 
     this.pool.on('error', (error) => {
       this.logger.error(`Koneksi PostgreSQL idle gagal: ${error.message}`);

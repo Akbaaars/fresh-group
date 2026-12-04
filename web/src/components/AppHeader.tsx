@@ -213,14 +213,14 @@ export default function AppHeader({
         {isHome ? (
           <div className="head-actions">
             <motion.button
-              className="head-act"
+              className="head-act head-notif"
               type="button"
               onClick={onOpenNotices}
               aria-label="Buka notifikasi"
               whileTap={tap}
               transition={quick}
             >
-              <Bell size={17} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+              <Bell size={20} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
             </motion.button>
           </div>
         ) : null}

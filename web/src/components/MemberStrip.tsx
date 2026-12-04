@@ -1,4 +1,4 @@
-import { Award, Coins, QrCode, Ticket } from 'lucide-react';
+import { Barcode, ChevronRight, Coins, Crown, Stamp, Star, Ticket } from 'lucide-react';
 import { MEMBER } from '../data/seed';
 import { displayMemberName, type SessionMember } from '../lib/session';
 
@@ -11,65 +11,109 @@ interface MemberStripProps {
 export default function MemberStrip({ member, onOpenMember, onLogin }: MemberStripProps) {
   const displayName = member ? displayMemberName(member.name) : null;
   const firstName = displayName?.split(' ')[0] ?? null;
-  const initials =
-    displayName
-      ?.split(' ')
-      .map((part) => part.charAt(0))
-      .join('')
-      .slice(0, 2) ?? 'FG';
+  const tier = member ? (member.tier ?? MEMBER.level) : MEMBER.level;
+  const vouchers = member ? (member.voucherCount ?? MEMBER.vouchers) : null;
+  const freshStar = member ? (member.freshStar ?? MEMBER.freshStar) : null;
+  const stamp = member ? (member.stamp ?? MEMBER.stamp) : null;
+  const openMemberOrLogin = member ? onOpenMember : onLogin;
 
   return (
-    <section
-      className="member-strip"
-      aria-label={member ? `Keanggotaan ${MEMBER.level}` : 'Keanggotaan'}
-    >
-      <div className="member-top">
-        <div className="member-hello">
-          <span className="member-avatar" aria-hidden="true">
-            {initials}
+    <section className="member-strip" aria-label={member ? `Keanggotaan ${tier}` : 'Keanggotaan'}>
+      <button
+        className="member-top"
+        type="button"
+        onClick={openMemberOrLogin}
+        aria-label={member ? `Buka keanggotaan ${tier}` : 'Masuk ke akun member Fresh'}
+      >
+        <span className="member-greeting">
+          {firstName ? `Hai, ${firstName}` : 'Hai, selamat datang'}
+        </span>
+        <span className="member-tier-meta">
+          <Crown size={14} strokeWidth={2} aria-hidden="true" />
+          <span>
+            {member ? (
+              <>
+                <strong>{tier}</strong> Member
+              </>
+            ) : (
+              'Masuk Member'
+            )}
           </span>
-          <div className="member-id">
-            <strong>{firstName ? `Halo, ${firstName}` : 'Halo, selamat datang'}</strong>
-            <span>
-              {member ? `${MEMBER.level} · ${member.memberCode}` : 'Masuk untuk mengumpulkan poin'}
-            </span>
-          </div>
-        </div>
-        <button
-          className="member-qr"
-          type="button"
-          onClick={member ? onOpenMember : onLogin}
-          aria-label={member ? `Buka Kartu Kasir ${member.memberCode}` : 'Masuk ke akun member'}
-          title={member ? 'Kartu Kasir' : 'Masuk'}
-        >
-          <QrCode size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span>{member ? 'Kartu Kasir' : 'Masuk'}</span>
-        </button>
-      </div>
+          <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+        </span>
+      </button>
+
       <div className="member-stats">
-        <div className="member-pill">
-          <span className="member-pill-label">
-            <Coins size={11} strokeWidth={1.75} aria-hidden="true" />
-            Fresh Poin
+        <button
+          className="member-pill"
+          type="button"
+          onClick={openMemberOrLogin}
+          aria-label={`Fresh Poin: ${member ? member.points.toLocaleString('id-ID') : 'Masuk untuk lihat'}`}
+        >
+          <span className="member-pill-label">Fresh Poin</span>
+          <span className="member-pill-val">
+            <Coins size={13} strokeWidth={1.75} className="mp-ico-loyalty" aria-hidden="true" />
+            <strong className="tabular">
+              {member ? member.points.toLocaleString('id-ID') : '—'}
+            </strong>
           </span>
-          <strong className="tabular">
-            {member ? member.points.toLocaleString('id-ID') : '—'}
-          </strong>
-        </div>
-        <div className="member-pill">
-          <span className="member-pill-label">
-            <Ticket size={11} strokeWidth={1.75} aria-hidden="true" />
-            Voucher
+        </button>
+
+        <button
+          className="member-pill"
+          type="button"
+          onClick={openMemberOrLogin}
+          aria-label={`Voucher: ${vouchers !== null ? vouchers : 'Masuk untuk lihat'}`}
+        >
+          <span className="member-pill-label">Voucher</span>
+          <span className="member-pill-val">
+            <Ticket size={13} strokeWidth={1.75} className="mp-ico-loyalty" aria-hidden="true" />
+            <strong className="tabular">{vouchers !== null ? vouchers : '—'}</strong>
           </span>
-          <strong className="tabular">{member ? MEMBER.vouchers : '—'}</strong>
-        </div>
-        <div className="member-pill">
-          <span className="member-pill-label">
-            <Award size={11} strokeWidth={1.75} aria-hidden="true" />
-            Level
+        </button>
+
+        <button
+          className="member-pill"
+          type="button"
+          onClick={openMemberOrLogin}
+          aria-label={`Fresh Star: ${freshStar !== null ? freshStar.toLocaleString('id-ID') : 'Masuk untuk lihat'}`}
+        >
+          <span className="member-pill-label">Fresh Star</span>
+          <span className="member-pill-val">
+            <Star size={13} strokeWidth={1.75} className="mp-ico-loyalty" aria-hidden="true" />
+            <strong className="tabular">
+              {freshStar !== null ? freshStar.toLocaleString('id-ID') : '—'}
+            </strong>
           </span>
-          <strong>{member ? MEMBER.level : '—'}</strong>
-        </div>
+        </button>
+
+        <button
+          className="member-pill"
+          type="button"
+          onClick={openMemberOrLogin}
+          aria-label={`Stamp: ${stamp !== null ? stamp : 'Masuk untuk lihat'}`}
+        >
+          <span className="member-pill-label">Stamp</span>
+          <span className="member-pill-val">
+            <Stamp size={13} strokeWidth={1.75} className="mp-ico-fresh" aria-hidden="true" />
+            <strong className="tabular">{stamp !== null ? stamp : '—'}</strong>
+          </span>
+        </button>
+
+        <button
+          className="member-pill member-pill--barcode"
+          type="button"
+          onClick={openMemberOrLogin}
+          aria-label={
+            member ? `Buka barcode member ${member.memberCode}` : 'Masuk untuk buka barcode member'
+          }
+          title="Barcode member"
+        >
+          <span className="member-pill-val">
+            <Barcode size={16} strokeWidth={1.75} className="mp-ico-fresh" aria-hidden="true" />
+            <strong>Barcode</strong>
+          </span>
+        </button>
       </div>
     </section>
   );

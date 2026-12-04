@@ -1,6 +1,9 @@
 const DEFAULT_API_ORIGIN =
   'https://freshgroup-gkh0dmbxh3ewehhh.indonesiacentral-01.azurewebsites.net';
-const API_BASE = `${(import.meta.env.VITE_API_URL ?? DEFAULT_API_ORIGIN).replace(/\/+$/, '')}/v1`;
+const API_BASE = `${(import.meta.env.VITE_API_URL ?? DEFAULT_API_ORIGIN)
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/v1$/i, '')}/v1`;
 const REQUEST_TIMEOUT_MS = 12_000;
 
 export function apiErrorMessage(error: unknown): string {

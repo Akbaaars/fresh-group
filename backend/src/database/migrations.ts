@@ -3,6 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
 import { env } from '../config/env.js';
+import type { Queryable } from './database.types.js';
+import { resolvePgSsl } from './pg-config.js';
+import { applySeed } from './seed-data.js';
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations', import.meta.url));
 
@@ -11,7 +14,7 @@ export type MigrationLog = (message: string) => void;
 function createClient(): Client {
   return new Client({
     connectionString: env.DATABASE_URL,
-    ssl: env.DATABASE_SSL === 'true' ? { rejectUnauthorized: true } : undefined,
+    ssl: resolvePgSsl(env.DATABASE_URL, env.DATABASE_SSL),
   });
 }
 
@@ -65,6 +68,47 @@ export async function runMigrations(log: MigrationLog = () => undefined): Promis
     }
   } finally {
     await client.query('SELECT pg_advisory_unlock(7231001)').catch(() => undefined);
+    await client.end();
+  }
+}
+
+/**
+ * Memastikan 9 cabang seed aktif tersedia setelah migrasi diterapkan.
+ * Tidak menimpa data jika 9 cabang sudah ada di database.
+ */
+export async function ensureDemoSeedIfIncomplete(
+  log: MigrationLog = () => undefined,
+): Promise<void> {
+  const client = createClient();
+  await client.connect();
+
+  const db: Queryable = {
+    query: async <T>(sql: string, params: readonly unknown[] = []) => {
+      const result = await client.query(sql, [...params]);
+      return { rows: result.rows as T[], rowCount: result.rowCount ?? 0 };
+    },
+  };
+
+  try {
+    const countResult = await client.query<{ total: number }>(
+      'SELECT COUNT(*)::int AS total FROM branches WHERE is_active = TRUE',
+    );
+    const total = countResult.rows[0]?.total ?? 0;
+    if (total >= 9) {
+      log(`= Seed cabang sudah lengkap (${total} cabang aktif)`);
+      return;
+    }
+
+    await client.query('BEGIN');
+    try {
+      await applySeed(db);
+      await client.query('COMMIT');
+      log(`+ Seed diperbarui ke 9 cabang aktif dan katalog lengkap (sebelumnya ${total})`);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    }
+  } finally {
     await client.end();
   }
 }

@@ -4,7 +4,8 @@ import type { CustomOrigin } from '@nestjs/common/interfaces/external/cors-optio
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { env } from './config/env.js';
-import { runMigrations } from './database/migrations.js';
+import { ensureDemoSeedIfIncomplete, runMigrations } from './database/migrations.js';
+import { describeDatabaseTarget } from './database/pg-config.js';
 
 const DEFAULT_CORS_ORIGINS = [
   'http://localhost:5173',
@@ -14,13 +15,15 @@ const DEFAULT_CORS_ORIGINS = [
 
 async function bootstrap(): Promise<void> {
   const logger = new Logger('Bootstrap');
+  const dbTarget = describeDatabaseTarget(env.DATABASE_URL);
 
   try {
     await runMigrations((message) => logger.log(message));
-    logger.log('Skema database siap.');
+    await ensureDemoSeedIfIncomplete((message) => logger.log(message));
+    logger.log(`Skema database siap (${dbTarget}).`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    logger.error(`Migrasi database gagal: ${message}`);
+    logger.error(`Inisialisasi database gagal (${dbTarget}): ${message}`);
   }
 
   const app = await NestFactory.create(AppModule);
@@ -32,12 +35,12 @@ async function bootstrap(): Promise<void> {
     instance.set('trust proxy', 1);
   }
 
-  const allowedOrigins = new Set([
-    ...DEFAULT_CORS_ORIGINS,
-    ...(env.CORS_ORIGINS?.split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean) ?? []),
-  ]);
+  const configuredOrigins = [env.CORS_ORIGIN, env.CORS_ORIGINS]
+    .flatMap((value) => (value ? value.split(',') : []))
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  const allowedOrigins = new Set([...DEFAULT_CORS_ORIGINS, ...configuredOrigins]);
   const corsOrigin: CustomOrigin = (origin, callback) => {
     if (!origin || allowedOrigins.has(origin)) {
       callback(null, true);
@@ -48,15 +51,17 @@ async function bootstrap(): Promise<void> {
 
   app.enableCors({
     origin: corsOrigin,
-    methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    credentials: true,
     maxAge: 600,
   });
 
   app.enableShutdownHooks();
 
-  await app.listen(env.PORT);
-  logger.log(`Fresh Group API aktif di http://localhost:${env.PORT}/v1`);
+  const port = Number(process.env.PORT) || env.PORT || 4000;
+  await app.listen(port);
+  logger.log(`Fresh Group API aktif di http://localhost:${port}/v1`);
 }
 
 bootstrap().catch((error: unknown) => {
