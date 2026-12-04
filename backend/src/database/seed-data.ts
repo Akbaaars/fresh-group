@@ -739,7 +739,8 @@ export async function applySeed(db: Queryable): Promise<void> {
       recipientName: MEMBER_SEED.name,
       whatsapp: MEMBER_SEED.phone,
       city: 'Jambi',
-      streetDetail: 'Jl. Prof. Dr. Sumantri Brojonegoro No. 18, Sipin, Kec. Telanaipura, Kota Jambi',
+      streetDetail:
+        'Jl. Prof. Dr. Sumantri Brojonegoro No. 18, Sipin, Kec. Telanaipura, Kota Jambi',
       isPrimary: true,
     },
     {

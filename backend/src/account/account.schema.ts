@@ -74,7 +74,8 @@ export const updateProfileSchema = z.object({
     .string()
     .trim()
     .refine(
-      (value) => value === '' || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))),
+      (value) =>
+        value === '' || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))),
       {
         message: 'Pilih tanggal lahir yang valid.',
       },

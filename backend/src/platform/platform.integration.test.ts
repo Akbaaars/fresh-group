@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
@@ -17,15 +18,7 @@ import { OrdersService } from '../orders/orders.service.js';
 import { createOrderSchema } from '../orders/orders.schema.js';
 import { OwnerService } from '../owner/owner.service.js';
 
-const MIGRATIONS = [
-  fileURLToPath(new URL('../../db/migrations/001_init.sql', import.meta.url)),
-  fileURLToPath(new URL('../../db/migrations/002_auth_otp.sql', import.meta.url)),
-  fileURLToPath(new URL('../../db/migrations/003_cart.sql', import.meta.url)),
-  fileURLToPath(new URL('../../db/migrations/004_product_barcodes_optional.sql', import.meta.url)),
-  fileURLToPath(
-    new URL('../../db/migrations/005_loyalty_promotions_receipts.sql', import.meta.url),
-  ),
-];
+const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations', import.meta.url));
 
 const MEMBER: AuthUser = {
   userId: SEED_IDS.memberBeta,
@@ -78,8 +71,9 @@ let orders: OrdersService;
 before(async () => {
   pg = new PGlite();
   db = new PGliteDatabase(pg);
-  for (const file of MIGRATIONS) {
-    await pg.exec(await readFile(file, 'utf8'));
+  const files = (await readdir(MIGRATIONS_DIR)).filter((file) => file.endsWith('.sql')).sort();
+  for (const file of files) {
+    await pg.exec(await readFile(path.join(MIGRATIONS_DIR, file), 'utf8'));
   }
   await applySeed(db);
 

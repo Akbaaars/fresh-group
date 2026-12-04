@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, beforeEach, test } from 'node:test';
 import { HttpException } from '@nestjs/common';
@@ -9,15 +10,7 @@ import { applySeed, SEED_IDS, SEED_POINTS_BETA } from '../database/seed-data.js'
 import { OtpService } from './otp.service.js';
 import { verifyAccessToken } from './tokens.js';
 
-const MIGRATIONS = [
-  fileURLToPath(new URL('../../db/migrations/001_init.sql', import.meta.url)),
-  fileURLToPath(new URL('../../db/migrations/002_auth_otp.sql', import.meta.url)),
-  fileURLToPath(new URL('../../db/migrations/003_cart.sql', import.meta.url)),
-  fileURLToPath(new URL('../../db/migrations/004_product_barcodes_optional.sql', import.meta.url)),
-  fileURLToPath(
-    new URL('../../db/migrations/005_loyalty_promotions_receipts.sql', import.meta.url),
-  ),
-];
+const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations', import.meta.url));
 
 const TEST_SECRET = 'uji-otp-secret-minimal-32-karakter-aman';
 const BUDI_PHONE = '081274001122';
@@ -74,8 +67,9 @@ before(async () => {
   db = new PGliteDatabase(pg);
   service = new OtpService(db, { jwtSecret: TEST_SECRET, jwtTtlHours: 24 });
 
-  for (const path of MIGRATIONS) {
-    await pg.exec(await readFile(path, 'utf8'));
+  const files = (await readdir(MIGRATIONS_DIR)).filter((file) => file.endsWith('.sql')).sort();
+  for (const file of files) {
+    await pg.exec(await readFile(path.join(MIGRATIONS_DIR, file), 'utf8'));
   }
   await applySeed(db);
 });

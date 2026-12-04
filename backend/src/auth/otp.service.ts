@@ -258,7 +258,9 @@ export class OtpService {
             phone_number: member.phone_number,
             phone_masked: maskPhone(member.phone_number),
             email: member.email ?? '',
-            birth_date: member.birth_date ? new Date(member.birth_date).toISOString().slice(0, 10) : '',
+            birth_date: member.birth_date
+              ? new Date(member.birth_date).toISOString().slice(0, 10)
+              : '',
             points_balance: member.points_balance,
             role: 'customer',
             tier: normalizeTier(member.tier),

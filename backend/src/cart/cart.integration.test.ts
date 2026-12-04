@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, beforeEach, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
@@ -10,15 +11,7 @@ import { applySeed, SEED_IDS } from '../database/seed-data.js';
 import type { CartItemInput } from './cart.schema.js';
 import { CartService } from './cart.service.js';
 
-const MIGRATIONS = [
-  fileURLToPath(new URL('../../db/migrations/001_init.sql', import.meta.url)),
-  fileURLToPath(new URL('../../db/migrations/002_auth_otp.sql', import.meta.url)),
-  fileURLToPath(new URL('../../db/migrations/003_cart.sql', import.meta.url)),
-  fileURLToPath(new URL('../../db/migrations/004_product_barcodes_optional.sql', import.meta.url)),
-  fileURLToPath(
-    new URL('../../db/migrations/005_loyalty_promotions_receipts.sql', import.meta.url),
-  ),
-];
+const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations', import.meta.url));
 
 const MEMBER: AuthUser = {
   userId: SEED_IDS.memberBeta,
@@ -99,8 +92,9 @@ before(async () => {
   db = new PGliteDatabase(pg);
   service = new CartService(db);
 
-  for (const file of MIGRATIONS) {
-    const migration = await readFile(file, 'utf8');
+  const files = (await readdir(MIGRATIONS_DIR)).filter((file) => file.endsWith('.sql')).sort();
+  for (const file of files) {
+    const migration = await readFile(path.join(MIGRATIONS_DIR, file), 'utf8');
     await pg.exec(migration);
   }
   await applySeed(db);

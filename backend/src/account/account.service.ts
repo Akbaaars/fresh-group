@@ -576,14 +576,7 @@ export class AccountService {
          )
          VALUES ($1, $2, $3, $4, $5, $6, 1, NOW() + INTERVAL '30 days', TRUE)
          RETURNING id, code, title, description, discount_type, discount_value, min_purchase, valid_until`,
-        [
-          voucherCode,
-          reward.title,
-          reward.description,
-          reward.kind,
-          reward.value,
-          reward.minSpend,
-        ],
+        [voucherCode, reward.title, reward.description, reward.kind, reward.value, reward.minSpend],
       );
       const createdVoucher = voucherRes.rows[0];
       if (!createdVoucher) {
