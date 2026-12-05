@@ -21,7 +21,7 @@ export default function DemoHeader({ role, branch, onExit }: DemoHeaderProps) {
     <header className="app-head">
       <div className="app-container head-row">
         <div className="demo-brand">
-          <img className="brand-logo" src={LOGO_IMAGE} alt="" />
+          <img className="brand-logo" src={LOGO_IMAGE} alt="" width={32} height={32} />
           <span className="branch-txt">
             <span className="branch-top">Fresh Group</span>
             <span className="branch-sub">{subtitle}</span>

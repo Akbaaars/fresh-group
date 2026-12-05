@@ -318,7 +318,13 @@ export default function PromoScreen({
                   whileTap={{ scale: 0.98 }}
                   transition={quick}
                 >
-                  <img src={product.img} alt={product.name} decoding="async" />
+                  <img
+                    src={product.img}
+                    alt={product.name}
+                    width={200}
+                    height={200}
+                    decoding="async"
+                  />
                   <div className="tebus-item-main">
                     <span className="tebus-tag">Tebus di kasir</span>
                     <h3>{product.name}</h3>

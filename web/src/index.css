@@ -103,10 +103,22 @@ input {
 button {
   border: 0;
   background: none;
+}
+
+a[href],
+button,
+summary,
+select,
+label[for],
+[role='button'],
+[role='tab'],
+[role='switch'] {
   cursor: pointer;
 }
 
-button:disabled {
+button:disabled,
+select:disabled,
+[aria-disabled='true'] {
   cursor: not-allowed;
 }
 
@@ -654,6 +666,11 @@ s {
   background: transparent;
 }
 
+.search-box:focus-within {
+  outline: 2px solid var(--fresh-700);
+  outline-offset: 2px;
+}
+
 .search-box input {
   flex: 1;
   min-width: 0;
@@ -665,7 +682,7 @@ s {
 }
 
 .search-box input::placeholder {
-  color: var(--stone-400);
+  color: var(--stone-500);
 }
 
 .suggest-label {
@@ -1743,8 +1760,8 @@ s {
 
 .freq-body .btn-add,
 .freq-body .stepper {
-  min-height: 30px;
-  height: 30px;
+  min-height: 44px;
+  height: 44px;
   margin-top: 7px;
 }
 
@@ -3434,8 +3451,7 @@ button.menu-row:hover {
   gap: 10px;
   padding: 9px 16px;
   border-top: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(12px);
+  background: var(--surface);
   box-shadow: 0 -8px 22px rgba(28, 25, 23, 0.06);
 }
 
@@ -5695,7 +5711,9 @@ button.menu-row:hover {
 }
 
 .search-field:focus-within {
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--fresh-800);
 }
 
 .search-field .search-ico {
@@ -5712,7 +5730,7 @@ button.menu-row:hover {
 }
 
 .search-field input::placeholder {
-  color: var(--stone-400);
+  color: var(--stone-500);
 }
 
 .search-field input::-webkit-search-cancel-button {
@@ -8634,34 +8652,15 @@ button.menu-danger:hover {
   border-radius: 0 0 4px 0;
 }
 
-@keyframes feature-laser-sweep {
-  0%,
-  100% {
-    transform: translateY(-42px);
-    opacity: 0.65;
-  }
-  50% {
-    transform: translateY(42px);
-    opacity: 1;
-  }
-}
-
 .feature-laser {
   position: absolute;
   left: 16px;
   right: 16px;
+  top: 50%;
   height: 2px;
   border-radius: 999px;
   background: var(--promo);
-  box-shadow: 0 0 8px var(--promo);
-  animation: feature-laser-sweep 2.2s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .feature-laser {
-    animation: none;
-    opacity: 0.75;
-  }
+  opacity: 0.75;
 }
 
 .feature-scan-card {
@@ -8811,7 +8810,7 @@ button.menu-danger:hover {
 .feature-points-total {
   display: block;
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
 }
 
@@ -9628,6 +9627,8 @@ button.menu-danger:hover {
 .feature-branch-search:focus-within {
   border-color: var(--primary);
   background: var(--surface);
+  outline: 2px solid var(--fresh-700);
+  outline-offset: 2px;
 }
 
 .feature-branch-search input {
@@ -10625,7 +10626,7 @@ body:has(.checkout-bar) .fresh-toaster {
 
 .pd-price {
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
   letter-spacing: -0.02em;
 }
@@ -11193,7 +11194,7 @@ body:has(.checkout-bar) .fresh-toaster {
 .courier-branch h1 {
   margin: 4px 0 2px;
   font-size: 19px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
   letter-spacing: -0.015em;
 }

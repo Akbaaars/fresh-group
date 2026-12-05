@@ -123,6 +123,8 @@ export default function HomeScreen({
             <img
               src={HERO_IMAGE}
               alt="Suasana belanja dan area kasir di gerai Fresh Swalayan"
+              width={1200}
+              height={525}
               fetchPriority="high"
             />
           </div>

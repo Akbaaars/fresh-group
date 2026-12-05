@@ -160,7 +160,7 @@ export default function ProductDetailScreen({
       <main className="pd-main">
         <div className="pd-shell">
           <section className="pd-hero-media" aria-label={`Foto ${product.name}`}>
-            <img src={product.img} alt={product.name} decoding="async" />
+            <img src={product.img} alt={product.name} width={400} height={400} decoding="async" />
             {isPromo ? <span className="pd-disc-badge tabular">-{pct}%</span> : null}
             <div className="pd-cat-ribbon">
               <Tag size={12} strokeWidth={1.75} aria-hidden="true" />
@@ -260,7 +260,7 @@ export default function ProductDetailScreen({
             <div className="pd-guarantee">
               <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
               <span>
-                Jaminan mutu Fresh Swalayan — produk diperiksa tanggal kedaluwarsa dan kondisi
+                Jaminan mutu Fresh Swalayan: produk diperiksa tanggal kedaluwarsa dan kondisi
                 kemasannya sebelum diserahkan kepada Anda.
               </span>
             </div>

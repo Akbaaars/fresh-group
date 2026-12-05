@@ -940,7 +940,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     return (
       <div className="app app--boot">
         <div className="boot-splash" role={loading ? 'status' : undefined} aria-live="polite">
-          <img className="boot-logo" src={LOGO_IMAGE} alt="" />
+          <img className="boot-logo" src={LOGO_IMAGE} alt="" width={48} height={48} />
           {loading ? (
             <>
               <span className="boot-skeleton boot-skeleton--title" aria-hidden="true" />

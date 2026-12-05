@@ -165,7 +165,7 @@ export default function AppHeader({
             whileTap={{ scale: 0.98 }}
             transition={quick}
           >
-            <img className="brand-logo" src={LOGO_IMAGE} alt="" />
+            <img className="brand-logo" src={LOGO_IMAGE} alt="" width={36} height={36} />
             <span className="branch-txt">
               <span className="branch-top">
                 <span className="branch-name">{branch.name}</span>

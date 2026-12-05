@@ -526,7 +526,13 @@ export default function OnlineOrderDetailSheet({
               return (
                 <article key={`${item.product_id}-${item.name}`} className="feature-order-item">
                   {catalogMatch ? (
-                    <img src={catalogMatch.img} alt={item.name} decoding="async" />
+                    <img
+                      src={catalogMatch.img}
+                      alt={item.name}
+                      width={48}
+                      height={48}
+                      decoding="async"
+                    />
                   ) : (
                     <span className="feature-order-item-fallback" aria-hidden="true">
                       <Package size={18} strokeWidth={1.75} />

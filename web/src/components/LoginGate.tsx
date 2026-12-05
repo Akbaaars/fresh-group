@@ -20,7 +20,7 @@ export default function LoginGate({ notice, onSuccess }: LoginGateProps) {
         transition={spring}
       >
         <div className="gate-brand">
-          <img className="gate-logo" src={LOGO_IMAGE} alt="" />
+          <img className="gate-logo" src={LOGO_IMAGE} alt="" width={34} height={34} />
           <span>Fresh Swalayan</span>
         </div>
 

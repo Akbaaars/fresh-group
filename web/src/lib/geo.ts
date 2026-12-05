@@ -39,7 +39,7 @@ export function citiesOfBranches(branches: readonly Branch[]): string[] {
   return Array.from(new Set(branches.map((branch) => branch.city)));
 }
 
-/** "±1,2 km" — jarak garis lurus dari koordinat perangkat ke koordinat cabang. */
+/** Format jarak garis lurus dari koordinat perangkat ke koordinat cabang (mis. "±1,2 km"). */
 export function formatKm(km: number): string {
   const value = km.toLocaleString('id-ID', {
     minimumFractionDigits: 1,

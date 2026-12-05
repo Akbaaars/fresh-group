@@ -35,13 +35,13 @@ export default function ProductCard({
           onClick={() => onSelect(product)}
           aria-label={`Lihat detail ${product.name}`}
         >
-          <img src={product.img} alt={product.name} decoding="async" />
+          <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
           {isPromo ? <span className="p-disc tabular">-{pct}%</span> : null}
           {product.jsm ? <span className="p-jsm">JSM</span> : null}
         </button>
       ) : (
         <div className="p-media">
-          <img src={product.img} alt={product.name} decoding="async" />
+          <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
           {isPromo ? <span className="p-disc tabular">-{pct}%</span> : null}
           {product.jsm ? <span className="p-jsm">JSM</span> : null}
         </div>

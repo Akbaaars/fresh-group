@@ -106,7 +106,7 @@ export default function RoutineListCard({ list, onAddMany, onToast }: RoutineLis
       <div className="rl-summary">
         <div className="rl-thumbs" aria-hidden="true">
           {entries.slice(0, 3).map((entry) => (
-            <img key={entry.productId} src={entry.product.img} alt="" />
+            <img key={entry.productId} src={entry.product.img} alt="" width={36} height={36} />
           ))}
           {entries.length > 3 ? <span className="rl-more">+{entries.length - 3}</span> : null}
         </div>
@@ -152,7 +152,7 @@ export default function RoutineListCard({ list, onAddMany, onToast }: RoutineLis
                       checked={checked}
                       onChange={() => toggleItem(entry.productId)}
                     />
-                    <img src={entry.product.img} alt="" />
+                    <img src={entry.product.img} alt="" width={36} height={36} />
                     <span className="rl-item-info">
                       <strong>{entry.product.name}</strong>
                       <small>

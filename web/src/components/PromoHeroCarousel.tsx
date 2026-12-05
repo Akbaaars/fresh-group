@@ -110,7 +110,7 @@ export default function PromoHeroCarousel({
                   </motion.button>
                 </div>
                 <div className="promo-hero-thumb" aria-hidden="true">
-                  <img src={HERO_IMAGE} alt="" decoding="async" />
+                  <img src={HERO_IMAGE} alt="" width={600} height={400} decoding="async" />
                 </div>
               </div>
             </div>

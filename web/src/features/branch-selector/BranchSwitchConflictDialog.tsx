@@ -76,7 +76,7 @@ export default function BranchSwitchConflictDialog({
               <ul className="feature-conflict-list">
                 {removedItems.map(({ product, qty }) => (
                   <li className="feature-conflict-item" key={product.id}>
-                    <img src={product.img} alt="" decoding="async" />
+                    <img src={product.img} alt="" width={40} height={40} decoding="async" />
                     <div className="feature-conflict-item-copy">
                       <strong>{product.name}</strong>
                       <small>
@@ -99,7 +99,7 @@ export default function BranchSwitchConflictDialog({
               <ul className="feature-conflict-list">
                 {adjustedItems.map(({ product, previousQty, nextQty }) => (
                   <li className="feature-conflict-item" key={product.id}>
-                    <img src={product.img} alt="" decoding="async" />
+                    <img src={product.img} alt="" width={40} height={40} decoding="async" />
                     <div className="feature-conflict-item-copy">
                       <strong>{product.name}</strong>
                       <small>
@@ -122,7 +122,7 @@ export default function BranchSwitchConflictDialog({
               <ul className="feature-conflict-list">
                 {priceChangedItems.map(({ product, qty, previousPrice, effectivePrice }) => (
                   <li className="feature-conflict-item" key={product.id}>
-                    <img src={product.img} alt="" decoding="async" />
+                    <img src={product.img} alt="" width={40} height={40} decoding="async" />
                     <div className="feature-conflict-item-copy">
                       <strong>{product.name}</strong>
                       <small>

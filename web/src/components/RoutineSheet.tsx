@@ -188,7 +188,7 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
                           checked={checked}
                           onChange={() => toggle(product.id)}
                         />
-                        <img src={product.img} alt="" />
+                        <img src={product.img} alt="" width={38} height={38} />
                         <span className="pick-info">
                           <strong>{product.name}</strong>
                           <small>

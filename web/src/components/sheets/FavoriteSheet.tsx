@@ -73,7 +73,7 @@ export default function FavoriteSheet({
               const isOut = availability[product.id] === false;
               return (
                 <li className="fav-row" key={product.id}>
-                  <img src={product.img} alt="" />
+                  <img src={product.img} alt="" width={56} height={56} />
                   <div className="fav-row-copy">
                     <strong>{product.name}</strong>
                     <small>

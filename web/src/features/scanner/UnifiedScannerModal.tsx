@@ -209,7 +209,7 @@ export default function UnifiedScannerModal({
                 </p>
               ) : matched ? (
                 <article className="feature-scan-card">
-                  <img src={matched.img} alt={matched.name} />
+                  <img src={matched.img} alt={matched.name} width={64} height={64} />
                   <div className="feature-scan-copy">
                     <strong>{matched.name}</strong>
                     <small>
@@ -298,7 +298,7 @@ export default function UnifiedScannerModal({
                 className={`kasir-band ${tierCode === 'SILVER' ? 'kasir-band--silver' : 'kasir-band--gold'}`}
               >
                 <span className="kasir-logo-pill">
-                  <img src={LOGO_IMAGE} alt="" />
+                  <img src={LOGO_IMAGE} alt="" width={40} height={40} />
                 </span>
                 <div className="kasir-band-text">
                   <strong>Fresh Swalayan</strong>

@@ -991,7 +991,7 @@ export default function CheckoutScreen({
                               : `${product.name} stok habis di cabang ini`
                           }
                         />
-                        <img src={product.img} alt="" decoding="async" />
+                        <img src={product.img} alt="" width={56} height={56} decoding="async" />
                         <div className="si-info">
                           <strong>{product.name}</strong>
                           <span className="tabular">{money(product.price)}</span>

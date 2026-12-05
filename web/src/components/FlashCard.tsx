@@ -31,12 +31,12 @@ export default function FlashCard({
           onClick={() => onSelect(product)}
           aria-label={`Lihat detail ${product.name}`}
         >
-          <img src={product.img} alt={product.name} decoding="async" />
+          <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
           <span className="f-disc">-{discountPercent(product)}%</span>
         </button>
       ) : (
         <div className="f-media">
-          <img src={product.img} alt={product.name} decoding="async" />
+          <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
           <span className="f-disc">-{discountPercent(product)}%</span>
         </div>
       )}

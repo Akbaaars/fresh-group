@@ -137,7 +137,7 @@ export default function LocationGate({
         transition={spring}
       >
         <div className="gate-brand">
-          <img className="gate-logo" src={LOGO_IMAGE} alt="" />
+          <img className="gate-logo" src={LOGO_IMAGE} alt="" width={34} height={34} />
           <span>Fresh Group</span>
         </div>
         <span className="eyebrow">Pilih lokasi</span>

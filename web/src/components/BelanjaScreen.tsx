@@ -194,7 +194,13 @@ export default function BelanjaScreen({
                             onClick={() => onSelectProduct(product)}
                             aria-label={`Lihat detail ${product.name}`}
                           >
-                            <img src={product.img} alt={product.name} decoding="async" />
+                            <img
+                              src={product.img}
+                              alt={product.name}
+                              width={120}
+                              height={120}
+                              decoding="async"
+                            />
                             <span
                               className="freq-times tabular"
                               aria-label={`${timesPerMonth} kali sebulan`}
@@ -204,7 +210,13 @@ export default function BelanjaScreen({
                           </button>
                         ) : (
                           <div className="freq-media">
-                            <img src={product.img} alt={product.name} decoding="async" />
+                            <img
+                              src={product.img}
+                              alt={product.name}
+                              width={120}
+                              height={120}
+                              decoding="async"
+                            />
                             <span
                               className="freq-times tabular"
                               aria-label={`${timesPerMonth} kali sebulan`}
