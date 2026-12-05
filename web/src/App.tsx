@@ -482,6 +482,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     retrySave: retryCartSave,
   } = useAccountCart({
     token: session.token,
+    enabled: role === 'customer',
     branchId: branchId ? activeBranchApiId : null,
     onServerBranch: handleServerCartBranch,
     onExpired: () => onLogout('expired'),
@@ -962,7 +963,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     );
   }
 
-  if (!branchId) {
+  if (role === 'customer' && !branchId) {
     return (
       <div className="app">
         <Suspense fallback={<ScreenFallback />}>

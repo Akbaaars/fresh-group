@@ -28,6 +28,7 @@ function cartFromApi(items: CartItemPayload[]): Record<string, number> {
 
 interface UseAccountCartOptions {
   token: string;
+  enabled?: boolean;
   branchId?: string | null;
   onServerBranch?: (branchId: string) => void;
   onExpired: () => void;
@@ -40,6 +41,7 @@ interface UseAccountCartOptions {
  */
 export function useAccountCart({
   token,
+  enabled = true,
   branchId,
   onServerBranch,
   onExpired,
@@ -64,6 +66,7 @@ export function useAccountCart({
   }, [onServerBranch]);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     savedRef.current = '[]';
     pendingRef.current = null;
@@ -95,14 +98,14 @@ export function useAccountCart({
     return () => {
       cancelled = true;
     };
-  }, [token, loadAttempt]);
+  }, [enabled, token, loadAttempt]);
 
-  const ready = loadedToken === token;
-  const loadError = loadFailure?.token === token ? loadFailure.message : null;
-  const saveError = saveFailure?.token === token ? saveFailure.message : null;
+  const ready = !enabled || loadedToken === token;
+  const loadError = enabled && loadFailure?.token === token ? loadFailure.message : null;
+  const saveError = enabled && saveFailure?.token === token ? saveFailure.message : null;
 
   useEffect(() => {
-    if (!ready) return;
+    if (!enabled || !ready) return;
     const snapshot = serialize(cart);
     if (snapshot === savedRef.current) return;
 
@@ -131,7 +134,7 @@ export function useAccountCart({
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [branchId, cart, ready, saveAttempt, token]);
+  }, [branchId, cart, enabled, ready, saveAttempt, token]);
 
   return {
     cart,
