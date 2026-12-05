@@ -345,14 +345,16 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
             className={`cat-chip${tab === 'vouchers' ? ' is-on' : ''}`}
             onClick={() => setTab('vouchers')}
           >
-            <TicketPercent size={13} strokeWidth={1.75} aria-hidden="true" /> Tebus Murah &amp; Voucher
+            <TicketPercent size={13} strokeWidth={1.75} aria-hidden="true" /> Tebus Murah &amp;
+            Voucher
           </button>
           <button
             type="button"
             className={`cat-chip${tab === 'products' ? ' is-on' : ''}`}
             onClick={() => setTab('products')}
           >
-            <Package size={13} strokeWidth={1.75} aria-hidden="true" /> Master Produk ({products.length})
+            <Package size={13} strokeWidth={1.75} aria-hidden="true" /> Master Produk (
+            {products.length})
           </button>
         </div>
 
@@ -432,7 +434,10 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
                   <p>Tambah dan kelola banner utama aplikasi pelanggan.</p>
                 </div>
               </div>
-              <form onSubmit={(e) => void handleCreateBanner(e)} style={{ display: 'grid', gap: 10, marginBottom: 16 }}>
+              <form
+                onSubmit={(e) => void handleCreateBanner(e)}
+                style={{ display: 'grid', gap: 10, marginBottom: 16 }}
+              >
                 <input
                   type="text"
                   placeholder="Judul Hero Banner"
@@ -458,10 +463,20 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
               </form>
               <ul className="promo-list">
                 {banners.map((banner) => (
-                  <li key={banner.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                  <li
+                    key={banner.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
+                    }}
+                  >
                     <div>
                       <strong>{banner.title}</strong>
-                      <p>{banner.badge} · {banner.subtitle}</p>
+                      <p>
+                        {banner.badge} · {banner.subtitle}
+                      </p>
                     </div>
                     <button
                       type="button"
@@ -485,9 +500,19 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
               </div>
               <ul className="promo-list">
                 {promotions.map((promo) => (
-                  <li key={promo.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                  <li
+                    key={promo.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
+                    }}
+                  >
                     <div>
-                      <strong>{promo.code} · {promo.title}</strong>
+                      <strong>
+                        {promo.code} · {promo.title}
+                      </strong>
                       <p>{promo.description}</p>
                     </div>
                     <button
@@ -513,7 +538,10 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
                   <p>Atur produk tebus murah dan nominal minimal belanja.</p>
                 </div>
               </div>
-              <form onSubmit={(e) => void handleSaveTebusMurah(e)} style={{ display: 'grid', gap: 10, marginBottom: 16 }}>
+              <form
+                onSubmit={(e) => void handleSaveTebusMurah(e)}
+                style={{ display: 'grid', gap: 10, marginBottom: 16 }}
+              >
                 <select value={tebusProductId} onChange={(e) => setTebusProductId(e.target.value)}>
                   {products.map((product) => (
                     <option key={product.id} value={product.id}>
@@ -540,9 +568,12 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
               <ul className="promo-list">
                 {tebusItems.map((item) => (
                   <li key={item.id}>
-                    <strong>{item.product_name} ({item.sku})</strong>
+                    <strong>
+                      {item.product_name} ({item.sku})
+                    </strong>
                     <p>
-                      Harga tebus {money(item.special_price)} · Min. belanja {money(item.required_min_spend)}
+                      Harga tebus {money(item.special_price)} · Min. belanja{' '}
+                      {money(item.required_min_spend)}
                     </p>
                   </li>
                 ))}
@@ -556,7 +587,10 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
                   <p>Kelola kode voucher dan biaya tukar Fresh Poin.</p>
                 </div>
               </div>
-              <form onSubmit={(e) => void handleCreateVoucher(e)} style={{ display: 'grid', gap: 10, marginBottom: 16 }}>
+              <form
+                onSubmit={(e) => void handleCreateVoucher(e)}
+                style={{ display: 'grid', gap: 10, marginBottom: 16 }}
+              >
                 <input
                   type="text"
                   placeholder="Kode Voucher (mis. FRESH15K)"
@@ -590,7 +624,9 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
               <ul className="promo-list">
                 {vouchers.map((voucher) => (
                   <li key={voucher.id}>
-                    <strong>{voucher.code} · {voucher.title}</strong>
+                    <strong>
+                      {voucher.code} · {voucher.title}
+                    </strong>
                     <p>
                       Potongan {money(voucher.discount_value)} · Kuota {voucher.quota}
                       {voucher.points_cost ? ` · Tukar ${voucher.points_cost} poin` : ''}
@@ -628,7 +664,9 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
                     onClick={() => void handleToggleProductPromo(product)}
                   >
                     <Tag size={13} strokeWidth={1.75} aria-hidden="true" />
-                    {product.min_promo_price !== null ? 'Hapus Harga Super' : 'Set Harga Super (-10%)'}
+                    {product.min_promo_price !== null
+                      ? 'Hapus Harga Super'
+                      : 'Set Harga Super (-10%)'}
                   </button>
                 </div>
               ))}

@@ -256,7 +256,10 @@ export class HqService {
 
     const row = result.rows[0];
     if (!row) {
-      throw new NotFoundException({ error: 'BANNER_NOT_FOUND', message: 'Banner tidak ditemukan.' });
+      throw new NotFoundException({
+        error: 'BANNER_NOT_FOUND',
+        message: 'Banner tidak ditemukan.',
+      });
     }
     return {
       banner: { ...row, starts_at: toIso(row.starts_at), ends_at: toIso(row.ends_at) },
@@ -269,7 +272,10 @@ export class HqService {
       [id],
     );
     if (!result.rows[0]) {
-      throw new NotFoundException({ error: 'BANNER_NOT_FOUND', message: 'Banner tidak ditemukan.' });
+      throw new NotFoundException({
+        error: 'BANNER_NOT_FOUND',
+        message: 'Banner tidak ditemukan.',
+      });
     }
     return { deleted: true };
   }
@@ -375,7 +381,10 @@ export class HqService {
 
     const row = result.rows[0];
     if (!row) {
-      throw new NotFoundException({ error: 'PROMOTION_NOT_FOUND', message: 'Promo tidak ditemukan.' });
+      throw new NotFoundException({
+        error: 'PROMOTION_NOT_FOUND',
+        message: 'Promo tidak ditemukan.',
+      });
     }
     return {
       promotion: {
@@ -421,7 +430,10 @@ export class HqService {
     );
     const product = prod.rows[0];
     if (!product) {
-      throw new NotFoundException({ error: 'PRODUCT_NOT_FOUND', message: 'Produk tidak ditemukan.' });
+      throw new NotFoundException({
+        error: 'PRODUCT_NOT_FOUND',
+        message: 'Produk tidak ditemukan.',
+      });
     }
 
     const updated = await this.db.withTransaction(async (tx) => {
@@ -571,7 +583,10 @@ export class HqService {
 
     const row = result.rows[0];
     if (!row) {
-      throw new NotFoundException({ error: 'VOUCHER_NOT_FOUND', message: 'Voucher tidak ditemukan.' });
+      throw new NotFoundException({
+        error: 'VOUCHER_NOT_FOUND',
+        message: 'Voucher tidak ditemukan.',
+      });
     }
     return {
       voucher: {
@@ -624,7 +639,10 @@ export class HqService {
     };
   }
 
-  async upsertProduct(input: UpsertProductInput, id?: string): Promise<{ product: HqMasterProduct }> {
+  async upsertProduct(
+    input: UpsertProductInput,
+    id?: string,
+  ): Promise<{ product: HqMasterProduct }> {
     const productId = await this.db.withTransaction(async (tx) => {
       const sql = id
         ? `UPDATE products
@@ -672,7 +690,10 @@ export class HqService {
       const res = await tx.query<{ id: string }>(sql, params);
       const savedId = res.rows[0]?.id;
       if (!savedId) {
-        throw new NotFoundException({ error: 'PRODUCT_NOT_FOUND', message: 'Produk tidak ditemukan.' });
+        throw new NotFoundException({
+          error: 'PRODUCT_NOT_FOUND',
+          message: 'Produk tidak ditemukan.',
+        });
       }
 
       if (input.base_price !== undefined) {
@@ -700,7 +721,10 @@ export class HqService {
     const { products } = await this.listProducts();
     const saved = products.find((p) => p.id === productId);
     if (!saved) {
-      throw new NotFoundException({ error: 'PRODUCT_NOT_FOUND', message: 'Produk tidak ditemukan.' });
+      throw new NotFoundException({
+        error: 'PRODUCT_NOT_FOUND',
+        message: 'Produk tidak ditemukan.',
+      });
     }
     return { product: saved };
   }

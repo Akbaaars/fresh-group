@@ -184,9 +184,7 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
       setInventory((prev) =>
         prev.map((row) => (row.product_id === item.product_id ? res.item : row)),
       );
-      onToast(
-        `${item.name} ditandai ${res.item.is_available ? 'Tersedia' : 'Stok Habis'}.`,
-      );
+      onToast(`${item.name} ditandai ${res.item.is_available ? 'Tersedia' : 'Stok Habis'}.`);
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
@@ -254,8 +252,8 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
 
         <div className="iso-chip">
           <Lock size={13} strokeWidth={1.75} aria-hidden="true" />
-          Terkunci pada cabang: {branch.name} ({branch.code}) · {activeOrders.length} pesanan aktif ·{' '}
-          {outCount} SKU habis
+          Terkunci pada cabang: {branch.name} ({branch.code}) · {activeOrders.length} pesanan aktif
+          · {outCount} SKU habis
         </div>
 
         <div className="cat-row" style={{ marginBottom: 16 }}>
@@ -332,7 +330,10 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <strong className="tabular">{money(order.grand_total)}</strong>
-                        <span className="count-chip" style={{ display: 'inline-block', marginLeft: 8 }}>
+                        <span
+                          className="count-chip"
+                          style={{ display: 'inline-block', marginLeft: 8 }}
+                        >
                           {orderStatusLabel(order.order_status)}
                         </span>
                       </div>
@@ -354,13 +355,24 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
                       {order.fulfillment_type === 'delivery' &&
                       order.order_status !== 'completed' &&
                       order.order_status !== 'cancelled' ? (
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                        <label
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            fontSize: 12,
+                          }}
+                        >
                           <Truck size={14} strokeWidth={1.75} aria-hidden="true" />
                           <select
                             value={order.courier_id ?? ''}
                             disabled={busyId === order.id}
                             onChange={(e) => void handleAssignCourier(order.id, e.target.value)}
-                            style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid var(--line)' }}
+                            style={{
+                              padding: '4px 8px',
+                              borderRadius: 8,
+                              border: '1px solid var(--line)',
+                            }}
                           >
                             <option value="">Pilih Kurir...</option>
                             {couriers.map((courier) => (
@@ -383,7 +395,8 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
                         </button>
                       ) : null}
 
-                      {order.order_status === 'preparing' && order.fulfillment_type === 'delivery' ? (
+                      {order.order_status === 'preparing' &&
+                      order.fulfillment_type === 'delivery' ? (
                         <button
                           type="button"
                           className="btn-outline"
@@ -405,7 +418,8 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
                         </button>
                       ) : null}
 
-                      {order.order_status === 'delivering' || order.order_status === 'ready_pickup' ? (
+                      {order.order_status === 'delivering' ||
+                      order.order_status === 'ready_pickup' ? (
                         <button
                           type="button"
                           className="btn-outline"
@@ -417,7 +431,15 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
                         </button>
                       ) : null}
 
-                      <span style={{ fontSize: 11, color: 'var(--ink-3)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          color: 'var(--ink-3)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                        }}
+                      >
                         <MessageCircle size={12} strokeWidth={1.75} aria-hidden="true" />
                         Notifikasi status tercatat di riwayat pesanan pelanggan
                       </span>

@@ -513,10 +513,10 @@ export function setPrimaryAddress(
   token: string,
   addressId: string,
 ): Promise<MemberAddressesResult> {
-  return request<MemberAddressesResult>(
-    `/me/addresses/${encodeURIComponent(addressId)}/primary`,
-    { method: 'PATCH', token },
-  );
+  return request<MemberAddressesResult>(`/me/addresses/${encodeURIComponent(addressId)}/primary`, {
+    method: 'PATCH',
+    token,
+  });
 }
 
 export function deleteAddress(token: string, addressId: string): Promise<MemberAddressesResult> {
@@ -925,11 +925,14 @@ export function upsertHqBanner(
   payload: Omit<ApiHqBanner, 'id'>,
   id?: string,
 ): Promise<{ banner: ApiHqBanner }> {
-  return request<{ banner: ApiHqBanner }>(id ? `/hq/banners/${encodeURIComponent(id)}` : '/hq/banners', {
-    method: id ? 'PATCH' : 'POST',
-    token,
-    body: payload,
-  });
+  return request<{ banner: ApiHqBanner }>(
+    id ? `/hq/banners/${encodeURIComponent(id)}` : '/hq/banners',
+    {
+      method: id ? 'PATCH' : 'POST',
+      token,
+      body: payload,
+    },
+  );
 }
 
 export function deleteHqBanner(token: string, id: string): Promise<{ deleted: true }> {

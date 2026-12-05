@@ -28,12 +28,7 @@ export default function DemoHeader({ role, branch, onExit }: DemoHeaderProps) {
           </span>
         </div>
 
-        <button
-          className="demo-exit"
-          type="button"
-          onClick={onExit}
-          aria-label="Keluar dari akun"
-        >
+        <button className="demo-exit" type="button" onClick={onExit} aria-label="Keluar dari akun">
           <LogOut size={14} strokeWidth={1.75} aria-hidden="true" />
           Keluar
         </button>

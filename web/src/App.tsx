@@ -245,7 +245,9 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const [branchId, setBranchId] = useState<string | null>(() => readBranchPref()?.branchId ?? null);
   const [adminBranchId, setAdminBranchId] = useState(() => {
     const assigned = session.member.assignedBranchId;
-    return assigned ? (resolveBranchById(BRANCHES, assigned)?.id ?? DEFAULT_BRANCH.id) : DEFAULT_BRANCH.id;
+    return assigned
+      ? (resolveBranchById(BRANCHES, assigned)?.id ?? DEFAULT_BRANCH.id)
+      : DEFAULT_BRANCH.id;
   });
   const [stock] = useState<StockState>({});
   const [fulfillment, setFulfillment] = useState<Fulfillment>(
@@ -1194,11 +1196,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               onExit={() => onLogout('manual')}
             />
             {role === 'admin' ? (
-              <AdminScreen
-                session={session}
-                branch={adminBranch}
-                onToast={showToast}
-              />
+              <AdminScreen session={session} branch={adminBranch} onToast={showToast} />
             ) : role === 'courier' ? (
               <CourierScreen
                 session={{ ...session, member: effectiveMember }}

@@ -95,10 +95,7 @@ export function loadOrderReviews(userId: string): Record<string, OrderReviewReco
   }
 }
 
-export function saveOrderReviews(
-  userId: string,
-  records: Record<string, OrderReviewRecord>,
-): void {
+export function saveOrderReviews(userId: string, records: Record<string, OrderReviewRecord>): void {
   try {
     window.localStorage.setItem(`${REVIEWS_PREFIX}${userId}`, JSON.stringify(records));
   } catch {
