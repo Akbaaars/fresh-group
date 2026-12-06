@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Check, LocateFixed, MapPin, ShieldCheck, Store, Truck } from 'lucide-react';
+import { Check, LocateFixed, MapPin, ShieldCheck, Store, Truck } from 'lucide-react';
 import type { Branch, City } from '../data/seed';
 import { LOGO_IMAGE } from '../data/seed';
 import { firstOf } from '../lib/collections';
@@ -280,7 +280,6 @@ export default function LocationGate({
             transition={quick}
           >
             Mulai belanja di {selected.name}
-            <ArrowRight size={15} aria-hidden="true" />
           </motion.button>
         )}
 

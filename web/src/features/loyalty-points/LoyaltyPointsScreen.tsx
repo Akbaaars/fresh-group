@@ -98,7 +98,10 @@ export default function LoyaltyPointsScreen({
       <button
         className="feature-subsheet-scrim"
         type="button"
-        onClick={() => setConfirmReward(null)}
+        disabled={redeeming}
+        onClick={() => {
+          if (!redeeming) setConfirmReward(null);
+        }}
         aria-label="Batal tukar poin"
       />
       <motion.div

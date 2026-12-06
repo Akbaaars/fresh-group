@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { z } from 'zod';
 import { apiErrorMessage, loginWithPassword, registerMember } from '../lib/api';
 import { memberFromProfile, type Session } from '../lib/session';
@@ -209,9 +209,9 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
                 disabled={busy}
               >
                 {showLoginPassword ? (
-                  <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
                 ) : (
-                  <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -230,7 +230,6 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
 
           <button className="btn-primary btn-block" type="submit" disabled={busy}>
             {busy ? 'Memproses masuk…' : 'Masuk'}
-            <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
 
           <div className="login-divider" aria-hidden="true">
@@ -245,11 +244,6 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
           >
             Daftar
           </button>
-
-          <p className="login-note">
-            <ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />
-            Kata sandi Anda disimpan terenkripsi untuk melindungi akun member.
-          </p>
         </form>
       ) : (
         <form className="login-form" onSubmit={(event) => void handleRegister(event)} noValidate>
@@ -346,9 +340,9 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
                 disabled={busy}
               >
                 {showRegisterPassword ? (
-                  <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
                 ) : (
-                  <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -369,7 +363,6 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
 
           <button className="btn-primary btn-block" type="submit" disabled={busy}>
             {busy ? 'Mendaftarkan akun…' : 'Daftar'}
-            <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
 
           <div className="login-divider" aria-hidden="true">
@@ -386,7 +379,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
           </button>
 
           <p className="login-note">
-            <ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />
+            <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
             Kode member Fresh Swalayan langsung dibuat setelah pendaftaran selesai.
           </p>
         </form>

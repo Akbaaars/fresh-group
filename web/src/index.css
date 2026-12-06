@@ -169,7 +169,7 @@ s {
   padding-bottom: calc(var(--nav-h) + 84px + env(safe-area-inset-bottom));
 }
 
-/* ---------- Header ---------- */
+/* Header */
 .app-head {
   position: relative;
   z-index: var(--z-header);
@@ -315,7 +315,7 @@ s {
   background: rgba(255, 255, 255, 0.12);
 }
 
-/* ---------- Header search (Beranda) ---------- */
+/* Header search (Beranda) */
 .head-search-row {
   display: flex;
   align-items: center;
@@ -502,7 +502,7 @@ s {
   box-shadow: 0 1px 3px rgba(28, 25, 23, 0.18);
 }
 
-/* ---------- Bottom navigation ---------- */
+/* Bottom navigation */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -549,7 +549,7 @@ s {
   color: var(--primary);
 }
 
-/* ---------- Shared ---------- */
+/* Shared */
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -653,7 +653,7 @@ s {
   color: var(--muted);
 }
 
-/* ---------- Beranda: transisi dari header hijau ke konten ---------- */
+/* Beranda: transisi dari header hijau ke konten */
 .home-main {
   /* Header hijau berakhir tepat di atas; gradien tipis ini meneruskannya
      sebentar di balik tepi atas kartu member agar transisi tidak patah. */
@@ -687,14 +687,13 @@ s {
 
 .suggest-label {
   margin: 0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted);
 }
 
-/* ---------- Member strip ---------- */
+/* Member strip */
 .member-strip {
   position: relative;
   z-index: 2;
@@ -727,8 +726,8 @@ s {
 
 .member-top--silver {
   background:
-    radial-gradient(120% 140% at 92% 10%, rgba(226, 232, 240, 0.28) 0%, rgba(226, 232, 240, 0) 58%),
-    linear-gradient(115deg, #334155 0%, #475569 58%, #64748b 100%);
+    radial-gradient(120% 140% at 92% 10%, rgba(250, 250, 249, 0.22) 0%, rgba(250, 250, 249, 0) 58%),
+    linear-gradient(115deg, var(--stone-900) 0%, var(--stone-700) 58%, var(--stone-600) 100%);
 }
 
 .member-top--gold {
@@ -866,7 +865,7 @@ s {
   white-space: nowrap;
 }
 
-/* ---------- Hero ---------- */
+/* Hero */
 .hero {
   display: grid;
   grid-template-columns: 1fr;
@@ -884,11 +883,10 @@ s {
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--primary);
 }
 
@@ -962,7 +960,7 @@ s {
   color: var(--primary);
 }
 
-/* ---------- Categories ---------- */
+/* Categories */
 .cat-row {
   display: flex;
   flex-wrap: nowrap;
@@ -1025,7 +1023,7 @@ s {
   color: var(--promo);
 }
 
-/* ---------- Product cards ---------- */
+/* Product cards */
 .p-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1274,7 +1272,7 @@ s {
   font-weight: 700;
 }
 
-/* ---------- Flash sale ---------- */
+/* Flash sale */
 .flash-head {
   display: flex;
   align-items: center;
@@ -1455,7 +1453,7 @@ s {
   font-weight: 700;
 }
 
-/* ---------- Assurance ---------- */
+/* Assurance */
 .assurance {
   display: flex;
   align-items: flex-start;
@@ -1490,7 +1488,7 @@ s {
   color: var(--muted);
 }
 
-/* ---------- Belanja ---------- */
+/* Belanja */
 .shop-head {
   margin-top: 16px;
 }
@@ -2068,12 +2066,11 @@ s {
 
 .field-label {
   display: block;
-  margin: 12px 0 5px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--stone-600);
+  margin: 12px 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--stone-700);
 }
 
 .list-form .field-label:first-of-type {
@@ -2367,7 +2364,7 @@ s {
   color: var(--muted);
 }
 
-/* ---------- Pesanan ---------- */
+/* Pesanan */
 .orders-empty {
   display: flex;
   flex-direction: column;
@@ -2467,7 +2464,7 @@ s {
   gap: 10px;
 }
 
-/* ---------- Akun ---------- */
+/* Akun */
 .app-main.account-main {
   position: relative;
   z-index: 2;
@@ -2838,7 +2835,7 @@ button.menu-row:hover {
   margin-top: 12px;
 }
 
-/* ---------- Checkout ---------- */
+/* Checkout */
 .checkout-main {
   padding-bottom: 156px;
 }
@@ -3135,7 +3132,7 @@ button.menu-row:hover {
 }
 
 .checkout-note::placeholder {
-  color: var(--stone-400);
+  color: var(--stone-500);
 }
 
 .checkout-summary {
@@ -3569,7 +3566,7 @@ button.menu-row:hover {
   color: var(--stone-600);
 }
 
-/* ---------- Demo roles ---------- */
+/* Demo roles */
 .demo-brand {
   display: flex;
   align-items: center;
@@ -3660,7 +3657,7 @@ button.menu-row:hover {
   color: var(--muted);
 }
 
-/* ---------- Admin cabang ---------- */
+/* Admin cabang */
 .admin-main,
 .owner-main {
   padding-bottom: 40px;
@@ -4009,7 +4006,7 @@ button.menu-row:hover {
   color: var(--muted);
 }
 
-/* ---------- Owner HQ ---------- */
+/* Owner HQ */
 .readonly-chip {
   display: inline-flex;
   align-items: center;
@@ -4063,9 +4060,8 @@ button.menu-row:hover {
 
 .owner-kpi span {
   display: block;
-  font-size: 9px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  letter-spacing: 0;
   color: var(--muted);
 }
 
@@ -4173,9 +4169,8 @@ button.menu-row:hover {
 
 .bt-cell span {
   display: block;
-  font-size: 8.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0;
   color: var(--muted);
 }
 
@@ -4334,7 +4329,7 @@ button.menu-row:hover {
   color: var(--stone-600);
 }
 
-/* ---------- Sheets ---------- */
+/* Sheets */
 .sheet-layer {
   position: fixed;
   inset: 0;
@@ -4603,7 +4598,7 @@ button.menu-row:hover {
   flex: 1;
 }
 
-/* ---------- Member sheet ---------- */
+/* Member sheet */
 .kasir-card {
   position: relative;
   overflow: hidden;
@@ -4613,35 +4608,13 @@ button.menu-row:hover {
   box-shadow: 0 12px 28px rgba(28, 25, 23, 0.09);
 }
 
-.kasir-card::after {
-  content: '';
-  position: absolute;
-  inset: -60% -80%;
+.kasir-band--silver {
   background: linear-gradient(
     115deg,
-    transparent 42%,
-    rgba(255, 255, 255, 0.42) 50%,
-    transparent 58%
+    var(--stone-900) 0%,
+    var(--stone-700) 60%,
+    var(--stone-600) 100%
   );
-  transform: translateX(-75%);
-  animation: kasir-sheen 7s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes kasir-sheen {
-  0%,
-  45% {
-    transform: translateX(-75%);
-  }
-
-  75%,
-  100% {
-    transform: translateX(75%);
-  }
-}
-
-.kasir-band--silver {
-  background: linear-gradient(115deg, #334155 0%, #475569 60%, #64748b 100%);
 }
 
 .kasir-band--gold {
@@ -4696,7 +4669,7 @@ button.menu-row:hover {
 }
 
 .kasir-level--silver {
-  color: #334155;
+  color: var(--stone-700);
 }
 
 .kasir-level--gold {
@@ -4778,10 +4751,9 @@ button.menu-row:hover {
 
 .kasir-stats span {
   display: block;
-  font-size: 9.5px;
+  font-size: 11.5px;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
 }
 
 .kasir-stats strong {
@@ -4798,7 +4770,7 @@ button.menu-row:hover {
   color: var(--muted);
 }
 
-/* ---------- Promo ---------- */
+/* Promo */
 .promo-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4989,10 +4961,9 @@ button.menu-row:hover {
 
 .tebus-status-main > span {
   display: block;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--accent);
 }
 
@@ -5209,10 +5180,9 @@ button.menu-row:hover {
 }
 
 .voucher-kind {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted);
 }
 
@@ -5271,7 +5241,7 @@ button.menu-row:hover {
   background: var(--primary-100);
 }
 
-/* ---------- Scan barcode ---------- */
+/* Scan barcode */
 .scan-form {
   display: grid;
   gap: 6px;
@@ -5423,7 +5393,7 @@ button.menu-row:hover {
   text-overflow: ellipsis;
 }
 
-/* ---------- Favorit & belanja rutin ---------- */
+/* Favorit & belanja rutin */
 .fav-rows {
   margin: 6px 0 0;
   padding: 0;
@@ -5549,7 +5519,7 @@ button.menu-row:hover {
   font-size: 12px;
 }
 
-/* ---------- Notifikasi ---------- */
+/* Notifikasi */
 .notice-empty {
   display: grid;
   justify-items: center;
@@ -5582,7 +5552,7 @@ button.menu-row:hover {
   color: var(--muted);
 }
 
-/* ---------- Toast ---------- */
+/* Toast */
 /* Keep toasts clear of the checkout bar, which stacks above the nav. */
 .app:has(.checkout-bar) .toast {
   bottom: calc(var(--nav-h) + 84px + env(safe-area-inset-bottom));
@@ -5640,7 +5610,7 @@ button.menu-row:hover {
   background: var(--promo-50);
 }
 
-/* ---------- Layar pencarian ---------- */
+/* Layar pencarian */
 .search-head {
   position: sticky;
   top: 0;
@@ -5836,7 +5806,7 @@ button.menu-row:hover {
   color: var(--muted);
 }
 
-/* ---------- Desktop ---------- */
+/* Desktop */
 @media (min-width: 900px) {
   .app-container {
     padding: 0 24px;
@@ -6984,7 +6954,7 @@ button.menu-row:hover {
   }
 }
 
-/* ---------- Auth WhatsApp & Password ---------- */
+/* Auth WhatsApp & Password */
 .auth-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7022,13 +6992,64 @@ button.menu-row:hover {
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .login-field-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+}
+
+.login-field-group .field-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--stone-700);
+}
+
+.login-form .field-input {
+  height: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 16px;
+  line-height: 1.5;
+  transition:
+    border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.login-form .field-input::placeholder {
+  color: var(--stone-500);
+}
+
+.login-form .field-input:hover:not(:disabled) {
+  border-color: var(--stone-400);
+}
+
+.login-form .field-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-100);
+  outline: none;
+}
+
+.login-form .field-input[aria-invalid='true'] {
+  border-color: var(--promo-600);
+}
+
+.login-form .field-input[aria-invalid='true']:focus {
+  border-color: var(--promo-600);
+  box-shadow: 0 0 0 3px var(--promo-100);
+}
+
+.login-form .feature-field-error {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 .password-field {
@@ -7039,21 +7060,25 @@ button.menu-row:hover {
 
 .password-input {
   width: 100%;
-  padding-right: 42px;
+  padding-right: 48px;
+}
+
+.login-form .password-input {
+  padding-right: 48px;
 }
 
 .password-toggle {
   position: absolute;
-  right: 4px;
+  right: 2px;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
   color: var(--muted);
   transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
+    color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .password-toggle:hover:not(:disabled) {
@@ -7064,8 +7089,8 @@ button.menu-row:hover {
 .field-hint {
   margin: 2px 0 0;
   color: var(--muted);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .feature-password-section {
@@ -7143,26 +7168,38 @@ button.menu-row:hover {
 
 .form-error {
   margin: 0;
-  padding: 9px 10px;
+  padding: 12px 14px;
   border: 1px solid var(--promo-border);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--promo-soft);
   color: var(--promo-700);
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .login-form .btn-primary {
+  min-height: 48px;
   margin-top: 4px;
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  transition:
+    background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.login-form .btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .login-divider {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -7179,24 +7216,29 @@ button.menu-row:hover {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 48px;
+  padding: 12px 24px;
   border: 1px solid var(--line-strong);
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--stone-50);
   color: var(--text);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   transition:
-    border-color 0.16s ease,
-    background-color 0.16s ease,
-    color 0.16s ease;
+    border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .login-quick-btn:hover:not(:disabled) {
   border-color: var(--primary-200);
   background: var(--primary-soft);
   color: var(--primary-strong);
+}
+
+.login-quick-btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .login-quick-btn:disabled {
@@ -7206,15 +7248,15 @@ button.menu-row:hover {
 .login-note {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  margin: 12px 0 0;
+  gap: 8px;
+  margin: 4px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
 .login-note svg {
-  margin-top: 1px;
+  margin-top: 2px;
   flex: none;
   color: var(--primary);
 }
@@ -7231,22 +7273,22 @@ button.menu-row:hover {
   font-size: 11px;
 }
 
-/* ---------- Gerbang masuk ---------- */
+/* Gerbang masuk */
 .login-gate {
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 28px 16px calc(28px + env(safe-area-inset-bottom));
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
   background: var(--stone-50);
 }
 
 .gate-card {
   width: 100%;
-  max-width: 412px;
-  padding: 24px 20px 20px;
+  max-width: 420px;
+  padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05);
 }
@@ -7254,54 +7296,56 @@ button.menu-row:hover {
 .gate-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin-bottom: 18px;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
 .gate-brand span {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text);
 }
 
 .gate-logo {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   object-fit: cover;
 }
 
 .gate-title {
   margin: 0;
-  font-size: 23px;
+  font-size: clamp(22px, 5vw, 26px);
   font-weight: 700;
-  line-height: 1.18;
+  line-height: 1.25;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .gate-copy {
   margin: 8px 0 0;
-  font-size: 12.5px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--stone-600);
 }
 
 .gate-notice {
-  margin: 12px 0 0;
-  padding: 9px 10px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
   border: 1px solid var(--brand-200);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .gate-points {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin: 16px 0 18px;
+  margin: 16px 0 20px;
   padding: 0;
   list-style: none;
 }
@@ -7309,7 +7353,7 @@ button.menu-row:hover {
 .gate-points li {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 
 .gate-points svg {
@@ -7319,40 +7363,25 @@ button.menu-row:hover {
 
 .gate-points strong {
   display: block;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .gate-points span {
   display: block;
-  margin-top: 1px;
-  font-size: 11px;
+  margin-top: 2px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--muted);
 }
 
 .gate-card .login-form-wrap {
-  margin-top: 18px;
-  padding-top: 18px;
+  margin-top: 20px;
+  padding-top: 20px;
   border-top: 1px solid var(--line);
 }
 
-.gate-foot {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 14px 0 0;
-  font-size: 10px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-.gate-foot svg {
-  margin-top: 1px;
-  color: var(--primary);
-}
-
-/* ---------- Gerbang lokasi ---------- */
+/* Gerbang lokasi */
 .gate-card.loc-card {
   max-width: 420px;
   padding: 20px 18px 18px;
@@ -7409,7 +7438,7 @@ button.menu-row:hover {
   color: var(--stone-600);
 }
 
-/* ---------- Saran lokasi terdekat ---------- */
+/* Saran lokasi terdekat */
 .loc-geo {
   display: flex;
   flex-direction: column;
@@ -7602,23 +7631,26 @@ button.menu-row:hover {
 }
 
 @media (min-width: 900px) {
+  .login-gate {
+    padding: 40px 24px;
+  }
+
   .gate-card {
     max-width: 440px;
-    padding: 30px 28px 26px;
+    padding: 32px;
   }
 
-  .gate-title {
-    font-size: 26px;
+  .gate-card .login-form-wrap {
+    margin-top: 24px;
+    padding-top: 24px;
+  }
+
+  .login-form .field-input {
+    font-size: 15px;
   }
 }
 
-@media (max-width: 380px) {
-  .gate-title {
-    font-size: 21px;
-  }
-}
-
-/* ---------- Riwayat pesanan ---------- */
+/* Riwayat pesanan */
 .orders-state {
   margin: 0;
   padding: 26px 0;
@@ -7807,7 +7839,7 @@ button.menu-row:hover {
   font-size: 13px;
 }
 
-/* ---------- Checkout sukses ---------- */
+/* Checkout sukses */
 .checkout-success {
   margin-top: 18px;
   padding: 22px 16px;
@@ -7860,7 +7892,7 @@ button.menu-row:hover {
   color: var(--muted);
 }
 
-/* ---------- Akun tamu ---------- */
+/* Akun tamu */
 .avatar-guest {
   background: var(--stone-100);
   color: var(--stone-400);
@@ -7897,7 +7929,7 @@ button.menu-danger:hover {
   background: var(--promo-soft);
 }
 
-/* ---------- Kartu kasir tamu ---------- */
+/* Kartu kasir tamu */
 .kasir-guest {
   display: flex;
   flex-direction: column;
@@ -7964,7 +7996,7 @@ button.menu-danger:hover {
   }
 }
 
-/* ---------- 4 Modul Lapisan Baru (User Settings, Voucher, Scanner, Loyalty Points) ---------- */
+/* Modul User Settings, Voucher, Scanner, Loyalty Points */
 .sheet-panel.feature-sheet-panel {
   width: 100%;
   max-width: 430px;
@@ -7980,10 +8012,9 @@ button.menu-danger:hover {
 
 .feature-eyebrow {
   display: inline-block;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--primary);
 }
 
@@ -8988,7 +9019,7 @@ button.menu-danger:hover {
   }
 }
 
-/* ---------- Layer Detail Pesanan & Struk Toko ---------- */
+/* Layer Detail Pesanan & Struk Toko */
 .order-card--interactive {
   cursor: pointer;
   transition:
@@ -9579,7 +9610,7 @@ button.menu-danger:hover {
   text-align: center;
 }
 
-/* ---------- Non-Blocking Branch Selector & Header Polish ---------- */
+/* Non-Blocking Branch Selector & Header Polish */
 .branch-switch-pill {
   display: inline-flex;
   align-items: center;
@@ -9727,7 +9758,7 @@ button.menu-danger:hover {
   color: var(--text);
 }
 
-/* ---------- Non-Destructive Checkout Branch & Item Selection ---------- */
+/* Non-Destructive Checkout Branch & Item Selection */
 .feature-branch-change-btn {
   margin-left: auto;
   flex: none;
@@ -9976,7 +10007,7 @@ button.menu-danger:hover {
   min-height: 44px;
 }
 
-/* ---------- Ekosistem Motion & Mikro-Interaksi ---------- */
+/* Ekosistem Motion & Mikro-Interaksi */
 .animated-number {
   font-variant-numeric: tabular-nums;
 }
@@ -10015,52 +10046,16 @@ button.menu-danger:hover {
   z-index: calc(var(--z-sheet) + 5);
 }
 
-/* Diagonal Foil Shimmer (Kartu Member Gold, Member Strip, Banner Tebus Murah) */
-.is-foil-shimmer {
-  position: relative;
-  overflow: hidden;
-}
-
-.is-foil-shimmer::before {
-  content: '';
-  position: absolute;
-  inset: -40% auto -40% -60%;
-  width: 48%;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    112deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.04) 36%,
-    rgba(255, 255, 255, 0.24) 50%,
-    rgba(255, 255, 255, 0.04) 64%,
-    transparent 100%
-  );
-  transform: translateX(-140%) skewX(-18deg);
-  animation: fresh-foil-sweep 5.5s ease-in-out infinite;
-}
-
 .tebus-status > * {
   position: relative;
   z-index: 1;
 }
 
-@keyframes fresh-foil-sweep {
-  0%,
-  55% {
-    transform: translateX(-140%) skewX(-18deg);
-  }
-  85%,
-  100% {
-    transform: translateX(420%) skewX(-18deg);
-  }
-}
-
-/* Status Pulse Ring untuk Pesanan Aktif */
+/* Status indikator pesanan aktif */
 .order-status {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .order-status-pulse {
@@ -10071,41 +10066,6 @@ button.menu-danger:hover {
   flex: none;
   border-radius: 999px;
   background: var(--accent);
-}
-
-.order-status-pulse::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 999px;
-  border: 1.5px solid var(--accent);
-  opacity: 0.65;
-  animation: fresh-status-pulse 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.feature-step.is-active .feature-step-dot::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 999px;
-  border: 1.5px solid var(--brand-500);
-  opacity: 0.65;
-  animation: fresh-status-pulse 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-@keyframes fresh-status-pulse {
-  0% {
-    transform: scale(0.85);
-    opacity: 0.8;
-  }
-  70% {
-    transform: scale(1.45);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1.45);
-    opacity: 0;
-  }
 }
 
 /* Embla Promo Hero Carousel */
@@ -10167,11 +10127,10 @@ button.menu-danger:hover {
 .promo-hero-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--primary-strong);
 }
 
@@ -10385,15 +10344,8 @@ body:has(.checkout-bar) .fresh-toaster {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-foil-shimmer::before,
-  .order-status-pulse::after,
-  .feature-step.is-active .feature-step-dot::after,
   .p-card-skeleton .p-sk-media {
     animation: none;
-  }
-
-  .is-foil-shimmer::before {
-    display: none;
   }
 }
 
@@ -10460,9 +10412,7 @@ body:has(.checkout-bar) .fresh-toaster {
   cursor: pointer;
 }
 
-/* ==========================================================================
-   Product Detail Screen (/product/[slug])
-   ========================================================================== */
+/* Product Detail Screen (/product/[slug]) */
 .pd-page {
   min-height: 100dvh;
   display: flex;
@@ -10888,9 +10838,7 @@ body:has(.checkout-bar) .fresh-toaster {
   }
 }
 
-/* ==========================================================================
-   CheckoutScreen Conditional Sections, Custom Schedule & Item Controls
-   ========================================================================== */
+/* CheckoutScreen Conditional Sections, Custom Schedule & Item Controls */
 .co-card-head-inline {
   display: flex;
   align-items: center;
@@ -11145,9 +11093,7 @@ body:has(.checkout-bar) .fresh-toaster {
   color: var(--promo);
 }
 
-/* ==========================================================================
-   Courier Screen (/kurir) & Custom Time Badges
-   ========================================================================== */
+/* Courier Screen (/kurir) & Custom Time Badges */
 .courier-main {
   padding-top: 16px;
   padding-bottom: 40px;

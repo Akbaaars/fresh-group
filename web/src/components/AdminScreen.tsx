@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  Boxes,
   CheckCircle2,
+  ClipboardList,
   Download,
+  LayoutDashboard,
   Lock,
-  MessageCircle,
+  LogOut,
+  Menu,
   Power,
   RefreshCw,
+  Search,
   Store,
   Truck,
+  X,
 } from 'lucide-react';
 import type { Branch } from '../data/seed';
 import {
@@ -25,60 +32,51 @@ import {
   type ApiAdminInventoryItem,
   type ApiAdminOrder,
 } from '../lib/api';
-import { money } from '../lib/format';
 import type { Session } from '../lib/session';
+import './cms/cms.css';
+import {
+  downloadCsvFile,
+  formatDateTimeId,
+  formatRp,
+  orderStatusBadgeClass,
+  orderStatusLabel,
+} from './cms/cmsUtils';
 
 interface AdminScreenProps {
   session: Session;
   branch: Branch;
   onToast: (message: string) => void;
+  onExit?: () => void;
 }
 
-function downloadCsvFile(filename: string, csv: string): void {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
+type AdminView = 'overview' | 'orders' | 'inventory';
+type OrderStatusFilter = 'all' | 'pending' | 'preparing' | 'delivering' | 'completed' | 'cancelled';
+type StockFilter = 'all' | 'available' | 'out';
 
-function orderStatusLabel(status: string): string {
-  switch (status) {
-    case 'pending':
-      return 'Menunggu';
-    case 'confirmed':
-      return 'Dikonfirmasi';
-    case 'preparing':
-      return 'Disiapkan';
-    case 'delivering':
-      return 'Dalam Pengantaran';
-    case 'ready_pickup':
-      return 'Siap Diambil';
-    case 'completed':
-      return 'Selesai';
-    case 'cancelled':
-      return 'Dibatalkan';
-    default:
-      return status;
-  }
-}
+export default function AdminScreen({ session, branch, onToast, onExit }: AdminScreenProps) {
+  const [view, setView] = useState<AdminView>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<OrderStatusFilter>('all');
+  const [stockFilter, setStockFilter] = useState<StockFilter>('all');
+  const [selectedOrder, setSelectedOrder] = useState<ApiAdminOrder | null>(null);
 
-export default function AdminScreen({ session, branch, onToast }: AdminScreenProps) {
   const [orders, setOrders] = useState<ApiAdminOrder[]>([]);
   const [inventory, setInventory] = useState<ApiAdminInventoryItem[]>([]);
   const [couriers, setCouriers] = useState<ApiAdminCourier[]>([]);
   const [isOnlineOpen, setIsOnlineOpen] = useState(true);
+  const [branchLabel, setBranchLabel] = useState(branch.name);
+  const [branchCode, setBranchCode] = useState(branch.code);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'orders' | 'inventory'>('orders');
+  const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadData = useCallback(async () => {
     const [ordersRes, invRes, couriersRes, statusRes] = await Promise.all([
-      fetchAdminOrders(session.token, 50),
+      fetchAdminOrders(session.token, 100),
       fetchAdminInventory(session.token),
       fetchAdminCouriers(session.token),
       fetchAdminBranchStatus(session.token),
@@ -86,33 +84,57 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
     return { ordersRes, invRes, couriersRes, statusRes };
   }, [session.token]);
 
+  const applyData = useCallback(
+    (payload: {
+      ordersRes: { orders: ApiAdminOrder[] };
+      invRes: { items: ApiAdminInventoryItem[] };
+      couriersRes: { couriers: ApiAdminCourier[] };
+      statusRes: {
+        branch: { branch_name: string; branch_code: string; is_online_open: boolean };
+      };
+    }) => {
+      setOrders(payload.ordersRes.orders);
+      setInventory(payload.invRes.items);
+      setCouriers(payload.couriersRes.couriers);
+      setIsOnlineOpen(payload.statusRes.branch.is_online_open);
+      setBranchLabel(payload.statusRes.branch.branch_name || branch.name);
+      setBranchCode(payload.statusRes.branch.branch_code || branch.code);
+      setQtyDrafts(
+        Object.fromEntries(
+          payload.invRes.items.map((item) => [item.product_id, String(item.stock_qty)]),
+        ),
+      );
+      setLoadError(null);
+    },
+    [branch.code, branch.name],
+  );
+
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const { ordersRes, invRes, couriersRes, statusRes } = await loadData();
-      setOrders(ordersRes.orders);
-      setInventory(invRes.items);
-      setCouriers(couriersRes.couriers);
-      setIsOnlineOpen(statusRes.branch.is_online_open);
+      const data = await loadData();
+      applyData(data);
     } catch (error) {
-      onToast(apiErrorMessage(error));
+      const msg = apiErrorMessage(error);
+      setLoadError(msg);
+      onToast(msg);
     } finally {
       setLoading(false);
     }
-  }, [loadData, onToast]);
+  }, [applyData, loadData, onToast]);
 
   useEffect(() => {
     let active = true;
     loadData()
-      .then(({ ordersRes, invRes, couriersRes, statusRes }) => {
+      .then((data) => {
         if (!active) return;
-        setOrders(ordersRes.orders);
-        setInventory(invRes.items);
-        setCouriers(couriersRes.couriers);
-        setIsOnlineOpen(statusRes.branch.is_online_open);
+        applyData(data);
       })
       .catch((error: unknown) => {
-        if (active) onToast(apiErrorMessage(error));
+        if (!active) return;
+        const msg = apiErrorMessage(error);
+        setLoadError(msg);
+        onToast(msg);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -120,7 +142,21 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
     return () => {
       active = false;
     };
-  }, [loadData, onToast]);
+  }, [applyData, loadData, onToast]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (event.key === 'Escape') {
+        setSelectedOrder(null);
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleToggleBranchOnline = async () => {
     setBusyId('branch-online');
@@ -147,7 +183,10 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
     try {
       const res = await updateAdminOrderStatus(session.token, order.id, nextStatus);
       setOrders((prev) => prev.map((item) => (item.id === order.id ? res.order : item)));
-      onToast(`Status pesanan ${order.order_number} diperbarui.`);
+      setSelectedOrder((prev) => (prev?.id === order.id ? res.order : prev));
+      onToast(
+        `Status pesanan ${order.order_number} diperbarui ke ${orderStatusLabel(nextStatus)}.`,
+      );
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
@@ -166,6 +205,11 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
             ? { ...order, courier_id: res.courier_id, courier_name: res.courier_name }
             : order,
         ),
+      );
+      setSelectedOrder((prev) =>
+        prev?.id === orderId
+          ? { ...prev, courier_id: res.courier_id, courier_name: res.courier_name }
+          : prev,
       );
       onToast(`Kurir ${res.courier_name} ditugaskan.`);
     } catch (error) {
@@ -192,6 +236,31 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
     }
   };
 
+  const handleSaveQty = async (item: ApiAdminInventoryItem) => {
+    const raw = qtyDrafts[item.product_id] ?? String(item.stock_qty);
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100_000) {
+      onToast('Jumlah stok harus berupa angka antara 0 hingga 100.000.');
+      return;
+    }
+    setBusyId(`qty-${item.product_id}`);
+    try {
+      const res = await updateAdminInventory(session.token, item.product_id, {
+        stock_qty: parsed,
+        is_available: parsed > 0 ? item.is_available : false,
+      });
+      setInventory((prev) =>
+        prev.map((row) => (row.product_id === item.product_id ? res.item : row)),
+      );
+      setQtyDrafts((prev) => ({ ...prev, [item.product_id]: String(res.item.stock_qty) }));
+      onToast(`Stok ${item.name} diperbarui menjadi ${res.item.stock_qty}.`);
+    } catch (error) {
+      onToast(apiErrorMessage(error));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleDownloadDailyCsv = async () => {
     setBusyId('daily-csv');
     try {
@@ -205,290 +274,921 @@ export default function AdminScreen({ session, branch, onToast }: AdminScreenPro
     }
   };
 
-  const outCount = inventory.filter((item) => !item.is_available || item.stock_qty <= 0).length;
-  const activeOrders = orders.filter(
-    (order) => order.order_status !== 'completed' && order.order_status !== 'cancelled',
+  const activeOrders = useMemo(
+    () =>
+      orders.filter(
+        (order) => order.order_status !== 'completed' && order.order_status !== 'cancelled',
+      ),
+    [orders],
   );
 
+  const grossRevenue = useMemo(
+    () =>
+      orders
+        .filter((order) => order.order_status !== 'cancelled')
+        .reduce((sum, order) => sum + order.grand_total, 0),
+    [orders],
+  );
+
+  const outOfStockItems = useMemo(
+    () => inventory.filter((item) => !item.is_available || item.stock_qty <= 0),
+    [inventory],
+  );
+
+  const lowStockItems = useMemo(
+    () =>
+      inventory.filter((item) => item.is_available && item.stock_qty > 0 && item.stock_qty <= 5),
+    [inventory],
+  );
+
+  const query = search.trim().toLowerCase();
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      if (orderStatusFilter !== 'all') {
+        if (orderStatusFilter === 'pending') {
+          if (order.order_status !== 'pending' && order.order_status !== 'confirmed') return false;
+        } else if (orderStatusFilter === 'delivering') {
+          if (order.order_status !== 'delivering' && order.order_status !== 'ready_pickup') {
+            return false;
+          }
+        } else if (order.order_status !== orderStatusFilter) {
+          return false;
+        }
+      }
+      if (!query) return true;
+      return (
+        order.order_number.toLowerCase().includes(query) ||
+        order.customer_name.toLowerCase().includes(query) ||
+        order.items.some((item) => item.name.toLowerCase().includes(query))
+      );
+    });
+  }, [orders, orderStatusFilter, query]);
+
+  const filteredInventory = useMemo(() => {
+    return inventory.filter((item) => {
+      if (stockFilter === 'available' && (!item.is_available || item.stock_qty <= 0)) return false;
+      if (stockFilter === 'out' && item.is_available && item.stock_qty > 0) return false;
+      if (!query) return true;
+      return item.name.toLowerCase().includes(query) || item.sku.toLowerCase().includes(query);
+    });
+  }, [inventory, stockFilter, query]);
+
+  const navItems: Array<{
+    id: AdminView;
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge?: number;
+  }> = [
+    { id: 'overview', label: 'Ringkasan Cabang', icon: LayoutDashboard },
+    { id: 'orders', label: 'Antrean Pesanan', icon: ClipboardList, badge: activeOrders.length },
+    { id: 'inventory', label: 'Stok Rak Lokal', icon: Boxes, badge: outOfStockItems.length },
+  ];
+
+  const pageMeta: Record<AdminView, { title: string; subtitle: string }> = {
+    overview: {
+      title: 'Ringkasan Operasional Cabang',
+      subtitle: `${branchLabel} (${branchCode}) · ${branch.city} · Jam operasional ${branch.hours}`,
+    },
+    orders: {
+      title: 'Antrean Pesanan Cabang',
+      subtitle: 'Kelola status pesanan dan tugaskan kurir pengantaran cabang secara langsung.',
+    },
+    inventory: {
+      title: 'Stok Rak Lokal',
+      subtitle: 'Atur jumlah stok dan sakelar ketersediaan SKU khusus gerai ini.',
+    },
+  };
+
   return (
-    <main className="app-main admin-main">
-      <div className="app-container">
-        <div className="admin-head">
-          <div>
-            <span className="eyebrow">
-              <Store size={12} strokeWidth={1.75} aria-hidden="true" />
-              Ruang Kerja Admin Cabang
-            </span>
-            <h1>{branch.name}</h1>
-            <p>
-              {branch.city} · {branch.area} · Jam operasional {branch.hours}
-            </p>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <button
-              className="btn-outline"
-              type="button"
-              onClick={() => void handleToggleBranchOnline()}
-              disabled={busyId === 'branch-online'}
-            >
-              <Power size={14} strokeWidth={1.75} aria-hidden="true" />
-              {isOnlineOpen ? 'Layanan Online: Buka' : 'Layanan Online: Tutup'}
-            </button>
-            <button
-              className="btn-outline"
-              type="button"
-              onClick={() => void handleDownloadDailyCsv()}
-              disabled={busyId === 'daily-csv'}
-            >
-              <Download size={14} strokeWidth={1.75} aria-hidden="true" />
-              Unduh Rekap Harian (CSV)
-            </button>
-            <button className="btn-outline" type="button" onClick={() => void refresh()}>
-              <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
-              Muat ulang
-            </button>
-          </div>
-        </div>
+    <div className="cms-shell">
+      {sidebarOpen ? (
+        <div className="cms-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
+      ) : null}
 
-        <div className="iso-chip">
-          <Lock size={13} strokeWidth={1.75} aria-hidden="true" />
-          Terkunci pada cabang: {branch.name} ({branch.code}) · {activeOrders.length} pesanan aktif
-          · {outCount} SKU habis
-        </div>
-
-        <div className="cat-row" style={{ marginBottom: 16 }}>
-          <button
-            type="button"
-            className={`cat-chip${activeTab === 'orders' ? ' is-on' : ''}`}
-            onClick={() => setActiveTab('orders')}
-          >
-            Antrean Pesanan ({orders.length})
-          </button>
-          <button
-            type="button"
-            className={`cat-chip${activeTab === 'inventory' ? ' is-on' : ''}`}
-            onClick={() => setActiveTab('inventory')}
-          >
-            Stok &amp; Ketersediaan ({inventory.length})
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="admin-card">
-            <p>Memuat data operasional cabang...</p>
-          </div>
-        ) : activeTab === 'orders' ? (
-          <section className="admin-card" aria-labelledby="queue-title">
-            <div className="admin-card-head">
+      <aside
+        className={`cms-sidebar${sidebarOpen ? ' is-open' : ''}`}
+        aria-label="Navigasi Admin Cabang"
+      >
+        <div className="cms-sidebar-top">
+          <div className="cms-brand-row">
+            <div className="cms-brand">
+              <div className="cms-brand-icon">
+                <Store size={16} strokeWidth={1.75} aria-hidden="true" />
+              </div>
               <div>
-                <h2 id="queue-title">Antrean Pesanan Cabang</h2>
-                <p>Perbarui status 4 tahap dan tugaskan kurir pengantaran cabang.</p>
+                <div className="cms-brand-title">Fresh Swalayan</div>
+                <div className="cms-brand-sub">Admin Cabang · {branchCode}</div>
               </div>
-              <span className="count-chip tabular">{activeOrders.length} aktif</span>
             </div>
+            <button
+              type="button"
+              className="cms-close-mobile"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Tutup menu navigasi"
+            >
+              <X size={18} strokeWidth={1.75} />
+            </button>
+          </div>
 
-            {orders.length === 0 ? (
-              <div className="admin-empty">
-                <strong>Belum ada pesanan masuk</strong>
-                <p>Pesanan pelanggan yang masuk ke {branch.name} akan tampil di sini.</p>
-              </div>
-            ) : (
-              <div className="stock-list">
-                {orders.map((order) => (
-                  <div
-                    key={order.id}
-                    className="stock-row"
-                    style={{ alignItems: 'flex-start', flexDirection: 'column', gap: 10 }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        width: '100%',
-                        gap: 12,
-                        flexWrap: 'wrap',
+          <nav>
+            <div className="cms-nav-heading">Operasional Gerai</div>
+            <ul className="cms-nav-list">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = view === item.id;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={`cms-nav-btn${active ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setView(item.id);
+                        setSidebarOpen(false);
                       }}
                     >
-                      <div>
-                        <strong>
-                          {order.order_number} · {order.customer_name}
-                        </strong>
-                        <small style={{ display: 'block', color: 'var(--ink-2)' }}>
-                          {order.customer_phone_masked} ·{' '}
-                          {order.fulfillment_type === 'delivery' ? 'Pesan Antar' : 'Ambil di Toko'}{' '}
-                          · {order.payment_method} ({order.payment_status})
-                        </small>
-                        <small style={{ display: 'block', color: 'var(--ink-2)' }}>
-                          Jadwal: {order.delivery_slot}
-                          {order.delivery_custom_time ? ` (${order.delivery_custom_time})` : ''}
-                        </small>
-                        {order.delivery_address ? (
-                          <small style={{ display: 'block', color: 'var(--ink-2)' }}>
-                            Alamat: {order.delivery_address}
-                          </small>
-                        ) : null}
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <strong className="tabular">{money(order.grand_total)}</strong>
-                        <span
-                          className="count-chip"
-                          style={{ display: 'inline-block', marginLeft: 8 }}
-                        >
-                          {orderStatusLabel(order.order_status)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div style={{ fontSize: 12, color: 'var(--ink-2)' }}>
-                      {order.items.map((item) => `${item.qty}x ${item.name}`).join(', ')}
-                    </div>
-
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 8,
-                        width: '100%',
-                        alignItems: 'center',
-                      }}
-                    >
-                      {order.fulfillment_type === 'delivery' &&
-                      order.order_status !== 'completed' &&
-                      order.order_status !== 'cancelled' ? (
-                        <label
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            fontSize: 12,
-                          }}
-                        >
-                          <Truck size={14} strokeWidth={1.75} aria-hidden="true" />
-                          <select
-                            value={order.courier_id ?? ''}
-                            disabled={busyId === order.id}
-                            onChange={(e) => void handleAssignCourier(order.id, e.target.value)}
-                            style={{
-                              padding: '4px 8px',
-                              borderRadius: 8,
-                              border: '1px solid var(--line)',
-                            }}
-                          >
-                            <option value="">Pilih Kurir...</option>
-                            {couriers.map((courier) => (
-                              <option key={courier.id} value={courier.id}>
-                                {courier.full_name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ) : null}
-
-                      {order.order_status === 'pending' || order.order_status === 'confirmed' ? (
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          disabled={busyId === order.id}
-                          onClick={() => void handleOrderStatus(order, 'preparing')}
-                        >
-                          Siapkan Pesanan
-                        </button>
-                      ) : null}
-
-                      {order.order_status === 'preparing' &&
-                      order.fulfillment_type === 'delivery' ? (
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          disabled={busyId === order.id}
-                          onClick={() => void handleOrderStatus(order, 'delivering')}
-                        >
-                          Kirim ke Kurir
-                        </button>
-                      ) : null}
-
-                      {order.order_status === 'preparing' && order.fulfillment_type === 'pickup' ? (
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          disabled={busyId === order.id}
-                          onClick={() => void handleOrderStatus(order, 'ready_pickup')}
-                        >
-                          Siap Diambil
-                        </button>
-                      ) : null}
-
-                      {order.order_status === 'delivering' ||
-                      order.order_status === 'ready_pickup' ? (
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          disabled={busyId === order.id}
-                          onClick={() => void handleOrderStatus(order, 'completed')}
-                        >
-                          <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden="true" />
-                          Selesaikan
-                        </button>
-                      ) : null}
-
-                      <span
-                        style={{
-                          fontSize: 11,
-                          color: 'var(--ink-3)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                        }}
-                      >
-                        <MessageCircle size={12} strokeWidth={1.75} aria-hidden="true" />
-                        Notifikasi status tercatat di riwayat pesanan pelanggan
+                      <span className="cms-nav-btn-label">
+                        <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                        <span>{item.label}</span>
                       </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        ) : (
-          <section className="admin-card" aria-labelledby="stock-title">
-            <div className="admin-card-head">
+                      {typeof item.badge === 'number' && item.badge > 0 ? (
+                        <span className="cms-nav-badge">{item.badge}</span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+
+        <div className="cms-sidebar-foot">
+          <div className="cms-db-row">
+            <span className="cms-sub-text">Database API</span>
+            <span
+              className={`cms-db-pill${loading ? ' is-loading' : loadError ? ' is-error' : ''}`}
+            >
+              <span className="cms-db-dot" aria-hidden="true" />
+              {loading ? 'Menyinkronkan' : loadError ? 'Gangguan' : 'Terhubung'}
+            </span>
+          </div>
+          <div className="cms-db-meta">
+            <span>{session.member.name}</span>
+            <span>{branchCode}</span>
+          </div>
+          {onExit ? (
+            <button type="button" className="cms-logout-btn" onClick={onExit}>
+              <LogOut size={14} strokeWidth={1.75} aria-hidden="true" />
+              Keluar
+            </button>
+          ) : null}
+        </div>
+      </aside>
+
+      <main className="cms-main">
+        <div className="cms-container">
+          <header className="cms-topbar">
+            <div className="cms-topbar-left">
+              <button
+                type="button"
+                className="cms-menu-btn"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Buka menu navigasi"
+              >
+                <Menu size={18} strokeWidth={1.75} />
+              </button>
               <div>
-                <h2 id="stock-title">Stok &amp; Ketersediaan Gerai</h2>
-                <p>Sakelar cepat ketersediaan SKU di {branch.name}.</p>
+                <h1 className="cms-title">{pageMeta[view].title}</h1>
+                <p className="cms-subtitle">{pageMeta[view].subtitle}</p>
               </div>
-              <span className="count-chip tabular">{outCount} habis</span>
             </div>
 
-            <div className="stock-list">
-              {inventory.map((item) => (
-                <div className="stock-row" key={item.product_id}>
-                  <div className="stock-info">
-                    <strong>{item.name}</strong>
-                    <small>
-                      {item.sku} · {item.unit} · Stok: {item.stock_qty} ·{' '}
-                      {money(item.promo_price ?? item.base_price)}
-                    </small>
-                  </div>
-                  <button
-                    className={`stock-toggle${item.is_available ? ' is-on' : ''}`}
-                    type="button"
-                    role="switch"
-                    disabled={busyId === item.product_id}
-                    aria-checked={item.is_available}
-                    aria-label={`Stok ${item.name} di ${branch.name}`}
-                    onClick={() => void handleToggleStock(item)}
-                  >
-                    <span className="stock-state">
-                      {item.is_available ? 'Tersedia' : 'Stok Habis'}
-                    </span>
-                    <span className="switch" aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
+            <div className="cms-topbar-actions">
+              <div className="cms-search-wrap">
+                <Search
+                  size={15}
+                  strokeWidth={1.75}
+                  className="cms-search-ico"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  className="cms-search-input"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari pesanan, pelanggan, atau SKU..."
+                  aria-label="Cari pesanan atau produk"
+                />
+                <span className="cms-kbd" aria-hidden="true">
+                  ⌘K
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="cms-btn-outline cms-btn-white"
+                onClick={() => void handleDownloadDailyCsv()}
+                disabled={busyId === 'daily-csv'}
+              >
+                <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+                CSV Harian
+              </button>
+
+              <button
+                type="button"
+                className="cms-icon-btn"
+                onClick={() => void refresh()}
+                disabled={loading}
+                aria-label="Muat ulang data cabang"
+                title="Muat ulang data cabang"
+              >
+                <RefreshCw
+                  size={15}
+                  strokeWidth={1.75}
+                  className={loading ? 'cms-spin' : undefined}
+                />
+              </button>
             </div>
-          </section>
-        )}
-      </div>
-    </main>
+          </header>
+
+          {loadError ? (
+            <div className="cms-notice" role="status">
+              <div className="cms-notice-text">
+                <span className="cms-notice-dot" aria-hidden="true" />
+                <span>{loadError}</span>
+              </div>
+              <button type="button" className="cms-btn-outline" onClick={() => void refresh()}>
+                Coba lagi
+              </button>
+            </div>
+          ) : null}
+
+          <div className="cms-section">
+            <div className="cms-identity-bar">
+              <div className="cms-col" style={{ gap: 6 }}>
+                <div className="cms-row-wrap">
+                  <span className="cms-code-chip">
+                    <Lock
+                      size={11}
+                      strokeWidth={1.75}
+                      style={{ marginRight: 4, verticalAlign: -1 }}
+                    />
+                    Terkunci ke {branchCode}
+                  </span>
+                  <span className={`cms-online-pill${isOnlineOpen ? '' : ' is-closed'}`}>
+                    <span className="cms-online-dot" aria-hidden="true" />
+                    {isOnlineOpen ? 'Layanan Online Buka' : 'Layanan Online Tutup'}
+                  </span>
+                </div>
+                <div className="cms-cell-title" style={{ fontSize: 16 }}>
+                  {branchLabel}
+                </div>
+                <div className="cms-sub-text">
+                  {branch.address} · Jam buka {branch.hours}
+                </div>
+              </div>
+
+              <div className="cms-row-wrap">
+                <button
+                  type="button"
+                  className={
+                    isOnlineOpen ? 'cms-btn-outline cms-btn-white' : 'cms-btn-primary cms-btn-sm'
+                  }
+                  onClick={() => void handleToggleBranchOnline()}
+                  disabled={busyId === 'branch-online'}
+                >
+                  <Power size={14} strokeWidth={1.75} aria-hidden="true" />
+                  {isOnlineOpen ? 'Tutup Belanja Online' : 'Buka Belanja Online'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {view === 'overview' ? (
+            <>
+              <section className="cms-kpi-grid" aria-label="Ringkasan metrik cabang">
+                <div className="cms-kpi-card">
+                  <div className="cms-kpi-label">Omzet tercatat</div>
+                  <div className="cms-kpi-val">{formatRp(grossRevenue)}</div>
+                  <div className="cms-kpi-sub is-muted">Dari {orders.length} pesanan cabang</div>
+                </div>
+                <div className="cms-kpi-card">
+                  <div className="cms-kpi-label">Pesanan aktif</div>
+                  <div className="cms-kpi-val">{activeOrders.length}</div>
+                  <div className="cms-kpi-sub">Perlu diproses atau dikirim</div>
+                </div>
+                <div className="cms-kpi-card">
+                  <div className="cms-kpi-label">SKU tersedia</div>
+                  <div className="cms-kpi-val">
+                    {Math.max(0, inventory.length - outOfStockItems.length)} / {inventory.length}
+                  </div>
+                  <div className="cms-kpi-sub is-muted">Aktif di etalase cabang</div>
+                </div>
+                <div className="cms-kpi-card">
+                  <div className="cms-kpi-label">Perlu perhatian stok</div>
+                  <div className="cms-kpi-val">{outOfStockItems.length}</div>
+                  <div className="cms-kpi-sub is-muted">
+                    {lowStockItems.length} SKU menipis (di bawah 6)
+                  </div>
+                </div>
+              </section>
+
+              <div className="cms-section cms-split-12">
+                <section className="cms-card cms-col-7">
+                  <div className="cms-head-row">
+                    <div>
+                      <h2 className="cms-h2">Pesanan Aktif Terbaru</h2>
+                      <p className="cms-desc">
+                        Klik baris pesanan untuk membuka detail dan tindakan cepat.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="cms-btn-outline"
+                      onClick={() => setView('orders')}
+                    >
+                      Lihat semua ({orders.length})
+                    </button>
+                  </div>
+
+                  {loading ? (
+                    <div className="cms-empty">Memuat antrean pesanan...</div>
+                  ) : activeOrders.length === 0 ? (
+                    <div className="cms-empty">Tidak ada pesanan aktif saat ini.</div>
+                  ) : (
+                    <div className="cms-table-wrap">
+                      <table className="cms-table">
+                        <thead>
+                          <tr>
+                            <th>Pesanan</th>
+                            <th>Pelanggan</th>
+                            <th>Layanan</th>
+                            <th className="cms-right">Total</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {activeOrders.slice(0, 8).map((order) => (
+                            <tr
+                              key={order.id}
+                              className="is-clickable"
+                              onClick={() => setSelectedOrder(order)}
+                            >
+                              <td>
+                                <div className="cms-cell-title cms-mono">{order.order_number}</div>
+                                <div className="cms-cell-sub">
+                                  {formatDateTimeId(order.created_at)}
+                                </div>
+                              </td>
+                              <td>
+                                <div className="cms-cell-title">{order.customer_name}</div>
+                                <div className="cms-cell-sub">{order.customer_phone_masked}</div>
+                              </td>
+                              <td>
+                                {order.fulfillment_type === 'delivery'
+                                  ? 'Pesan Antar'
+                                  : 'Ambil di Toko'}
+                              </td>
+                              <td className="cms-right cms-tabular">
+                                <strong>{formatRp(order.grand_total)}</strong>
+                              </td>
+                              <td>
+                                <span className={orderStatusBadgeClass(order.order_status)}>
+                                  {orderStatusLabel(order.order_status)}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+
+                <section className="cms-card cms-col-5">
+                  <div className="cms-head-row">
+                    <div>
+                      <h2 className="cms-h2">Peringatan Stok Rak</h2>
+                      <p className="cms-desc">SKU habis atau stok di bawah 6 unit.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="cms-btn-outline"
+                      onClick={() => setView('inventory')}
+                    >
+                      Kelola stok
+                    </button>
+                  </div>
+
+                  {loading ? (
+                    <div className="cms-empty">Memuat stok cabang...</div>
+                  ) : outOfStockItems.length === 0 && lowStockItems.length === 0 ? (
+                    <div className="cms-empty">Seluruh SKU cabang tersedia dengan stok aman.</div>
+                  ) : (
+                    <div className="cms-list">
+                      {[...outOfStockItems, ...lowStockItems].slice(0, 8).map((item) => (
+                        <div className="cms-list-row" key={item.product_id}>
+                          <div>
+                            <div className="cms-cell-title">{item.name}</div>
+                            <div className="cms-cell-sub">
+                              <span className="cms-mono">{item.sku}</span> · Stok: {item.stock_qty}{' '}
+                              {item.unit}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className={`cms-toggle${item.is_available ? ' is-on' : ''}`}
+                            disabled={busyId === item.product_id}
+                            onClick={() => void handleToggleStock(item)}
+                          >
+                            {item.is_available ? 'Tersedia' : 'Stok Habis'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            </>
+          ) : null}
+
+          {view === 'orders' ? (
+            <section className="cms-section cms-card">
+              <div className="cms-head-row">
+                <div>
+                  <h2 className="cms-h2">Daftar Pesanan Cabang</h2>
+                  <p className="cms-desc">
+                    Menampilkan {filteredOrders.length} dari {orders.length} pesanan tercatat.
+                  </p>
+                </div>
+                <div className="cms-seg" role="tablist" aria-label="Filter status pesanan">
+                  {(
+                    [
+                      ['all', 'Semua'],
+                      ['pending', 'Menunggu'],
+                      ['preparing', 'Disiapkan'],
+                      ['delivering', 'Dikirim'],
+                      ['completed', 'Selesai'],
+                      ['cancelled', 'Dibatalkan'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={orderStatusFilter === id}
+                      className={`cms-seg-btn${orderStatusFilter === id ? ' is-active' : ''}`}
+                      onClick={() => setOrderStatusFilter(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {loading ? (
+                <div className="cms-empty">Memuat pesanan cabang...</div>
+              ) : filteredOrders.length === 0 ? (
+                <div className="cms-empty">Tidak ada pesanan yang cocok dengan filter ini.</div>
+              ) : (
+                <div className="cms-table-wrap">
+                  <table className="cms-table">
+                    <thead>
+                      <tr>
+                        <th>Pesanan</th>
+                        <th>Pelanggan</th>
+                        <th>Layanan &amp; Kurir</th>
+                        <th className="cms-right">Total</th>
+                        <th>Status</th>
+                        <th className="cms-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredOrders.map((order) => (
+                        <tr key={order.id}>
+                          <td>
+                            <div className="cms-cell-title cms-mono">{order.order_number}</div>
+                            <div className="cms-cell-sub">{formatDateTimeId(order.created_at)}</div>
+                          </td>
+                          <td>
+                            <div className="cms-cell-title">{order.customer_name}</div>
+                            <div className="cms-cell-sub">
+                              {order.customer_phone_masked} · {order.items.length} item
+                            </div>
+                          </td>
+                          <td>
+                            <div className="cms-col" style={{ gap: 6 }}>
+                              <span>
+                                {order.fulfillment_type === 'delivery'
+                                  ? 'Pesan Antar'
+                                  : 'Ambil di Toko'}{' '}
+                                · {order.payment_method}
+                              </span>
+                              {order.fulfillment_type === 'delivery' &&
+                              order.order_status !== 'completed' &&
+                              order.order_status !== 'cancelled' ? (
+                                <label className="cms-row" style={{ gap: 6 }}>
+                                  <Truck size={13} strokeWidth={1.75} aria-hidden="true" />
+                                  <select
+                                    className="cms-select-compact"
+                                    value={order.courier_id ?? ''}
+                                    disabled={busyId === order.id}
+                                    onChange={(e) =>
+                                      void handleAssignCourier(order.id, e.target.value)
+                                    }
+                                  >
+                                    <option value="">Pilih kurir...</option>
+                                    {couriers.map((courier) => (
+                                      <option key={courier.id} value={courier.id}>
+                                        {courier.full_name}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                              ) : order.courier_name ? (
+                                <span className="cms-sub-text">Kurir: {order.courier_name}</span>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td className="cms-right cms-tabular">
+                            <strong>{formatRp(order.grand_total)}</strong>
+                          </td>
+                          <td>
+                            <span className={orderStatusBadgeClass(order.order_status)}>
+                              {orderStatusLabel(order.order_status)}
+                            </span>
+                          </td>
+                          <td className="cms-right">
+                            <div className="cms-row-wrap" style={{ justifyContent: 'flex-end' }}>
+                              {order.order_status === 'pending' ||
+                              order.order_status === 'confirmed' ? (
+                                <button
+                                  type="button"
+                                  className="cms-btn-primary cms-btn-xs"
+                                  disabled={busyId === order.id}
+                                  onClick={() => void handleOrderStatus(order, 'preparing')}
+                                >
+                                  Siapkan
+                                </button>
+                              ) : null}
+                              {order.order_status === 'preparing' &&
+                              order.fulfillment_type === 'delivery' ? (
+                                <button
+                                  type="button"
+                                  className="cms-btn-primary cms-btn-xs"
+                                  disabled={busyId === order.id}
+                                  onClick={() => void handleOrderStatus(order, 'delivering')}
+                                >
+                                  Kirim
+                                </button>
+                              ) : null}
+                              {order.order_status === 'preparing' &&
+                              order.fulfillment_type === 'pickup' ? (
+                                <button
+                                  type="button"
+                                  className="cms-btn-primary cms-btn-xs"
+                                  disabled={busyId === order.id}
+                                  onClick={() => void handleOrderStatus(order, 'ready_pickup')}
+                                >
+                                  Siap Ambil
+                                </button>
+                              ) : null}
+                              {order.order_status === 'delivering' ||
+                              order.order_status === 'ready_pickup' ? (
+                                <button
+                                  type="button"
+                                  className="cms-btn-primary cms-btn-xs"
+                                  disabled={busyId === order.id}
+                                  onClick={() => void handleOrderStatus(order, 'completed')}
+                                >
+                                  Selesai
+                                </button>
+                              ) : null}
+                              <button
+                                type="button"
+                                className="cms-btn-outline cms-btn-xs"
+                                onClick={() => setSelectedOrder(order)}
+                              >
+                                Detail
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          ) : null}
+
+          {view === 'inventory' ? (
+            <section className="cms-section cms-card">
+              <div className="cms-head-row">
+                <div>
+                  <h2 className="cms-h2">Stok &amp; Ketersediaan SKU Cabang</h2>
+                  <p className="cms-desc">
+                    Perubahan stok dan status ketersediaan langsung memperbarui etalase pelanggan
+                    cabang ini.
+                  </p>
+                </div>
+                <div className="cms-seg" role="tablist" aria-label="Filter stok">
+                  {(
+                    [
+                      ['all', `Semua (${inventory.length})`],
+                      ['available', 'Tersedia'],
+                      ['out', `Habis (${outOfStockItems.length})`],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={stockFilter === id}
+                      className={`cms-seg-btn${stockFilter === id ? ' is-active' : ''}`}
+                      onClick={() => setStockFilter(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {loading ? (
+                <div className="cms-empty">Memuat katalog cabang...</div>
+              ) : filteredInventory.length === 0 ? (
+                <div className="cms-empty">Tidak ada SKU yang cocok dengan pencarian Anda.</div>
+              ) : (
+                <div className="cms-table-wrap">
+                  <table className="cms-table">
+                    <thead>
+                      <tr>
+                        <th>Produk</th>
+                        <th>SKU</th>
+                        <th className="cms-right">Harga Aktif</th>
+                        <th className="cms-right">Stok</th>
+                        <th className="cms-right">Status Rak</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredInventory.map((item) => {
+                        const draftVal = qtyDrafts[item.product_id] ?? String(item.stock_qty);
+                        const qtyChanged = draftVal !== String(item.stock_qty);
+                        return (
+                          <tr key={item.product_id}>
+                            <td>
+                              <div className="cms-cell-title">{item.name}</div>
+                              <div className="cms-cell-sub">{item.unit}</div>
+                            </td>
+                            <td className="cms-mono">{item.sku}</td>
+                            <td className="cms-right cms-tabular">
+                              <strong>{formatRp(item.promo_price ?? item.base_price)}</strong>
+                              {item.promo_price && item.promo_price < item.base_price ? (
+                                <div
+                                  className="cms-cell-sub"
+                                  style={{ textDecoration: 'line-through' }}
+                                >
+                                  {formatRp(item.base_price)}
+                                </div>
+                              ) : null}
+                            </td>
+                            <td className="cms-right">
+                              <div className="cms-row" style={{ justifyContent: 'flex-end' }}>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={100000}
+                                  className="cms-qty-input"
+                                  aria-label={`Stok ${item.name}`}
+                                  value={draftVal}
+                                  onChange={(e) =>
+                                    setQtyDrafts((prev) => ({
+                                      ...prev,
+                                      [item.product_id]: e.target.value,
+                                    }))
+                                  }
+                                />
+                                {qtyChanged ? (
+                                  <button
+                                    type="button"
+                                    className="cms-btn-dark cms-btn-xs"
+                                    disabled={busyId === `qty-${item.product_id}`}
+                                    onClick={() => void handleSaveQty(item)}
+                                  >
+                                    Simpan
+                                  </button>
+                                ) : null}
+                              </div>
+                            </td>
+                            <td className="cms-right">
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={item.is_available}
+                                className={`cms-toggle${item.is_available ? ' is-on' : ''}`}
+                                disabled={busyId === item.product_id}
+                                onClick={() => void handleToggleStock(item)}
+                              >
+                                {item.is_available ? 'Tersedia' : 'Stok Habis'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          ) : null}
+        </div>
+      </main>
+
+      {selectedOrder ? (
+        <div
+          className="cms-overlay cms-overlay-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Detail pesanan"
+        >
+          <button
+            type="button"
+            className="cms-overlay-scrim"
+            aria-label="Tutup detail pesanan"
+            onClick={() => setSelectedOrder(null)}
+          />
+          <div className="cms-drawer">
+            <div className="cms-col" style={{ gap: 16 }}>
+              <div className="cms-row-between">
+                <div>
+                  <div className="cms-muted-text">Detail Pesanan</div>
+                  <div className="cms-cell-title cms-mono" style={{ fontSize: 16, marginTop: 2 }}>
+                    {selectedOrder.order_number}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="cms-icon-btn"
+                  onClick={() => setSelectedOrder(null)}
+                  aria-label="Tutup panel"
+                >
+                  <X size={16} strokeWidth={1.75} />
+                </button>
+              </div>
+
+              <div className="cms-row-wrap">
+                <span className={orderStatusBadgeClass(selectedOrder.order_status)}>
+                  {orderStatusLabel(selectedOrder.order_status)}
+                </span>
+                <span className="cms-code-chip">
+                  {selectedOrder.payment_method} · {selectedOrder.payment_status}
+                </span>
+              </div>
+
+              <div className="cms-drawer-box">
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Pelanggan</span>
+                  <strong>{selectedOrder.customer_name}</strong>
+                </div>
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Kontak</span>
+                  <span className="cms-mono">{selectedOrder.customer_phone_masked}</span>
+                </div>
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Layanan</span>
+                  <span>
+                    {selectedOrder.fulfillment_type === 'delivery'
+                      ? 'Pesan Antar'
+                      : 'Ambil di Toko'}
+                  </span>
+                </div>
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Jadwal</span>
+                  <span>
+                    {selectedOrder.delivery_slot}
+                    {selectedOrder.delivery_custom_time
+                      ? ` (${selectedOrder.delivery_custom_time})`
+                      : ''}
+                  </span>
+                </div>
+                {selectedOrder.delivery_address ? (
+                  <div>
+                    <div className="cms-sub-text">Alamat pengiriman</div>
+                    <div style={{ marginTop: 2 }}>{selectedOrder.delivery_address}</div>
+                  </div>
+                ) : null}
+              </div>
+
+              <div>
+                <div className="cms-h2" style={{ marginBottom: 8 }}>
+                  Rincian Barang ({selectedOrder.items.length})
+                </div>
+                <div>
+                  {selectedOrder.items.map((item, idx) => (
+                    <div className="cms-drawer-item" key={`${item.product_id}-${idx}`}>
+                      <div>
+                        <div className="cms-cell-title">{item.name}</div>
+                        <div className="cms-cell-sub">
+                          {item.qty} x {formatRp(item.unit_price)}
+                          {item.notes ? ` · Catatan: ${item.notes}` : ''}
+                        </div>
+                      </div>
+                      <strong className="cms-tabular">
+                        {formatRp(item.qty * item.unit_price)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="cms-drawer-box">
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Subtotal</span>
+                  <span className="cms-tabular">{formatRp(selectedOrder.subtotal)}</span>
+                </div>
+                {selectedOrder.discount_amount > 0 ? (
+                  <div className="cms-row-between">
+                    <span className="cms-sub-text">Potongan</span>
+                    <span className="cms-tabular">-{formatRp(selectedOrder.discount_amount)}</span>
+                  </div>
+                ) : null}
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Ongkos kirim</span>
+                  <span className="cms-tabular">{formatRp(selectedOrder.shipping_fee)}</span>
+                </div>
+                <div className="cms-divider" style={{ margin: '4px 0' }} />
+                <div className="cms-row-between">
+                  <strong>Total bayar</strong>
+                  <strong className="cms-tabular" style={{ fontSize: 15 }}>
+                    {formatRp(selectedOrder.grand_total)}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="cms-col" style={{ gap: 8 }}>
+              {selectedOrder.order_status === 'pending' ||
+              selectedOrder.order_status === 'confirmed' ? (
+                <button
+                  type="button"
+                  className="cms-btn-primary"
+                  disabled={busyId === selectedOrder.id}
+                  onClick={() => void handleOrderStatus(selectedOrder, 'preparing')}
+                >
+                  Siapkan Pesanan
+                </button>
+              ) : null}
+              {selectedOrder.order_status === 'preparing' &&
+              selectedOrder.fulfillment_type === 'delivery' ? (
+                <button
+                  type="button"
+                  className="cms-btn-primary"
+                  disabled={busyId === selectedOrder.id}
+                  onClick={() => void handleOrderStatus(selectedOrder, 'delivering')}
+                >
+                  Kirim ke Kurir
+                </button>
+              ) : null}
+              {selectedOrder.order_status === 'preparing' &&
+              selectedOrder.fulfillment_type === 'pickup' ? (
+                <button
+                  type="button"
+                  className="cms-btn-primary"
+                  disabled={busyId === selectedOrder.id}
+                  onClick={() => void handleOrderStatus(selectedOrder, 'ready_pickup')}
+                >
+                  Tandai Siap Diambil
+                </button>
+              ) : null}
+              {selectedOrder.order_status === 'delivering' ||
+              selectedOrder.order_status === 'ready_pickup' ? (
+                <button
+                  type="button"
+                  className="cms-btn-primary"
+                  disabled={busyId === selectedOrder.id}
+                  onClick={() => void handleOrderStatus(selectedOrder, 'completed')}
+                >
+                  <CheckCircle2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                  Selesaikan Pesanan
+                </button>
+              ) : null}
+              {selectedOrder.order_status !== 'completed' &&
+              selectedOrder.order_status !== 'cancelled' ? (
+                <button
+                  type="button"
+                  className="cms-btn-outline"
+                  disabled={busyId === selectedOrder.id}
+                  onClick={() => void handleOrderStatus(selectedOrder, 'cancelled')}
+                >
+                  <AlertTriangle size={14} strokeWidth={1.75} aria-hidden="true" />
+                  Batalkan Pesanan
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }

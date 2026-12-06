@@ -32,7 +32,7 @@ export default function MemberStrip({
   const openMemberOrLogin = member ? onOpenMember : onLogin;
   const openPointsOrLogin = member ? (onOpenPoints ?? onOpenMember) : onLogin;
   const openVouchersOrLogin = member ? (onOpenVouchers ?? onOpenMember) : onLogin;
-  const topClass = `member-top ${tierCode === 'SILVER' ? 'member-top--silver' : 'member-top--gold is-foil-shimmer'}`;
+  const topClass = `member-top ${tierCode === 'SILVER' ? 'member-top--silver' : 'member-top--gold'}`;
 
   return (
     <section
@@ -77,7 +77,7 @@ export default function MemberStrip({
           <span className="member-pill-val">
             <Coins size={13} strokeWidth={1.75} className="mp-ico-loyalty" aria-hidden="true" />
             <strong className="tabular">
-              {member ? <AnimatedNumber value={member.points} /> : '—'}
+              {member ? <AnimatedNumber value={member.points} /> : '-'}
             </strong>
           </span>
         </motion.button>
@@ -93,7 +93,7 @@ export default function MemberStrip({
           <span className="member-pill-val">
             <Ticket size={13} strokeWidth={1.75} className="mp-ico-loyalty" aria-hidden="true" />
             <strong className="tabular">
-              {vouchers !== null ? <AnimatedNumber value={vouchers} /> : '—'}
+              {vouchers !== null ? <AnimatedNumber value={vouchers} /> : '-'}
             </strong>
           </span>
         </motion.button>

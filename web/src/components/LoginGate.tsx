@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion';
-import { ShieldCheck } from 'lucide-react';
 import { LOGO_IMAGE } from '../data/seed';
 import { spring } from '../lib/motion';
 import type { Session } from '../lib/session';
@@ -15,12 +14,12 @@ export default function LoginGate({ notice, onSuccess }: LoginGateProps) {
     <div className="login-gate">
       <motion.div
         className="gate-card"
-        initial={{ opacity: 0, y: 18 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={spring}
       >
         <div className="gate-brand">
-          <img className="gate-logo" src={LOGO_IMAGE} alt="" width={34} height={34} />
+          <img className="gate-logo" src={LOGO_IMAGE} alt="" width={36} height={36} />
           <span>Fresh Swalayan</span>
         </div>
 
@@ -33,11 +32,6 @@ export default function LoginGate({ notice, onSuccess }: LoginGateProps) {
         ) : null}
 
         <AuthForm onSuccess={onSuccess} />
-
-        <p className="gate-foot">
-          <ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />
-          Gunakan satu akun member untuk belanja online maupun mengumpulkan poin di kasir toko.
-        </p>
       </motion.div>
     </div>
   );

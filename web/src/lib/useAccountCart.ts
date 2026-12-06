@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, fetchCart, saveCart, type CartItemPayload } from './api';
 import { productApiId, productSlug } from './mapping';
 
-function serialize(cart: Record<string, number>): string {
+function serialize(cart: Record<string, number>, branchId?: string | null): string {
   const parts = Object.entries(cart)
     .filter(([, qty]) => qty > 0)
     .map(([slug, qty]) => `${productApiId(slug)}:${qty}`)
     .sort();
-  return JSON.stringify(parts);
+  const activeBranch = parts.length > 0 ? (branchId ?? null) : null;
+  return JSON.stringify({ branchId: activeBranch, items: parts });
 }
 
 function toPayload(cart: Record<string, number>): CartItemPayload[] {
@@ -52,7 +53,7 @@ export function useAccountCart({
   const [saveFailure, setSaveFailure] = useState<{ token: string; message: string } | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [saveAttempt, setSaveAttempt] = useState(0);
-  const savedRef = useRef('[]');
+  const savedRef = useRef(serialize({}, null));
   const pendingRef = useRef<string | null>(null);
   const expiredRef = useRef(onExpired);
   const serverBranchRef = useRef(onServerBranch);
@@ -68,14 +69,14 @@ export function useAccountCart({
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    savedRef.current = '[]';
+    savedRef.current = serialize({}, null);
     pendingRef.current = null;
 
     fetchCart(token)
       .then((result) => {
         if (cancelled) return;
         const next = cartFromApi(result.items);
-        savedRef.current = serialize(next);
+        savedRef.current = serialize(next, result.branch_id ?? null);
         setCart(next);
         if (result.branch_id && result.items.length > 0) {
           serverBranchRef.current?.(result.branch_id);
@@ -106,11 +107,11 @@ export function useAccountCart({
 
   useEffect(() => {
     if (!enabled || !ready) return;
-    const snapshot = serialize(cart);
-    if (snapshot === savedRef.current) return;
-
     const items = toPayload(cart);
     const activeBranchId = items.length > 0 ? (branchId ?? null) : null;
+    const snapshot = serialize(cart, activeBranchId);
+    if (snapshot === savedRef.current) return;
+
     const timer = window.setTimeout(() => {
       pendingRef.current = snapshot;
       setSaveFailure(null);

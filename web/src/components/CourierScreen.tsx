@@ -169,7 +169,13 @@ export default function CourierScreen({
     };
   }, [isRealCourier, session.token]);
 
-  const targetBranchApiId = branchApiId(branch.id);
+  const targetBranchApiId = useMemo(() => {
+    try {
+      return branchApiId(branch.id);
+    } catch {
+      return branch.id;
+    }
+  }, [branch.id]);
 
   const orders = useMemo<ApiCourierOrder[]>(() => {
     if (isRealCourier) {

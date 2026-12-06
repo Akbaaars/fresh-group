@@ -830,3 +830,80 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
     else process.env.JWT_SECRET = prevSecret;
   }
 });
+
+test('HQ CMS: overview series, tambah cabang, stok cabang, ledger pesanan, dan running ticker tersimpan di database', async () => {
+  const overview = await hq.overview();
+  assert.ok(overview.totals.total_members >= 1);
+  assert.equal(overview.series.daily.length, 7);
+  assert.equal(overview.series.weekly.length, 4);
+  assert.equal(overview.series.monthly.length, 6);
+
+  const created = await hq.createBranch({
+    branch_code: 'FG-KDL-01',
+    name: 'Fresh Swalayan Kendal',
+    city: 'Kendal',
+    province: 'Jawa Tengah',
+    address: 'Jl. Soekarno Hatta No. 88, Kendal',
+    latitude: -6.9261,
+    longitude: 110.2037,
+    delivery_fee: 10000,
+    free_shipping_min: 100000,
+    whatsapp: '628112233445',
+    operational_hours: { open: '07:00', close: '21:00' },
+    is_online_open: true,
+    catalog_source_branch_id: SEED_IDS.branches.oneMayang,
+  });
+  assert.equal(created.branch.branch_code, 'FG-KDL-01');
+  assert.equal(created.branch.total_products, 55);
+
+  await assert.rejects(
+    () =>
+      hq.createBranch({
+        branch_code: 'FG-KDL-01',
+        name: 'Duplikat Kendal',
+        city: 'Kendal',
+        province: 'Jawa Tengah',
+        address: 'Jl. Duplikat No. 1, Kendal',
+        latitude: -6.9261,
+        longitude: 110.2037,
+        delivery_fee: 10000,
+        free_shipping_min: 100000,
+        whatsapp: null,
+        operational_hours: { open: '07:00', close: '21:00' },
+        is_online_open: true,
+        catalog_source_branch_id: null,
+      }),
+    (error: unknown) => error instanceof HttpException && error.getStatus() === 409,
+  );
+
+  const toggled = await hq.updateBranchOnlineStatus(created.branch.branch_id, false);
+  assert.equal(toggled.branch.is_online_open, false);
+
+  const inv = await hq.branchInventory(created.branch.branch_id);
+  assert.equal(inv.items.length, 55);
+  const firstSku = inv.items[0];
+  assert.ok(firstSku);
+  const invUpdated = await hq.updateBranchInventory(created.branch.branch_id, firstSku.product_id, {
+    stock_qty: 12,
+    is_available: false,
+  });
+  assert.equal(invUpdated.item.stock_qty, 12);
+  assert.equal(invUpdated.item.is_available, false);
+
+  const hqOrders = await hq.listOrders(undefined, 50);
+  assert.ok(hqOrders.orders.length >= 1);
+  const pendingOrder = hqOrders.orders.find(
+    (order) => order.order_status === 'pending' || order.order_status === 'confirmed',
+  );
+  if (pendingOrder) {
+    const moved = await hq.updateOrderStatus(pendingOrder.id, { status: 'preparing' });
+    assert.equal(moved.order.order_status, 'preparing');
+  }
+
+  const initialSettings = await hq.getSettings();
+  assert.ok(initialSettings.ticker_text.length > 0);
+  const savedSettings = await hq.updateSettings({
+    ticker_text: 'Promo Akhir Pekan Fresh Swalayan hemat hingga 30%.',
+  });
+  assert.equal(savedSettings.ticker_text, 'Promo Akhir Pekan Fresh Swalayan hemat hingga 30%.');
+});

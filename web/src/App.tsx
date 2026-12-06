@@ -1191,13 +1191,16 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
       ) : (
         <Suspense fallback={<ScreenFallback />}>
           <>
-            <DemoHeader
-              role={role}
-              branch={role === 'admin' || role === 'courier' ? adminBranch : undefined}
-              onExit={() => onLogout('manual')}
-            />
+            {role === 'courier' ? (
+              <DemoHeader role={role} branch={adminBranch} onExit={() => onLogout('manual')} />
+            ) : null}
             {role === 'admin' ? (
-              <AdminScreen session={session} branch={adminBranch} onToast={showToast} />
+              <AdminScreen
+                session={session}
+                branch={adminBranch}
+                onToast={showToast}
+                onExit={() => onLogout('manual')}
+              />
             ) : role === 'courier' ? (
               <CourierScreen
                 session={{ ...session, member: effectiveMember }}
@@ -1210,7 +1213,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onToast={showToast}
               />
             ) : (
-              <HqScreen session={session} onToast={showToast} />
+              <HqScreen session={session} onToast={showToast} onExit={() => onLogout('manual')} />
             )}
           </>
         </Suspense>

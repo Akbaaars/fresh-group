@@ -64,21 +64,21 @@ export default function AccountScreen({
   const shortcuts = [
     {
       label: 'Fresh Poin',
-      value: member ? member.points.toLocaleString('id-ID') : '—',
+      value: member ? member.points.toLocaleString('id-ID') : '-',
       Icon: Coins,
       loyalty: true,
       onClick: member ? (onOpenPoints ?? onOpenMember) : onLogin,
     },
     {
       label: 'Voucher',
-      value: member ? String(vouchers) : '—',
+      value: member ? String(vouchers) : '-',
       Icon: Ticket,
       loyalty: true,
       onClick: member ? (onOpenVouchers ?? onOpenPromo) : onOpenPromo,
     },
     {
       label: 'Belanja Rutin',
-      value: member ? String(routineCount) : '—',
+      value: member ? String(routineCount) : '-',
       Icon: ListChecks,
       loyalty: false,
       onClick: member ? onOpenShop : onLogin,
@@ -135,7 +135,7 @@ export default function AccountScreen({
 
           {member ? (
             <motion.button
-              className="account-member-card is-foil-shimmer"
+              className="account-member-card"
               type="button"
               onClick={onOpenMember}
               aria-label={`Buka Kartu Kasir ${tier}`}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { motion } from 'framer-motion';
-import { ArrowRight, ChevronLeft, ChevronRight, Gift, Percent, Ticket } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Gift, Percent, Ticket } from 'lucide-react';
 import type { Branch } from '../data/seed';
 import { HERO_IMAGE } from '../data/seed';
 import { money } from '../lib/format';
@@ -88,9 +88,7 @@ export default function PromoHeroCarousel({
         <div className="promo-carousel-track">
           {slides.map(({ id, eyebrow, title, description, cta, tone, Icon }) => (
             <div className="promo-carousel-slide" key={id}>
-              <div
-                className={`promo-hero-banner is-${tone}${tone === 'brand' ? ' is-foil-shimmer' : ''}`}
-              >
+              <div className={`promo-hero-banner is-${tone}`}>
                 <div className="promo-hero-copy">
                   <span className="promo-hero-eyebrow">
                     <Icon size={12} strokeWidth={1.75} aria-hidden="true" />
@@ -106,7 +104,6 @@ export default function PromoHeroCarousel({
                     transition={quick}
                   >
                     <span>{cta}</span>
-                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
                   </motion.button>
                 </div>
                 <div className="promo-hero-thumb" aria-hidden="true">

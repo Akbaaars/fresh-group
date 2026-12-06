@@ -239,7 +239,6 @@ export default function OrdersScreen({
                 </p>
                 <button className="btn-primary" type="button" onClick={onLogin}>
                   Masuk dengan nomor WhatsApp
-                  <ArrowRight size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -286,7 +285,6 @@ export default function OrdersScreen({
                 </p>
                 <button className="btn-primary" type="button" onClick={onShop}>
                   Mulai belanja
-                  <ArrowRight size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -395,7 +393,6 @@ export default function OrdersScreen({
                 </p>
                 <button className="btn-primary" type="button" onClick={onLogin}>
                   Masuk dengan nomor WhatsApp
-                  <ArrowRight size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>

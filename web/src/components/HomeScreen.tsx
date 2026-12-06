@@ -90,7 +90,7 @@ export default function HomeScreen({
               <Leaf size={11} strokeWidth={1.75} aria-hidden="true" />
               Belanja dari cabang
             </span>
-            <h1>Harga hemat untuk belanja harian.</h1>
+            <h1>Harga hemat untuk belanja harian</h1>
             <p>
               {fulfillment === 'delivery'
                 ? `Penuhi kebutuhan harian Anda dengan harga dari ${branch.name}. Gratis ongkir mulai ${money(branch.freeShip)}.`
@@ -105,7 +105,6 @@ export default function HomeScreen({
                 transition={quick}
               >
                 Mulai belanja
-                <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
               </motion.button>
               <motion.button
                 className="text-link"

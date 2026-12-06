@@ -1,165 +1,335 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type FormEvent,
+} from 'react';
+import {
+  AlertTriangle,
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   Building2,
+  Check,
+  CheckCircle2,
+  ClipboardList,
   Copy,
   Download,
   ImagePlus,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  Menu,
   Megaphone,
-  Package,
+  Plus,
+  PlusCircle,
+  Power,
   RefreshCw,
   Search,
-  Tag,
-  TicketPercent,
+  Store,
+  Ticket,
+  Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
 import {
-  hqBannerSchema,
-  hqPromotionSchema,
-  hqTebusMurahSchema,
-  hqVoucherSchema,
-} from '../features/hq-cms/schema';
-import {
+  ApiError,
   apiErrorMessage,
+  createHqBranch,
   deleteHqBanner,
+  fetchBranchCatalog,
+  fetchBranches,
   fetchHqBanners,
+  fetchHqBranchInventory,
+  fetchHqOrders,
   fetchHqOverview,
   fetchHqProducts,
-  fetchHqPromotions,
   fetchHqRevenueCsv,
+  fetchHqSettings,
   fetchHqTebusMurah,
   fetchHqVouchers,
+  updateHqBranchInventory,
+  updateHqBranchOnlineStatus,
+  updateHqOrderStatus,
+  updateHqSettings,
   upsertHqBanner,
   upsertHqProduct,
-  upsertHqPromotion,
   upsertHqTebusMurah,
   upsertHqVoucher,
+  type ApiBranch,
   type ApiHqBanner,
+  type ApiHqBranchInventoryItem,
+  type ApiHqBranchSummary,
   type ApiHqMasterProduct,
+  type ApiHqOrder,
   type ApiHqOverview,
-  type ApiHqPromotion,
+  type ApiHqSalesSeries,
   type ApiHqTebusMurahItem,
   type ApiHqVoucher,
 } from '../lib/api';
-import { money } from '../lib/format';
 import type { Session } from '../lib/session';
+import './cms/cms.css';
+import SalesChart from './cms/SalesChart';
+import {
+  downloadCsvFile,
+  formatDateShortId,
+  formatDateTimeId,
+  formatOperationalHours,
+  formatRp,
+  isSafeImageUrl,
+  orderStatusBadgeClass,
+  orderStatusLabel,
+  resizeImageFileToDataUrl,
+} from './cms/cmsUtils';
 
 interface HqScreenProps {
   session: Session;
   onToast: (message: string) => void;
+  onExit?: () => void;
 }
 
-type HqTab = 'overview' | 'banners' | 'vouchers' | 'products';
-type ProductFilter = 'all' | 'promo' | 'tebus';
+type CmsView = 'overview' | 'branches' | 'add-branch' | 'promos' | 'vouchers' | 'orders';
+type ChartRange = keyof ApiHqSalesSeries;
+type OrderFilter = 'all' | 'pending' | 'preparing' | 'delivering' | 'completed' | 'cancelled';
 
-function downloadCsvFile(filename: string, csv: string): void {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+interface EnrichedBranch extends ApiHqBranchSummary {
+  provinceText: string;
+  addressText: string;
+  hoursText: string;
+  whatsappText: string;
+  deliveryFeeVal: number;
+  freeShippingMinVal: number;
+  latVal: number;
+  lngVal: number;
 }
 
-export default function HqScreen({ session, onToast }: HqScreenProps) {
-  const [tab, setTab] = useState<HqTab>('overview');
+const CITY_PRESETS: Array<{
+  city: string;
+  province: string;
+  prefix: string;
+  lat: string;
+  lng: string;
+}> = [
+  { city: 'Jambi', province: 'Jambi', prefix: 'FG-JMB-', lat: '-1.6101', lng: '103.6131' },
+  {
+    city: 'Palembang',
+    province: 'Sumatera Selatan',
+    prefix: 'FG-PLG-',
+    lat: '-2.9909',
+    lng: '104.7567',
+  },
+  { city: 'Tangerang', province: 'Banten', prefix: 'FG-TNG-', lat: '-6.1783', lng: '106.6319' },
+  { city: 'Kendal', province: 'Jawa Tengah', prefix: 'FG-KDL-', lat: '-6.9261', lng: '110.2037' },
+];
+
+const EMPTY_SERIES: ApiHqSalesSeries = {
+  daily: [],
+  weekly: [],
+  monthly: [],
+};
+
+function defaultDateRange(): { start: string; end: string } {
+  const now = new Date();
+  const end = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  return {
+    start: now.toISOString().slice(0, 10),
+    end: end.toISOString().slice(0, 10),
+  };
+}
+
+function toIsoStart(dateStr: string): string {
+  return `${dateStr}T00:00:00.000Z`;
+}
+
+function toIsoEnd(dateStr: string): string {
+  return `${dateStr}T23:59:59.000Z`;
+}
+
+export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
+  const [view, setView] = useState<CmsView>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [chartRange, setChartRange] = useState<ChartRange>('daily');
+
   const [overview, setOverview] = useState<ApiHqOverview | null>(null);
+  const [publicBranches, setPublicBranches] = useState<ApiBranch[]>([]);
   const [banners, setBanners] = useState<ApiHqBanner[]>([]);
-  const [promotions, setPromotions] = useState<ApiHqPromotion[]>([]);
-  const [tebusItems, setTebusItems] = useState<ApiHqTebusMurahItem[]>([]);
   const [vouchers, setVouchers] = useState<ApiHqVoucher[]>([]);
   const [products, setProducts] = useState<ApiHqMasterProduct[]>([]);
+  const [tebusItems, setTebusItems] = useState<ApiHqTebusMurahItem[]>([]);
+  const [orders, setOrders] = useState<ApiHqOrder[]>([]);
+  const [tickerText, setTickerText] = useState('');
+  const [tickerDraft, setTickerDraft] = useState('');
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [apiNotice, setApiNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const [cityFilter, setCityFilter] = useState<string>('ALL');
+  // Branch Detail state
+  const [cityFilter, setCityFilter] = useState<string>('Semua');
+  const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
+  const [branchInventory, setBranchInventory] = useState<ApiHqBranchInventoryItem[]>([]);
+  const [branchInventoryLoading, setBranchInventoryLoading] = useState(false);
+  const [branchInventoryReadOnly, setBranchInventoryReadOnly] = useState(false);
+  const [branchStockSearch, setBranchStockSearch] = useState('');
 
+  // Orders & Drawer state
+  const [orderBranchFilter, setOrderBranchFilter] = useState<string>('all');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<OrderFilter>('all');
+  const [selectedOrder, setSelectedOrder] = useState<ApiHqOrder | null>(null);
+
+  // Add Branch form state
+  const [branchCode, setBranchCode] = useState('FG-JMB-03');
+  const [branchName, setBranchName] = useState('');
+  const [branchCity, setBranchCity] = useState('Jambi');
+  const [branchProvince, setBranchProvince] = useState('Jambi');
+  const [branchAddress, setBranchAddress] = useState('');
+  const [branchLat, setBranchLat] = useState('-1.6101');
+  const [branchLng, setBranchLng] = useState('103.6131');
+  const [branchWhatsapp, setBranchWhatsapp] = useState('628117400001');
+  const [branchOpenHour, setBranchOpenHour] = useState('07:00');
+  const [branchCloseHour, setBranchCloseHour] = useState('21:00');
+  const [branchDeliveryFee, setBranchDeliveryFee] = useState('10000');
+  const [branchFreeShipMin, setBranchFreeShipMin] = useState('100000');
+  const [branchCatalogSource, setBranchCatalogSource] = useState('');
+  const [branchInitialOnline, setBranchInitialOnline] = useState(true);
+
+  // Banner Editor state
+  const initialDates = useMemo(() => defaultDateRange(), []);
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
   const [bannerTitle, setBannerTitle] = useState('');
   const [bannerSubtitle, setBannerSubtitle] = useState('');
-  const [bannerBadge, setBannerBadge] = useState('PROMO HQ');
-  const [bannerTarget, setBannerTarget] = useState<'/' | '/belanja' | '/promo' | '/akun'>('/promo');
-  const [bannerFormError, setBannerFormError] = useState<string | null>(null);
+  const [bannerBadge, setBannerBadge] = useState('Semua Cabang');
+  const [bannerTarget, setBannerTarget] = useState('/promo');
+  const [bannerImageUrl, setBannerImageUrl] = useState('');
+  const [bannerStartsAt, setBannerStartsAt] = useState(initialDates.start);
+  const [bannerEndsAt, setBannerEndsAt] = useState(initialDates.end);
+  const [bannerDragging, setBannerDragging] = useState(false);
 
-  const [promoCode, setPromoCode] = useState('');
-  const [promoTitle, setPromoTitle] = useState('');
-  const [promoDesc, setPromoDesc] = useState('');
-  const [promoType, setPromoType] = useState<'fixed' | 'percent'>('fixed');
-  const [promoValue, setPromoValue] = useState('10000');
-  const [promoMinPurchase, setPromoMinPurchase] = useState('50000');
-  const [promoBranchId, setPromoBranchId] = useState<string>('');
-  const [promoFormError, setPromoFormError] = useState<string | null>(null);
-
+  // Voucher Modal state
+  const [voucherModalOpen, setVoucherModalOpen] = useState(false);
+  const [voucherMode, setVoucherMode] = useState<'promo' | 'points'>('promo');
   const [voucherCode, setVoucherCode] = useState('');
   const [voucherTitle, setVoucherTitle] = useState('');
+  const [voucherDesc, setVoucherDesc] = useState('');
+  const [voucherType, setVoucherType] = useState<'fixed' | 'percentage' | 'free_shipping'>('fixed');
   const [voucherValue, setVoucherValue] = useState('15000');
-  const [voucherMinPurchase, setVoucherMinPurchase] = useState('50000');
-  const [voucherQuota, setVoucherQuota] = useState('500');
-  const [voucherPointsCost, setVoucherPointsCost] = useState('5000');
-  const [voucherFormError, setVoucherFormError] = useState<string | null>(null);
+  const [voucherMinPurchase, setVoucherMinPurchase] = useState('100000');
+  const [voucherQuota, setVoucherQuota] = useState('250');
+  const [voucherPointsCost, setVoucherPointsCost] = useState('500');
+  const [voucherValidUntil, setVoucherValidUntil] = useState(initialDates.end);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  const [tebusProductId, setTebusProductId] = useState('');
-  const [tebusMinSpend, setTebusMinSpend] = useState('50000');
-  const [tebusPrice, setTebusPrice] = useState('9900');
-  const [tebusFormError, setTebusFormError] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [productQuery, setProductQuery] = useState('');
-  const [productFilter, setProductFilter] = useState<ProductFilter>('all');
-  const [customPromoDrafts, setCustomPromoDrafts] = useState<Record<string, string>>({});
+  const loadAll = useCallback(async () => {
+    const [overviewRes, branchesRes, bannersRes, vouchersRes, productsRes, tebusRes] =
+      await Promise.all([
+        fetchHqOverview(session.token),
+        fetchBranches(session.token).catch(() => ({ branches: [] as ApiBranch[] })),
+        fetchHqBanners(session.token),
+        fetchHqVouchers(session.token),
+        fetchHqProducts(session.token),
+        fetchHqTebusMurah(session.token),
+      ]);
 
-  const loadData = useCallback(async () => {
-    const [ovRes, banRes, promoRes, tmRes, vouchRes, prodRes] = await Promise.all([
-      fetchHqOverview(session.token),
-      fetchHqBanners(session.token),
-      fetchHqPromotions(session.token),
-      fetchHqTebusMurah(session.token),
-      fetchHqVouchers(session.token),
-      fetchHqProducts(session.token),
-    ]);
-    return { ovRes, banRes, promoRes, tmRes, vouchRes, prodRes };
+    let fetchedOrders: ApiHqOrder[] = [];
+    let fetchedTicker = '';
+    const missingRoutes: string[] = [];
+
+    try {
+      const ordersRes = await fetchHqOrders(session.token, undefined, 100);
+      fetchedOrders = ordersRes.orders;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        missingRoutes.push('ledger pesanan HQ');
+      } else {
+        throw error;
+      }
+    }
+
+    try {
+      const settingsRes = await fetchHqSettings(session.token);
+      fetchedTicker = settingsRes.ticker_text;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        missingRoutes.push('pengaturan running ticker');
+      } else {
+        throw error;
+      }
+    }
+
+    return {
+      overviewRes,
+      branchesRes,
+      bannersRes,
+      vouchersRes,
+      productsRes,
+      tebusRes,
+      fetchedOrders,
+      fetchedTicker,
+      missingRoutes,
+    };
   }, [session.token]);
 
-  const applyLoadedData = useCallback((data: Awaited<ReturnType<typeof loadData>>) => {
-    setOverview(data.ovRes);
-    setBanners([...data.banRes.banners].sort((a, b) => a.sort_order - b.sort_order));
-    setPromotions(data.promoRes.promotions);
-    setTebusItems(data.tmRes.items);
-    setVouchers(data.vouchRes.vouchers);
-    setProducts(data.prodRes.products);
-    setTebusProductId((prev) => prev || data.prodRes.products[0]?.id || '');
-    setLoadError(null);
-  }, []);
+  const applyAll = useCallback(
+    (data: Awaited<ReturnType<typeof loadAll>>) => {
+      setOverview(data.overviewRes);
+      setPublicBranches(data.branchesRes.branches);
+      setBanners([...data.bannersRes.banners].sort((a, b) => a.sort_order - b.sort_order));
+      setVouchers(data.vouchersRes.vouchers);
+      setProducts(data.productsRes.products);
+      setTebusItems(data.tebusRes.items);
+      setOrders(data.fetchedOrders);
+      setTickerText(data.fetchedTicker);
+      setTickerDraft(data.fetchedTicker);
+      setLoadError(null);
+      if (data.missingRoutes.length > 0) {
+        setApiNotice(
+          `Server API belum memuat endpoint baru (${data.missingRoutes.join(', ')}). Deploy backend terbaru untuk mengaktifkan sinkronisasi penuh.`,
+        );
+      } else {
+        setApiNotice(null);
+      }
+      const firstBranch = data.overviewRes.branches[0];
+      if (!branchCatalogSource && firstBranch) {
+        setBranchCatalogSource(firstBranch.branch_id);
+      }
+    },
+    [branchCatalogSource],
+  );
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    setLoadError(null);
     try {
-      const data = await loadData();
-      applyLoadedData(data);
+      const data = await loadAll();
+      applyAll(data);
     } catch (error) {
-      const message = apiErrorMessage(error);
-      setLoadError(message);
-      onToast(message);
+      const msg = apiErrorMessage(error);
+      setLoadError(msg);
+      onToast(msg);
     } finally {
       setLoading(false);
     }
-  }, [applyLoadedData, loadData, onToast]);
+  }, [applyAll, loadAll, onToast]);
 
   useEffect(() => {
     let active = true;
-    loadData()
+    loadAll()
       .then((data) => {
-        if (!active) return;
-        applyLoadedData(data);
+        if (active) applyAll(data);
       })
       .catch((error: unknown) => {
         if (!active) return;
-        const message = apiErrorMessage(error);
-        setLoadError(message);
-        onToast(message);
+        const msg = apiErrorMessage(error);
+        setLoadError(msg);
+        onToast(msg);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -167,86 +337,466 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
     return () => {
       active = false;
     };
-  }, [applyLoadedData, loadData, onToast]);
+  }, [applyAll, loadAll, onToast]);
+
+  useEffect(() => {
+    if (view !== 'branches' || !selectedBranchId) return;
+    let active = true;
+    fetchHqBranchInventory(session.token, selectedBranchId)
+      .then((res) => {
+        if (!active) return;
+        setBranchInventoryReadOnly(false);
+        setBranchInventory(res.items);
+      })
+      .catch(async (error: unknown) => {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 404) {
+          try {
+            const fallback = await fetchBranchCatalog(session.token, selectedBranchId);
+            if (!active) return;
+            setBranchInventoryReadOnly(true);
+            setBranchInventory(
+              fallback.items.map((item) => ({
+                product_id: item.product_id,
+                sku: item.sku,
+                name: item.name,
+                category: item.category,
+                unit: item.unit,
+                base_price: item.base_price,
+                promo_price: item.promo_price,
+                stock_qty: item.stock_qty,
+                is_available: item.is_available,
+              })),
+            );
+          } catch {
+            if (active) setBranchInventory([]);
+          }
+        } else {
+          onToast(apiErrorMessage(error));
+          setBranchInventory([]);
+        }
+      })
+      .finally(() => {
+        if (active) setBranchInventoryLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [view, selectedBranchId, session.token, onToast]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (event.key === 'Escape') {
+        setSelectedOrder(null);
+        setVoucherModalOpen(false);
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const enrichedBranches = useMemo<EnrichedBranch[]>(() => {
+    const byId = new Map(publicBranches.map((item) => [item.id, item]));
+    const rows = overview?.branches ?? [];
+    return rows.map((row) => {
+      const pub = byId.get(row.branch_id);
+      return {
+        ...row,
+        provinceText: row.province ?? pub?.province ?? '',
+        addressText: row.address ?? pub?.address ?? 'Alamat belum diisi',
+        hoursText: formatOperationalHours(row.operational_hours ?? pub?.operational_hours),
+        whatsappText: row.whatsapp ?? pub?.whatsapp ?? '-',
+        deliveryFeeVal: row.delivery_fee ?? pub?.delivery_fee ?? 0,
+        freeShippingMinVal: row.free_shipping_min ?? pub?.free_shipping_min ?? 0,
+        latVal: row.latitude ?? pub?.latitude ?? 0,
+        lngVal: row.longitude ?? pub?.longitude ?? 0,
+      };
+    });
+  }, [overview?.branches, publicBranches]);
+
+  const selectedBranch = useMemo(
+    () => enrichedBranches.find((item) => item.branch_id === selectedBranchId) ?? null,
+    [enrichedBranches, selectedBranchId],
+  );
 
   const cities = useMemo(() => {
-    if (!overview) return [];
-    return Array.from(new Set(overview.branches.map((branch) => branch.city)));
-  }, [overview]);
+    const unique = Array.from(new Set(enrichedBranches.map((item) => item.city))).filter(Boolean);
+    return ['Semua', ...unique];
+  }, [enrichedBranches]);
 
-  const visibleBranches = useMemo(() => {
-    if (!overview) return [];
-    if (cityFilter === 'ALL') return overview.branches;
-    return overview.branches.filter((branch) => branch.city === cityFilter);
-  }, [overview, cityFilter]);
+  const query = search.trim().toLowerCase();
 
-  const filteredProducts = useMemo(() => {
-    const q = productQuery.trim().toLowerCase();
-    return products.filter((product) => {
-      if (productFilter === 'promo' && product.min_promo_price === null) return false;
-      if (productFilter === 'tebus' && !product.is_tebus_murah) return false;
-      if (!q) return true;
+  const filteredBranches = useMemo(() => {
+    return enrichedBranches.filter((branch) => {
+      if (cityFilter !== 'Semua' && branch.city !== cityFilter) return false;
+      if (!query) return true;
       return (
-        product.name.toLowerCase().includes(q) ||
-        product.sku.toLowerCase().includes(q) ||
-        product.category.toLowerCase().includes(q)
+        branch.branch_name.toLowerCase().includes(query) ||
+        branch.branch_code.toLowerCase().includes(query) ||
+        branch.city.toLowerCase().includes(query)
       );
     });
-  }, [products, productQuery, productFilter]);
+  }, [enrichedBranches, cityFilter, query]);
+
+  const branchOrders = useMemo(() => {
+    if (!selectedBranchId) return [];
+    return orders.filter((order) => order.branch_id === selectedBranchId);
+  }, [orders, selectedBranchId]);
+
+  const filteredBranchInventory = useMemo(() => {
+    const stockQuery = (branchStockSearch || search).trim().toLowerCase();
+    if (!stockQuery) return branchInventory;
+    return branchInventory.filter(
+      (item) =>
+        item.name.toLowerCase().includes(stockQuery) ||
+        item.sku.toLowerCase().includes(stockQuery) ||
+        item.category.toLowerCase().includes(stockQuery),
+    );
+  }, [branchInventory, branchStockSearch, search]);
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      if (orderBranchFilter !== 'all' && order.branch_id !== orderBranchFilter) return false;
+      if (orderStatusFilter !== 'all') {
+        if (orderStatusFilter === 'pending') {
+          if (order.order_status !== 'pending' && order.order_status !== 'confirmed') return false;
+        } else if (orderStatusFilter === 'delivering') {
+          if (order.order_status !== 'delivering' && order.order_status !== 'ready_pickup') {
+            return false;
+          }
+        } else if (order.order_status !== orderStatusFilter) {
+          return false;
+        }
+      }
+      if (!query) return true;
+      return (
+        order.order_number.toLowerCase().includes(query) ||
+        order.customer_name.toLowerCase().includes(query) ||
+        order.customer_member_code.toLowerCase().includes(query) ||
+        order.branch_name.toLowerCase().includes(query)
+      );
+    });
+  }, [orders, orderBranchFilter, orderStatusFilter, query]);
+
+  const filteredProducts = useMemo(() => {
+    if (!query) return products;
+    return products.filter(
+      (item) =>
+        item.name.toLowerCase().includes(query) ||
+        item.sku.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query),
+    );
+  }, [products, query]);
+
+  const promoVouchers = useMemo(
+    () =>
+      vouchers.filter((item) => {
+        if (item.points_cost !== null && item.points_cost > 0) return false;
+        if (!query) return true;
+        return item.code.toLowerCase().includes(query) || item.title.toLowerCase().includes(query);
+      }),
+    [vouchers, query],
+  );
+
+  const pointVouchers = useMemo(
+    () =>
+      vouchers.filter((item) => {
+        if (!item.points_cost || item.points_cost <= 0) return false;
+        if (!query) return true;
+        return item.code.toLowerCase().includes(query) || item.title.toLowerCase().includes(query);
+      }),
+    [vouchers, query],
+  );
+
+  const pendingOrdersCount = useMemo(
+    () =>
+      orders.filter(
+        (order) => order.order_status !== 'completed' && order.order_status !== 'cancelled',
+      ).length,
+    [orders],
+  );
+
+  const tebusByProductId = useMemo(
+    () => new Map(tebusItems.map((item) => [item.product_id, item])),
+    [tebusItems],
+  );
+
+  const totals = overview?.totals;
+  const totalRevenue = totals?.gross_revenue ?? 0;
+  const totalOrders = totals?.total_orders ?? orders.length;
+  const totalMembers = totals?.total_members ?? 0;
+  const avgOrderValue =
+    totals?.avg_order_value ?? (totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0);
+  const activeSeries = (overview?.series ?? EMPTY_SERIES)[chartRange] ?? [];
+
+  // Actions
+  const openBranchDetail = (branchId: string) => {
+    setSelectedBranchId(branchId);
+    setBranchInventoryLoading(true);
+    setBranchInventoryReadOnly(false);
+    setBranchStockSearch('');
+    setView('branches');
+    setSidebarOpen(false);
+  };
 
   const handleDownloadRevenueCsv = async () => {
-    setBusy(true);
+    setBusyId('revenue-csv');
     try {
       const report = await fetchHqRevenueCsv(session.token);
       downloadCsvFile(report.filename, report.csv);
-      onToast(`Laporan omzet gabungan diunduh (${money(report.summary.gross_revenue)}).`);
+      onToast(`Rekap omzet nasional diunduh (${report.summary.total_orders} pesanan).`);
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
-  const handleCreateBanner = async (event: FormEvent) => {
-    event.preventDefault();
-    setBannerFormError(null);
-    const parsed = hqBannerSchema.safeParse({
-      title: bannerTitle,
-      subtitle: bannerSubtitle,
-      badge: bannerBadge.trim() || 'PROMO HQ',
-      target_path: bannerTarget,
-    });
-    if (!parsed.success) {
-      setBannerFormError(parsed.error.issues[0]?.message ?? 'Periksa data banner.');
-      return;
-    }
-
-    setBusy(true);
+  const handleToggleBranchOnline = async (branch: EnrichedBranch) => {
+    setBusyId(`online-${branch.branch_id}`);
     try {
-      const res = await upsertHqBanner(session.token, {
-        title: parsed.data.title,
-        subtitle: parsed.data.subtitle,
-        badge: parsed.data.badge,
-        image_url: '/images/products/FG-SMB-001.png',
-        target_path: parsed.data.target_path,
-        starts_at: new Date().toISOString(),
-        ends_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
-        sort_order: banners.length + 1,
-        is_active: true,
-      });
-      setBanners((prev) => [...prev, res.banner].sort((a, b) => a.sort_order - b.sort_order));
-      setBannerTitle('');
-      setBannerSubtitle('');
-      onToast('Hero Banner baru ditambahkan.');
+      const res = await updateHqBranchOnlineStatus(
+        session.token,
+        branch.branch_id,
+        !branch.is_online_open,
+      );
+      setOverview((prev) =>
+        prev
+          ? {
+              ...prev,
+              branches: prev.branches.map((item) =>
+                item.branch_id === branch.branch_id
+                  ? { ...item, is_online_open: res.branch.is_online_open }
+                  : item,
+              ),
+            }
+          : prev,
+      );
+      onToast(
+        `${branch.branch_name}: layanan online ${res.branch.is_online_open ? 'dibuka' : 'ditutup'}.`,
+      );
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyId(null);
+    }
+  };
+
+  const handleToggleBranchStock = async (item: ApiHqBranchInventoryItem) => {
+    if (!selectedBranchId || branchInventoryReadOnly) return;
+    setBusyId(`inv-${item.product_id}`);
+    try {
+      const res = await updateHqBranchInventory(session.token, selectedBranchId, item.product_id, {
+        is_available: !item.is_available,
+      });
+      setBranchInventory((prev) =>
+        prev.map((row) => (row.product_id === item.product_id ? res.item : row)),
+      );
+      onToast(`${item.name} ditandai ${res.item.is_available ? 'Tersedia' : 'Stok Habis'}.`);
+    } catch (error) {
+      onToast(apiErrorMessage(error));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleUpdateOrderStatus = async (
+    order: ApiHqOrder,
+    status: 'preparing' | 'delivering' | 'ready_pickup' | 'completed' | 'cancelled',
+  ) => {
+    setBusyId(`ord-${order.id}`);
+    try {
+      const res = await updateHqOrderStatus(session.token, order.id, status);
+      setOrders((prev) => prev.map((item) => (item.id === order.id ? res.order : item)));
+      setSelectedOrder((prev) => (prev?.id === order.id ? res.order : prev));
+      onToast(`Status pesanan ${order.order_number} diperbarui ke ${orderStatusLabel(status)}.`);
+    } catch (error) {
+      onToast(apiErrorMessage(error));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // Add Branch Validation & Submit
+  const normalizedBranchCode = branchCode.trim().toUpperCase();
+  const branchCodeUnique =
+    normalizedBranchCode.length >= 3 &&
+    !enrichedBranches.some((item) => item.branch_code.toUpperCase() === normalizedBranchCode);
+  const parsedLat = Number.parseFloat(branchLat);
+  const parsedLng = Number.parseFloat(branchLng);
+  const parsedFee = Number.parseInt(branchDeliveryFee, 10);
+  const parsedFreeMin = Number.parseInt(branchFreeShipMin, 10);
+
+  const branchChecks = [
+    { label: 'Kode cabang unik (minimal 3 karakter)', ok: branchCodeUnique },
+    { label: 'Nama gerai diisi (minimal 3 karakter)', ok: branchName.trim().length >= 3 },
+    {
+      label: 'Kota & provinsi lengkap',
+      ok: branchCity.trim().length >= 2 && branchProvince.trim().length >= 2,
+    },
+    { label: 'Alamat lengkap diisi (minimal 8 karakter)', ok: branchAddress.trim().length >= 8 },
+    {
+      label: 'Koordinat GPS valid',
+      ok:
+        Number.isFinite(parsedLat) &&
+        parsedLat >= -90 &&
+        parsedLat <= 90 &&
+        Number.isFinite(parsedLng) &&
+        parsedLng >= -180 &&
+        parsedLng <= 180,
+    },
+    {
+      label: 'Ongkir & minimal gratis ongkir valid',
+      ok:
+        Number.isFinite(parsedFee) &&
+        parsedFee >= 0 &&
+        Number.isFinite(parsedFreeMin) &&
+        parsedFreeMin >= 0,
+    },
+  ];
+  const branchFormReady = branchChecks.every((item) => item.ok);
+
+  const handleApplyCityPreset = (preset: (typeof CITY_PRESETS)[number]) => {
+    setBranchCity(preset.city);
+    setBranchProvince(preset.province);
+    setBranchLat(preset.lat);
+    setBranchLng(preset.lng);
+    const countInCity = enrichedBranches.filter(
+      (item) => item.city.toLowerCase() === preset.city.toLowerCase(),
+    ).length;
+    setBranchCode(`${preset.prefix}${String(countInCity + 1).padStart(2, '0')}`);
+  };
+
+  const handleCreateBranch = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!branchFormReady) {
+      onToast('Lengkapi seluruh checklist aktivasi cabang terlebih dahulu.');
+      return;
+    }
+    setBusyId('create-branch');
+    try {
+      const res = await createHqBranch(session.token, {
+        branch_code: normalizedBranchCode,
+        name: branchName.trim(),
+        city: branchCity.trim(),
+        province: branchProvince.trim(),
+        address: branchAddress.trim(),
+        latitude: parsedLat,
+        longitude: parsedLng,
+        delivery_fee: parsedFee,
+        free_shipping_min: parsedFreeMin,
+        whatsapp: branchWhatsapp.trim() || null,
+        operational_hours: { open: branchOpenHour, close: branchCloseHour },
+        is_online_open: branchInitialOnline,
+        catalog_source_branch_id: branchCatalogSource || null,
+      });
+      onToast(`Cabang ${res.branch.branch_name} berhasil disimpan ke database.`);
+      setBranchName('');
+      setBranchAddress('');
+      await refresh();
+      openBranchDetail(res.branch.branch_id);
+    } catch (error) {
+      onToast(apiErrorMessage(error));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // Banner Upload & CRUD
+  const handleBannerFile = async (file: File) => {
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file);
+      setBannerImageUrl(dataUrl);
+      onToast('Gambar banner siap diterbitkan.');
+    } catch (error) {
+      onToast(error instanceof Error ? error.message : 'Gagal memproses gambar.');
+    }
+  };
+
+  const handleBannerDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setBannerDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) void handleBannerFile(file);
+  };
+
+  const resetBannerForm = () => {
+    setEditingBannerId(null);
+    setBannerTitle('');
+    setBannerSubtitle('');
+    setBannerBadge('Semua Cabang');
+    setBannerTarget('/promo');
+    setBannerImageUrl('');
+    const dates = defaultDateRange();
+    setBannerStartsAt(dates.start);
+    setBannerEndsAt(dates.end);
+  };
+
+  const startEditBanner = (banner: ApiHqBanner) => {
+    setEditingBannerId(banner.id);
+    setBannerTitle(banner.title);
+    setBannerSubtitle(banner.subtitle);
+    setBannerBadge(banner.badge || 'Semua Cabang');
+    setBannerTarget(banner.target_path || '/promo');
+    setBannerImageUrl(banner.image_url);
+    setBannerStartsAt(banner.starts_at.slice(0, 10));
+    setBannerEndsAt(banner.ends_at.slice(0, 10));
+  };
+
+  const handleSaveBanner = async (event: FormEvent) => {
+    event.preventDefault();
+    if (bannerTitle.trim().length < 2) {
+      onToast('Judul banner wajib diisi minimal 2 karakter.');
+      return;
+    }
+    const imageToSave = bannerImageUrl.trim() || '/images/banner-fresh.jpg';
+    if (!isSafeImageUrl(imageToSave)) {
+      onToast('URL atau gambar banner tidak valid. Gunakan gambar PNG/JPG/WebP atau tautan HTTPS.');
+      return;
+    }
+
+    const existing = editingBannerId
+      ? banners.find((item) => item.id === editingBannerId)
+      : undefined;
+
+    setBusyId('save-banner');
+    try {
+      const res = await upsertHqBanner(
+        session.token,
+        {
+          title: bannerTitle.trim(),
+          subtitle: bannerSubtitle.trim(),
+          badge: bannerBadge.trim() || 'Promo',
+          image_url: imageToSave,
+          target_path: bannerTarget.trim() || '/promo',
+          starts_at: toIsoStart(bannerStartsAt),
+          ends_at: toIsoEnd(bannerEndsAt),
+          sort_order: existing ? existing.sort_order : banners.length + 1,
+          is_active: existing ? existing.is_active : true,
+        },
+        editingBannerId ?? undefined,
+      );
+      setBanners((prev) => {
+        const next = editingBannerId
+          ? prev.map((item) => (item.id === editingBannerId ? res.banner : item))
+          : [...prev, res.banner];
+        return next.sort((a, b) => a.sort_order - b.sort_order);
+      });
+      onToast(editingBannerId ? 'Perubahan banner disimpan.' : 'Banner baru berhasil diterbitkan.');
+      resetBannerForm();
+    } catch (error) {
+      onToast(apiErrorMessage(error));
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleToggleBannerActive = async (banner: ApiHqBanner) => {
-    setBusy(true);
+    setBusyId(`banner-${banner.id}`);
     try {
       const res = await upsertHqBanner(
         session.token,
@@ -264,23 +814,23 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
         banner.id,
       );
       setBanners((prev) => prev.map((item) => (item.id === banner.id ? res.banner : item)));
-      onToast(res.banner.is_active ? 'Hero Banner diaktifkan.' : 'Hero Banner dinonaktifkan.');
+      onToast(`Banner "${banner.title}" ${res.banner.is_active ? 'ditayangkan' : 'dijeda'}.`);
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
   const handleMoveBanner = async (index: number, direction: -1 | 1) => {
-    const targetIndex = index + direction;
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= banners.length) return;
     const current = banners[index];
-    const swap = banners[targetIndex];
-    if (!current || !swap) return;
-
-    setBusy(true);
+    const neighbor = banners[targetIdx];
+    if (!current || !neighbor) return;
+    setBusyId(`move-${current.id}`);
     try {
-      const [resCurrent, resSwap] = await Promise.all([
+      const [resA, resB] = await Promise.all([
         upsertHqBanner(
           session.token,
           {
@@ -291,7 +841,8 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
             target_path: current.target_path,
             starts_at: current.starts_at,
             ends_at: current.ends_at,
-            sort_order: swap.sort_order,
+            sort_order:
+              neighbor.sort_order === current.sort_order ? targetIdx + 1 : neighbor.sort_order,
             is_active: current.is_active,
           },
           current.id,
@@ -299,164 +850,210 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
         upsertHqBanner(
           session.token,
           {
-            title: swap.title,
-            subtitle: swap.subtitle,
-            badge: swap.badge,
-            image_url: swap.image_url,
-            target_path: swap.target_path,
-            starts_at: swap.starts_at,
-            ends_at: swap.ends_at,
-            sort_order: current.sort_order,
-            is_active: swap.is_active,
+            title: neighbor.title,
+            subtitle: neighbor.subtitle,
+            badge: neighbor.badge,
+            image_url: neighbor.image_url,
+            target_path: neighbor.target_path,
+            starts_at: neighbor.starts_at,
+            ends_at: neighbor.ends_at,
+            sort_order: current.sort_order === neighbor.sort_order ? index + 1 : current.sort_order,
+            is_active: neighbor.is_active,
           },
-          swap.id,
+          neighbor.id,
         ),
       ]);
       setBanners((prev) =>
         prev
-          .map((item) => {
-            if (item.id === current.id) return resCurrent.banner;
-            if (item.id === swap.id) return resSwap.banner;
-            return item;
-          })
+          .map((item) =>
+            item.id === resA.banner.id
+              ? resA.banner
+              : item.id === resB.banner.id
+                ? resB.banner
+                : item,
+          )
           .sort((a, b) => a.sort_order - b.sort_order),
       );
-      onToast('Urutan Hero Banner diperbarui.');
+      onToast('Urutan carousel banner diperbarui.');
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
-  const handleDeleteBanner = async (id: string) => {
-    setBusy(true);
+  const handleDeleteBanner = async (banner: ApiHqBanner) => {
+    setBusyId(`del-${banner.id}`);
     try {
-      await deleteHqBanner(session.token, id);
-      setBanners((prev) => prev.filter((b) => b.id !== id));
-      onToast('Hero Banner dihapus.');
+      await deleteHqBanner(session.token, banner.id);
+      setBanners((prev) => prev.filter((item) => item.id !== banner.id));
+      if (editingBannerId === banner.id) resetBannerForm();
+      onToast(`Banner "${banner.title}" dihapus.`);
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
-  const handleCreatePromotion = async (event: FormEvent) => {
+  const handleSaveTicker = async (event: FormEvent) => {
     event.preventDefault();
-    setPromoFormError(null);
-    const parsed = hqPromotionSchema.safeParse({
-      code: promoCode.trim().toUpperCase(),
-      title: promoTitle,
-      description: promoDesc,
-      discount_type: promoType,
-      discount_value: Number(promoValue),
-      min_purchase: Number(promoMinPurchase),
-      branch_id: promoBranchId || null,
-    });
-    if (!parsed.success) {
-      setPromoFormError(parsed.error.issues[0]?.message ?? 'Periksa data promo.');
-      return;
-    }
-
-    setBusy(true);
+    setBusyId('save-ticker');
     try {
-      const res = await upsertHqPromotion(session.token, {
-        branch_id: parsed.data.branch_id,
-        code: parsed.data.code,
-        title: parsed.data.title,
-        description: parsed.data.description || 'Kampanye promo resmi Fresh Group.',
-        discount_type: parsed.data.discount_type,
-        discount_value: parsed.data.discount_value,
-        min_purchase: parsed.data.min_purchase,
-        starts_at: new Date().toISOString(),
-        ends_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
-        is_active: true,
-      });
-      setPromotions((prev) => [res.promotion, ...prev.filter((p) => p.id !== res.promotion.id)]);
-      setPromoCode('');
-      setPromoTitle('');
-      setPromoDesc('');
-      onToast(`Promo ${res.promotion.code} disimpan.`);
+      const res = await updateHqSettings(session.token, tickerDraft.trim());
+      setTickerText(res.ticker_text);
+      setTickerDraft(res.ticker_text);
+      onToast('Teks running ticker etalase disimpan.');
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
-  const handleTogglePromotion = async (promo: ApiHqPromotion) => {
-    setBusy(true);
+  // Harga Super & Tebus Murah toggles
+  const handleToggleHargaSuper = async (product: ApiHqMasterProduct) => {
+    const currentlyPromo =
+      product.min_promo_price !== null && product.min_promo_price < product.min_base_price;
+    const nextPromo = currentlyPromo
+      ? null
+      : Math.max(500, Math.round((product.min_base_price * 0.9) / 500) * 500);
+    setBusyId(`super-${product.id}`);
     try {
-      const res = await upsertHqPromotion(
+      const res = await upsertHqProduct(
         session.token,
         {
-          branch_id: promo.branch_id,
-          code: promo.code,
-          title: promo.title,
-          description: promo.description,
-          discount_type: promo.discount_type,
-          discount_value: promo.discount_value,
-          min_purchase: promo.min_purchase,
-          starts_at: promo.starts_at,
-          ends_at: promo.ends_at,
-          is_active: !promo.is_active,
+          sku: product.sku,
+          name: product.name,
+          category: product.category,
+          unit: product.unit,
+          description: product.description,
+          image_url: product.image_url,
+          is_tebus_murah: product.is_tebus_murah,
+          tebus_murah_min_spend: product.tebus_murah_min_spend,
+          base_price: product.min_base_price,
+          promo_price: nextPromo,
         },
-        promo.id,
+        product.id,
       );
-      setPromotions((prev) => prev.map((p) => (p.id === promo.id ? res.promotion : p)));
-      onToast(`Promo ${promo.code} diperbarui.`);
+      setProducts((prev) => prev.map((item) => (item.id === product.id ? res.product : item)));
+      onToast(
+        nextPromo !== null
+          ? `${product.name} masuk Harga Super (${formatRp(nextPromo)}).`
+          : `${product.name} dilepas dari Harga Super.`,
+      );
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
+  };
+
+  const handleToggleTebusMurah = async (product: ApiHqMasterProduct) => {
+    const nextActive = !product.is_tebus_murah;
+    const minSpend = product.tebus_murah_min_spend ?? 100_000;
+    const specialPrice = Math.max(
+      1_000,
+      Math.round(((product.min_promo_price ?? product.min_base_price) * 0.85) / 500) * 500,
+    );
+    setBusyId(`tebus-${product.id}`);
+    try {
+      const [prodRes, tebusRes] = await Promise.all([
+        upsertHqProduct(
+          session.token,
+          {
+            sku: product.sku,
+            name: product.name,
+            category: product.category,
+            unit: product.unit,
+            description: product.description,
+            image_url: product.image_url,
+            is_tebus_murah: nextActive,
+            tebus_murah_min_spend: nextActive ? minSpend : null,
+          },
+          product.id,
+        ),
+        upsertHqTebusMurah(session.token, {
+          product_id: product.id,
+          branch_id: null,
+          required_min_spend: minSpend,
+          special_price: tebusByProductId.get(product.id)?.special_price ?? specialPrice,
+          is_active: nextActive,
+        }),
+      ]);
+      setProducts((prev) => prev.map((item) => (item.id === product.id ? prodRes.product : item)));
+      setTebusItems((prev) => {
+        const exists = prev.some((item) => item.id === tebusRes.item.id);
+        return exists
+          ? prev.map((item) => (item.id === tebusRes.item.id ? tebusRes.item : item))
+          : [...prev, tebusRes.item];
+      });
+      onToast(
+        nextActive
+          ? `${product.name} aktif di rak Tebus Murah.`
+          : `${product.name} dinonaktifkan dari Tebus Murah.`,
+      );
+    } catch (error) {
+      onToast(apiErrorMessage(error));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // Vouchers & Points CRUD
+  const openCreateVoucher = (mode: 'promo' | 'points') => {
+    setVoucherMode(mode);
+    setVoucherCode('');
+    setVoucherTitle('');
+    setVoucherDesc('');
+    setVoucherType('fixed');
+    setVoucherValue('15000');
+    setVoucherMinPurchase('100000');
+    setVoucherQuota('250');
+    setVoucherPointsCost('500');
+    setVoucherValidUntil(defaultDateRange().end);
+    setVoucherModalOpen(true);
   };
 
   const handleCreateVoucher = async (event: FormEvent) => {
     event.preventDefault();
-    setVoucherFormError(null);
-    const parsedPoints = voucherPointsCost.trim() ? Number(voucherPointsCost) : null;
-    const parsed = hqVoucherSchema.safeParse({
-      code: voucherCode.trim().toUpperCase(),
-      title: voucherTitle,
-      discount_value: Number(voucherValue),
-      min_purchase: Number(voucherMinPurchase),
-      quota: Number(voucherQuota),
-      points_cost: parsedPoints,
-    });
-    if (!parsed.success) {
-      setVoucherFormError(parsed.error.issues[0]?.message ?? 'Periksa data voucher.');
+    const code = voucherCode.trim().toUpperCase();
+    if (code.length < 3 || voucherTitle.trim().length < 3) {
+      onToast('Kode dan judul voucher minimal 3 karakter.');
       return;
     }
+    const parsedVal = Number.parseInt(voucherValue, 10) || 0;
+    const parsedMin = Number.parseInt(voucherMinPurchase, 10) || 0;
+    const parsedQuota = Math.max(1, Number.parseInt(voucherQuota, 10) || 1);
+    const parsedPoints =
+      voucherMode === 'points' ? Math.max(1, Number.parseInt(voucherPointsCost, 10) || 100) : null;
 
-    setBusy(true);
+    setBusyId('create-voucher');
     try {
       const res = await upsertHqVoucher(session.token, {
-        code: parsed.data.code,
-        title: parsed.data.title,
-        description: 'Voucher resmi dari Marketing HQ Fresh Group.',
-        discount_type: 'fixed',
-        discount_value: parsed.data.discount_value,
-        min_purchase: parsed.data.min_purchase,
-        quota: parsed.data.quota,
-        points_cost: parsed.data.points_cost,
-        valid_until: new Date(Date.now() + 60 * 86400_000).toISOString(),
+        code,
+        title: voucherTitle.trim(),
+        description: voucherDesc.trim() || `Potongan belanja untuk kode ${code}`,
+        discount_type: voucherType,
+        discount_value: voucherType === 'free_shipping' ? 0 : parsedVal,
+        min_purchase: parsedMin,
+        quota: parsedQuota,
+        points_cost: parsedPoints,
+        valid_until: toIsoEnd(voucherValidUntil),
         is_active: true,
       });
-      setVouchers((prev) => [res.voucher, ...prev.filter((v) => v.id !== res.voucher.id)]);
-      setVoucherCode('');
-      setVoucherTitle('');
-      onToast(`Voucher ${res.voucher.code} disimpan.`);
+      setVouchers((prev) => [res.voucher, ...prev]);
+      setVoucherModalOpen(false);
+      onToast(`Voucher ${res.voucher.code} berhasil dibuat.`);
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
   const handleToggleVoucher = async (voucher: ApiHqVoucher) => {
-    setBusy(true);
+    setBusyId(`vch-${voucher.id}`);
     try {
       const res = await upsertHqVoucher(
         session.token,
@@ -474,868 +1071,2103 @@ export default function HqScreen({ session, onToast }: HqScreenProps) {
         },
         voucher.id,
       );
-      setVouchers((prev) => prev.map((v) => (v.id === voucher.id ? res.voucher : v)));
+      setVouchers((prev) => prev.map((item) => (item.id === voucher.id ? res.voucher : item)));
       onToast(`Voucher ${voucher.code} ${res.voucher.is_active ? 'diaktifkan' : 'dinonaktifkan'}.`);
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
-  const handleCopyVoucherCode = async (code: string) => {
+  const handleCopyCode = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      onToast(`Kode voucher ${code} disalin.`);
+      setCopiedCode(code);
+      onToast(`Kode ${code} disalin ke papan klip.`);
+      window.setTimeout(() => {
+        setCopiedCode((prev) => (prev === code ? null : prev));
+      }, 1800);
     } catch {
-      onToast(`Kode voucher: ${code}`);
+      onToast(`Salin kode secara manual: ${code}`);
     }
   };
 
-  const handleSaveTebusMurah = async (event: FormEvent) => {
-    event.preventDefault();
-    setTebusFormError(null);
-    const parsed = hqTebusMurahSchema.safeParse({
-      product_id: tebusProductId,
-      required_min_spend: Number(tebusMinSpend),
-      special_price: Number(tebusPrice),
-    });
-    if (!parsed.success) {
-      setTebusFormError(parsed.error.issues[0]?.message ?? 'Periksa data Tebus Murah.');
-      return;
-    }
+  const navItems: Array<{
+    id: CmsView;
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge?: number;
+  }> = [
+    { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
+    { id: 'branches', label: 'Detail Cabang', icon: Building2, badge: enrichedBranches.length },
+    { id: 'add-branch', label: 'Tambah Cabang', icon: PlusCircle },
+    { id: 'promos', label: 'Promosi & Banner', icon: Megaphone, badge: banners.length },
+    { id: 'vouchers', label: 'Voucher & Poin', icon: Ticket, badge: vouchers.length },
+    { id: 'orders', label: 'Pesanan & Stok', icon: ClipboardList, badge: pendingOrdersCount },
+  ];
 
-    setBusy(true);
-    try {
-      const res = await upsertHqTebusMurah(session.token, {
-        product_id: parsed.data.product_id,
-        branch_id: null,
-        required_min_spend: parsed.data.required_min_spend,
-        special_price: parsed.data.special_price,
-        is_active: true,
-      });
-      setTebusItems((prev) => [res.item, ...prev.filter((item) => item.id !== res.item.id)]);
-      onToast(`Rak Tebus Murah untuk ${res.item.product_name} diperbarui.`);
-    } catch (error) {
-      onToast(apiErrorMessage(error));
-    } finally {
-      setBusy(false);
-    }
+  const pageMeta: Record<CmsView, { title: string; subtitle: string }> = {
+    overview: {
+      title: 'Ringkasan Operasional HQ',
+      subtitle:
+        'Performa penjualan omnichannel, jumlah pesanan, dan status cabang secara langsung.',
+    },
+    branches: {
+      title: selectedBranch ? selectedBranch.branch_name : 'Direktori & Detail Cabang',
+      subtitle: selectedBranch
+        ? `${selectedBranch.branch_code} · ${selectedBranch.city} · Jam operasional ${selectedBranch.hoursText}`
+        : 'Pilih cabang untuk memeriksa antrean pesanan lokal, status online, dan ketersediaan stok.',
+    },
+    'add-branch': {
+      title: 'Tambah Cabang Baru',
+      subtitle:
+        'Daftarkan gerai Fresh Swalayan baru ke PostgreSQL lengkap dengan salinan katalog awal.',
+    },
+    promos: {
+      title: 'Promosi & Banner Etalase',
+      subtitle: 'Kelola hero banner, teks ticker berjalan, Harga Super, dan rak Tebus Murah.',
+    },
+    vouchers: {
+      title: 'Voucher & Katalog Fresh Poin',
+      subtitle:
+        'Pantau kuota penukaran voucher promo dan hadiah tukar poin member secara langsung.',
+    },
+    orders: {
+      title: 'Ledger Pesanan Omnichannel',
+      subtitle: 'Pantau seluruh transaksi lintas cabang dan perbarui status pemenuhan pesanan.',
+    },
   };
 
-  const handleToggleTebusMurah = async (item: ApiHqTebusMurahItem) => {
-    setBusy(true);
-    try {
-      const res = await upsertHqTebusMurah(session.token, {
-        product_id: item.product_id,
-        branch_id: item.branch_id,
-        required_min_spend: item.required_min_spend,
-        special_price: item.special_price,
-        is_active: !item.is_active,
-      });
-      setTebusItems((prev) => prev.map((entry) => (entry.id === item.id ? res.item : entry)));
-      onToast(`Tebus Murah ${item.product_name} diperbarui.`);
-    } catch (error) {
-      onToast(apiErrorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSetProductPromo = async (product: ApiHqMasterProduct, nextPromo: number | null) => {
-    if (nextPromo !== null && (nextPromo <= 0 || nextPromo >= product.min_base_price)) {
-      onToast('Harga promo harus lebih rendah dari harga normal dan lebih dari 0.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = await upsertHqProduct(
-        session.token,
-        {
-          sku: product.sku,
-          name: product.name,
-          category: product.category,
-          unit: product.unit,
-          description: product.description,
-          image_url: product.image_url,
-          is_tebus_murah: product.is_tebus_murah,
-          tebus_murah_min_spend: product.tebus_murah_min_spend,
-          promo_price: nextPromo,
-        },
-        product.id,
-      );
-      setProducts((prev) => prev.map((p) => (p.id === product.id ? res.product : p)));
-      onToast(
-        nextPromo !== null
-          ? `Harga Super ${money(nextPromo)} diterapkan untuk ${product.name}.`
-          : `Harga promo ${product.name} dinonaktifkan.`,
-      );
-    } catch (error) {
-      onToast(apiErrorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const safePreviewImage = isSafeImageUrl(bannerImageUrl) ? bannerImageUrl : '';
 
   return (
-    <main className="app-main owner-main">
-      <div className="app-container">
-        <div className="owner-head">
-          <div>
-            <span className="eyebrow">
-              <Building2 size={12} strokeWidth={1.75} aria-hidden="true" />
-              Ruang Kerja Admin Pusat · Marketing HQ
+    <div className="cms-shell">
+      {sidebarOpen ? (
+        <div className="cms-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
+      ) : null}
+
+      <aside
+        className={`cms-sidebar${sidebarOpen ? ' is-open' : ''}`}
+        aria-label="Navigasi CMS Admin"
+      >
+        <div className="cms-sidebar-top">
+          <div className="cms-brand-row">
+            <div className="cms-brand">
+              <div className="cms-brand-icon">
+                <Store size={16} strokeWidth={1.75} aria-hidden="true" />
+              </div>
+              <div>
+                <div className="cms-brand-title">Fresh Swalayan</div>
+                <div className="cms-brand-sub">CMS Admin Pusat</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="cms-close-mobile"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Tutup menu"
+            >
+              <X size={18} strokeWidth={1.75} />
+            </button>
+          </div>
+
+          <nav>
+            <div className="cms-nav-heading">Manajemen</div>
+            <ul className="cms-nav-list">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = view === item.id;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={`cms-nav-btn${active ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setView(item.id);
+                        if (item.id !== 'branches') setSelectedBranchId(null);
+                        setSidebarOpen(false);
+                      }}
+                    >
+                      <span className="cms-nav-btn-label">
+                        <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </span>
+                      {typeof item.badge === 'number' && item.badge > 0 ? (
+                        <span className="cms-nav-badge">{item.badge}</span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+
+        <div className="cms-sidebar-foot">
+          <div className="cms-db-row">
+            <span className="cms-sub-text">PostgreSQL API</span>
+            <span
+              className={`cms-db-pill${loading ? ' is-loading' : loadError ? ' is-error' : ''}`}
+            >
+              <span className="cms-db-dot" aria-hidden="true" />
+              {loading ? 'Memuat' : loadError ? 'Gangguan' : 'Terhubung'}
             </span>
-            <h1>Kendali Pusat Cabang &amp; Promo</h1>
-            <p>Palembang, Jambi, dan Tangerang · Kampanye, Promo, Voucher &amp; Master Produk</p>
           </div>
-          <div className="hq-head-actions">
-            <button
-              className="btn-outline"
-              type="button"
-              disabled={busy || loading}
-              onClick={() => void handleDownloadRevenueCsv()}
-            >
-              <Download size={14} strokeWidth={1.75} aria-hidden="true" />
-              Unduh Laporan Omzet Gabungan (CSV)
-            </button>
-            <button
-              className="btn-outline"
-              type="button"
-              disabled={loading}
-              onClick={() => void refresh()}
-            >
-              <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
-              Muat ulang
-            </button>
+          <div className="cms-db-meta">
+            <span>{session.member.name}</span>
+            <span>HQ</span>
           </div>
+          {onExit ? (
+            <button type="button" className="cms-logout-btn" onClick={onExit}>
+              <LogOut size={14} strokeWidth={1.75} aria-hidden="true" />
+              Keluar
+            </button>
+          ) : null}
         </div>
+      </aside>
 
-        <div className="cat-row hq-tabs" role="tablist" aria-label="Bagian Kendali HQ">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'overview'}
-            className={`cat-chip${tab === 'overview' ? ' is-on' : ''}`}
-            onClick={() => setTab('overview')}
-          >
-            <Building2 size={13} strokeWidth={1.75} aria-hidden="true" /> Cabang &amp; Omzet (
-            {overview?.branches.length ?? 0})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'banners'}
-            className={`cat-chip${tab === 'banners' ? ' is-on' : ''}`}
-            onClick={() => setTab('banners')}
-          >
-            <ImagePlus size={13} strokeWidth={1.75} aria-hidden="true" /> Hero Banner &amp; Promo (
-            {banners.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'vouchers'}
-            className={`cat-chip${tab === 'vouchers' ? ' is-on' : ''}`}
-            onClick={() => setTab('vouchers')}
-          >
-            <TicketPercent size={13} strokeWidth={1.75} aria-hidden="true" /> Tebus Murah &amp;
-            Voucher ({vouchers.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'products'}
-            className={`cat-chip${tab === 'products' ? ' is-on' : ''}`}
-            onClick={() => setTab('products')}
-          >
-            <Package size={13} strokeWidth={1.75} aria-hidden="true" /> Master Produk (
-            {products.length})
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="owner-card" role="status" aria-live="polite">
-            <p className="hq-status-text">Memuat data pusat Fresh Group...</p>
-          </div>
-        ) : loadError ? (
-          <div className="owner-card hq-error-card" role="alert">
-            <div>
-              <strong>Gagal memuat data Marketing HQ</strong>
-              <p>{loadError}</p>
-            </div>
-            <button type="button" className="btn-primary" onClick={() => void refresh()}>
-              Coba lagi
-            </button>
-          </div>
-        ) : tab === 'overview' && overview ? (
-          <>
-            <div className="owner-kpis">
-              <div className="owner-kpi">
-                <span>Cabang aktif</span>
-                <strong className="tabular">{overview.totals.active_branches}</strong>
-                <small>{overview.totals.online_open_branches} layanan online buka</small>
-              </div>
-              <div className="owner-kpi">
-                <span>Total pesanan gabungan</span>
-                <strong className="tabular">{overview.totals.total_orders}</strong>
-                <small>Seluruh cabang terhubung</small>
-              </div>
-              <div className="owner-kpi">
-                <span>Omzet gabungan</span>
-                <strong className="tabular">{money(overview.totals.gross_revenue)}</strong>
-                <small>Siap unduh CSV untuk Owner</small>
-              </div>
-              <div className="owner-kpi">
-                <span>Total Master SKU</span>
-                <strong className="tabular">{products.length}</strong>
-                <small>{vouchers.length} voucher tercatat</small>
+      <main className="cms-main">
+        <div className="cms-container">
+          <header className="cms-topbar">
+            <div className="cms-topbar-left">
+              <button
+                type="button"
+                className="cms-menu-btn"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Buka navigasi"
+              >
+                <Menu size={18} strokeWidth={1.75} />
+              </button>
+              <div>
+                <h1 className="cms-title">{pageMeta[view].title}</h1>
+                <p className="cms-subtitle">{pageMeta[view].subtitle}</p>
               </div>
             </div>
 
-            <section className="owner-card hq-section-gap">
-              <div className="owner-card-head">
-                <div>
-                  <h2>Performa &amp; Status Cabang</h2>
-                  <p>Filter berdasarkan kota untuk memantau operasional tiap gerai.</p>
+            <div className="cms-topbar-actions">
+              <div className="cms-search-wrap">
+                <Search
+                  size={15}
+                  strokeWidth={1.75}
+                  className="cms-search-ico"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  className="cms-search-input"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari cabang, pesanan, voucher, SKU..."
+                  aria-label="Pencarian CMS"
+                />
+                <span className="cms-kbd" aria-hidden="true">
+                  ⌘K
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="cms-btn-outline cms-btn-white"
+                onClick={() => void handleDownloadRevenueCsv()}
+                disabled={busyId === 'revenue-csv'}
+              >
+                <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+                Unduh CSV
+              </button>
+
+              <button
+                type="button"
+                className="cms-icon-btn"
+                onClick={() => void refresh()}
+                disabled={loading}
+                aria-label="Muat ulang data HQ"
+                title="Muat ulang data HQ"
+              >
+                <RefreshCw
+                  size={15}
+                  strokeWidth={1.75}
+                  className={loading ? 'cms-spin' : undefined}
+                />
+              </button>
+            </div>
+          </header>
+
+          {loadError ? (
+            <div className="cms-notice" role="status">
+              <div className="cms-notice-text">
+                <span className="cms-notice-dot" aria-hidden="true" />
+                <span>{loadError}</span>
+              </div>
+              <button type="button" className="cms-btn-outline" onClick={() => void refresh()}>
+                Muat ulang
+              </button>
+            </div>
+          ) : null}
+
+          {apiNotice && !loadError ? (
+            <div className="cms-notice" role="status">
+              <div className="cms-notice-text">
+                <span className="cms-notice-dot" aria-hidden="true" />
+                <span>{apiNotice}</span>
+              </div>
+            </div>
+          ) : null}
+
+          {/* VIEW 1: RINGKASAN */}
+          {view === 'overview' ? (
+            <>
+              <section className="cms-kpi-grid" aria-label="Ringkasan performa utama">
+                <div className="cms-kpi-card">
+                  <div className="cms-kpi-label">Total penjualan</div>
+                  <div className="cms-kpi-val">{formatRp(totalRevenue)}</div>
+                  <div className="cms-kpi-sub is-muted">
+                    Akumulasi omzet dari {totals?.active_branches ?? enrichedBranches.length} cabang
+                    aktif
+                  </div>
                 </div>
-                <div className="hq-city-chips">
+                <div className="cms-kpi-card">
+                  <div className="cms-kpi-label">Jumlah pesanan</div>
+                  <div className="cms-kpi-val">{totalOrders.toLocaleString('id-ID')}</div>
+                  <div className="cms-kpi-sub">
+                    {pendingOrdersCount > 0
+                      ? `${pendingOrdersCount} pesanan masih berjalan`
+                      : 'Seluruh pesanan tercatat selesai'}
+                  </div>
+                </div>
+                <div className="cms-kpi-card">
+                  <div className="cms-kpi-label">Member aktif</div>
+                  <div className="cms-kpi-val">{totalMembers.toLocaleString('id-ID')}</div>
+                  <div className="cms-kpi-sub is-muted">Terdaftar di database member</div>
+                </div>
+                <div className="cms-kpi-card">
+                  <div className="cms-kpi-label">Rata-rata belanja</div>
+                  <div className="cms-kpi-val">{formatRp(avgOrderValue)}</div>
+                  <div className="cms-kpi-sub is-muted">
+                    {totals?.online_open_branches ?? 0} cabang sedang buka online
+                  </div>
+                </div>
+              </section>
+
+              <section className="cms-section cms-card">
+                <div className="cms-head-row">
+                  <div>
+                    <h2 className="cms-h2">Ringkasan penjualan</h2>
+                    <p className="cms-desc">
+                      Tren omzet bersih (tidak termasuk pesanan dibatalkan) berdasarkan data
+                      PostgreSQL.
+                    </p>
+                  </div>
+                  <div className="cms-row-wrap">
+                    <div className="cms-chart-legend">
+                      <span className="cms-legend-item">
+                        <span className="cms-legend-line" aria-hidden="true" />
+                        Periode ini
+                      </span>
+                      <span className="cms-legend-item">
+                        <span className="cms-legend-line is-prev" aria-hidden="true" />
+                        Periode lalu
+                      </span>
+                    </div>
+                    <div className="cms-seg" role="tablist" aria-label="Rentang waktu grafik">
+                      {(
+                        [
+                          ['daily', 'Harian'],
+                          ['weekly', 'Mingguan'],
+                          ['monthly', 'Bulanan'],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          role="tab"
+                          aria-selected={chartRange === key}
+                          className={`cms-seg-btn${chartRange === key ? ' is-active' : ''}`}
+                          onClick={() => setChartRange(key)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                {loading ? (
+                  <div className="cms-empty">Memuat tren penjualan...</div>
+                ) : (
+                  <SalesChart points={activeSeries} />
+                )}
+              </section>
+
+              <section className="cms-section cms-card">
+                <div className="cms-head-row">
+                  <div>
+                    <h2 className="cms-h2">Performa per cabang</h2>
+                    <p className="cms-desc">
+                      Klik salah satu baris cabang untuk membuka detail antrean pesanan dan stok
+                      lokal.
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    className={`cat-chip${cityFilter === 'ALL' ? ' is-on' : ''}`}
-                    onClick={() => setCityFilter('ALL')}
+                    className="cms-btn-primary cms-btn-sm"
+                    onClick={() => setView('add-branch')}
                   >
-                    Semua Kota
+                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                    Tambah cabang
                   </button>
-                  {cities.map((city) => (
-                    <button
-                      key={city}
-                      type="button"
-                      className={`cat-chip${cityFilter === city ? ' is-on' : ''}`}
-                      onClick={() => setCityFilter(city)}
-                    >
-                      {city}
-                    </button>
-                  ))}
                 </div>
-              </div>
-              {visibleBranches.length === 0 ? (
-                <p className="hq-empty-text">Tidak ada cabang pada filter kota ini.</p>
-              ) : (
-                <ul className="branch-table">
-                  {visibleBranches.map((branch) => (
-                    <li className="bt-row" key={branch.branch_id}>
-                      <div className="bt-branch">
-                        <strong>{branch.branch_name}</strong>
-                        <small>
-                          {branch.city} · {branch.branch_code}
-                        </small>
-                      </div>
-                      <div className="bt-cell">
-                        <span>Layanan Online</span>
-                        <strong className={`bt-state${branch.is_online_open ? ' is-open' : ''}`}>
-                          <span className="bt-dot" aria-hidden="true" />
-                          {branch.is_online_open ? 'Buka' : 'Tutup'}
-                        </strong>
-                      </div>
-                      <div className="bt-cell">
-                        <span>Stok Habis</span>
-                        <strong className="tabular">
-                          {branch.out_of_stock_count} / {branch.total_products}
-                        </strong>
-                      </div>
-                      <div className="bt-cell">
-                        <span>Omzet ({branch.orders_count} order)</span>
-                        <strong className="tabular">{money(branch.gross_revenue)}</strong>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </>
-        ) : tab === 'banners' ? (
-          <div className="owner-grid">
-            <section className="owner-card">
-              <div className="owner-card-head">
-                <div>
-                  <h2>Jadwal Hero Banner</h2>
-                  <p>Tambah, urutkan, dan aktifkan banner utama aplikasi pelanggan.</p>
-                </div>
-              </div>
-              <form className="hq-form" onSubmit={(e) => void handleCreateBanner(e)}>
-                <div className="hq-field">
-                  <label htmlFor="hq-banner-title">Judul Hero Banner</label>
-                  <input
-                    id="hq-banner-title"
-                    type="text"
-                    placeholder="Contoh: Pekan Sembako Harga Super"
-                    value={bannerTitle}
-                    onChange={(e) => setBannerTitle(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="hq-field">
-                  <label htmlFor="hq-banner-subtitle">Subjudul singkat</label>
-                  <input
-                    id="hq-banner-subtitle"
-                    type="text"
-                    placeholder="Contoh: Berlaku di seluruh cabang selama persediaan ada"
-                    value={bannerSubtitle}
-                    onChange={(e) => setBannerSubtitle(e.target.value)}
-                  />
-                </div>
-                <div className="hq-form-row">
-                  <div className="hq-field">
-                    <label htmlFor="hq-banner-badge">Badge</label>
-                    <input
-                      id="hq-banner-badge"
-                      type="text"
-                      placeholder="HARGA SUPER"
-                      value={bannerBadge}
-                      onChange={(e) => setBannerBadge(e.target.value)}
-                    />
-                  </div>
-                  <div className="hq-field">
-                    <label htmlFor="hq-banner-target">Tujuan halaman</label>
-                    <select
-                      id="hq-banner-target"
-                      value={bannerTarget}
-                      onChange={(e) =>
-                        setBannerTarget(e.target.value as '/' | '/belanja' | '/promo' | '/akun')
-                      }
-                    >
-                      <option value="/promo">Halaman Promo (/promo)</option>
-                      <option value="/belanja">Katalog Belanja (/belanja)</option>
-                      <option value="/">Beranda (/)</option>
-                      <option value="/akun">Akun Member (/akun)</option>
-                    </select>
-                  </div>
-                </div>
-                {bannerFormError ? (
-                  <p className="hq-form-error" role="alert">
-                    {bannerFormError}
-                  </p>
-                ) : null}
-                <button className="btn-primary" type="submit" disabled={busy}>
-                  Simpan Banner
-                </button>
-              </form>
-              {banners.length === 0 ? (
-                <p className="hq-empty-text">Belum ada Hero Banner tersimpan.</p>
-              ) : (
-                <ul className="promo-list">
-                  {banners.map((banner, index) => (
-                    <li className="hq-list-row" key={banner.id}>
-                      <div className="hq-list-info">
-                        <strong>{banner.title}</strong>
-                        <p>
-                          {banner.badge} · {banner.target_path} ·{' '}
-                          {banner.subtitle || 'Tanpa subjudul'}
-                        </p>
-                      </div>
-                      <div className="hq-row-actions">
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          aria-label={`Naikkan urutan ${banner.title}`}
-                          disabled={busy || index === 0}
-                          onClick={() => void handleMoveBanner(index, -1)}
-                        >
-                          <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          aria-label={`Turunkan urutan ${banner.title}`}
-                          disabled={busy || index === banners.length - 1}
-                          onClick={() => void handleMoveBanner(index, 1)}
-                        >
-                          <ArrowDown size={14} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          disabled={busy}
-                          onClick={() => void handleToggleBannerActive(banner)}
-                        >
-                          {banner.is_active ? 'Aktif' : 'Nonaktif'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          disabled={busy}
-                          onClick={() => void handleDeleteBanner(banner.id)}
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
 
-            <section className="owner-card">
-              <div className="owner-card-head">
-                <div>
-                  <h2>Promo Ticker &amp; Kampanye</h2>
-                  <p>
-                    Buat kampanye promo baru atau aktif/nonaktifkan promo nasional &amp; cabang.
-                  </p>
-                </div>
-              </div>
-              <form className="hq-form" onSubmit={(e) => void handleCreatePromotion(e)}>
-                <div className="hq-form-row">
-                  <div className="hq-field">
-                    <label htmlFor="hq-promo-code">Kode Promo</label>
-                    <input
-                      id="hq-promo-code"
-                      type="text"
-                      placeholder="HARGA-SUPER"
-                      value={promoCode}
-                      onChange={(e) => setPromoCode(e.target.value)}
-                      required
-                    />
+                {loading ? (
+                  <div className="cms-empty">Memuat data cabang...</div>
+                ) : filteredBranches.length === 0 ? (
+                  <div className="cms-empty">
+                    Belum ada cabang yang cocok dengan pencarian Anda.
                   </div>
-                  <div className="hq-field">
-                    <label htmlFor="hq-promo-branch">Cakupan Cabang</label>
-                    <select
-                      id="hq-promo-branch"
-                      value={promoBranchId}
-                      onChange={(e) => setPromoBranchId(e.target.value)}
-                    >
-                      <option value="">Semua Cabang</option>
-                      {overview?.branches.map((branch) => (
-                        <option key={branch.branch_id} value={branch.branch_id}>
-                          {branch.branch_name}
-                        </option>
-                      ))}
-                    </select>
+                ) : (
+                  <div className="cms-table-wrap">
+                    <table className="cms-table">
+                      <thead>
+                        <tr>
+                          <th>Cabang</th>
+                          <th>Kota</th>
+                          <th className="cms-right">Pesanan</th>
+                          <th className="cms-right">Stok Habis</th>
+                          <th className="cms-right">Penjualan</th>
+                          <th>Layanan Online</th>
+                          <th className="cms-right">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredBranches.map((branch) => (
+                          <tr
+                            key={branch.branch_id}
+                            className="is-clickable"
+                            onClick={() => openBranchDetail(branch.branch_id)}
+                          >
+                            <td>
+                              <div className="cms-cell-title">{branch.branch_name}</div>
+                              <div className="cms-cell-sub cms-mono">{branch.branch_code}</div>
+                            </td>
+                            <td>{branch.city}</td>
+                            <td className="cms-right cms-tabular">
+                              {branch.orders_count.toLocaleString('id-ID')}
+                            </td>
+                            <td className="cms-right cms-tabular">
+                              {branch.out_of_stock_count} / {branch.total_products}
+                            </td>
+                            <td className="cms-right cms-tabular">
+                              <strong>{formatRp(branch.gross_revenue)}</strong>
+                            </td>
+                            <td>
+                              <span
+                                className={`cms-online-pill${branch.is_online_open ? '' : ' is-closed'}`}
+                              >
+                                <span className="cms-online-dot" aria-hidden="true" />
+                                {branch.is_online_open ? 'Buka' : 'Tutup'}
+                              </span>
+                            </td>
+                            <td className="cms-right">
+                              <span className="cms-row-cta">
+                                Detail
+                                <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                </div>
-                <div className="hq-field">
-                  <label htmlFor="hq-promo-title">Judul Kampanye</label>
-                  <input
-                    id="hq-promo-title"
-                    type="text"
-                    placeholder="Contoh: Potongan Sembako Akhir Pekan"
-                    value={promoTitle}
-                    onChange={(e) => setPromoTitle(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="hq-field">
-                  <label htmlFor="hq-promo-desc">Deskripsi singkat</label>
-                  <input
-                    id="hq-promo-desc"
-                    type="text"
-                    placeholder="Berlaku untuk transaksi aplikasi dan ambil di toko"
-                    value={promoDesc}
-                    onChange={(e) => setPromoDesc(e.target.value)}
-                  />
-                </div>
-                <div className="hq-form-row">
-                  <div className="hq-field">
-                    <label htmlFor="hq-promo-type">Jenis Potongan</label>
-                    <select
-                      id="hq-promo-type"
-                      value={promoType}
-                      onChange={(e) => setPromoType(e.target.value as 'fixed' | 'percent')}
-                    >
-                      <option value="fixed">Nominal (Rp)</option>
-                      <option value="percent">Persentase (%)</option>
-                    </select>
+                )}
+              </section>
+            </>
+          ) : null}
+
+          {/* VIEW 2: DETAIL CABANG (DIRECTORY + SUB-PAGE) */}
+          {view === 'branches' ? (
+            selectedBranch ? (
+              <div className="cms-section cms-stack">
+                <div className="cms-breadcrumb-row">
+                  <div className="cms-breadcrumb">
+                    <button type="button" onClick={() => setSelectedBranchId(null)}>
+                      Semua Cabang
+                    </button>
+                    <span>/</span>
+                    <strong>{selectedBranch.branch_name}</strong>
                   </div>
-                  <div className="hq-field">
-                    <label htmlFor="hq-promo-value">Nilai Potongan</label>
-                    <input
-                      id="hq-promo-value"
-                      type="number"
-                      min={1}
-                      value={promoValue}
-                      onChange={(e) => setPromoValue(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="hq-field">
-                    <label htmlFor="hq-promo-min">Min. Belanja (Rp)</label>
-                    <input
-                      id="hq-promo-min"
-                      type="number"
-                      min={0}
-                      value={promoMinPurchase}
-                      onChange={(e) => setPromoMinPurchase(e.target.value)}
-                      required
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    className="cms-btn-outline cms-btn-white"
+                    onClick={() => setSelectedBranchId(null)}
+                  >
+                    <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+                    Kembali ke daftar
+                  </button>
                 </div>
-                {promoFormError ? (
-                  <p className="hq-form-error" role="alert">
-                    {promoFormError}
-                  </p>
-                ) : null}
-                <button className="btn-primary" type="submit" disabled={busy}>
-                  Simpan Promo Kampanye
-                </button>
-              </form>
-              {promotions.length === 0 ? (
-                <p className="hq-empty-text">Belum ada kampanye promo tercatat.</p>
-              ) : (
-                <ul className="promo-list">
-                  {promotions.map((promo) => (
-                    <li className="hq-list-row" key={promo.id}>
-                      <div className="hq-list-info">
-                        <strong>
-                          {promo.code} · {promo.title}
-                        </strong>
-                        <p>
-                          {promo.description} · Min. {money(promo.min_purchase)}
+
+                <div className="cms-identity-bar">
+                  <div className="cms-col" style={{ gap: 6 }}>
+                    <div className="cms-row-wrap">
+                      <span className="cms-code-chip">{selectedBranch.branch_code}</span>
+                      <span
+                        className={`cms-online-pill${selectedBranch.is_online_open ? '' : ' is-closed'}`}
+                      >
+                        <span className="cms-online-dot" aria-hidden="true" />
+                        {selectedBranch.is_online_open
+                          ? 'Layanan Online Buka'
+                          : 'Layanan Online Tutup'}
+                      </span>
+                    </div>
+                    <div className="cms-cell-title" style={{ fontSize: 17 }}>
+                      {selectedBranch.branch_name}
+                    </div>
+                    <div className="cms-sub-text">
+                      <MapPin
+                        size={12}
+                        strokeWidth={1.75}
+                        style={{ marginRight: 4, verticalAlign: -2 }}
+                        aria-hidden="true"
+                      />
+                      {selectedBranch.addressText} ({selectedBranch.city}
+                      {selectedBranch.provinceText ? `, ${selectedBranch.provinceText}` : ''})
+                    </div>
+                    <div className="cms-row-wrap">
+                      <span className="cms-stat-chip">Jam buka: {selectedBranch.hoursText}</span>
+                      <span className="cms-stat-chip">WhatsApp: {selectedBranch.whatsappText}</span>
+                      <span className="cms-stat-chip cms-tabular">
+                        Ongkir: {formatRp(selectedBranch.deliveryFeeVal)} (Gratis min.{' '}
+                        {formatRp(selectedBranch.freeShippingMinVal)})
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={
+                      selectedBranch.is_online_open
+                        ? 'cms-btn-outline cms-btn-white'
+                        : 'cms-btn-primary cms-btn-sm'
+                    }
+                    disabled={busyId === `online-${selectedBranch.branch_id}`}
+                    onClick={() => void handleToggleBranchOnline(selectedBranch)}
+                  >
+                    <Power size={14} strokeWidth={1.75} aria-hidden="true" />
+                    {selectedBranch.is_online_open ? 'Tutup Layanan Online' : 'Buka Layanan Online'}
+                  </button>
+                </div>
+
+                <section className="cms-kpi-grid" style={{ marginTop: 0 }}>
+                  <div className="cms-kpi-card">
+                    <div className="cms-kpi-label">Penjualan cabang</div>
+                    <div className="cms-kpi-val">{formatRp(selectedBranch.gross_revenue)}</div>
+                    <div className="cms-kpi-sub is-muted">Akumulasi omzet bersih</div>
+                  </div>
+                  <div className="cms-kpi-card">
+                    <div className="cms-kpi-label">Pesanan cabang</div>
+                    <div className="cms-kpi-val">
+                      {selectedBranch.orders_count.toLocaleString('id-ID')}
+                    </div>
+                    <div className="cms-kpi-sub is-muted">
+                      {
+                        branchOrders.filter(
+                          (o) => o.order_status !== 'completed' && o.order_status !== 'cancelled',
+                        ).length
+                      }{' '}
+                      pesanan aktif
+                    </div>
+                  </div>
+                  <div className="cms-kpi-card">
+                    <div className="cms-kpi-label">Rata-rata belanja</div>
+                    <div className="cms-kpi-val">
+                      {formatRp(
+                        selectedBranch.avg_order_value ??
+                          (selectedBranch.orders_count > 0
+                            ? Math.round(selectedBranch.gross_revenue / selectedBranch.orders_count)
+                            : 0),
+                      )}
+                    </div>
+                    <div className="cms-kpi-sub is-muted">
+                      {selectedBranch.members_count ?? 0} member bertransaksi
+                    </div>
+                  </div>
+                  <div className="cms-kpi-card">
+                    <div className="cms-kpi-label">Ketersediaan SKU</div>
+                    <div className="cms-kpi-val">
+                      {Math.max(
+                        0,
+                        selectedBranch.total_products - selectedBranch.out_of_stock_count,
+                      )}{' '}
+                      / {selectedBranch.total_products}
+                    </div>
+                    <div className="cms-kpi-sub is-muted">
+                      {selectedBranch.out_of_stock_count} SKU stok habis
+                    </div>
+                  </div>
+                </section>
+
+                <div className="cms-split-12">
+                  <section className="cms-card cms-col-7">
+                    <div className="cms-head-row">
+                      <div>
+                        <h2 className="cms-h2">Antrean Pesanan Cabang</h2>
+                        <p className="cms-desc">
+                          Pesanan khusus {selectedBranch.branch_name} yang tercatat di database.
                         </p>
                       </div>
+                      <span className="cms-code-chip">{branchOrders.length} pesanan</span>
+                    </div>
+
+                    {branchOrders.length === 0 ? (
+                      <div className="cms-empty">
+                        Belum ada pesanan tercatat untuk cabang {selectedBranch.branch_name}.
+                      </div>
+                    ) : (
+                      <div className="cms-table-wrap">
+                        <table className="cms-table">
+                          <thead>
+                            <tr>
+                              <th>Pesanan</th>
+                              <th>Pelanggan</th>
+                              <th className="cms-right">Total</th>
+                              <th>Status</th>
+                              <th className="cms-right">Aksi</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {branchOrders.slice(0, 15).map((order) => (
+                              <tr key={order.id}>
+                                <td>
+                                  <div className="cms-cell-title cms-mono">
+                                    {order.order_number}
+                                  </div>
+                                  <div className="cms-cell-sub">
+                                    {formatDateTimeId(order.created_at)}
+                                  </div>
+                                </td>
+                                <td>
+                                  <div className="cms-cell-title">{order.customer_name}</div>
+                                  <div className="cms-cell-sub">{order.customer_member_code}</div>
+                                </td>
+                                <td className="cms-right cms-tabular">
+                                  <strong>{formatRp(order.grand_total)}</strong>
+                                </td>
+                                <td>
+                                  <span className={orderStatusBadgeClass(order.order_status)}>
+                                    {orderStatusLabel(order.order_status)}
+                                  </span>
+                                </td>
+                                <td className="cms-right">
+                                  <button
+                                    type="button"
+                                    className="cms-btn-outline cms-btn-xs"
+                                    onClick={() => setSelectedOrder(order)}
+                                  >
+                                    Detail
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="cms-card cms-col-5">
+                    <div className="cms-head-row">
+                      <div>
+                        <h2 className="cms-h2">Stok Rak Lokal</h2>
+                        <p className="cms-desc">
+                          {branchInventoryReadOnly
+                            ? 'Mode baca dari katalog cabang (deploy backend terbaru untuk ubah stok dari HQ).'
+                            : 'Sakelar ketersediaan SKU langsung ke branch_inventories.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <input
+                      type="search"
+                      className="cms-input"
+                      placeholder="Filter SKU atau nama produk..."
+                      value={branchStockSearch}
+                      onChange={(e) => setBranchStockSearch(e.target.value)}
+                      style={{ marginBottom: 14 }}
+                    />
+
+                    {branchInventoryLoading ? (
+                      <div className="cms-empty">Memuat stok rak cabang...</div>
+                    ) : filteredBranchInventory.length === 0 ? (
+                      <div className="cms-empty">Tidak ada produk pada katalog cabang ini.</div>
+                    ) : (
+                      <div className="cms-list" style={{ maxHeight: 460, overflowY: 'auto' }}>
+                        {filteredBranchInventory.slice(0, 60).map((item) => (
+                          <div className="cms-list-row" key={item.product_id}>
+                            <div style={{ minWidth: 0 }}>
+                              <div className="cms-cell-title">{item.name}</div>
+                              <div className="cms-cell-sub">
+                                <span className="cms-mono">{item.sku}</span> · Stok:{' '}
+                                {item.stock_qty} · {formatRp(item.promo_price ?? item.base_price)}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={item.is_available}
+                              className={`cms-toggle${item.is_available ? ' is-on' : ''}`}
+                              disabled={
+                                branchInventoryReadOnly || busyId === `inv-${item.product_id}`
+                              }
+                              onClick={() => void handleToggleBranchStock(item)}
+                            >
+                              {item.is_available ? 'Tersedia' : 'Stok Habis'}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+              </div>
+            ) : (
+              <div className="cms-section cms-stack">
+                <div className="cms-row-between" style={{ flexWrap: 'wrap' }}>
+                  <div className="cms-seg" role="tablist" aria-label="Filter kota cabang">
+                    {cities.map((city) => (
+                      <button
+                        key={city}
+                        type="button"
+                        role="tab"
+                        aria-selected={cityFilter === city}
+                        className={`cms-seg-btn${cityFilter === city ? ' is-active' : ''}`}
+                        onClick={() => setCityFilter(city)}
+                      >
+                        {city}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="cms-btn-primary cms-btn-sm"
+                    onClick={() => setView('add-branch')}
+                  >
+                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                    Tambah cabang
+                  </button>
+                </div>
+
+                {loading ? (
+                  <div className="cms-empty">Memuat direktori cabang...</div>
+                ) : filteredBranches.length === 0 ? (
+                  <div className="cms-empty">
+                    Tidak ada cabang yang cocok dengan filter kota ini.
+                  </div>
+                ) : (
+                  <div className="cms-grid-2">
+                    {filteredBranches.map((branch) => (
+                      <article className="cms-branch-card" key={branch.branch_id}>
+                        <div className="cms-col" style={{ gap: 8 }}>
+                          <div className="cms-row-between">
+                            <span className="cms-code-chip">{branch.branch_code}</span>
+                            <span
+                              className={`cms-online-pill${branch.is_online_open ? '' : ' is-closed'}`}
+                            >
+                              <span className="cms-online-dot" aria-hidden="true" />
+                              {branch.is_online_open ? 'Online Buka' : 'Online Tutup'}
+                            </span>
+                          </div>
+                          <div>
+                            <h2 className="cms-h2" style={{ fontSize: 16 }}>
+                              {branch.branch_name}
+                            </h2>
+                            <p className="cms-desc">
+                              {branch.city} · {branch.addressText}
+                            </p>
+                          </div>
+                          <div className="cms-sub-text">
+                            Jam buka {branch.hoursText} · WA {branch.whatsappText}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="cms-branch-metrics">
+                            <div>
+                              <div className="cms-branch-metric-label">Penjualan</div>
+                              <div className="cms-branch-metric-val">
+                                {formatRp(branch.gross_revenue)}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="cms-branch-metric-label">Pesanan</div>
+                              <div className="cms-branch-metric-val">
+                                {branch.orders_count.toLocaleString('id-ID')}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="cms-branch-metric-label">SKU Habis</div>
+                              <div className="cms-branch-metric-val">
+                                {branch.out_of_stock_count} / {branch.total_products}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="cms-row-between cms-mt-3">
+                            <button
+                              type="button"
+                              className="cms-btn-outline cms-btn-xs"
+                              disabled={busyId === `online-${branch.branch_id}`}
+                              onClick={() => void handleToggleBranchOnline(branch)}
+                            >
+                              <Power size={12} strokeWidth={1.75} aria-hidden="true" />
+                              {branch.is_online_open ? 'Tutup Online' : 'Buka Online'}
+                            </button>
+                            <button
+                              type="button"
+                              className="cms-btn-primary cms-btn-xs"
+                              onClick={() => openBranchDetail(branch.branch_id)}
+                            >
+                              Kelola cabang
+                              <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          ) : null}
+
+          {/* VIEW 3: TAMBAH CABANG */}
+          {view === 'add-branch' ? (
+            <form
+              className="cms-section cms-split-12"
+              onSubmit={(event) => void handleCreateBranch(event)}
+            >
+              <div className="cms-col-7 cms-stack">
+                <section className="cms-card">
+                  <div className="cms-head-row">
+                    <div>
+                      <h2 className="cms-h2">1. Preset Wilayah Cepat</h2>
+                      <p className="cms-desc">
+                        Pilih kota acuan untuk mengisi provinsi, koordinat, dan format kode cabang.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="cms-grid-4">
+                    {CITY_PRESETS.map((preset) => (
+                      <button
+                        key={preset.city}
+                        type="button"
+                        className={`cms-preset-btn${branchCity === preset.city ? ' is-active' : ''}`}
+                        onClick={() => handleApplyCityPreset(preset)}
+                      >
+                        <div className="cms-cell-title" style={{ fontSize: 13 }}>
+                          {preset.city}
+                        </div>
+                        <div className="cms-cell-sub">{preset.province}</div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="cms-card">
+                  <div className="cms-head-row">
+                    <div>
+                      <h2 className="cms-h2">2. Identitas &amp; Alamat Gerai</h2>
+                      <p className="cms-desc">
+                        Informasi ini tampil pada gerbang pemilihan cabang pelanggan.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="cms-grid-2">
+                    <label className="cms-form-group">
+                      <span className="cms-label">Kode Cabang (unik)</span>
+                      <input
+                        className="cms-input cms-mono"
+                        value={branchCode}
+                        onChange={(e) => setBranchCode(e.target.value.toUpperCase())}
+                        placeholder="FG-JMB-03"
+                        required
+                      />
+                    </label>
+                    <label className="cms-form-group">
+                      <span className="cms-label">Nama Cabang</span>
+                      <input
+                        className="cms-input"
+                        value={branchName}
+                        onChange={(e) => setBranchName(e.target.value)}
+                        placeholder="Fresh Group Jelutung"
+                        required
+                      />
+                    </label>
+                    <label className="cms-form-group">
+                      <span className="cms-label">Kota / Kabupaten</span>
+                      <input
+                        className="cms-input"
+                        value={branchCity}
+                        onChange={(e) => setBranchCity(e.target.value)}
+                        required
+                      />
+                    </label>
+                    <label className="cms-form-group">
+                      <span className="cms-label">Provinsi</span>
+                      <input
+                        className="cms-input"
+                        value={branchProvince}
+                        onChange={(e) => setBranchProvince(e.target.value)}
+                        required
+                      />
+                    </label>
+                  </div>
+                  <label className="cms-form-group cms-mt-3">
+                    <span className="cms-label">Alamat Lengkap Gerai</span>
+                    <textarea
+                      className="cms-textarea"
+                      rows={2}
+                      value={branchAddress}
+                      onChange={(e) => setBranchAddress(e.target.value)}
+                      placeholder="Jl. Raya Jelutung No. 45, Kec. Jelutung, Kota Jambi"
+                      required
+                    />
+                  </label>
+                  <div className="cms-grid-2 cms-mt-3">
+                    <label className="cms-form-group">
+                      <span className="cms-label">Latitude GPS</span>
+                      <input
+                        className="cms-input cms-mono"
+                        value={branchLat}
+                        onChange={(e) => setBranchLat(e.target.value)}
+                        required
+                      />
+                    </label>
+                    <label className="cms-form-group">
+                      <span className="cms-label">Longitude GPS</span>
+                      <input
+                        className="cms-input cms-mono"
+                        value={branchLng}
+                        onChange={(e) => setBranchLng(e.target.value)}
+                        required
+                      />
+                    </label>
+                  </div>
+                </section>
+
+                <section className="cms-card">
+                  <div className="cms-head-row">
+                    <div>
+                      <h2 className="cms-h2">3. Operasional, Ongkir &amp; Katalog Awal</h2>
+                      <p className="cms-desc">
+                        Salin katalog harga dan produk dari cabang eksisting agar siap transaksi.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="cms-grid-3">
+                    <label className="cms-form-group">
+                      <span className="cms-label">WhatsApp Cabang</span>
+                      <input
+                        className="cms-input cms-mono"
+                        value={branchWhatsapp}
+                        onChange={(e) => setBranchWhatsapp(e.target.value)}
+                        placeholder="628117400001"
+                      />
+                    </label>
+                    <label className="cms-form-group">
+                      <span className="cms-label">Jam Buka</span>
+                      <input
+                        type="time"
+                        className="cms-input"
+                        value={branchOpenHour}
+                        onChange={(e) => setBranchOpenHour(e.target.value)}
+                      />
+                    </label>
+                    <label className="cms-form-group">
+                      <span className="cms-label">Jam Tutup</span>
+                      <input
+                        type="time"
+                        className="cms-input"
+                        value={branchCloseHour}
+                        onChange={(e) => setBranchCloseHour(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className="cms-grid-2 cms-mt-3">
+                    <label className="cms-form-group">
+                      <span className="cms-label">Ongkir Standar (Rp)</span>
+                      <input
+                        type="number"
+                        min={0}
+                        className="cms-input cms-tabular"
+                        value={branchDeliveryFee}
+                        onChange={(e) => setBranchDeliveryFee(e.target.value)}
+                      />
+                    </label>
+                    <label className="cms-form-group">
+                      <span className="cms-label">Minimal Gratis Ongkir (Rp)</span>
+                      <input
+                        type="number"
+                        min={0}
+                        className="cms-input cms-tabular"
+                        value={branchFreeShipMin}
+                        onChange={(e) => setBranchFreeShipMin(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className="cms-grid-2 cms-mt-3">
+                    <label className="cms-form-group">
+                      <span className="cms-label">Salin Katalog Awal Dari</span>
+                      <select
+                        className="cms-select"
+                        value={branchCatalogSource}
+                        onChange={(e) => setBranchCatalogSource(e.target.value)}
+                      >
+                        <option value="">Default produk master</option>
+                        {enrichedBranches.map((item) => (
+                          <option key={item.branch_id} value={item.branch_id}>
+                            {item.branch_name} ({item.branch_code})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="cms-form-group">
+                      <span className="cms-label">Status Belanja Online Awal</span>
                       <button
                         type="button"
-                        className="btn-outline"
-                        disabled={busy}
-                        onClick={() => void handleTogglePromotion(promo)}
+                        className={`cms-toggle${branchInitialOnline ? ' is-on' : ''}`}
+                        style={{ height: 36 }}
+                        onClick={() => setBranchInitialOnline((prev) => !prev)}
                       >
-                        <Megaphone size={13} strokeWidth={1.75} aria-hidden="true" />
-                        {promo.is_active ? 'Aktif' : 'Nonaktif'}
+                        {branchInitialOnline ? 'Langsung Buka Online' : 'Tutup Sementara'}
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
-        ) : tab === 'vouchers' ? (
-          <div className="owner-grid">
-            <section className="owner-card">
-              <div className="owner-card-head">
-                <div>
-                  <h2>Rak Tebus Murah</h2>
-                  <p>Atur produk tebus murah dan nominal minimal belanja.</p>
-                </div>
+                    </div>
+                  </div>
+                </section>
               </div>
-              <form className="hq-form" onSubmit={(e) => void handleSaveTebusMurah(e)}>
-                <div className="hq-field">
-                  <label htmlFor="hq-tebus-product">Pilih Produk</label>
-                  <select
-                    id="hq-tebus-product"
-                    value={tebusProductId}
-                    onChange={(e) => setTebusProductId(e.target.value)}
+
+              <div className="cms-col-5 cms-sticky cms-stack">
+                <section className="cms-card">
+                  <h2 className="cms-h2" style={{ marginBottom: 12 }}>
+                    Pratinjau Kartu Etalase
+                  </h2>
+                  <div className="cms-preview-box">
+                    <div className="cms-row-between">
+                      <span className="cms-code-chip">{normalizedBranchCode || 'FG-NEW-01'}</span>
+                      <span className={`cms-online-pill${branchInitialOnline ? '' : ' is-closed'}`}>
+                        <span className="cms-online-dot" aria-hidden="true" />
+                        {branchInitialOnline ? 'Buka Online' : 'Tutup Sementara'}
+                      </span>
+                    </div>
+                    <div>
+                      <div className="cms-cell-title" style={{ fontSize: 15 }}>
+                        {branchName.trim() || 'Nama Cabang Baru'}
+                      </div>
+                      <div className="cms-sub-text" style={{ marginTop: 3 }}>
+                        {branchAddress.trim() || 'Alamat lengkap gerai akan tampil di sini.'}
+                      </div>
+                    </div>
+                    <div className="cms-row-wrap cms-muted-text">
+                      <span>{branchCity || 'Kota'}</span>
+                      <span>·</span>
+                      <span>
+                        {branchOpenHour} - {branchCloseHour}
+                      </span>
+                      <span>·</span>
+                      <span className="cms-tabular">
+                        Ongkir {formatRp(Number.isFinite(parsedFee) ? parsedFee : 0)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="cms-divider" />
+
+                  <h3 className="cms-h2" style={{ marginBottom: 10 }}>
+                    Checklist Aktivasi
+                  </h3>
+                  <div className="cms-col" style={{ gap: 8 }}>
+                    {branchChecks.map((check) => (
+                      <div key={check.label} className={`cms-check-row${check.ok ? ' is-ok' : ''}`}>
+                        <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <span>{check.label}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="cms-btn-primary cms-mt-4"
+                    style={{ width: '100%' }}
+                    disabled={!branchFormReady || busyId === 'create-branch'}
                   >
-                    {products.map((product) => (
-                      <option key={product.id} value={product.id}>
-                        {product.sku} · {product.name}
+                    <PlusCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                    {busyId === 'create-branch'
+                      ? 'Menyimpan cabang...'
+                      : 'Simpan & Aktifkan Cabang'}
+                  </button>
+                </section>
+              </div>
+            </form>
+          ) : null}
+
+          {/* VIEW 4: PROMOSI & BANNER */}
+          {view === 'promos' ? (
+            <div className="cms-section cms-stack">
+              <div className="cms-split-12">
+                <div className="cms-col-7 cms-stack">
+                  <section className="cms-card">
+                    <div className="cms-head-row">
+                      <div>
+                        <h2 className="cms-h2">
+                          {editingBannerId ? 'Ubah Hero Banner' : 'Buat Hero Banner Baru'}
+                        </h2>
+                        <p className="cms-desc">
+                          Unggah gambar atau masukkan URL HTTPS, lalu pratinjau rasio 21:9 sebelum
+                          tayang.
+                        </p>
+                      </div>
+                      {editingBannerId ? (
+                        <button
+                          type="button"
+                          className="cms-btn-outline cms-btn-xs"
+                          onClick={resetBannerForm}
+                        >
+                          Batal edit
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <div
+                      className="cms-banner-preview"
+                      style={{
+                        backgroundColor: '#215318',
+                        backgroundImage: safePreviewImage ? `url(${safePreviewImage})` : undefined,
+                      }}
+                    >
+                      <div className="cms-banner-scrim" />
+                      <div className="cms-banner-layer cms-row-between">
+                        <span
+                          className="cms-badge"
+                          style={{ background: 'rgba(255,255,255,0.2)', color: '#ffffff' }}
+                        >
+                          {bannerBadge || 'Semua Cabang'}
+                        </span>
+                        <span className="cms-mono" style={{ fontSize: 11, opacity: 0.85 }}>
+                          21:9 Preview
+                        </span>
+                      </div>
+                      <div className="cms-banner-layer">
+                        <div style={{ fontSize: 18, fontWeight: 600 }}>
+                          {bannerTitle.trim() || 'Judul Promo Hero Banner'}
+                        </div>
+                        <div style={{ fontSize: 12, opacity: 0.9, marginTop: 3 }}>
+                          {bannerSubtitle.trim() ||
+                            'Subjudul singkat promo yang langsung muncul di beranda pelanggan.'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <form
+                      className="cms-col cms-mt-4"
+                      onSubmit={(event) => void handleSaveBanner(event)}
+                    >
+                      <div
+                        className={`cms-dropzone${bannerDragging ? ' is-drag' : ''}`}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setBannerDragging(true);
+                        }}
+                        onDragLeave={() => setBannerDragging(false)}
+                        onDrop={handleBannerDrop}
+                        onClick={() => fileInputRef.current?.click()}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            fileInputRef.current?.click();
+                          }
+                        }}
+                      >
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          hidden
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void handleBannerFile(file);
+                            e.target.value = '';
+                          }}
+                        />
+                        <div className="cms-dropzone-ico">
+                          <Upload size={16} strokeWidth={1.75} aria-hidden="true" />
+                        </div>
+                        <div className="cms-cell-title" style={{ marginTop: 8 }}>
+                          Tarik gambar ke sini atau klik untuk memilih file
+                        </div>
+                        <div className="cms-muted-text">
+                          PNG, JPG, WebP otomatis dikompres agar ringan di perangkat pelanggan
+                        </div>
+                      </div>
+
+                      <div className="cms-grid-2">
+                        <label className="cms-form-group">
+                          <span className="cms-label">Judul Banner</span>
+                          <input
+                            className="cms-input"
+                            value={bannerTitle}
+                            onChange={(e) => setBannerTitle(e.target.value)}
+                            placeholder="Panen Buah Segar Hemat 25%"
+                            required
+                          />
+                        </label>
+                        <label className="cms-form-group">
+                          <span className="cms-label">Badge / Cakupan Cabang</span>
+                          <input
+                            className="cms-input"
+                            value={bannerBadge}
+                            onChange={(e) => setBannerBadge(e.target.value)}
+                            placeholder="Semua Cabang"
+                          />
+                        </label>
+                      </div>
+
+                      <label className="cms-form-group">
+                        <span className="cms-label">Subjudul Banner</span>
+                        <input
+                          className="cms-input"
+                          value={bannerSubtitle}
+                          onChange={(e) => setBannerSubtitle(e.target.value)}
+                          placeholder="Berlaku untuk pesanan antar dan ambil di toko hari ini."
+                        />
+                      </label>
+
+                      <div className="cms-grid-2">
+                        <label className="cms-form-group">
+                          <span className="cms-label">URL Gambar (opsional jika tidak unggah)</span>
+                          <input
+                            className="cms-input"
+                            value={bannerImageUrl}
+                            onChange={(e) => setBannerImageUrl(e.target.value)}
+                            placeholder="/images/banner-fresh.jpg atau https://..."
+                          />
+                        </label>
+                        <label className="cms-form-group">
+                          <span className="cms-label">Halaman Tujuan</span>
+                          <select
+                            className="cms-select"
+                            value={bannerTarget}
+                            onChange={(e) => setBannerTarget(e.target.value)}
+                          >
+                            <option value="/promo">Halaman Promo (/promo)</option>
+                            <option value="/belanja">Katalog Belanja (/belanja)</option>
+                            <option value="/checkout">Keranjang &amp; Checkout (/checkout)</option>
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="cms-grid-2">
+                        <label className="cms-form-group">
+                          <span className="cms-label">Mulai Tayang</span>
+                          <input
+                            type="date"
+                            className="cms-input"
+                            value={bannerStartsAt}
+                            onChange={(e) => setBannerStartsAt(e.target.value)}
+                          />
+                        </label>
+                        <label className="cms-form-group">
+                          <span className="cms-label">Berakhir</span>
+                          <input
+                            type="date"
+                            className="cms-input"
+                            value={bannerEndsAt}
+                            onChange={(e) => setBannerEndsAt(e.target.value)}
+                          />
+                        </label>
+                      </div>
+
+                      <div className="cms-row" style={{ justifyContent: 'flex-end' }}>
+                        <button
+                          type="submit"
+                          className="cms-btn-primary"
+                          disabled={busyId === 'save-banner'}
+                        >
+                          <ImagePlus size={15} strokeWidth={1.75} aria-hidden="true" />
+                          {busyId === 'save-banner'
+                            ? 'Menyimpan...'
+                            : editingBannerId
+                              ? 'Simpan Perubahan Banner'
+                              : 'Terbitkan Banner'}
+                        </button>
+                      </div>
+                    </form>
+                  </section>
+
+                  <section className="cms-card">
+                    <h2 className="cms-h2">Running Ticker Etalase</h2>
+                    <p className="cms-desc" style={{ marginBottom: 12 }}>
+                      Pesan pengumuman berjalan di bagian atas etalase pelanggan (tersimpan di
+                      PostgreSQL).
+                    </p>
+                    <div className="cms-ticker-preview">
+                      <span className="cms-ticker-tag">Info</span>
+                      <span
+                        style={{
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {tickerDraft.trim() || tickerText || 'Belum ada teks ticker aktif.'}
+                      </span>
+                    </div>
+                    <form
+                      className="cms-row-wrap cms-mt-3"
+                      onSubmit={(event) => void handleSaveTicker(event)}
+                    >
+                      <input
+                        className="cms-input"
+                        style={{ flex: 1, minWidth: 220 }}
+                        value={tickerDraft}
+                        onChange={(e) => setTickerDraft(e.target.value)}
+                        placeholder="Gratis ongkir minimal belanja Rp100.000 di seluruh cabang Fresh Swalayan."
+                        maxLength={280}
+                      />
+                      <button
+                        type="submit"
+                        className="cms-btn-primary cms-btn-sm"
+                        disabled={busyId === 'save-ticker'}
+                      >
+                        Simpan Ticker
+                      </button>
+                    </form>
+                  </section>
+                </div>
+
+                <section className="cms-card cms-col-5">
+                  <div className="cms-head-row">
+                    <div>
+                      <h2 className="cms-h2">Antrean Carousel Banner</h2>
+                      <p className="cms-desc">{banners.length} banner tersimpan di database.</p>
+                    </div>
+                  </div>
+
+                  {banners.length === 0 ? (
+                    <div className="cms-empty">
+                      Belum ada hero banner. Tambahkan banner pertama lewat formulir di samping.
+                    </div>
+                  ) : (
+                    <div className="cms-list">
+                      {banners.map((banner, index) => {
+                        const safeThumb = isSafeImageUrl(banner.image_url) ? banner.image_url : '';
+                        return (
+                          <div className="cms-list-row" key={banner.id}>
+                            <div className="cms-row" style={{ minWidth: 0, flex: 1 }}>
+                              <div
+                                className="cms-banner-thumb"
+                                style={{
+                                  backgroundColor: '#215318',
+                                  backgroundImage: safeThumb ? `url(${safeThumb})` : undefined,
+                                }}
+                              >
+                                {!safeThumb ? `#${index + 1}` : null}
+                              </div>
+                              <div style={{ minWidth: 0 }}>
+                                <div className="cms-cell-title">{banner.title}</div>
+                                <div className="cms-cell-sub">
+                                  {banner.badge} · {banner.target_path}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="cms-row" style={{ flexShrink: 0 }}>
+                              <button
+                                type="button"
+                                className="cms-icon-btn"
+                                style={{ width: 28, height: 28 }}
+                                disabled={index === 0 || busyId === `move-${banner.id}`}
+                                onClick={() => void handleMoveBanner(index, -1)}
+                                aria-label="Naikkan urutan"
+                              >
+                                <ArrowUp size={13} strokeWidth={1.75} />
+                              </button>
+                              <button
+                                type="button"
+                                className="cms-icon-btn"
+                                style={{ width: 28, height: 28 }}
+                                disabled={
+                                  index === banners.length - 1 || busyId === `move-${banner.id}`
+                                }
+                                onClick={() => void handleMoveBanner(index, 1)}
+                                aria-label="Turunkan urutan"
+                              >
+                                <ArrowDown size={13} strokeWidth={1.75} />
+                              </button>
+                              <button
+                                type="button"
+                                className="cms-btn-outline cms-btn-xs"
+                                onClick={() => startEditBanner(banner)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className={`cms-toggle${banner.is_active ? ' is-on' : ''}`}
+                                disabled={busyId === `banner-${banner.id}`}
+                                onClick={() => void handleToggleBannerActive(banner)}
+                              >
+                                {banner.is_active ? 'Tayang' : 'Dijeda'}
+                              </button>
+                              <button
+                                type="button"
+                                className="cms-btn-danger-ghost"
+                                disabled={busyId === `del-${banner.id}`}
+                                onClick={() => void handleDeleteBanner(banner)}
+                                aria-label={`Hapus banner ${banner.title}`}
+                              >
+                                <Trash2 size={14} strokeWidth={1.75} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              <section className="cms-card">
+                <div className="cms-head-row">
+                  <div>
+                    <h2 className="cms-h2">Harga Super &amp; Rak Tebus Murah</h2>
+                    <p className="cms-desc">
+                      Kelola status promo Harga Super (diskon 10%) dan penempatan Tebus Murah
+                      langsung ke master produk.
+                    </p>
+                  </div>
+                  <span className="cms-code-chip">{filteredProducts.length} SKU</span>
+                </div>
+
+                {filteredProducts.length === 0 ? (
+                  <div className="cms-empty">Tidak ada SKU produk yang cocok dengan pencarian.</div>
+                ) : (
+                  <div className="cms-table-wrap">
+                    <table className="cms-table">
+                      <thead>
+                        <tr>
+                          <th>Produk</th>
+                          <th>Kategori</th>
+                          <th className="cms-right">Harga Dasar</th>
+                          <th className="cms-right">Harga Promo</th>
+                          <th className="cms-center">Harga Super</th>
+                          <th className="cms-center">Tebus Murah</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredProducts.slice(0, 40).map((product) => {
+                          const isSuper =
+                            product.min_promo_price !== null &&
+                            product.min_promo_price < product.min_base_price;
+                          return (
+                            <tr key={product.id}>
+                              <td>
+                                <div className="cms-cell-title">{product.name}</div>
+                                <div className="cms-cell-sub cms-mono">
+                                  {product.sku} · {product.unit}
+                                </div>
+                              </td>
+                              <td>{product.category}</td>
+                              <td className="cms-right cms-tabular">
+                                {formatRp(product.min_base_price)}
+                              </td>
+                              <td className="cms-right cms-tabular">
+                                {product.min_promo_price ? (
+                                  <strong>{formatRp(product.min_promo_price)}</strong>
+                                ) : (
+                                  <span className="cms-muted-text">-</span>
+                                )}
+                              </td>
+                              <td className="cms-center">
+                                <button
+                                  type="button"
+                                  className={`cms-toggle${isSuper ? ' is-on' : ''}`}
+                                  disabled={busyId === `super-${product.id}`}
+                                  onClick={() => void handleToggleHargaSuper(product)}
+                                >
+                                  {isSuper ? 'Aktif' : 'Nonaktif'}
+                                </button>
+                              </td>
+                              <td className="cms-center">
+                                <button
+                                  type="button"
+                                  className={`cms-toggle${product.is_tebus_murah ? ' is-amber' : ''}`}
+                                  disabled={busyId === `tebus-${product.id}`}
+                                  onClick={() => void handleToggleTebusMurah(product)}
+                                >
+                                  {product.is_tebus_murah ? 'Tebus Murah' : 'Standar'}
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </div>
+          ) : null}
+
+          {/* VIEW 5: VOUCHER & POIN */}
+          {view === 'vouchers' ? (
+            <div className="cms-section cms-stack">
+              <div className="cms-row-between" style={{ flexWrap: 'wrap' }}>
+                <div>
+                  <h2 className="cms-h2">Voucher Kode Promo</h2>
+                  <p className="cms-desc">
+                    Voucher potongan belanja dan gratis ongkir yang aktif di checkout pelanggan.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="cms-btn-primary cms-btn-sm"
+                  onClick={() => openCreateVoucher('promo')}
+                >
+                  <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                  Buat Voucher
+                </button>
+              </div>
+
+              {promoVouchers.length === 0 ? (
+                <div className="cms-empty">Belum ada voucher promo yang tersimpan di database.</div>
+              ) : (
+                <div className="cms-grid-3">
+                  {promoVouchers.map((voucher) => {
+                    const used = voucher.quota_used ?? 0;
+                    const totalCapacity = used + voucher.quota;
+                    const pct =
+                      totalCapacity > 0
+                        ? Math.min(100, Math.round((used / totalCapacity) * 100))
+                        : 0;
+                    const discountText =
+                      voucher.discount_type === 'free_shipping'
+                        ? 'Gratis Ongkir'
+                        : voucher.discount_type === 'percentage'
+                          ? `Diskon ${voucher.discount_value}%`
+                          : `Potongan ${formatRp(voucher.discount_value)}`;
+
+                    return (
+                      <article className="cms-voucher-card" key={voucher.id}>
+                        <div>
+                          <div className="cms-row-between">
+                            <div className="cms-row">
+                              <span className="cms-voucher-code">{voucher.code}</span>
+                              <button
+                                type="button"
+                                className="cms-icon-btn"
+                                style={{ width: 28, height: 28 }}
+                                onClick={() => void handleCopyCode(voucher.code)}
+                                aria-label={`Salin kode ${voucher.code}`}
+                                title="Salin kode"
+                              >
+                                {copiedCode === voucher.code ? (
+                                  <Check size={13} strokeWidth={1.75} />
+                                ) : (
+                                  <Copy size={13} strokeWidth={1.75} />
+                                )}
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              className={`cms-toggle${voucher.is_active ? ' is-on' : ''}`}
+                              disabled={busyId === `vch-${voucher.id}`}
+                              onClick={() => void handleToggleVoucher(voucher)}
+                            >
+                              {voucher.is_active ? 'Aktif' : 'Nonaktif'}
+                            </button>
+                          </div>
+
+                          <div className="cms-cell-title cms-mt-3" style={{ fontSize: 15 }}>
+                            {voucher.title}
+                          </div>
+                          <div className="cms-sub-text" style={{ marginTop: 4 }}>
+                            {voucher.description}
+                          </div>
+                          <div className="cms-row-wrap cms-mt-3">
+                            <span className="cms-code-chip">{discountText}</span>
+                            <span className="cms-code-chip cms-tabular">
+                              Min. {formatRp(voucher.min_purchase)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="cms-voucher-tear">
+                          <div className="cms-row-between cms-muted-text">
+                            <span className="cms-tabular">
+                              Terpakai: {used} · Sisa: {voucher.quota}
+                            </span>
+                            <span>Hingga {formatDateShortId(voucher.valid_until)}</span>
+                          </div>
+                          <div className="cms-progress-track">
+                            <div className="cms-progress-fill" style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+
+              <section className="cms-card">
+                <div className="cms-head-row">
+                  <div>
+                    <h2 className="cms-h2">Katalog Tukar Fresh Poin</h2>
+                    <p className="cms-desc">
+                      Hadiah voucher yang dapat ditukar langsung oleh member menggunakan saldo Fresh
+                      Poin.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="cms-btn-outline cms-btn-white"
+                    onClick={() => openCreateVoucher('points')}
+                  >
+                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                    Tambah Hadiah Poin
+                  </button>
+                </div>
+
+                {pointVouchers.length === 0 ? (
+                  <div className="cms-empty">
+                    Belum ada hadiah tukar poin. Klik Tambah Hadiah Poin untuk membuat katalog baru.
+                  </div>
+                ) : (
+                  <div className="cms-table-wrap">
+                    <table className="cms-table">
+                      <thead>
+                        <tr>
+                          <th>Hadiah &amp; Kode</th>
+                          <th className="cms-right">Biaya Poin</th>
+                          <th className="cms-right">Nilai Manfaat</th>
+                          <th className="cms-right">Penukaran</th>
+                          <th>Masa Berlaku</th>
+                          <th className="cms-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pointVouchers.map((voucher) => (
+                          <tr key={voucher.id}>
+                            <td>
+                              <div className="cms-cell-title">{voucher.title}</div>
+                              <div className="cms-cell-sub cms-mono">{voucher.code}</div>
+                            </td>
+                            <td className="cms-right cms-tabular">
+                              <strong>
+                                {(voucher.points_cost ?? 0).toLocaleString('id-ID')} poin
+                              </strong>
+                            </td>
+                            <td className="cms-right cms-tabular">
+                              {voucher.discount_type === 'free_shipping'
+                                ? 'Gratis Ongkir'
+                                : voucher.discount_type === 'percentage'
+                                  ? `${voucher.discount_value}%`
+                                  : formatRp(voucher.discount_value)}
+                            </td>
+                            <td className="cms-right cms-tabular">
+                              {voucher.quota_used ?? 0} terpakai · sisa {voucher.quota}
+                            </td>
+                            <td>{formatDateShortId(voucher.valid_until)}</td>
+                            <td className="cms-right">
+                              <button
+                                type="button"
+                                className={`cms-toggle${voucher.is_active ? ' is-on' : ''}`}
+                                disabled={busyId === `vch-${voucher.id}`}
+                                onClick={() => void handleToggleVoucher(voucher)}
+                              >
+                                {voucher.is_active ? 'Aktif' : 'Nonaktif'}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </div>
+          ) : null}
+
+          {/* VIEW 6: PESANAN & STOK */}
+          {view === 'orders' ? (
+            <section className="cms-section cms-card">
+              <div className="cms-head-row">
+                <div>
+                  <h2 className="cms-h2">Semua Pesanan Lintas Cabang</h2>
+                  <p className="cms-desc">
+                    Menampilkan {filteredOrders.length} dari {orders.length} transaksi terbaru.
+                  </p>
+                </div>
+
+                <div className="cms-row-wrap">
+                  <select
+                    className="cms-select-compact"
+                    aria-label="Filter cabang"
+                    value={orderBranchFilter}
+                    onChange={(e) => setOrderBranchFilter(e.target.value)}
+                  >
+                    <option value="all">Semua Cabang</option>
+                    {enrichedBranches.map((branch) => (
+                      <option key={branch.branch_id} value={branch.branch_id}>
+                        {branch.branch_name}
                       </option>
                     ))}
                   </select>
-                </div>
-                <div className="hq-form-row">
-                  <div className="hq-field">
-                    <label htmlFor="hq-tebus-min">Minimal belanja (Rp)</label>
-                    <input
-                      id="hq-tebus-min"
-                      type="number"
-                      min={0}
-                      value={tebusMinSpend}
-                      onChange={(e) => setTebusMinSpend(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="hq-field">
-                    <label htmlFor="hq-tebus-price">Harga tebus spesial (Rp)</label>
-                    <input
-                      id="hq-tebus-price"
-                      type="number"
-                      min={1}
-                      value={tebusPrice}
-                      onChange={(e) => setTebusPrice(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-                {tebusFormError ? (
-                  <p className="hq-form-error" role="alert">
-                    {tebusFormError}
-                  </p>
-                ) : null}
-                <button className="btn-primary" type="submit" disabled={busy}>
-                  Simpan Tebus Murah
-                </button>
-              </form>
-              {tebusItems.length === 0 ? (
-                <p className="hq-empty-text">Belum ada produk di rak Tebus Murah.</p>
-              ) : (
-                <ul className="promo-list">
-                  {tebusItems.map((item) => (
-                    <li className="hq-list-row" key={item.id}>
-                      <div className="hq-list-info">
-                        <strong>
-                          {item.product_name} ({item.sku})
-                        </strong>
-                        <p>
-                          Harga tebus {money(item.special_price)} · Min. belanja{' '}
-                          {money(item.required_min_spend)}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        disabled={busy}
-                        onClick={() => void handleToggleTebusMurah(item)}
-                      >
-                        {item.is_active ? 'Aktif' : 'Nonaktif'}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
 
-            <section className="owner-card">
-              <div className="owner-card-head">
-                <div>
-                  <h2>Voucher &amp; Katalog Tukar Poin</h2>
-                  <p>Kelola kode voucher dan biaya tukar Fresh Poin.</p>
+                  <div className="cms-seg" role="tablist" aria-label="Filter status pesanan">
+                    {(
+                      [
+                        ['all', 'Semua'],
+                        ['pending', 'Menunggu'],
+                        ['preparing', 'Disiapkan'],
+                        ['delivering', 'Dikirim'],
+                        ['completed', 'Selesai'],
+                        ['cancelled', 'Dibatalkan'],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="tab"
+                        aria-selected={orderStatusFilter === id}
+                        className={`cms-seg-btn${orderStatusFilter === id ? ' is-active' : ''}`}
+                        onClick={() => setOrderStatusFilter(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <form className="hq-form" onSubmit={(e) => void handleCreateVoucher(e)}>
-                <div className="hq-form-row">
-                  <div className="hq-field">
-                    <label htmlFor="hq-voucher-code">Kode Voucher</label>
-                    <input
-                      id="hq-voucher-code"
-                      type="text"
-                      placeholder="FRESH15K"
-                      value={voucherCode}
-                      onChange={(e) => setVoucherCode(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="hq-field">
-                    <label htmlFor="hq-voucher-value">Nilai Potongan (Rp)</label>
-                    <input
-                      id="hq-voucher-value"
-                      type="number"
-                      min={1}
-                      value={voucherValue}
-                      onChange={(e) => setVoucherValue(e.target.value)}
-                      required
-                    />
+
+              {loading ? (
+                <div className="cms-empty">Memuat ledger pesanan...</div>
+              ) : filteredOrders.length === 0 ? (
+                <div className="cms-empty">
+                  Belum ada pesanan yang cocok dengan filter cabang atau status ini.
+                </div>
+              ) : (
+                <div className="cms-table-wrap">
+                  <table className="cms-table">
+                    <thead>
+                      <tr>
+                        <th>No. Pesanan</th>
+                        <th>Cabang</th>
+                        <th>Pelanggan</th>
+                        <th>Layanan &amp; Bayar</th>
+                        <th className="cms-right">Total</th>
+                        <th>Status</th>
+                        <th className="cms-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredOrders.map((order) => (
+                        <tr
+                          key={order.id}
+                          className="is-clickable"
+                          onClick={() => setSelectedOrder(order)}
+                        >
+                          <td>
+                            <div className="cms-cell-title cms-mono">{order.order_number}</div>
+                            <div className="cms-cell-sub">{formatDateTimeId(order.created_at)}</div>
+                          </td>
+                          <td>
+                            <div className="cms-cell-title">{order.branch_name}</div>
+                            <div className="cms-cell-sub cms-mono">{order.branch_code}</div>
+                          </td>
+                          <td>
+                            <div className="cms-cell-title">{order.customer_name}</div>
+                            <div className="cms-cell-sub cms-mono">
+                              {order.customer_member_code}
+                            </div>
+                          </td>
+                          <td>
+                            <div>
+                              {order.fulfillment_type === 'delivery'
+                                ? 'Pesan Antar'
+                                : 'Ambil di Toko'}
+                            </div>
+                            <div className="cms-cell-sub">
+                              {order.payment_method} · {order.items.length} item
+                            </div>
+                          </td>
+                          <td className="cms-right cms-tabular">
+                            <strong>{formatRp(order.grand_total)}</strong>
+                          </td>
+                          <td>
+                            <span className={orderStatusBadgeClass(order.order_status)}>
+                              {orderStatusLabel(order.order_status)}
+                            </span>
+                          </td>
+                          <td className="cms-right">
+                            <span className="cms-row-cta">Detail</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          ) : null}
+        </div>
+      </main>
+
+      {/* SLIDE-OVER ORDER DETAIL DRAWER */}
+      {selectedOrder ? (
+        <div
+          className="cms-overlay cms-overlay-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Detail pesanan HQ"
+        >
+          <button
+            type="button"
+            className="cms-overlay-scrim"
+            aria-label="Tutup detail pesanan"
+            onClick={() => setSelectedOrder(null)}
+          />
+          <div className="cms-drawer">
+            <div className="cms-col" style={{ gap: 16 }}>
+              <div className="cms-row-between">
+                <div>
+                  <div className="cms-muted-text">Detail Pesanan Omnichannel</div>
+                  <div className="cms-cell-title cms-mono" style={{ fontSize: 16, marginTop: 2 }}>
+                    {selectedOrder.order_number}
                   </div>
                 </div>
-                <div className="hq-field">
-                  <label htmlFor="hq-voucher-title">Judul Voucher</label>
+                <button
+                  type="button"
+                  className="cms-icon-btn"
+                  onClick={() => setSelectedOrder(null)}
+                  aria-label="Tutup panel"
+                >
+                  <X size={16} strokeWidth={1.75} />
+                </button>
+              </div>
+
+              <div className="cms-row-wrap">
+                <span className={orderStatusBadgeClass(selectedOrder.order_status)}>
+                  {orderStatusLabel(selectedOrder.order_status)}
+                </span>
+                <span className="cms-code-chip">{selectedOrder.branch_name}</span>
+                <span className="cms-code-chip">
+                  {selectedOrder.payment_method} · {selectedOrder.payment_status}
+                </span>
+              </div>
+
+              <div className="cms-drawer-box">
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Pelanggan</span>
+                  <strong>{selectedOrder.customer_name}</strong>
+                </div>
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Member / Kontak</span>
+                  <span className="cms-mono">
+                    {selectedOrder.customer_member_code} · {selectedOrder.customer_phone_masked}
+                  </span>
+                </div>
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Layanan</span>
+                  <span>
+                    {selectedOrder.fulfillment_type === 'delivery'
+                      ? 'Pesan Antar'
+                      : 'Ambil di Toko'}{' '}
+                    ({selectedOrder.delivery_slot})
+                  </span>
+                </div>
+                {selectedOrder.delivery_address ? (
+                  <div>
+                    <div className="cms-sub-text">Alamat pengiriman</div>
+                    <div style={{ marginTop: 2 }}>{selectedOrder.delivery_address}</div>
+                  </div>
+                ) : null}
+              </div>
+
+              <div>
+                <div className="cms-h2" style={{ marginBottom: 8 }}>
+                  Rincian Barang ({selectedOrder.items.length})
+                </div>
+                <div>
+                  {selectedOrder.items.map((item, idx) => (
+                    <div className="cms-drawer-item" key={`${item.product_id}-${idx}`}>
+                      <div>
+                        <div className="cms-cell-title">{item.name}</div>
+                        <div className="cms-cell-sub">
+                          {item.qty} x {formatRp(item.unit_price)}
+                          {item.notes ? ` · ${item.notes}` : ''}
+                        </div>
+                      </div>
+                      <strong className="cms-tabular">
+                        {formatRp(item.qty * item.unit_price)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="cms-drawer-box">
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Subtotal</span>
+                  <span className="cms-tabular">{formatRp(selectedOrder.subtotal)}</span>
+                </div>
+                {selectedOrder.discount_amount > 0 ? (
+                  <div className="cms-row-between">
+                    <span className="cms-sub-text">Potongan</span>
+                    <span className="cms-tabular">-{formatRp(selectedOrder.discount_amount)}</span>
+                  </div>
+                ) : null}
+                <div className="cms-row-between">
+                  <span className="cms-sub-text">Ongkos kirim</span>
+                  <span className="cms-tabular">{formatRp(selectedOrder.shipping_fee)}</span>
+                </div>
+                <div className="cms-divider" style={{ margin: '4px 0' }} />
+                <div className="cms-row-between">
+                  <strong>Total bayar</strong>
+                  <strong className="cms-tabular" style={{ fontSize: 15 }}>
+                    {formatRp(selectedOrder.grand_total)}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="cms-col" style={{ gap: 8 }}>
+              {selectedOrder.order_status === 'pending' ||
+              selectedOrder.order_status === 'confirmed' ? (
+                <button
+                  type="button"
+                  className="cms-btn-primary"
+                  disabled={busyId === `ord-${selectedOrder.id}`}
+                  onClick={() => void handleUpdateOrderStatus(selectedOrder, 'preparing')}
+                >
+                  Siapkan Pesanan
+                </button>
+              ) : null}
+              {selectedOrder.order_status === 'preparing' &&
+              selectedOrder.fulfillment_type === 'delivery' ? (
+                <button
+                  type="button"
+                  className="cms-btn-primary"
+                  disabled={busyId === `ord-${selectedOrder.id}`}
+                  onClick={() => void handleUpdateOrderStatus(selectedOrder, 'delivering')}
+                >
+                  Tandai Sedang Dikirim
+                </button>
+              ) : null}
+              {selectedOrder.order_status === 'preparing' &&
+              selectedOrder.fulfillment_type === 'pickup' ? (
+                <button
+                  type="button"
+                  className="cms-btn-primary"
+                  disabled={busyId === `ord-${selectedOrder.id}`}
+                  onClick={() => void handleUpdateOrderStatus(selectedOrder, 'ready_pickup')}
+                >
+                  Tandai Siap Diambil
+                </button>
+              ) : null}
+              {selectedOrder.order_status === 'delivering' ||
+              selectedOrder.order_status === 'ready_pickup' ? (
+                <button
+                  type="button"
+                  className="cms-btn-primary"
+                  disabled={busyId === `ord-${selectedOrder.id}`}
+                  onClick={() => void handleUpdateOrderStatus(selectedOrder, 'completed')}
+                >
+                  <CheckCircle2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                  Selesaikan Pesanan
+                </button>
+              ) : null}
+              {selectedOrder.order_status !== 'completed' &&
+              selectedOrder.order_status !== 'cancelled' ? (
+                <button
+                  type="button"
+                  className="cms-btn-outline"
+                  disabled={busyId === `ord-${selectedOrder.id}`}
+                  onClick={() => void handleUpdateOrderStatus(selectedOrder, 'cancelled')}
+                >
+                  <AlertTriangle size={14} strokeWidth={1.75} aria-hidden="true" />
+                  Batalkan Pesanan
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* CREATE VOUCHER / POINT REWARD MODAL */}
+      {voucherModalOpen ? (
+        <div
+          className="cms-overlay cms-overlay-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Buat voucher baru"
+        >
+          <button
+            type="button"
+            className="cms-overlay-scrim"
+            aria-label="Tutup modal voucher"
+            onClick={() => setVoucherModalOpen(false)}
+          />
+          <form className="cms-modal" onSubmit={(event) => void handleCreateVoucher(event)}>
+            <div className="cms-row-between">
+              <div>
+                <h2 className="cms-h2">
+                  {voucherMode === 'points'
+                    ? 'Tambah Hadiah Tukar Poin'
+                    : 'Buat Voucher Promo Baru'}
+                </h2>
+                <p className="cms-desc">Data voucher disimpan langsung ke tabel vouchers.</p>
+              </div>
+              <button
+                type="button"
+                className="cms-icon-btn"
+                onClick={() => setVoucherModalOpen(false)}
+                aria-label="Tutup"
+              >
+                <X size={16} strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <div className="cms-grid-2">
+              <label className="cms-form-group">
+                <span className="cms-label">Kode Voucher</span>
+                <input
+                  className="cms-input cms-mono"
+                  value={voucherCode}
+                  onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                  placeholder={voucherMode === 'points' ? 'POIN25K' : 'FRESHHEMAT15'}
+                  required
+                />
+              </label>
+              <label className="cms-form-group">
+                <span className="cms-label">Jenis Potongan</span>
+                <select
+                  className="cms-select"
+                  value={voucherType}
+                  onChange={(e) =>
+                    setVoucherType(e.target.value as 'fixed' | 'percentage' | 'free_shipping')
+                  }
+                >
+                  <option value="fixed">Nominal Rupiah</option>
+                  <option value="percentage">Persentase (%)</option>
+                  <option value="free_shipping">Gratis Ongkir</option>
+                </select>
+              </label>
+            </div>
+
+            <label className="cms-form-group">
+              <span className="cms-label">Judul Voucher</span>
+              <input
+                className="cms-input"
+                value={voucherTitle}
+                onChange={(e) => setVoucherTitle(e.target.value)}
+                placeholder="Potongan Belanja Mingguan Rp15.000"
+                required
+              />
+            </label>
+
+            <label className="cms-form-group">
+              <span className="cms-label">Deskripsi Singkat</span>
+              <input
+                className="cms-input"
+                value={voucherDesc}
+                onChange={(e) => setVoucherDesc(e.target.value)}
+                placeholder="Berlaku untuk pembelian sembako dan produk segar."
+              />
+            </label>
+
+            <div className="cms-grid-2">
+              {voucherType !== 'free_shipping' ? (
+                <label className="cms-form-group">
+                  <span className="cms-label">
+                    {voucherType === 'percentage' ? 'Nilai Diskon (%)' : 'Nilai Potongan (Rp)'}
+                  </span>
                   <input
-                    id="hq-voucher-title"
-                    type="text"
-                    placeholder="Potongan langsung belanja harian"
-                    value={voucherTitle}
-                    onChange={(e) => setVoucherTitle(e.target.value)}
+                    type="number"
+                    min={1}
+                    className="cms-input cms-tabular"
+                    value={voucherValue}
+                    onChange={(e) => setVoucherValue(e.target.value)}
                     required
                   />
-                </div>
-                <div className="hq-form-row">
-                  <div className="hq-field">
-                    <label htmlFor="hq-voucher-min">Min. Belanja (Rp)</label>
-                    <input
-                      id="hq-voucher-min"
-                      type="number"
-                      min={0}
-                      value={voucherMinPurchase}
-                      onChange={(e) => setVoucherMinPurchase(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="hq-field">
-                    <label htmlFor="hq-voucher-quota">Kuota</label>
-                    <input
-                      id="hq-voucher-quota"
-                      type="number"
-                      min={1}
-                      value={voucherQuota}
-                      onChange={(e) => setVoucherQuota(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="hq-field">
-                    <label htmlFor="hq-voucher-points">Biaya Poin (opsional)</label>
-                    <input
-                      id="hq-voucher-points"
-                      type="number"
-                      min={1}
-                      value={voucherPointsCost}
-                      onChange={(e) => setVoucherPointsCost(e.target.value)}
-                    />
-                  </div>
-                </div>
-                {voucherFormError ? (
-                  <p className="hq-form-error" role="alert">
-                    {voucherFormError}
-                  </p>
-                ) : null}
-                <button className="btn-primary" type="submit" disabled={busy}>
-                  Simpan Voucher
-                </button>
-              </form>
-              {vouchers.length === 0 ? (
-                <p className="hq-empty-text">Belum ada voucher tercatat.</p>
-              ) : (
-                <ul className="promo-list">
-                  {vouchers.map((voucher) => (
-                    <li className="hq-list-row" key={voucher.id}>
-                      <div className="hq-list-info">
-                        <strong>
-                          {voucher.code} · {voucher.title}
-                        </strong>
-                        <p>
-                          Potongan {money(voucher.discount_value)} · Min.{' '}
-                          {money(voucher.min_purchase)} · Kuota {voucher.quota}
-                          {voucher.points_cost ? ` · Tukar ${voucher.points_cost} poin` : ''}
-                        </p>
-                      </div>
-                      <div className="hq-row-actions">
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          aria-label={`Salin kode ${voucher.code}`}
-                          onClick={() => void handleCopyVoucherCode(voucher.code)}
-                        >
-                          <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
-                          Salin
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          disabled={busy}
-                          onClick={() => void handleToggleVoucher(voucher)}
-                        >
-                          {voucher.is_active ? 'Aktif' : 'Nonaktif'}
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
-        ) : (
-          <section className="owner-card">
-            <div className="owner-card-head">
-              <div>
-                <h2>Master Produk &amp; Harga Super</h2>
-                <p>Cari SKU, atur harga promo khusus, atau aktifkan Harga Super lintas cabang.</p>
-              </div>
-            </div>
-            <div className="hq-product-toolbar">
-              <div className="hq-search-wrap">
-                <Search size={15} strokeWidth={1.75} aria-hidden="true" />
-                <label htmlFor="hq-product-search" className="sr-only">
-                  Cari SKU atau nama produk
                 </label>
+              ) : null}
+              <label className="cms-form-group">
+                <span className="cms-label">Minimal Belanja (Rp)</span>
                 <input
-                  id="hq-product-search"
-                  type="search"
-                  placeholder="Cari SKU, nama, atau kategori produk..."
-                  value={productQuery}
-                  onChange={(e) => setProductQuery(e.target.value)}
+                  type="number"
+                  min={0}
+                  className="cms-input cms-tabular"
+                  value={voucherMinPurchase}
+                  onChange={(e) => setVoucherMinPurchase(e.target.value)}
+                  required
                 />
-              </div>
-              <div className="hq-city-chips">
-                <button
-                  type="button"
-                  className={`cat-chip${productFilter === 'all' ? ' is-on' : ''}`}
-                  onClick={() => setProductFilter('all')}
-                >
-                  Semua ({products.length})
-                </button>
-                <button
-                  type="button"
-                  className={`cat-chip${productFilter === 'promo' ? ' is-on' : ''}`}
-                  onClick={() => setProductFilter('promo')}
-                >
-                  Harga Super
-                </button>
-                <button
-                  type="button"
-                  className={`cat-chip${productFilter === 'tebus' ? ' is-on' : ''}`}
-                  onClick={() => setProductFilter('tebus')}
-                >
-                  Tebus Murah
-                </button>
-              </div>
+              </label>
+              <label className="cms-form-group">
+                <span className="cms-label">Kuota Penukaran</span>
+                <input
+                  type="number"
+                  min={1}
+                  className="cms-input cms-tabular"
+                  value={voucherQuota}
+                  onChange={(e) => setVoucherQuota(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="cms-form-group">
+                <span className="cms-label">Berlaku Hingga</span>
+                <input
+                  type="date"
+                  className="cms-input"
+                  value={voucherValidUntil}
+                  onChange={(e) => setVoucherValidUntil(e.target.value)}
+                  required
+                />
+              </label>
             </div>
-            {filteredProducts.length === 0 ? (
-              <p className="hq-empty-text">Tidak ada produk yang cocok dengan filter pencarian.</p>
-            ) : (
-              <div className="stock-list">
-                {filteredProducts.map((product) => {
-                  const draftValue =
-                    customPromoDrafts[product.id] ??
-                    (product.min_promo_price !== null
-                      ? String(product.min_promo_price)
-                      : String(Math.max(1000, Math.round(product.min_base_price * 0.9))));
-                  return (
-                    <div className="stock-row hq-product-row" key={product.id}>
-                      <div className="stock-info">
-                        <strong>{product.name}</strong>
-                        <small>
-                          {product.sku} · {product.category} · {product.unit} · Normal{' '}
-                          {money(product.min_base_price)}
-                          {product.min_promo_price !== null
-                            ? ` · Harga Super ${money(product.min_promo_price)}`
-                            : ''}
-                        </small>
-                      </div>
-                      <div className="hq-row-actions">
-                        <label htmlFor={`promo-input-${product.id}`} className="sr-only">
-                          Harga promo untuk {product.name}
-                        </label>
-                        <input
-                          id={`promo-input-${product.id}`}
-                          className="hq-inline-price"
-                          type="number"
-                          min={100}
-                          value={draftValue}
-                          onChange={(e) =>
-                            setCustomPromoDrafts((prev) => ({
-                              ...prev,
-                              [product.id]: e.target.value,
-                            }))
-                          }
-                        />
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          disabled={busy}
-                          onClick={() =>
-                            void handleSetProductPromo(product, Math.round(Number(draftValue)))
-                          }
-                        >
-                          <Tag size={13} strokeWidth={1.75} aria-hidden="true" />
-                          Terapkan
-                        </button>
-                        {product.min_promo_price !== null ? (
-                          <button
-                            type="button"
-                            className="btn-outline"
-                            disabled={busy}
-                            onClick={() => void handleSetProductPromo(product, null)}
-                          >
-                            Hapus Promo
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        )}
-      </div>
-    </main>
+
+            {voucherMode === 'points' ? (
+              <label className="cms-form-group">
+                <span className="cms-label">Biaya Penukaran (Fresh Poin)</span>
+                <input
+                  type="number"
+                  min={1}
+                  className="cms-input cms-tabular"
+                  value={voucherPointsCost}
+                  onChange={(e) => setVoucherPointsCost(e.target.value)}
+                  required
+                />
+              </label>
+            ) : null}
+
+            <div className="cms-row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
+              <button
+                type="button"
+                className="cms-btn-outline"
+                onClick={() => setVoucherModalOpen(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="cms-btn-primary"
+                disabled={busyId === 'create-voucher'}
+              >
+                {busyId === 'create-voucher' ? 'Menyimpan...' : 'Simpan Voucher'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+    </div>
   );
 }

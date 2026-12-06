@@ -574,13 +574,13 @@ export default function OnlineOrderDetailSheet({
             <div>
               <dt>Diskon Voucher</dt>
               <dd className="tabular">
-                {order.discount_amount > 0 ? `−${money(order.discount_amount)}` : '—'}
+                {order.discount_amount > 0 ? `−${money(order.discount_amount)}` : '-'}
               </dd>
             </div>
             <div>
               <dt>Potongan Fresh Poin</dt>
               <dd className="tabular">
-                {order.points_redeemed > 0 ? `−${money(order.points_redeemed)}` : '—'}
+                {order.points_redeemed > 0 ? `−${money(order.points_redeemed)}` : '-'}
               </dd>
             </div>
             <div className="is-total">

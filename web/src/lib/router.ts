@@ -50,8 +50,9 @@ export function productSlugOf(product: { name: string }): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export function productPathFor(product: { name: string; sku?: string }): string {
-  const slug = productSlugOf(product) || product.sku?.toLowerCase() || 'produk';
+export function productPathFor(product: { name: string; slug?: string; sku?: string }): string {
+  const slug =
+    product.slug?.trim() || productSlugOf(product) || product.sku?.toLowerCase() || 'produk';
   return `/product/${encodeURIComponent(slug)}`;
 }
 

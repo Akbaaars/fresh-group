@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, Heart, Plus, X } from 'lucide-react';
+import { Heart, Plus, X } from 'lucide-react';
 import type { Product, RoutineList } from '../../data/seed';
 import { FREQUENT_ITEMS, PRODUCTS, ROUTINE_CADENCES } from '../../data/seed';
 import { money } from '../../lib/format';
@@ -133,7 +133,6 @@ export default function FavoriteSheet({
 
           <button className="btn-outline btn-block fav-open" type="button" onClick={onOpenRoutine}>
             Buka halaman Belanja Rutin
-            <ArrowRight size={14} aria-hidden="true" />
           </button>
 
           <p className="sheet-hint">

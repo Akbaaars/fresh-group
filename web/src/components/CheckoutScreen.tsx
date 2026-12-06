@@ -459,7 +459,7 @@ export default function CheckoutScreen({
                 <dd className="tabular">
                   {createdOrder.discount_amount > 0
                     ? `−${money(createdOrder.discount_amount)}`
-                    : '—'}
+                    : '-'}
                 </dd>
               </div>
               <div>
@@ -467,7 +467,7 @@ export default function CheckoutScreen({
                 <dd className="tabular">
                   {createdOrder.points_redeemed > 0
                     ? `−${money(createdOrder.points_redeemed)}`
-                    : '—'}
+                    : '-'}
                 </dd>
               </div>
               {createdOrder.points_earned > 0 ? (
@@ -493,7 +493,6 @@ export default function CheckoutScreen({
             <div className="checkout-success-actions">
               <button className="btn-primary" type="button" onClick={onOrders}>
                 Lihat pesanan
-                <ArrowRight size={15} aria-hidden="true" />
               </button>
               {onOpenOrderDetail ? (
                 <button
@@ -540,7 +539,6 @@ export default function CheckoutScreen({
             <p>Tambahkan produk dari Beranda, Belanja, atau Promo untuk mulai checkout.</p>
             <button className="btn-primary" type="button" onClick={onShop}>
               Mulai belanja
-              <ArrowRight size={15} aria-hidden="true" />
             </button>
           </section>
         ) : (
@@ -1137,7 +1135,7 @@ export default function CheckoutScreen({
                     </small>
                   </span>
                   <span className="pt-value tabular">
-                    {pointsDiscount > 0 ? `−${money(pointsDiscount)}` : '—'}
+                    {pointsDiscount > 0 ? `−${money(pointsDiscount)}` : '-'}
                   </span>
                   <span className="switch" aria-hidden="true" />
                 </button>
@@ -1166,7 +1164,7 @@ export default function CheckoutScreen({
                         ? `−${money(voucherDiscount)}`
                         : selectedVoucher?.kind === 'shipping' && shippingDiscount > 0
                           ? 'Gratis ongkir'
-                          : '—'}
+                          : '-'}
                     </span>
                   </div>
                   <div className="sum-row">
@@ -1191,7 +1189,6 @@ export default function CheckoutScreen({
                   transition={quick}
                 >
                   Periksa Pesanan
-                  <ArrowRight size={15} aria-hidden="true" />
                 </motion.button>
                 <p className="trust-line">
                   <ShieldCheck size={12} aria-hidden="true" />
@@ -1220,7 +1217,6 @@ export default function CheckoutScreen({
             transition={quick}
           >
             Periksa Pesanan
-            <ArrowRight size={15} aria-hidden="true" />
           </motion.button>
         </div>
       ) : null}
@@ -1347,7 +1343,6 @@ export default function CheckoutScreen({
                   transition={quick}
                 >
                   {submitting ? 'Membuat pesanan…' : 'Buat Pesanan Sekarang'}
-                  <ArrowRight size={15} aria-hidden="true" />
                 </motion.button>
                 <button
                   className="text-link review-cancel"

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, Bell, X } from 'lucide-react';
+import { Bell, X } from 'lucide-react';
 import { spring } from '../../lib/motion';
 
 interface NoticeSheetProps {
@@ -51,7 +51,6 @@ export default function NoticeSheet({ onOpenOrders, onClose }: NoticeSheetProps)
           </div>
           <button className="btn-primary btn-block" type="button" onClick={onOpenOrders}>
             Lihat riwayat pesanan
-            <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
       </motion.div>

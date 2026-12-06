@@ -823,17 +823,40 @@ export function fetchAdminDailyCsv(token: string): Promise<ApiCsvReportResult> {
   return request<ApiCsvReportResult>('/admin/reports/daily-csv', { token });
 }
 
+export interface ApiHqSalesPoint {
+  label: string;
+  revenue: number;
+  prev: number;
+  orders: number;
+}
+
+export interface ApiHqSalesSeries {
+  daily: ApiHqSalesPoint[];
+  weekly: ApiHqSalesPoint[];
+  monthly: ApiHqSalesPoint[];
+}
+
 export interface ApiHqBranchSummary {
   branch_id: string;
   branch_code: string;
   branch_name: string;
   city: string;
+  province?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+  delivery_fee?: number;
+  free_shipping_min?: number;
+  operational_hours?: Record<string, string>;
+  whatsapp?: string | null;
   is_active: boolean;
   is_online_open: boolean;
   out_of_stock_count: number;
   total_products: number;
   orders_count: number;
+  members_count?: number;
   gross_revenue: number;
+  avg_order_value?: number;
 }
 
 export interface ApiHqOverview {
@@ -842,8 +865,71 @@ export interface ApiHqOverview {
     active_branches: number;
     online_open_branches: number;
     total_orders: number;
+    total_members?: number;
     gross_revenue: number;
+    avg_order_value?: number;
   };
+  series?: ApiHqSalesSeries;
+}
+
+export interface ApiHqOrderItem {
+  product_id: string;
+  name: string;
+  qty: number;
+  unit_price: number;
+  notes: string | null;
+}
+
+export interface ApiHqOrder {
+  id: string;
+  order_number: string;
+  branch_id: string;
+  branch_code: string;
+  branch_name: string;
+  customer_name: string;
+  customer_member_code: string;
+  customer_phone_masked: string;
+  fulfillment_type: 'delivery' | 'pickup';
+  delivery_address: string | null;
+  delivery_slot: string;
+  subtotal: number;
+  discount_amount: number;
+  shipping_fee: number;
+  grand_total: number;
+  points_earned: number;
+  payment_method: string;
+  payment_status: string;
+  order_status: string;
+  created_at: string;
+  items: ApiHqOrderItem[];
+}
+
+export interface ApiHqBranchInventoryItem {
+  product_id: string;
+  sku: string;
+  name: string;
+  category: string;
+  unit: string;
+  base_price: number;
+  promo_price: number | null;
+  stock_qty: number;
+  is_available: boolean;
+}
+
+export interface CreateHqBranchPayload {
+  branch_code: string;
+  name: string;
+  city: string;
+  province: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  delivery_fee: number;
+  free_shipping_min: number;
+  whatsapp?: string | null;
+  operational_hours: Record<string, string>;
+  is_online_open: boolean;
+  catalog_source_branch_id?: string | null;
 }
 
 export interface ApiHqBanner {
@@ -893,6 +979,7 @@ export interface ApiHqVoucher {
   discount_value: number;
   min_purchase: number;
   quota: number;
+  quota_used?: number;
   points_cost: number | null;
   valid_until: string;
   is_active: boolean;
@@ -914,6 +1001,96 @@ export interface ApiHqMasterProduct {
 
 export function fetchHqOverview(token: string): Promise<ApiHqOverview> {
   return request<ApiHqOverview>('/hq/overview', { token });
+}
+
+export function createHqBranch(
+  token: string,
+  payload: CreateHqBranchPayload,
+): Promise<{ branch: ApiHqBranchSummary }> {
+  return request<{ branch: ApiHqBranchSummary }>('/hq/branches', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateHqBranchOnlineStatus(
+  token: string,
+  branchId: string,
+  isOnlineOpen: boolean,
+): Promise<{ branch: ApiHqBranchSummary }> {
+  return request<{ branch: ApiHqBranchSummary }>(
+    `/hq/branches/${encodeURIComponent(branchId)}/online-status`,
+    {
+      method: 'PATCH',
+      token,
+      body: { is_online_open: isOnlineOpen },
+    },
+  );
+}
+
+export function fetchHqBranchInventory(
+  token: string,
+  branchId: string,
+): Promise<{ items: ApiHqBranchInventoryItem[] }> {
+  return request<{ items: ApiHqBranchInventoryItem[] }>(
+    `/hq/branches/${encodeURIComponent(branchId)}/inventory`,
+    { token },
+  );
+}
+
+export function updateHqBranchInventory(
+  token: string,
+  branchId: string,
+  productId: string,
+  payload: { stock_qty?: number; is_available?: boolean },
+): Promise<{ item: ApiHqBranchInventoryItem }> {
+  return request<{ item: ApiHqBranchInventoryItem }>(
+    `/hq/branches/${encodeURIComponent(branchId)}/inventory/${encodeURIComponent(productId)}`,
+    {
+      method: 'PATCH',
+      token,
+      body: payload,
+    },
+  );
+}
+
+export function fetchHqOrders(
+  token: string,
+  branchId?: string,
+  limit = 100,
+): Promise<{ orders: ApiHqOrder[] }> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (branchId) params.set('branch_id', branchId);
+  return request<{ orders: ApiHqOrder[] }>(`/hq/orders?${params.toString()}`, { token });
+}
+
+export function updateHqOrderStatus(
+  token: string,
+  orderId: string,
+  status: 'preparing' | 'delivering' | 'ready_pickup' | 'completed' | 'cancelled',
+  note?: string,
+): Promise<{ order: ApiHqOrder }> {
+  return request<{ order: ApiHqOrder }>(`/hq/orders/${encodeURIComponent(orderId)}/status`, {
+    method: 'PATCH',
+    token,
+    body: note?.trim() ? { status, note: note.trim() } : { status },
+  });
+}
+
+export function fetchHqSettings(token: string): Promise<{ ticker_text: string }> {
+  return request<{ ticker_text: string }>('/hq/settings', { token });
+}
+
+export function updateHqSettings(
+  token: string,
+  tickerText: string,
+): Promise<{ ticker_text: string }> {
+  return request<{ ticker_text: string }>('/hq/settings', {
+    method: 'PATCH',
+    token,
+    body: { ticker_text: tickerText },
+  });
 }
 
 export function fetchHqBanners(token: string): Promise<{ banners: ApiHqBanner[] }> {
@@ -988,7 +1165,7 @@ export function fetchHqVouchers(token: string): Promise<{ vouchers: ApiHqVoucher
 
 export function upsertHqVoucher(
   token: string,
-  payload: Omit<ApiHqVoucher, 'id'>,
+  payload: Omit<ApiHqVoucher, 'id' | 'quota_used'>,
   id?: string,
 ): Promise<{ voucher: ApiHqVoucher }> {
   return request<{ voucher: ApiHqVoucher }>(

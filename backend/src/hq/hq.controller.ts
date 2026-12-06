@@ -8,16 +8,29 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Roles, RolesGuard } from '../auth/roles.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
+  createBranchSchema,
+  hqOrdersQuerySchema,
+  hqUpdateInventorySchema,
+  hqUpdateOrderStatusSchema,
+  updateBranchOnlineSchema,
+  updateStorefrontSettingsSchema,
   updateTebusMurahSchema,
   upsertBannerSchema,
   upsertProductSchema,
   upsertPromotionSchema,
   upsertVoucherSchema,
+  type CreateBranchInput,
+  type HqOrdersQuery,
+  type HqUpdateInventoryInput,
+  type HqUpdateOrderStatusInput,
+  type UpdateBranchOnlineInput,
+  type UpdateStorefrontSettingsInput,
   type UpdateTebusMurahInput,
   type UpsertBannerInput,
   type UpsertProductInput,
@@ -27,9 +40,12 @@ import {
 import {
   HqService,
   type HqBanner,
+  type HqBranchInventoryItem,
   type HqBranchSummary,
   type HqMasterProduct,
+  type HqOrder,
   type HqPromotion,
+  type HqSalesSeries,
   type HqTebusMurahItem,
   type HqVoucher,
 } from './hq.service.js';
@@ -47,10 +63,72 @@ export class HqController {
       active_branches: number;
       online_open_branches: number;
       total_orders: number;
+      total_members: number;
       gross_revenue: number;
+      avg_order_value: number;
     };
+    series: HqSalesSeries;
   }> {
     return this.hq.overview();
+  }
+
+  @Post('branches')
+  createBranch(
+    @Body(new ZodValidationPipe(createBranchSchema)) body: CreateBranchInput,
+  ): Promise<{ branch: HqBranchSummary }> {
+    return this.hq.createBranch(body);
+  }
+
+  @Patch('branches/:id/online-status')
+  updateBranchOnlineStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(updateBranchOnlineSchema)) body: UpdateBranchOnlineInput,
+  ): Promise<{ branch: HqBranchSummary }> {
+    return this.hq.updateBranchOnlineStatus(id, body.is_online_open);
+  }
+
+  @Get('branches/:id/inventory')
+  branchInventory(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ items: HqBranchInventoryItem[] }> {
+    return this.hq.branchInventory(id);
+  }
+
+  @Patch('branches/:id/inventory/:productId')
+  updateBranchInventory(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body(new ZodValidationPipe(hqUpdateInventorySchema)) body: HqUpdateInventoryInput,
+  ): Promise<{ item: HqBranchInventoryItem }> {
+    return this.hq.updateBranchInventory(id, productId, body);
+  }
+
+  @Get('orders')
+  listOrders(
+    @Query(new ZodValidationPipe(hqOrdersQuerySchema)) query: HqOrdersQuery,
+  ): Promise<{ orders: HqOrder[] }> {
+    return this.hq.listOrders(query.branch_id, query.limit);
+  }
+
+  @Patch('orders/:id/status')
+  updateOrderStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(hqUpdateOrderStatusSchema)) body: HqUpdateOrderStatusInput,
+  ): Promise<{ order: HqOrder }> {
+    return this.hq.updateOrderStatus(id, body);
+  }
+
+  @Get('settings')
+  getSettings(): Promise<{ ticker_text: string }> {
+    return this.hq.getSettings();
+  }
+
+  @Patch('settings')
+  updateSettings(
+    @Body(new ZodValidationPipe(updateStorefrontSettingsSchema))
+    body: UpdateStorefrontSettingsInput,
+  ): Promise<{ ticker_text: string }> {
+    return this.hq.updateSettings(body);
   }
 
   @Get('banners')

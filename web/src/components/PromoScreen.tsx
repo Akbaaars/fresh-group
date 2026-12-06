@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Check, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
+import { Check, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { PRODUCTS, TEBUS_PRODUCTS, VOUCHERS, type Voucher } from '../data/seed';
 import { apiErrorMessage, fetchVouchers, type ApiVoucher } from '../lib/api';
@@ -261,7 +261,7 @@ export default function PromoScreen({
           </div>
 
           <motion.div
-            className={`tebus-status is-foil-shimmer${unlocked ? ' is-open' : ''}`}
+            className={`tebus-status${unlocked ? ' is-open' : ''}`}
             layout
             transition={spring}
           >
@@ -350,7 +350,6 @@ export default function PromoScreen({
             transition={quick}
           >
             {unlocked ? 'Belanja kebutuhan lain' : 'Lengkapi belanja'}
-            <ArrowRight size={15} aria-hidden="true" />
           </motion.button>
         </section>
 

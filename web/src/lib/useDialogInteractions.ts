@@ -23,7 +23,9 @@ export function useDialogInteractions(
   useEffect(() => {
     if (!active) return;
     const dialog = Array.from(
-      document.querySelectorAll<HTMLElement>('.sheet-layer [role="dialog"][aria-modal="true"]'),
+      document.querySelectorAll<HTMLElement>(
+        '.sheet-layer :is([role="dialog"], [role="alertdialog"])[aria-modal="true"]',
+      ),
     )
       .filter((element) => element.getClientRects().length > 0)
       .at(-1);
