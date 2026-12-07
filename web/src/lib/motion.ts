@@ -1,5 +1,9 @@
-export const spring = { type: 'spring', stiffness: 380, damping: 32 } as const;
+export const snappyEase = [0.2, 0, 0, 1] as const;
 
-export const tap = { scale: 0.96 } as const;
+export const spring = { type: 'spring', stiffness: 420, damping: 34 } as const;
 
-export const quick = { duration: 0.15, ease: 'easeOut' } as const;
+export const tap = { scale: 0.97 } as const;
+
+export const quick = { duration: 0.14, ease: snappyEase } as const;
+
+export const smooth = { duration: 0.24, ease: snappyEase } as const;

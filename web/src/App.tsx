@@ -259,6 +259,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const [searchQuery, setSearchQuery] = useState('');
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [promoEntryTab, setPromoEntryTab] = useState<PromoTab>('special');
+  const [ordersEntryTab, setOrdersEntryTab] = useState<'app' | 'store'>('app');
   const [routineLists, setRoutineLists] = useState<RoutineList[]>([]);
   const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -836,9 +837,19 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     showToast(`Pesanan ${result.order.order_number} berhasil dibuat.`);
   };
 
-  const openVouchers = () => {
-    setPromoEntryTab('voucher');
+  const openPromoTab = (tab: PromoTab) => {
+    setPromoEntryTab(tab);
     navigatePath(pathForView('customer', 'promo'));
+    window.scrollTo(0, 0);
+  };
+
+  const openVouchers = () => {
+    openPromoTab('voucher');
+  };
+
+  const openStoreReceipts = () => {
+    setOrdersEntryTab('store');
+    navigatePath(pathForView('customer', 'orders'));
     window.scrollTo(0, 0);
   };
 
@@ -1030,6 +1041,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onOpenVouchers={() => setSheet('vouchers')}
                 onLogin={() => setSheet('login')}
                 onNavigate={navigate}
+                onOpenPromoTab={openPromoTab}
                 onCategory={openCategory}
               />
             ) : screen === 'product' ? (
@@ -1096,6 +1108,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               />
             ) : screen === 'promo' ? (
               <PromoScreen
+                key={promoEntryTab}
                 branch={branch}
                 products={branchProducts}
                 cart={cart}
@@ -1111,6 +1124,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               />
             ) : screen === 'orders' ? (
               <OrdersScreen
+                key={ordersEntryTab}
                 session={{ ...session, member: effectiveMember }}
                 branches={branches}
                 activeBranch={branch}
@@ -1126,6 +1140,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onLogin={() => setSheet('login')}
                 onShop={() => navigate('belanja')}
                 onOpenMember={() => setSheet('member')}
+                initialTab={ordersEntryTab}
               />
             ) : screen === 'checkout' ? (
               <CheckoutScreen
@@ -1163,6 +1178,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               <AccountScreen
                 routineCount={routineLists.length}
                 member={effectiveMember}
+                activeBranchName={branch.name}
                 primaryAddress={
                   primaryAddress
                     ? `${primaryAddress.label} · ${primaryAddress.streetDetail}`
@@ -1175,7 +1191,11 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onOpenVouchers={() => setSheet('vouchers')}
                 onOpenPromo={openVouchers}
                 onOpenShop={() => navigate('belanja')}
-                onOpenOrders={() => navigate('orders')}
+                onOpenOrders={() => {
+                  setOrdersEntryTab('app');
+                  navigate('orders');
+                }}
+                onOpenStoreReceipts={openStoreReceipts}
                 onLogin={() => setSheet('login')}
                 onLogout={() => onLogout('manual')}
               />

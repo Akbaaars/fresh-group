@@ -10,6 +10,7 @@ import {
   Clock3,
   Coins,
   CreditCard,
+  Gift,
   Info,
   MapPin,
   Minus,
@@ -43,11 +44,12 @@ import { triggerCelebration } from '../lib/confetti';
 import { money } from '../lib/format';
 import type { Coordinates } from '../lib/geo';
 import { branchApiId, productApiId } from '../lib/mapping';
-import { quick, spring, tap } from '../lib/motion';
+import { quick, smooth, spring, tap } from '../lib/motion';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
 import type { Session } from '../lib/session';
 import type { Fulfillment } from '../types';
 import AnimatedNumber from './AnimatedNumber';
+import { BentoGrid, BentoTile } from './bento/BentoPrimitives';
 
 type Payment = 'qris' | 'va' | 'cod' | 'store';
 
@@ -234,6 +236,9 @@ export default function CheckoutScreen({
   );
   const hasTebus = items.some((item) => TEBUS_IDS.has(item.product.id));
   const tebusBlocked = hasTebus && regularSubtotal < TEBUS_MIN_SPEND;
+  const tebusUnlocked = regularSubtotal >= TEBUS_MIN_SPEND;
+  const tebusRemaining = Math.max(0, TEBUS_MIN_SPEND - regularSubtotal);
+  const tebusPct = Math.min(100, Math.round((regularSubtotal / TEBUS_MIN_SPEND) * 100));
   const shipping =
     pickup || items.length === 0 ? 0 : subtotal >= branch.freeShip ? 0 : branch.deliveryFee;
 
@@ -936,39 +941,174 @@ export default function CheckoutScreen({
             <aside className="checkout-card checkout-summary" aria-labelledby="co-summary">
               <h2 id="co-summary">Ringkasan pesanan</h2>
               <div className="sum-scroll">
-                {pickup ? null : (
-                  <div className={`ship-progress${shippingFree ? ' is-done' : ''}`}>
-                    <div className="ship-copy">
-                      <Truck size={13} aria-hidden="true" />
-                      <span>
+                <BentoGrid className="cart-conversion-bento" ariaLabel="Keuntungan belanja Anda">
+                  {pickup ? null : (
+                    <BentoTile
+                      tone={shippingFree ? 'fresh' : 'subtle'}
+                      highlight={shippingFree}
+                      className="cart-conv-tile"
+                    >
+                      <div className="cart-conv-head">
+                        <span className="cart-conv-title">
+                          <Truck size={14} strokeWidth={1.75} aria-hidden="true" />
+                          <span>Gratis ongkir</span>
+                        </span>
+                        <span className="cart-conv-badge cart-conv-badge--fresh tabular">
+                          {shippingFree ? 'Aktif' : `${shipPct}%`}
+                        </span>
+                      </div>
+                      <p className="cart-conv-copy">
                         {selectedVoucher?.kind === 'shipping' && shippingFree ? (
                           <strong>Ongkir gratis via {selectedVoucher.code}</strong>
                         ) : shippingFree ? (
-                          <strong>Gratis ongkir aktif</strong>
+                          <strong>Belanja Anda sudah mendapatkan gratis ongkir.</strong>
                         ) : (
                           <>
-                            Tambah belanja <strong>{money(branch.freeShip - subtotal)}</strong> lagi
-                            untuk mendapatkan gratis ongkir
+                            Tambah belanja{' '}
+                            <strong className="tabular">{money(branch.freeShip - subtotal)}</strong>{' '}
+                            lagi untuk mendapatkan gratis ongkir.
                           </>
                         )}
+                      </p>
+                      <div
+                        className="cart-conv-bar"
+                        role="progressbar"
+                        aria-label="Progres gratis ongkir"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={shipPct}
+                      >
+                        <motion.div
+                          className="cart-conv-bar-fill"
+                          initial={false}
+                          animate={{ width: `${shipPct}%` }}
+                          transition={spring}
+                        />
+                      </div>
+                    </BentoTile>
+                  )}
+
+                  <BentoTile
+                    tone="brand"
+                    highlight={tebusUnlocked}
+                    sheen={tebusUnlocked}
+                    className="cart-conv-tile"
+                  >
+                    <div className="cart-conv-head">
+                      <span className="cart-conv-title">
+                        <Gift size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Tebus murah</span>
+                      </span>
+                      <span className="cart-conv-badge cart-conv-badge--brand tabular">
+                        {tebusUnlocked ? 'Terbuka' : `${tebusPct}%`}
                       </span>
                     </div>
+                    <p className="cart-conv-copy">
+                      {tebusUnlocked ? (
+                        <strong>
+                          Minimal belanja terpenuhi. Tambah produk tebus pilihan langsung di bawah.
+                        </strong>
+                      ) : (
+                        <>
+                          Tambah belanja reguler{' '}
+                          <strong className="tabular">{money(tebusRemaining)}</strong> lagi untuk
+                          membuka harga Tebus murah.
+                        </>
+                      )}
+                    </p>
                     <div
-                      className="progress"
+                      className="cart-conv-bar"
                       role="progressbar"
-                      aria-label="Progres gratis ongkir"
+                      aria-label="Progres syarat Tebus murah"
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      aria-valuenow={shipPct}
+                      aria-valuenow={tebusPct}
                     >
-                      <motion.span
+                      <motion.div
+                        className="cart-conv-bar-fill cart-conv-bar-fill--brand"
                         initial={false}
-                        animate={{ width: `${shipPct}%` }}
+                        animate={{ width: `${tebusPct}%` }}
                         transition={spring}
                       />
                     </div>
-                  </div>
-                )}
+
+                    <AnimatePresence initial={false}>
+                      {tebusUnlocked && onAdd && onDec ? (
+                        <motion.div
+                          key="tebus-unlocked-drawer"
+                          className="cart-tebus-drawer"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={smooth}
+                        >
+                          <div className="cart-tebus-list">
+                            {TEBUS_PRODUCTS.slice(0, 3).map((tebusItem) => {
+                              const tebusQty = cart[tebusItem.id] ?? 0;
+                              return (
+                                <div className="cart-tebus-row" key={tebusItem.id}>
+                                  <img
+                                    className="cart-tebus-img"
+                                    src={tebusItem.img}
+                                    alt={tebusItem.name}
+                                    width={44}
+                                    height={44}
+                                    decoding="async"
+                                  />
+                                  <div className="cart-tebus-info">
+                                    <span className="cart-tebus-name">{tebusItem.name}</span>
+                                    <div className="cart-tebus-prices">
+                                      <strong className="tabular">{money(tebusItem.price)}</strong>
+                                      <s className="tabular">{money(tebusItem.base)}</s>
+                                    </div>
+                                  </div>
+                                  {tebusQty > 0 ? (
+                                    <div
+                                      className="cart-tebus-stepper"
+                                      role="group"
+                                      aria-label={`Jumlah tebus ${tebusItem.name}`}
+                                    >
+                                      <motion.button
+                                        type="button"
+                                        onClick={() => onDec(tebusItem.id)}
+                                        aria-label={`Kurangi ${tebusItem.name}`}
+                                        whileTap={tap}
+                                        transition={quick}
+                                      >
+                                        <Minus size={12} strokeWidth={1.75} aria-hidden="true" />
+                                      </motion.button>
+                                      <span className="tabular">{tebusQty}</span>
+                                      <motion.button
+                                        type="button"
+                                        onClick={() => onAdd(tebusItem.id)}
+                                        aria-label={`Tambah ${tebusItem.name}`}
+                                        whileTap={tap}
+                                        transition={quick}
+                                      >
+                                        <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
+                                      </motion.button>
+                                    </div>
+                                  ) : (
+                                    <motion.button
+                                      type="button"
+                                      className="cart-tebus-btn"
+                                      onClick={() => onAdd(tebusItem.id)}
+                                      whileTap={tap}
+                                      transition={quick}
+                                    >
+                                      <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
+                                      <span>Tebus</span>
+                                    </motion.button>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      ) : null}
+                    </AnimatePresence>
+                  </BentoTile>
+                </BentoGrid>
 
                 <div className="sum-items">
                   {cartEntries.map(

@@ -1,0 +1,1160 @@
+/* ==========================================================================
+   Fresh Swalayan — Crisp Grid Bento Primitives & Upgraded Customer Surfaces
+   Canonical tokens from DESIGN.md & UPGRADE_DESIGN.md (82–12–4–2)
+   Flat elevation: 0, 1px hairline border, nested concentric radii 12 -> 8 -> 6px
+   ========================================================================== */
+
+.bento-grid {
+  display: grid;
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .bento-grid {
+    gap: 12px;
+  }
+}
+
+.bento-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-outer);
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+  text-align: left;
+  transition:
+    border-color 0.15s var(--ease-snappy),
+    background-color 0.15s var(--ease-snappy),
+    transform 0.15s var(--ease-snappy);
+}
+
+.bento-tile--subtle {
+  background: var(--surface-subtle);
+}
+
+.bento-tile--fresh {
+  background: var(--fresh-50);
+  border-color: var(--fresh-100);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.bento-tile--brand {
+  background: var(--brand-50);
+  border-color: var(--brand-200);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.bento-tile--promo {
+  background: var(--promo-50);
+  border-color: var(--promo-200);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.bento-tile--highlight {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.bento-tile--interactive {
+  cursor: pointer;
+}
+
+.bento-tile--interactive:hover {
+  border-color: var(--border-strong);
+}
+
+.bento-tile--fresh.bento-tile--interactive:hover {
+  border-color: var(--fresh-300);
+}
+
+.bento-tile--brand.bento-tile--interactive:hover {
+  border-color: var(--brand-500);
+}
+
+.bento-tile--promo.bento-tile--interactive:hover {
+  border-color: var(--promo-600);
+}
+
+@keyframes bento-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.bento-tile--sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  animation: bento-sheen 600ms var(--ease-snappy) 180ms 1 both;
+}
+
+@keyframes bento-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.bento-skeleton {
+  display: block;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--border-hairline);
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 25%,
+    var(--surface-subtle) 50%,
+    var(--surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: bento-shimmer 1.35s linear infinite;
+}
+
+.bento-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* HOME — 1. Loyalty & Quick-Action Bento */
+.home-loyalty-bento {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+
+.home-loyalty-main {
+  grid-row: span 2;
+  padding: 12px;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.home-loyalty-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.home-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: var(--radius-micro);
+  border: 1px solid var(--brand-200);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.home-tier-badge--silver {
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+}
+
+.home-loyalty-points {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-loyalty-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.home-loyalty-value {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-loyalty-unit {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-left: 3px;
+}
+
+.home-loyalty-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.home-loyalty-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.home-qr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--fresh-600);
+  background: var(--fresh-600);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background-color 0.14s var(--ease-snappy);
+}
+
+.home-qr-btn:hover {
+  background: var(--fresh-700);
+  border-color: var(--fresh-700);
+}
+
+.home-quick-tile {
+  padding: 10px 11px;
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.home-quick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.home-quick-ico {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-micro);
+  flex: none;
+}
+
+.home-quick-ico--brand {
+  background: var(--surface-canvas);
+  border: 1px solid var(--brand-200);
+  color: var(--brand-700);
+}
+
+.home-quick-ico--fresh {
+  background: var(--surface-canvas);
+  border: 1px solid var(--fresh-100);
+  color: var(--fresh-700);
+}
+
+.home-quick-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.home-quick-meta {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.home-quick-meta--brand {
+  color: var(--brand-700);
+}
+
+.home-quick-meta--fresh {
+  color: var(--fresh-700);
+}
+
+@media (min-width: 900px) {
+  .home-loyalty-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .home-loyalty-main {
+    grid-column: span 6;
+    grid-row: auto;
+    flex-direction: row;
+    align-items: center;
+    padding: 16px 18px;
+    gap: 16px;
+  }
+
+  .home-loyalty-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .home-loyalty-actions {
+    flex: none;
+    margin-top: 0;
+  }
+
+  .home-qr-btn {
+    width: auto;
+    min-height: 40px;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+
+  .home-quick-tile {
+    grid-column: span 3;
+    padding: 14px 16px;
+  }
+
+  .home-loyalty-value {
+    font-size: 24px;
+  }
+}
+
+/* HOME — 2. Promo Discovery Bento */
+.home-promo-bento {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+.home-promo-hero {
+  grid-row: span 2;
+  padding: 12px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-promo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 2px 7px;
+  border-radius: var(--radius-micro);
+  background: var(--promo-600);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.home-promo-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: var(--radius-micro);
+  border: 1px solid var(--promo-200);
+  background: var(--surface-canvas);
+  color: var(--promo-700);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-promo-hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.home-promo-hero-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.home-promo-hero-sub {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.home-promo-thumb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--promo-200);
+}
+
+.home-promo-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.home-promo-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-micro);
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-canvas);
+  object-fit: cover;
+}
+
+.home-promo-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--promo-700);
+  white-space: nowrap;
+}
+
+.home-promo-subtile {
+  padding: 10px 11px;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.home-promo-subtile-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.home-promo-subtile-tag--brand {
+  color: var(--brand-700);
+}
+
+.home-promo-subtile-tag--fresh {
+  color: var(--fresh-700);
+}
+
+.home-promo-subtile h3 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.home-promo-subtile p {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+@media (min-width: 900px) {
+  .home-promo-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .home-promo-hero {
+    grid-column: span 6;
+    grid-row: auto;
+    padding: 16px 18px;
+  }
+
+  .home-promo-hero-title {
+    font-size: 16px;
+  }
+
+  .home-promo-subtile {
+    grid-column: span 3;
+    padding: 14px 16px;
+  }
+
+  .home-promo-subtile h3 {
+    font-size: 14px;
+  }
+}
+
+/* HOME — 3. 7-Category Crisp Strip */
+.home-cat-bento {
+  display: grid;
+  gap: 8px;
+}
+
+.home-cat-spotlight {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.home-cat-compact {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.home-cat-tile {
+  padding: 10px 8px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.home-cat-tile--spot {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px 12px;
+  gap: 10px;
+}
+
+.home-cat-ico {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-inner);
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-100);
+  color: var(--fresh-700);
+  flex: none;
+}
+
+.home-cat-tile--spot .home-cat-ico {
+  width: 40px;
+  height: 40px;
+}
+
+.home-cat-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.home-cat-tile--spot .home-cat-name {
+  font-size: 13px;
+}
+
+.home-cat-desc {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.home-cat-desktop {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .home-cat-spotlight,
+  .home-cat-compact {
+    display: none;
+  }
+
+  .home-cat-desktop {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .home-cat-desktop .home-cat-tile {
+    padding: 12px 10px;
+    gap: 8px;
+  }
+
+  .home-cat-desktop .home-cat-ico {
+    width: 40px;
+    height: 40px;
+  }
+
+  .home-cat-desktop .home-cat-name {
+    font-size: 12px;
+  }
+}
+
+/* PROMO — Deal Showcase Bento */
+.promo-showcase-bento {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+
+.promo-showcase-main {
+  grid-column: 1 / -1;
+  padding: 14px 16px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.promo-showcase-sub {
+  padding: 12px;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.promo-showcase-tile.is-selected {
+  border-color: var(--fresh-600);
+  box-shadow: inset 0 0 0 1px var(--fresh-600);
+}
+
+.promo-showcase-tile--promo.is-selected {
+  border-color: var(--promo-600);
+  box-shadow: inset 0 0 0 1px var(--promo-600);
+}
+
+.promo-showcase-tile--brand.is-selected {
+  border-color: var(--brand-500);
+  box-shadow: inset 0 0 0 1px var(--brand-500);
+}
+
+.promo-showcase-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.promo-showcase-eyebrow--promo {
+  color: var(--promo-700);
+}
+
+.promo-showcase-eyebrow--brand {
+  color: var(--brand-700);
+}
+
+.promo-showcase-eyebrow--fresh {
+  color: var(--fresh-700);
+}
+
+.promo-showcase-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.promo-showcase-sub .promo-showcase-title {
+  font-size: 13px;
+}
+
+.promo-showcase-copy {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.promo-showcase-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+@media (min-width: 900px) {
+  .promo-showcase-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .promo-showcase-main {
+    grid-column: span 6;
+  }
+
+  .promo-showcase-sub {
+    grid-column: span 3;
+    padding: 14px 16px;
+  }
+
+  .promo-showcase-title {
+    font-size: 16px;
+  }
+
+  .promo-showcase-sub .promo-showcase-title {
+    font-size: 14px;
+  }
+}
+
+/* PDP — Product Assurance Bento */
+.pdp-assurance-bento {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pdp-assurance-tile {
+  padding: 10px;
+  gap: 4px;
+  border-radius: var(--radius-inner);
+}
+
+.pdp-assurance-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pdp-assurance-val {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.pdp-assurance-val--fresh {
+  color: var(--fresh-700);
+}
+
+.pdp-assurance-val--brand {
+  color: var(--brand-700);
+}
+
+.pdp-assurance-val--promo {
+  color: var(--promo-700);
+}
+
+/* CART / CHECKOUT — Smart Conversion Bento */
+.cart-conversion-bento {
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 12px;
+}
+
+.cart-conv-tile {
+  padding: 12px;
+  gap: 8px;
+}
+
+.cart-conv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cart-conv-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cart-conv-badge {
+  padding: 2px 7px;
+  border-radius: var(--radius-micro);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cart-conv-badge--fresh {
+  background: var(--fresh-100);
+  color: var(--fresh-800);
+}
+
+.cart-conv-badge--brand {
+  background: var(--surface-canvas);
+  border: 1px solid var(--brand-200);
+  color: var(--brand-700);
+}
+
+.cart-conv-copy {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.cart-conv-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-hairline);
+  overflow: hidden;
+}
+
+.cart-conv-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--fresh-600);
+  transition: width 0.24s var(--ease-snappy);
+}
+
+.cart-conv-bar-fill--brand {
+  background: var(--brand-500);
+}
+
+.cart-tebus-drawer {
+  overflow: hidden;
+}
+
+.cart-tebus-list {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--brand-200);
+}
+
+.cart-tebus-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--brand-200);
+  background: var(--surface-canvas);
+}
+
+.cart-tebus-img {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-micro);
+  border: 1px solid var(--border-hairline);
+  object-fit: cover;
+  flex: none;
+}
+
+.cart-tebus-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.cart-tebus-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cart-tebus-prices {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.cart-tebus-prices strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--promo-600);
+}
+
+.cart-tebus-prices s {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.cart-tebus-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-micro);
+  border: 1px solid var(--fresh-600);
+  background: var(--fresh-600);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex: none;
+}
+
+.cart-tebus-btn:hover {
+  background: var(--fresh-700);
+}
+
+.cart-tebus-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-micro);
+  background: var(--surface-canvas);
+  height: 32px;
+  flex: none;
+}
+
+.cart-tebus-stepper button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+  color: var(--text-primary);
+}
+
+.cart-tebus-stepper span {
+  min-width: 22px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ACCOUNT — Member Hub Bento */
+.account-hub-bento {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 10px;
+}
+
+.account-tier-card {
+  padding: 16px;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-tier-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.account-tier-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--radius-micro);
+  border: 1px solid var(--brand-200);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.account-tier-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+.account-tier-name {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.account-tier-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fresh-100);
+}
+
+.account-tier-branch {
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-qr-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-inner);
+  background: var(--fresh-600);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+
+.account-qr-cta:hover {
+  background: var(--fresh-700);
+}
+
+.account-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.account-hub-tile {
+  padding: 12px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.account-hub-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.account-hub-ico {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-micro);
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-subtle);
+  color: var(--fresh-700);
+}
+
+.account-hub-ico--brand {
+  border-color: var(--brand-200);
+  background: var(--surface-canvas);
+  color: var(--brand-700);
+}
+
+.account-hub-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.account-hub-value {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.account-hub-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.account-mission-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border-hairline);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.account-mission-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--fresh-600);
+}
+
+.account-help-panel {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: var(--radius-outer);
+  border: 1px solid var(--fresh-100);
+  background: var(--fresh-50);
+  display: grid;
+  gap: 10px;
+}
+
+.account-help-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.account-help-item strong {
+  color: var(--text-primary);
+}
+
+@media (min-width: 900px) {
+  .account-hub-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .account-tier-card {
+    grid-column: span 5;
+  }
+
+  .account-hub-grid {
+    grid-column: span 7;
+    gap: 12px;
+  }
+
+  .account-hub-tile {
+    padding: 14px 16px;
+  }
+
+  .account-hub-value {
+    font-size: 17px;
+  }
+}
+
+.voucher-skeleton-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .voucher-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento-tile--sheen::after {
+    animation: none;
+    display: none;
+  }
+
+  .bento-skeleton {
+    animation: none;
+    background: var(--surface-muted);
+  }
+
+  .bento-tile,
+  .cart-conv-bar-fill {
+    transition: none;
+  }
+}

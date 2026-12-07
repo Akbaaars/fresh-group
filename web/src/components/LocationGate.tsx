@@ -143,8 +143,8 @@ export default function LocationGate({
         <span className="eyebrow">Pilih lokasi</span>
         <h1 className="gate-title">Belanja dari cabang mana?</h1>
         <p className="gate-copy">
-          Harga, stok, dan ongkir mengikuti cabang yang Anda pilih. Lokasi cabang dimuat langsung
-          dari database.
+          Harga, stok, dan ongkir mengikuti cabang yang Anda pilih. Pilih cabang terdekat agar
+          ketersediaan dan promo tampil akurat.
         </p>
 
         <div

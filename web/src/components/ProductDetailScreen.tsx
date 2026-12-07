@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   CheckCircle2,
+  Clock,
   Coins,
   Minus,
   Package,
@@ -18,6 +19,7 @@ import { fetchProductBySlug } from '../lib/api';
 import { discountPercent, money } from '../lib/format';
 import { branchApiId } from '../lib/mapping';
 import { quick, tap } from '../lib/motion';
+import { BentoGrid, BentoTile } from './bento/BentoPrimitives';
 
 interface ProductDetailScreenProps {
   product: Product | null;
@@ -192,11 +194,53 @@ export default function ProductDetailScreen({
                 <Package size={13} strokeWidth={1.75} aria-hidden="true" />
                 <span>{product.unit}</span>
               </span>
-              <span className="pd-points-chip tabular">
-                <Coins size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>+{product.points} Fresh Poin</span>
+              <span className="pd-unit-chip">
+                <Store size={13} strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {branch.name} · {branch.hours}
+                </span>
               </span>
             </div>
+
+            <BentoGrid className="pdp-assurance-bento" ariaLabel="Informasi jaminan produk">
+              <BentoTile tone={effectiveSoldOut ? 'promo' : 'fresh'} className="pdp-assurance-tile">
+                <span className="pdp-assurance-head">
+                  {effectiveSoldOut ? (
+                    <XCircle size={12} strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 size={12} strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>Stok cabang</span>
+                </span>
+                <strong
+                  className={`pdp-assurance-val tabular ${effectiveSoldOut ? 'pdp-assurance-val--promo' : 'pdp-assurance-val--fresh'}`}
+                >
+                  {effectiveSoldOut
+                    ? 'Stok habis'
+                    : remote !== null && remote.stockQty > 0
+                      ? `${remote.stockQty} tersedia`
+                      : 'Tersedia'}
+                </strong>
+              </BentoTile>
+
+              <BentoTile tone="subtle" className="pdp-assurance-tile">
+                <span className="pdp-assurance-head">
+                  <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Estimasi siap</span>
+                </span>
+                <strong className="pdp-assurance-val tabular">30–60 menit</strong>
+              </BentoTile>
+
+              <BentoTile tone="brand" className="pdp-assurance-tile">
+                <span className="pdp-assurance-head">
+                  <Coins size={12} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Fresh Poin</span>
+                </span>
+                <strong className="pdp-assurance-val pdp-assurance-val--brand bento-mono">
+                  +{product.points} poin
+                </strong>
+              </BentoTile>
+            </BentoGrid>
 
             <div
               className={`pd-stock-bar${effectiveSoldOut ? ' is-out' : ' is-available'}`}
@@ -220,7 +264,7 @@ export default function ProductDetailScreen({
 
             {product.grosir ? (
               <div className="pd-grosir-note">
-                <strong>Harga Hemat Pembelian Banyak</strong>
+                <strong>Harga hemat pembelian banyak</strong>
                 <span className="tabular">
                   Beli min. {product.grosir.qty} pcs · {money(product.grosir.price)}/pcs
                 </span>
@@ -235,7 +279,7 @@ export default function ProductDetailScreen({
           </section>
 
           <section className="pd-desc-card" aria-labelledby="pd-desc-title">
-            <h3 id="pd-desc-title">Deskripsi Produk</h3>
+            <h3 id="pd-desc-title">Deskripsi produk</h3>
             <p className="pd-desc-text">{fullDescription}</p>
 
             <dl className="pd-spec-list">
@@ -248,11 +292,11 @@ export default function ProductDetailScreen({
                 <dd>{product.brand}</dd>
               </div>
               <div>
-                <dt>Satuan Kemasan</dt>
+                <dt>Satuan kemasan</dt>
                 <dd>{product.unit}</dd>
               </div>
               <div>
-                <dt>Kode Produk</dt>
+                <dt>Kode produk</dt>
                 <dd className="mono">{product.sku}</dd>
               </div>
             </dl>

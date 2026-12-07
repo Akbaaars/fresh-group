@@ -1,21 +1,33 @@
 import { useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { motion } from 'framer-motion';
-import { Check, Copy, Gift, Percent, Tag, Ticket, Truck } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Gift,
+  Layers,
+  Percent,
+  Tag,
+  Ticket,
+  Truck,
+  Zap,
+} from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { PRODUCTS, TEBUS_PRODUCTS, VOUCHERS, type Voucher } from '../data/seed';
 import { apiErrorMessage, fetchVouchers, type ApiVoucher } from '../lib/api';
 import { dateLabel, discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
 import AnimatedNumber from './AnimatedNumber';
-import PromoHeroCarousel from './PromoHeroCarousel';
+import { BentoGrid, BentoSkeleton, BentoTile } from './bento/BentoPrimitives';
 import StaggeredProductGrid from './StaggeredProductGrid';
 
 export type PromoTab = 'special' | 'tebus' | 'voucher';
+type DealFilter = 'all' | 'bundle';
 
 const TABS = [
-  { id: 'special', label: 'Harga Spesial', Icon: Percent },
-  { id: 'tebus', label: 'Tebus Murah', Icon: Gift },
+  { id: 'special', label: 'Harga spesial', Icon: Percent },
+  { id: 'tebus', label: 'Tebus murah', Icon: Gift },
   { id: 'voucher', label: 'Voucher', Icon: Ticket },
 ] as const;
 
@@ -61,13 +73,16 @@ export default function PromoScreen({
   onToast,
 }: PromoScreenProps) {
   const promoProducts = products.filter((product) => product.price < product.base);
+  const bundleProducts = promoProducts.filter((product) => Boolean(product.grosir));
   const maxDiscount =
     promoProducts.length > 0 ? Math.max(...promoProducts.map(discountPercent)) : 0;
   const maxSaving =
     promoProducts.length > 0
       ? Math.max(...promoProducts.map((product) => product.base - product.price))
       : 0;
+
   const [tab, setTab] = useState<PromoTab>(initialTab);
+  const [dealFilter, setDealFilter] = useState<DealFilter>('all');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [vouchers, setVouchers] = useState<Voucher[]>(token ? [] : VOUCHERS);
   const [voucherLoading, setVoucherLoading] = useState(Boolean(token));
@@ -107,6 +122,9 @@ export default function PromoScreen({
   const remaining = Math.max(0, branch.tebusMin - subtotal);
   const unlocked = remaining === 0;
   const progress = Math.min(100, Math.round((subtotal / branch.tebusMin) * 100));
+
+  const visibleSpecialProducts =
+    dealFilter === 'bundle' && bundleProducts.length > 0 ? bundleProducts : promoProducts;
 
   const copyText = async (code: string) => {
     try {
@@ -149,13 +167,85 @@ export default function PromoScreen({
   return (
     <main className="app-main">
       <div className="app-container">
-        <PromoHeroCarousel
-          branch={branch}
-          promoCount={promoProducts.length}
-          maxDiscount={maxDiscount}
-          voucherCount={vouchers.length}
-          onSelectTab={setTab}
-        />
+        <section className="section" aria-label="Sorotan promo minggu ini">
+          <BentoGrid className="promo-showcase-bento" ariaLabel="Pilihan promo cabang">
+            <BentoTile
+              tone="promo"
+              highlight
+              className={`promo-showcase-main promo-showcase-tile promo-showcase-tile--promo${tab === 'special' && dealFilter === 'all' ? ' is-selected' : ''}`}
+              onClick={() => {
+                setTab('special');
+                setDealFilter('all');
+              }}
+              ariaPressed={tab === 'special' && dealFilter === 'all'}
+              ariaLabel="Filter kampanye utama minggu ini"
+            >
+              <span className="promo-showcase-eyebrow promo-showcase-eyebrow--promo">
+                <Zap size={13} strokeWidth={1.75} aria-hidden="true" />
+                <span>Kampanye utama minggu ini</span>
+              </span>
+              <div>
+                <h2 className="promo-showcase-title">
+                  Harga spesial {branch.name}, hemat s.d. {maxDiscount}%
+                </h2>
+                <p className="promo-showcase-copy">
+                  {promoProducts.length} produk kebutuhan harian turun harga, hemat maksimal{' '}
+                  <span className="tabular">{money(maxSaving)}</span>.
+                </p>
+              </div>
+              <div className="promo-showcase-foot">
+                <span className="tabular">{promoProducts.length} produk diskon</span>
+                <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+              </div>
+            </BentoTile>
+
+            <BentoTile
+              tone="brand"
+              highlight
+              className={`promo-showcase-sub promo-showcase-tile promo-showcase-tile--brand${tab === 'tebus' ? ' is-selected' : ''}`}
+              onClick={() => setTab('tebus')}
+              ariaPressed={tab === 'tebus'}
+              ariaLabel="Filter promo Tebus murah"
+            >
+              <span className="promo-showcase-eyebrow promo-showcase-eyebrow--brand">
+                <Gift size={13} strokeWidth={1.75} aria-hidden="true" />
+                <span>Tebus murah</span>
+              </span>
+              <div>
+                <h3 className="promo-showcase-title">Produk tebus pilihan</h3>
+                <p className="promo-showcase-copy tabular">Min. belanja {money(branch.tebusMin)}</p>
+              </div>
+              <div className="promo-showcase-foot">
+                <span className="tabular">{TEBUS_PRODUCTS.length} item</span>
+                <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+              </div>
+            </BentoTile>
+
+            <BentoTile
+              tone="fresh"
+              className={`promo-showcase-sub promo-showcase-tile${tab === 'special' && dealFilter === 'bundle' ? ' is-selected' : ''}`}
+              onClick={() => {
+                setTab('special');
+                setDealFilter(dealFilter === 'bundle' ? 'all' : 'bundle');
+              }}
+              ariaPressed={tab === 'special' && dealFilter === 'bundle'}
+              ariaLabel="Filter paket hemat pembelian banyak"
+            >
+              <span className="promo-showcase-eyebrow promo-showcase-eyebrow--fresh">
+                <Layers size={13} strokeWidth={1.75} aria-hidden="true" />
+                <span>Paket hemat</span>
+              </span>
+              <div>
+                <h3 className="promo-showcase-title">Beli banyak lebih hemat</h3>
+                <p className="promo-showcase-copy">Harga grosir untuk stok rumah tangga</p>
+              </div>
+              <div className="promo-showcase-foot">
+                <span className="tabular">{bundleProducts.length} produk</span>
+                <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+              </div>
+            </BentoTile>
+          </BentoGrid>
+        </section>
 
         <div className="promo-stats" role="group" aria-label="Ringkasan promo">
           <div className="promo-stat">
@@ -180,7 +270,7 @@ export default function PromoScreen({
             <strong className="tabular">
               <AnimatedNumber value={vouchers.length} />
             </strong>
-            <span>Kode voucher</span>
+            <span>Voucher aktif</span>
           </div>
         </div>
 
@@ -194,7 +284,10 @@ export default function PromoScreen({
               className={tab === id ? 'is-active' : ''}
               aria-selected={tab === id}
               aria-controls={`promo-panel-${id}`}
-              onClick={() => setTab(id)}
+              onClick={() => {
+                setTab(id);
+                if (id === 'special') setDealFilter('all');
+              }}
               whileTap={tap}
               transition={quick}
             >
@@ -205,7 +298,7 @@ export default function PromoScreen({
                   transition={spring}
                 />
               ) : null}
-              <Icon size={15} aria-hidden="true" />
+              <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
               <span>{label}</span>
             </motion.button>
           ))}
@@ -220,18 +313,24 @@ export default function PromoScreen({
         >
           <div className="promo-head">
             <div>
-              <h2>Harga spesial</h2>
+              <h2>{dealFilter === 'bundle' ? 'Paket hemat pembelian banyak' : 'Harga spesial'}</h2>
               <p>
-                {promoProducts.length} produk dengan harga di bawah normal di {branch.name}.
+                {visibleSpecialProducts.length} produk dengan harga promo di {branch.name}.
               </p>
             </div>
-            <span className="promo-pill">Diskon s.d. {maxDiscount}%</span>
+            {dealFilter === 'bundle' ? (
+              <button type="button" className="text-link" onClick={() => setDealFilter('all')}>
+                Tampilkan semua promo
+              </button>
+            ) : (
+              <span className="promo-pill">Diskon s.d. {maxDiscount}%</span>
+            )}
           </div>
 
           <StaggeredProductGrid
-            gridKey={`${branch.id}:promo`}
+            gridKey={`${branch.id}:promo:${dealFilter}`}
             className="p-grid promo-grid"
-            products={promoProducts}
+            products={visibleSpecialProducts}
             cart={cart}
             availability={availability}
             onAdd={onAdd}
@@ -251,10 +350,10 @@ export default function PromoScreen({
         >
           <div className="promo-head">
             <div>
-              <h2>Tebus Murah</h2>
+              <h2>Tebus murah</h2>
               <p>
-                Harga tebus di {branch.name} setelah syarat belanja terpenuhi. Ditukar di kasir
-                dengan kartu member.
+                Harga tebus di {branch.name} setelah syarat belanja terpenuhi. Tersedia di keranjang
+                maupun kasir toko.
               </p>
             </div>
             <span className="promo-pill">{TEBUS_PRODUCTS.length} item</span>
@@ -267,7 +366,7 @@ export default function PromoScreen({
           >
             <div className="tebus-status-head">
               <span className="tebus-status-ico">
-                <Gift size={17} aria-hidden="true" />
+                <Gift size={17} strokeWidth={1.75} aria-hidden="true" />
               </span>
               <div className="tebus-status-main">
                 <span>Syarat belanja</span>
@@ -279,7 +378,7 @@ export default function PromoScreen({
               <span className={`tebus-state${unlocked ? ' is-open' : ''}`}>
                 {unlocked ? (
                   <>
-                    <Check size={11} aria-hidden="true" />
+                    <Check size={11} strokeWidth={1.75} aria-hidden="true" />
                     Terpenuhi
                   </>
                 ) : (
@@ -290,7 +389,7 @@ export default function PromoScreen({
             <div
               className="tebus-bar"
               role="progressbar"
-              aria-label="Progres syarat Tebus Murah"
+              aria-label="Progres syarat Tebus murah"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress}
@@ -303,8 +402,8 @@ export default function PromoScreen({
             </div>
             <p className="tebus-hint">
               {unlocked
-                ? `Syarat terpenuhi. Tunjukkan kartu member di kasir ${branch.name}.`
-                : `Kurang ${money(remaining)} lagi untuk membuka harga tebus.`}
+                ? `Syarat terpenuhi. Anda bisa langsung menambah item tebus di keranjang atau kasir ${branch.name}.`
+                : `Tambah belanja ${money(remaining)} lagi untuk membuka harga tebus.`}
             </p>
           </motion.div>
 
@@ -315,7 +414,7 @@ export default function PromoScreen({
                   className={`tebus-item tebus-carousel-slide${onSelectProduct ? ' is-clickable' : ''}`}
                   key={product.id}
                   onClick={onSelectProduct ? () => onSelectProduct(product) : undefined}
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={tap}
                   transition={quick}
                 >
                   <img
@@ -326,7 +425,7 @@ export default function PromoScreen({
                     decoding="async"
                   />
                   <div className="tebus-item-main">
-                    <span className="tebus-tag">Tebus di kasir</span>
+                    <span className="tebus-tag">Tebus murah</span>
                     <h3>{product.name}</h3>
                     <p>{product.unit}</p>
                   </div>
@@ -362,8 +461,8 @@ export default function PromoScreen({
         >
           <div className="promo-head">
             <div>
-              <h2>Voucher</h2>
-              <p>Voucher akun Anda. Pilih dari dompet voucher atau salin kode saat checkout.</p>
+              <h2>Voucher belanja</h2>
+              <p>Pilih dari dompet voucher atau salin kode untuk dipakai saat checkout.</p>
             </div>
             <div className="feature-promo-actions">
               <span className="promo-pill">{vouchers.length} kode</span>
@@ -375,7 +474,7 @@ export default function PromoScreen({
                   whileTap={tap}
                   transition={quick}
                 >
-                  Dompet Voucher
+                  Dompet voucher
                 </motion.button>
               ) : null}
             </div>
@@ -384,7 +483,7 @@ export default function PromoScreen({
           {voucherError ? (
             <div className="orders-empty">
               <div className="orders-copy">
-                <h2>Voucher belum dapat dimuat</h2>
+                <h2>Voucher belum dapat ditampilkan</h2>
                 <p role="alert">{voucherError}</p>
                 <button
                   className="btn-primary"
@@ -396,13 +495,18 @@ export default function PromoScreen({
               </div>
             </div>
           ) : voucherLoading ? (
-            <p className="voucher-status" role="status">
-              Memuat voucher akun…
-            </p>
+            <div
+              className="voucher-skeleton-grid"
+              role="status"
+              aria-label="Menyiapkan daftar voucher"
+            >
+              <BentoSkeleton height={120} />
+              <BentoSkeleton height={120} />
+            </div>
           ) : vouchers.length === 0 ? (
             <div className="orders-empty">
               <div className="orders-copy">
-                <h2>Belum ada voucher</h2>
+                <h2>Belum ada voucher aktif</h2>
                 <p>Voucher yang tersimpan di akun Anda akan muncul di sini.</p>
               </div>
             </div>
@@ -412,9 +516,9 @@ export default function PromoScreen({
                 <article className="voucher-card" key={voucher.code}>
                   <span className="voucher-side">
                     {voucher.kind === 'fixed' ? (
-                      <Tag size={17} aria-hidden="true" />
+                      <Tag size={17} strokeWidth={1.75} aria-hidden="true" />
                     ) : (
-                      <Truck size={17} aria-hidden="true" />
+                      <Truck size={17} strokeWidth={1.75} aria-hidden="true" />
                     )}
                   </span>
                   <div className="voucher-main">
@@ -453,12 +557,12 @@ export default function PromoScreen({
                   >
                     {copiedCode === voucher.code ? (
                       <>
-                        <Check size={14} aria-hidden="true" />
+                        <Check size={14} strokeWidth={1.75} aria-hidden="true" />
                         Tersalin
                       </>
                     ) : (
                       <>
-                        <Copy size={14} aria-hidden="true" />
+                        <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
                         Salin
                       </>
                     )}

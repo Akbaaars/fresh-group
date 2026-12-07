@@ -1,15 +1,27 @@
 :root {
-  --fresh-50: #f2faee;
-  --fresh-100: #e2f4d8;
+  /* Canonical 82–12–4–2 Surfaces, Borders & Text (DESIGN.md §3.2) */
+  --surface-canvas: #ffffff;
+  --surface-subtle: #fafaf9;
+  --surface-muted: #f5f5f4;
+  --border-hairline: #e7e5e4;
+  --border-strong: #d6d3d1;
+  --text-primary: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #78716c;
+
+  /* 12% Brand Green (Fresh) */
+  --fresh-50: #f1f8ee;
+  --fresh-100: #dcf0d7;
   --fresh-200: #c6e9b2;
   --fresh-300: #9dda7d;
   --fresh-400: #6ec44b;
   --fresh-500: #4caf2c;
   --fresh-600: #2e7d1e;
   --fresh-700: #26661a;
-  --fresh-800: #215318;
-  --fresh-900: #1d4517;
+  --fresh-800: #1b4d12;
+  --fresh-900: #153c0e;
 
+  /* 4% Loyalty Orange (Soft tint + dark accessible text >= 5.1:1) */
   --brand-50: #fff7eb;
   --brand-100: #ffebc7;
   --brand-200: #ffd48a;
@@ -18,12 +30,14 @@
   --brand-700: #b35400;
   --brand-800: #8f4300;
 
-  --promo-50: #fef1f2;
-  --promo-100: #fde2e4;
-  --promo-200: #fbc9ce;
+  /* 2% Promo / Urgency Red */
+  --promo-50: #fff1f2;
+  --promo-100: #ffe4e6;
+  --promo-200: #fecdd3;
   --promo-600: #d7192d;
-  --promo-700: #b31122;
+  --promo-700: #b01223;
 
+  /* Warm Stone Neutral Ramp */
   --stone-50: #fafaf9;
   --stone-100: #f5f5f4;
   --stone-200: #e7e5e4;
@@ -34,24 +48,31 @@
   --stone-700: #44403c;
   --stone-900: #1c1917;
 
-  --canvas: #ffffff;
-  --surface: #ffffff;
-  --text: #1c1917;
-  --muted: #78716c;
-  --line: #e7e5e4;
-  --line-strong: #d6d3d1;
-  --primary: #2e7d1e;
-  --primary-strong: #26661a;
-  --primary-soft: #f2faee;
-  --primary-100: #e2f4d8;
-  --primary-200: #c6e9b2;
-  --accent: #b35400;
-  --accent-soft: #fff7eb;
-  --accent-200: #ffd48a;
-  --promo: #d7192d;
-  --promo-soft: #fef1f2;
-  --promo-border: #fbc9ce;
-  --hero-bg: #f2faee;
+  /* Semantic Aliases */
+  --canvas: var(--surface-canvas);
+  --surface: var(--surface-canvas);
+  --text: var(--text-primary);
+  --muted: var(--text-muted);
+  --line: var(--border-hairline);
+  --line-strong: var(--border-strong);
+  --primary: var(--fresh-600);
+  --primary-strong: var(--fresh-700);
+  --primary-soft: var(--fresh-50);
+  --primary-100: var(--fresh-100);
+  --primary-200: var(--fresh-200);
+  --accent: var(--brand-700);
+  --accent-soft: var(--brand-50);
+  --accent-200: var(--brand-200);
+  --promo: var(--promo-600);
+  --promo-soft: var(--promo-50);
+  --promo-border: var(--promo-200);
+  --hero-bg: var(--fresh-50);
+
+  /* Concentric Radii & Motion Tokens */
+  --radius-outer: 12px;
+  --radius-inner: 8px;
+  --radius-micro: 6px;
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -399,9 +420,11 @@ s {
   z-index: var(--z-sticky);
   width: 100%;
   border-radius: 0;
-  border-bottom: 1px solid var(--stone-200);
-  background: var(--surface);
-  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.06);
+  border-bottom: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 1px 0 rgba(28, 25, 23, 0.04);
 }
 
 .head-overlay-row {
@@ -511,8 +534,10 @@ s {
   z-index: var(--z-nav);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  background: #fff;
-  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border-hairline);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -655,14 +680,17 @@ s {
 
 /* Beranda: transisi dari header hijau ke konten */
 .home-main {
-  /* Header hijau berakhir tepat di atas; gradien tipis ini meneruskannya
-     sebentar di balik tepi atas kartu member agar transisi tidak patah. */
-  background: linear-gradient(180deg, var(--primary) 0, rgba(46, 125, 30, 0) 64px) no-repeat top
-    center / 100% 64px;
+  background: linear-gradient(
+      180deg,
+      var(--fresh-600) 0px,
+      var(--fresh-50) 36px,
+      var(--surface-canvas) 64px
+    )
+    no-repeat top center / 100% 64px;
 }
 
 .home-band {
-  padding: 12px 0 0;
+  padding: 10px 0 0;
   background: transparent;
 }
 
@@ -2469,10 +2497,15 @@ s {
   position: relative;
   z-index: 2;
   margin-top: 0;
-  padding-top: 2px;
+  padding-top: 6px;
   padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, var(--primary) 0, rgba(46, 125, 30, 0) 64px) no-repeat top
-    center / 100% 64px;
+  background: linear-gradient(
+      180deg,
+      var(--fresh-600) 0px,
+      var(--fresh-50) 32px,
+      var(--surface-canvas) 56px
+    )
+    no-repeat top center / 100% 56px;
 }
 
 .app--account:has(.cart-sync-notice) .app-main.account-main {
@@ -2480,15 +2513,15 @@ s {
 }
 
 .account-container {
-  max-width: 1000px;
+  max-width: 1200px;
 }
 
 .account-overview {
-  padding: 12px 14px 4px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.06);
+  padding: 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-outer);
+  background: var(--surface-canvas);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .profile-row {
@@ -3447,9 +3480,11 @@ button.menu-row:hover {
   align-items: center;
   gap: 10px;
   padding: 9px 16px;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: 0 -8px 22px rgba(28, 25, 23, 0.06);
+  border-top: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 -1px 0 rgba(28, 25, 23, 0.04);
 }
 
 .checkout-bar-total span {
@@ -10750,8 +10785,10 @@ body:has(.checkout-bar) .fresh-toaster {
   position: sticky;
   bottom: 0;
   z-index: var(--z-checkout);
-  background: #ffffff;
-  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border-hairline);
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
 }
 

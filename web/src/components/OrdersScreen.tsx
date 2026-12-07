@@ -94,6 +94,7 @@ interface OrdersScreenProps {
   onLogin: () => void;
   onShop: () => void;
   onOpenMember: () => void;
+  initialTab?: OrderTab;
 }
 
 export default function OrdersScreen({
@@ -112,8 +113,9 @@ export default function OrdersScreen({
   onLogin,
   onShop,
   onOpenMember,
+  initialTab = 'app',
 }: OrdersScreenProps) {
-  const [tab, setTab] = useState<OrderTab>('app');
+  const [tab, setTab] = useState<OrderTab>(initialTab);
   const [orders, setOrders] = useState<ApiOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -97,11 +97,16 @@ function StickySearch({ anchorRef, onOpenSearch, onOpenNotices }: StickySearchPr
   }, [anchorRef]);
 
   const active = progress > 0;
+  const offsetY = (1 - progress) * -8;
 
   return (
     <div
       className="head-overlay"
-      style={{ opacity: progress, pointerEvents: active ? 'auto' : 'none' }}
+      style={{
+        opacity: progress,
+        transform: `translateY(${offsetY}px)`,
+        pointerEvents: active ? 'auto' : 'none',
+      }}
       aria-hidden={!active}
       inert={!active}
     >
