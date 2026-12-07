@@ -14,10 +14,10 @@ import {
   Info,
   MapPin,
   Minus,
+  Pencil,
   Plus,
   QrCode,
   ShieldCheck,
-  ShoppingBasket,
   Store,
   Ticket,
   Trash2,
@@ -29,7 +29,6 @@ import { getBranchDisplayDistance, getBranchOperationalStatus } from '../core/br
 import type { Branch, Product, Voucher } from '../data/seed';
 import type { SavedAddress } from '../features/user-settings/schema';
 import type { VoucherWalletItem } from '../features/vouchers/schema';
-import { PRODUCTS, TEBUS_PRODUCTS, VOUCHERS } from '../data/seed';
 import {
   apiErrorMessage,
   createOrder,
@@ -47,17 +46,13 @@ import { branchApiId, productApiId } from '../lib/mapping';
 import { quick, smooth, spring, tap } from '../lib/motion';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
 import type { Session } from '../lib/session';
+import { useMemberStore } from '../state/MemberStore';
 import type { Fulfillment } from '../types';
 import AnimatedNumber from './AnimatedNumber';
 import { BentoGrid, BentoTile } from './bento/BentoPrimitives';
 
 type Payment = 'qris' | 'va' | 'cod' | 'store';
 
-const BASE_PRICE_MAP = new Map<string, number>(
-  PRODUCTS.map((product) => [product.id, product.price]),
-);
-const TEBUS_IDS = new Set(TEBUS_PRODUCTS.map((product) => product.id));
-const TEBUS_MIN_SPEND = 50000;
 const PAYMENT_TO_API: Record<Payment, ApiPaymentMethod> = {
   qris: 'QRIS',
   va: 'VA',
@@ -102,12 +97,53 @@ const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof Q
 ];
 
 const DELIVERY_SLOTS = [
-  { id: 'morning', label: '09.00 – 11.00 WIB', hint: 'Pagi' },
-  { id: 'afternoon', label: '13.00 – 15.00 WIB', hint: 'Siang' },
-  { id: 'evening', label: '16.00 – 18.00 WIB', hint: 'Sore' },
+  { id: 'morning', label: '09.00 – 11.00 WIB', hint: 'Pagi', cutoffHour: 11 },
+  { id: 'afternoon', label: '13.00 – 15.00 WIB', hint: 'Siang', cutoffHour: 15 },
+  { id: 'evening', label: '16.00 – 18.00 WIB', hint: 'Sore', cutoffHour: 18 },
 ] as const;
 
 type ScheduleDay = 'Hari Ini' | 'Besok';
+
+interface DateStripOption {
+  index: number;
+  dayLabel: string;
+  dateNum: string;
+  monthShort: string;
+  fullLabel: string;
+}
+
+const SHORT_DAYS_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as const;
+const SHORT_MONTHS_ID = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+] as const;
+
+function buildUpcomingDates(now: Date = new Date()): DateStripOption[] {
+  return [0, 1, 2, 3].map((offset) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const dayName = SHORT_DAYS_ID[d.getDay()] ?? 'Hari';
+    const monthShort = SHORT_MONTHS_ID[d.getMonth()] ?? '';
+    const dateNum = String(d.getDate()).padStart(2, '0');
+    const dayLabel = offset === 0 ? 'Hari Ini' : offset === 1 ? 'Besok' : dayName;
+    const fullLabel =
+      offset === 0
+        ? 'Hari Ini'
+        : offset === 1
+          ? 'Besok'
+          : `${dayName}, ${d.getDate()} ${monthShort}`;
+    return { index: offset, dayLabel, dateNum, monthShort, fullLabel };
+  });
+}
 
 function defaultCustomTime(): string {
   const now = new Date();
@@ -118,6 +154,10 @@ function defaultCustomTime(): string {
 interface CheckoutScreenProps {
   branch: Branch;
   products?: readonly Product[];
+  tebusProducts?: readonly Product[];
+  catalogLoading?: boolean;
+  catalogError?: string | null;
+  onRetryCatalog?: () => void;
   availability?: Record<string, boolean>;
   userCoords?: Coordinates | null;
   fulfillment: Fulfillment;
@@ -153,7 +193,11 @@ interface CheckoutScreenProps {
 
 export default function CheckoutScreen({
   branch,
-  products = PRODUCTS,
+  products = [],
+  tebusProducts = [],
+  catalogLoading = false,
+  catalogError = null,
+  onRetryCatalog,
   availability = {},
   userCoords = null,
   fulfillment,
@@ -179,12 +223,19 @@ export default function CheckoutScreen({
   onOpenOrderDetail,
   onOrderCreated,
 }: CheckoutScreenProps) {
+  const memberStore = useMemberStore();
   const pickup = fulfillment === 'pickup';
   const branchStatus = getBranchOperationalStatus(branch);
   const branchDistance = getBranchDisplayDistance(branch, userCoords);
+  const upcomingDates = useMemo(() => buildUpcomingDates(), []);
+  const currentHour = useMemo(() => new Date().getHours(), []);
   const [scheduleType, setScheduleType] = useState<DeliveryScheduleType>('instant');
-  const [slotDay, setSlotDay] = useState<ScheduleDay>('Hari Ini');
-  const [slotId, setSlotId] = useState<string>(firstOf(DELIVERY_SLOTS).id);
+  const [slotDateIndex, setSlotDateIndex] = useState<number>(() => (currentHour >= 18 ? 1 : 0));
+  const [slotId, setSlotId] = useState<string>(() => {
+    if (currentHour >= 18) return firstOf(DELIVERY_SLOTS).id;
+    const openToday = DELIVERY_SLOTS.find((slot) => currentHour < slot.cutoffHour);
+    return openToday ? openToday.id : firstOf(DELIVERY_SLOTS).id;
+  });
   const [customDay, setCustomDay] = useState<ScheduleDay>('Hari Ini');
   const [customTime, setCustomTime] = useState<string>(defaultCustomTime);
   const [customTimeNote, setCustomTimeNote] = useState('');
@@ -202,27 +253,33 @@ export default function CheckoutScreen({
   };
   const [usePoints, setUsePoints] = useState(false);
   const [note, setNote] = useState('');
+  const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
+  const [openNoteIds, setOpenNoteIds] = useState<Record<string, boolean>>({});
   const [review, setReview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<ApiOrder | null>(null);
   const idempotencyKey = useMemo(() => crypto.randomUUID(), []);
 
+  const tebusMinSpend = branch.tebusMin || 50000;
+  const tebusIds = useMemo(
+    () => new Set(tebusProducts.map((product) => product.id)),
+    [tebusProducts],
+  );
+  const hasRawCartItems = useMemo(() => Object.values(cart).some((qty) => qty > 0), [cart]);
+
   const cartEntries = useMemo(() => {
-    const catalog = [...products, ...TEBUS_PRODUCTS];
+    const catalog = [...products, ...tebusProducts];
     return catalog.flatMap((product) => {
       const qty = cart[product.id] ?? 0;
       if (qty <= 0) return [];
-      const isAvailableItem = TEBUS_IDS.has(product.id)
+      const isAvailableItem = tebusIds.has(product.id)
         ? true
         : (availability[product.id] ?? !product.soldOut);
       const isChecked = isAvailableItem && !uncheckedIds[product.id];
-      const baseCatalogPrice = BASE_PRICE_MAP.get(product.id);
-      const hasBranchPriceDiff =
-        baseCatalogPrice !== undefined && product.price !== baseCatalogPrice;
-      return [{ product, qty, isAvailableItem, isChecked, hasBranchPriceDiff }];
+      return [{ product, qty, isAvailableItem, isChecked, hasBranchPriceDiff: false }];
     });
-  }, [products, cart, availability, uncheckedIds]);
+  }, [products, tebusProducts, tebusIds, cart, availability, uncheckedIds]);
 
   const items = useMemo(
     () => cartEntries.filter((entry) => entry.isChecked && entry.isAvailableItem),
@@ -231,24 +288,21 @@ export default function CheckoutScreen({
 
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
   const regularSubtotal = items.reduce(
-    (sum, item) => (TEBUS_IDS.has(item.product.id) ? sum : sum + item.qty * item.product.price),
+    (sum, item) => (tebusIds.has(item.product.id) ? sum : sum + item.qty * item.product.price),
     0,
   );
-  const hasTebus = items.some((item) => TEBUS_IDS.has(item.product.id));
-  const tebusBlocked = hasTebus && regularSubtotal < TEBUS_MIN_SPEND;
-  const tebusUnlocked = regularSubtotal >= TEBUS_MIN_SPEND;
-  const tebusRemaining = Math.max(0, TEBUS_MIN_SPEND - regularSubtotal);
-  const tebusPct = Math.min(100, Math.round((regularSubtotal / TEBUS_MIN_SPEND) * 100));
+  const hasTebus = items.some((item) => tebusIds.has(item.product.id));
+  const tebusBlocked = hasTebus && regularSubtotal < tebusMinSpend;
+  const tebusUnlocked = regularSubtotal >= tebusMinSpend;
+  const tebusRemaining = Math.max(0, tebusMinSpend - regularSubtotal);
+  const tebusPct = Math.min(100, Math.round((regularSubtotal / tebusMinSpend) * 100));
   const shipping =
     pickup || items.length === 0 ? 0 : subtotal >= branch.freeShip ? 0 : branch.deliveryFee;
 
   const availableVouchers = useMemo<Array<Voucher & { source: 'bawaan' | 'tukar_poin' }>>(() => {
-    if (!walletVouchers) {
-      return VOUCHERS.map((voucher) => ({ ...voucher, source: 'bawaan' }));
-    }
-    return walletVouchers
-      .filter((voucher) => voucher.status === 'active')
-      .map((voucher) => ({
+    const activeFromWallet = walletVouchers?.filter((voucher) => voucher.status === 'active') ?? [];
+    if (activeFromWallet.length > 0) {
+      return activeFromWallet.map((voucher) => ({
         code: voucher.code,
         title: voucher.title,
         description: voucher.description,
@@ -258,7 +312,9 @@ export default function CheckoutScreen({
         value: voucher.value,
         source: voucher.source,
       }));
-  }, [walletVouchers]);
+    }
+    return memberStore.vouchers.map((voucher) => ({ ...voucher, source: 'bawaan' as const }));
+  }, [walletVouchers, memberStore.vouchers]);
   const selectedVoucher = availableVouchers.find((voucher) => voucher.code === voucherCode) ?? null;
   const voucherEligible = (voucher: Voucher) =>
     voucher.kind === 'fixed' ? subtotal >= voucher.minSpend : !pickup;
@@ -271,13 +327,17 @@ export default function CheckoutScreen({
       ? shipping
       : 0;
   const effectiveShipping = pickup ? 0 : Math.max(0, shipping - shippingDiscount);
-  const pointsBalance = session?.member.points ?? 0;
+  const pointsBalance = session ? session.member.points : 0;
   const pointsRedeemable = Math.min(
     pointsBalance,
     Math.max(0, subtotal - voucherDiscount + effectiveShipping),
   );
   const pointsDiscount = usePoints ? pointsRedeemable : 0;
   const total = Math.max(0, subtotal - voucherDiscount - pointsDiscount + effectiveShipping);
+  const estimatedPointsEarned = items.reduce(
+    (sum, item) => sum + item.qty * item.product.points,
+    0,
+  );
   const shippingFree = effectiveShipping === 0;
   const thresholdFreeShip = !pickup && items.length > 0 && subtotal >= branch.freeShip;
   const freeShipTrackRef = useRef<{ contextKey: string; reached: boolean }>({
@@ -303,6 +363,9 @@ export default function CheckoutScreen({
     : Math.min(100, Math.round((subtotal / branch.freeShip) * 100));
   const effectiveAddress = primaryAddress ?? null;
 
+  const activeDateOption = upcomingDates[slotDateIndex] ?? firstOf(upcomingDates);
+  const isSlotFull = (dateIndex: number, cutoffHour: number) =>
+    dateIndex === 0 && currentHour >= cutoffHour;
   const activeSlot = DELIVERY_SLOTS.find((slot) => slot.id === slotId) ?? firstOf(DELIVERY_SLOTS);
   const trimmedCustomNote = customTimeNote.trim();
   const formattedCustomTime = customTime.trim()
@@ -312,7 +375,7 @@ export default function CheckoutScreen({
     scheduleType === 'instant'
       ? 'Secepatnya (30–60 Menit)'
       : scheduleType === 'slot'
-        ? `${slotDay}, ${activeSlot.label}`
+        ? `${activeDateOption.fullLabel}, ${activeSlot.label}`
         : formattedCustomTime || 'Waktu Custom';
 
   const visiblePayments = useMemo(
@@ -367,7 +430,7 @@ export default function CheckoutScreen({
     if (!session || submitting || items.length === 0) return;
     if (tebusBlocked) {
       setSubmitError(
-        `Tambahkan produk belanja biasa senilai minimal ${money(TEBUS_MIN_SPEND)} untuk menggunakan Tebus Murah.`,
+        `Tambahkan produk belanja biasa senilai minimal ${money(tebusMinSpend)} untuk menggunakan Tebus Murah.`,
       );
       return;
     }
@@ -397,11 +460,16 @@ export default function CheckoutScreen({
         payment_method: PAYMENT_TO_API[activePayment],
         voucher_code: selectedVoucher ? selectedVoucher.code : undefined,
         use_points: usePoints && pointsBalance > 0,
-        items: items.map(({ product, qty }, index) => ({
-          product_id: productApiId(product.id),
-          qty,
-          notes: index === 0 && note.trim() ? note.trim() : undefined,
-        })),
+        items: items.map(({ product, qty }, index) => {
+          const perItemNote = (itemNotes[product.id] ?? '').trim();
+          const combinedNote =
+            perItemNote || (index === 0 && note.trim() ? note.trim() : undefined);
+          return {
+            product_id: productApiId(product.id),
+            qty,
+            notes: combinedNote,
+          };
+        }),
       };
       const result = await createOrder(session.token, payload, idempotencyKey);
       setCreatedOrder(result.order);
@@ -535,13 +603,40 @@ export default function CheckoutScreen({
           </span>
         </div>
 
-        {cartEntries.length === 0 ? (
-          <section className="checkout-card checkout-empty">
-            <span className="ce-ico">
-              <ShoppingBasket size={22} aria-hidden="true" />
-            </span>
-            <h2>Keranjang masih kosong</h2>
-            <p>Tambahkan produk dari Beranda, Belanja, atau Promo untuk mulai checkout.</p>
+        {hasRawCartItems && catalogError && cartEntries.length === 0 ? (
+          <section className="fapi-error-card" role="alert">
+            <h3>Data produk cabang {branch.name} belum dapat dimuat</h3>
+            <p>{catalogError}</p>
+            {onRetryCatalog ? (
+              <button className="btn-primary" type="button" onClick={onRetryCatalog}>
+                Muat ulang
+              </button>
+            ) : null}
+          </section>
+        ) : hasRawCartItems && catalogLoading && cartEntries.length === 0 ? (
+          <section
+            className="checkout-card"
+            role="status"
+            aria-label="Menyiapkan ringkasan keranjang"
+          >
+            <span className="sk sk-line sk-w-40" />
+            <span className="sk sk-line sk-w-90" />
+            <span className="sk sk-line sk-w-70" />
+          </section>
+        ) : cartEntries.length === 0 ? (
+          <section className="fbrand-empty checkout-empty">
+            <img
+              src="/assets/empty/staff-fresh-empty.webp"
+              alt="Keranjang belanja kosong"
+              className="fbrand-empty-img"
+              width={148}
+              height={148}
+              decoding="async"
+            />
+            <h3>Keranjang belanja masih kosong</h3>
+            <p>
+              Tambahkan kebutuhan harian dari Beranda, Belanja, atau Promo untuk mulai checkout.
+            </p>
             <button className="btn-primary" type="button" onClick={onShop}>
               Mulai belanja
             </button>
@@ -754,18 +849,44 @@ export default function CheckoutScreen({
 
                       {scheduleType === 'slot' ? (
                         <div className="co-schedule-panel">
-                          <div className="co-day-chips" role="group" aria-label="Pilih hari slot">
-                            {(['Hari Ini', 'Besok'] as const).map((day) => (
-                              <button
-                                key={day}
-                                type="button"
-                                className={`co-day-chip${slotDay === day ? ' is-active' : ''}`}
-                                aria-pressed={slotDay === day}
-                                onClick={() => setSlotDay(day)}
-                              >
-                                {day}
-                              </button>
-                            ))}
+                          <div
+                            className="fco-date-strip"
+                            role="radiogroup"
+                            aria-label="Pilih tanggal pengantaran"
+                          >
+                            {upcomingDates.map((option) => {
+                              const isSelectedDate = slotDateIndex === option.index;
+                              return (
+                                <button
+                                  key={option.index}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={isSelectedDate}
+                                  className={`fco-date-card${isSelectedDate ? ' is-active' : ''}`}
+                                  onClick={() => {
+                                    setSlotDateIndex(option.index);
+                                    const currentSlotObj = DELIVERY_SLOTS.find(
+                                      (s) => s.id === slotId,
+                                    );
+                                    if (
+                                      currentSlotObj &&
+                                      isSlotFull(option.index, currentSlotObj.cutoffHour)
+                                    ) {
+                                      const nextOpen = DELIVERY_SLOTS.find(
+                                        (s) => !isSlotFull(option.index, s.cutoffHour),
+                                      );
+                                      if (nextOpen) setSlotId(nextOpen.id);
+                                    }
+                                  }}
+                                >
+                                  <span className="fco-date-day">{option.dayLabel}</span>
+                                  <strong className="fco-date-num tabular-num">
+                                    {option.dateNum}
+                                  </strong>
+                                  <span className="fco-date-month">{option.monthShort}</span>
+                                </button>
+                              );
+                            })}
                           </div>
                           <div
                             className="co-slot-grid"
@@ -773,18 +894,26 @@ export default function CheckoutScreen({
                             aria-label="Rentang waktu"
                           >
                             {DELIVERY_SLOTS.map((slot) => {
-                              const active = slot.id === activeSlot.id;
+                              const full = isSlotFull(slotDateIndex, slot.cutoffHour);
+                              const active = !full && slot.id === activeSlot.id;
                               return (
                                 <button
                                   key={slot.id}
                                   type="button"
                                   role="radio"
                                   aria-checked={active}
-                                  className={`co-slot-btn${active ? ' is-active' : ''}`}
-                                  onClick={() => setSlotId(slot.id)}
+                                  disabled={full}
+                                  className={`co-slot-btn${active ? ' is-active' : ''}${full ? ' is-full' : ''}`}
+                                  onClick={() => {
+                                    if (!full) setSlotId(slot.id);
+                                  }}
                                 >
-                                  <strong className="tabular">{slot.label}</strong>
-                                  <small>{slot.hint}</small>
+                                  <strong className="tabular-num">{slot.label}</strong>
+                                  {full ? (
+                                    <span className="fco-slot-full-tag">Jadwal Penuh</span>
+                                  ) : (
+                                    <small>{slot.hint}</small>
+                                  )}
                                 </button>
                               );
                             })}
@@ -1033,7 +1162,7 @@ export default function CheckoutScreen({
                     </div>
 
                     <AnimatePresence initial={false}>
-                      {tebusUnlocked && onAdd && onDec ? (
+                      {tebusUnlocked && tebusProducts.length > 0 && onAdd && onDec ? (
                         <motion.div
                           key="tebus-unlocked-drawer"
                           className="cart-tebus-drawer"
@@ -1043,7 +1172,7 @@ export default function CheckoutScreen({
                           transition={smooth}
                         >
                           <div className="cart-tebus-list">
-                            {TEBUS_PRODUCTS.slice(0, 3).map((tebusItem) => {
+                            {tebusProducts.slice(0, 3).map((tebusItem) => {
                               const tebusQty = cart[tebusItem.id] ?? 0;
                               return (
                                 <div className="cart-tebus-row" key={tebusItem.id}>
@@ -1152,7 +1281,7 @@ export default function CheckoutScreen({
                               >
                                 <Minus size={12} strokeWidth={1.75} aria-hidden="true" />
                               </button>
-                              <span className="tabular">{qty}</span>
+                              <span className="tabular-num">{qty}</span>
                               <button
                                 type="button"
                                 onClick={() => onAdd(product.id)}
@@ -1162,11 +1291,42 @@ export default function CheckoutScreen({
                               </button>
                             </div>
                           ) : (
-                            <span className="tabular">{qty}×</span>
+                            <span className="tabular-num">{qty}×</span>
                           )}
+                          {isAvailableItem ? (
+                            <div className="fco-item-note-wrap">
+                              {openNoteIds[product.id] || itemNotes[product.id] ? (
+                                <input
+                                  type="text"
+                                  className="fco-item-note-input"
+                                  maxLength={80}
+                                  value={itemNotes[product.id] ?? ''}
+                                  onChange={(event) =>
+                                    setItemNotes((prev) => ({
+                                      ...prev,
+                                      [product.id]: event.target.value,
+                                    }))
+                                  }
+                                  placeholder="Catatan untuk petugas toko (misal: pilih yang matang)"
+                                  aria-label={`Catatan untuk ${product.name}`}
+                                />
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="fco-item-note-trigger"
+                                  onClick={() =>
+                                    setOpenNoteIds((prev) => ({ ...prev, [product.id]: true }))
+                                  }
+                                >
+                                  <Pencil size={11} strokeWidth={1.75} aria-hidden="true" />
+                                  <span>Tambah catatan untuk petugas toko</span>
+                                </button>
+                              )}
+                            </div>
+                          ) : null}
                         </div>
                         <div className="sum-item-actions">
-                          <b className="tabular">{money(product.price * qty)}</b>
+                          <b className="tabular-num">{money(product.price * qty)}</b>
                           {onRemoveItem ? (
                             <button
                               type="button"
@@ -1315,10 +1475,21 @@ export default function CheckoutScreen({
                   </div>
                   <div className="sum-row is-total">
                     <span>Total Pembayaran</span>
-                    <strong className="tabular">
+                    <strong className="tabular-num">
                       <AnimatedNumber value={total} variant="currency" />
                     </strong>
                   </div>
+                  {estimatedPointsEarned > 0 ? (
+                    <div className="fco-points-earn-row">
+                      <span>
+                        <Coins size={13} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Estimasi Fresh Poin diperoleh</span>
+                      </span>
+                      <strong className="tabular-num">
+                        +{estimatedPointsEarned.toLocaleString('id-ID')} Poin
+                      </strong>
+                    </div>
+                  ) : null}
                 </div>
                 <motion.button
                   className="btn-primary btn-block"
@@ -1328,11 +1499,11 @@ export default function CheckoutScreen({
                   whileTap={tap}
                   transition={quick}
                 >
-                  Periksa Pesanan
+                  Buat Pesanan Sekarang
                 </motion.button>
                 <p className="trust-line">
                   <ShieldCheck size={12} aria-hidden="true" />
-                  Total akhir dihitung kembali saat Anda membuat pesanan.
+                  Total akhir diverifikasi ulang saat pesanan diproses oleh gerai aktif.
                 </p>
               </div>
             </aside>
@@ -1344,7 +1515,7 @@ export default function CheckoutScreen({
         <div className="checkout-bar">
           <div className="checkout-bar-total">
             <span>Total Pembayaran</span>
-            <strong className="tabular">
+            <strong className="tabular-num">
               <AnimatedNumber value={total} variant="currency" />
             </strong>
           </div>
@@ -1356,7 +1527,7 @@ export default function CheckoutScreen({
             whileTap={tap}
             transition={quick}
           >
-            Periksa Pesanan
+            Buat Pesanan Sekarang
           </motion.button>
         </div>
       ) : null}
@@ -1461,7 +1632,7 @@ export default function CheckoutScreen({
                 </dl>
                 {tebusBlocked ? (
                   <p className="form-error" role="alert">
-                    Tambahkan produk belanja biasa senilai minimal {money(TEBUS_MIN_SPEND)} untuk
+                    Tambahkan produk belanja biasa senilai minimal {money(tebusMinSpend)} untuk
                     menggunakan Tebus Murah.
                   </p>
                 ) : null}

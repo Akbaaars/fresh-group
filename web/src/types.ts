@@ -18,5 +18,7 @@ export type Sheet =
   | 'profile'
   | 'vouchers'
   | 'points'
+  | 'membership'
+  | 'missions'
   | 'orderDetail'
   | null;

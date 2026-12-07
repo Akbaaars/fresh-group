@@ -1,9 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, ChevronRight, QrCode, ReceiptText, Store } from 'lucide-react';
-import type { Branch } from '../data/seed';
-import { BRANCHES, MEMBER } from '../data/seed';
-import { firstOf } from '../lib/collections';
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  MessageCircle,
+  QrCode,
+  ReceiptText,
+  Store,
+} from 'lucide-react';
+import type { Branch, Product } from '../data/seed';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
 import type { OrderCancellationRecord, OrderReviewRecord } from '../features/order-detail/schema';
 import type { CourierStatusOverride } from './CourierScreen';
@@ -44,34 +50,21 @@ const PAYMENT_LABELS: Record<string, string> = {
   KASIR: 'Bayar di kasir',
 };
 
-function OrderArt({ variant }: { variant: OrderTab }) {
-  if (variant === 'store') {
-    return (
-      <svg viewBox="0 0 200 130" aria-hidden="true">
-        <rect className="oa-card" x="28" y="18" width="144" height="92" rx="12" />
-        <path className="oa-line" d="M42 42h62M42 58h46M42 74h34" />
-        <rect className="oa-accent" x="116" y="58" width="44" height="42" rx="7" />
-        <path className="oa-accent-line" d="M116 67h44l-4-8h-36Z" />
-        <path className="oa-accent-line" d="M130 100V84h16v16" />
-        <path className="oa-soft" d="M56 96h32" />
-        <circle className="oa-badge" cx="160" cy="32" r="13" />
-        <path className="oa-badge-line" d="M155 32h10M160 27v10" />
-      </svg>
-    );
+function getOrderStageIndex(status: string): number {
+  switch (status) {
+    case 'pending':
+    case 'confirmed':
+      return 0;
+    case 'preparing':
+      return 1;
+    case 'delivering':
+    case 'ready_pickup':
+      return 2;
+    case 'completed':
+      return 3;
+    default:
+      return -1;
   }
-
-  return (
-    <svg viewBox="0 0 200 130" aria-hidden="true">
-      <rect className="oa-card" x="28" y="18" width="144" height="92" rx="12" />
-      <path className="oa-line" d="M42 42h116M42 58h72M42 74h54" />
-      <rect className="oa-accent" x="116" y="62" width="44" height="38" rx="7" />
-      <path className="oa-accent-line" d="M127 62v-6a7 7 0 0 1 14 0v6" />
-      <circle className="oa-dot" cx="138" cy="79" r="4" />
-      <path className="oa-soft" d="M56 96h38" />
-      <circle className="oa-badge" cx="160" cy="32" r="13" />
-      <path className="oa-badge-line" d="M155 32h10M160 27v10" />
-    </svg>
-  );
 }
 
 function itemCount(order: ApiOrder): number {
@@ -80,8 +73,9 @@ function itemCount(order: ApiOrder): number {
 
 interface OrdersScreenProps {
   session: Session | null;
-  branches?: readonly Branch[];
-  activeBranch?: Branch;
+  branches: readonly Branch[];
+  activeBranch: Branch;
+  products?: readonly Product[];
   availability?: Record<string, boolean>;
   customerWhatsapp?: string;
   cancellations?: Record<string, OrderCancellationRecord>;
@@ -99,8 +93,9 @@ interface OrdersScreenProps {
 
 export default function OrdersScreen({
   session,
-  branches = BRANCHES,
-  activeBranch = firstOf(BRANCHES),
+  branches,
+  activeBranch,
+  products = [],
   availability = {},
   customerWhatsapp,
   cancellations = {},
@@ -182,7 +177,7 @@ export default function OrdersScreen({
     <main className="app-main">
       <div className="app-container">
         <div className="shop-head">
-          <p>Lihat status pesanan online dan informasi keanggotaan Anda.</p>
+          <p>Pantau pesanan aplikasi dan arsip struk digital transaksi kasir toko Anda.</p>
         </div>
 
         <div className="shop-tabs" role="tablist" aria-label="Jenis transaksi">
@@ -200,8 +195,8 @@ export default function OrdersScreen({
             {tab === 'app' ? (
               <motion.span className="tab-ind" layoutId="shop-tab-indicator" transition={spring} />
             ) : null}
-            <ReceiptText size={15} aria-hidden="true" />
-            <span>Pesanan Online</span>
+            <ReceiptText size={15} strokeWidth={1.75} aria-hidden="true" />
+            <span>Transaksi di Aplikasi</span>
           </motion.button>
           <motion.button
             id="orders-tab-store"
@@ -217,8 +212,8 @@ export default function OrdersScreen({
             {tab === 'store' ? (
               <motion.span className="tab-ind" layoutId="shop-tab-indicator" transition={spring} />
             ) : null}
-            <Store size={15} aria-hidden="true" />
-            <span>Struk Belanja Toko</span>
+            <Store size={15} strokeWidth={1.75} aria-hidden="true" />
+            <span>Transaksi di Toko</span>
           </motion.button>
         </div>
 
@@ -229,20 +224,23 @@ export default function OrdersScreen({
           hidden={tab !== 'app'}
         >
           {!session ? (
-            <div className="orders-empty">
-              <div className="orders-art">
-                <OrderArt variant="app" />
-              </div>
-              <div className="orders-copy">
-                <h2>Masuk untuk melihat pesanan</h2>
-                <p>
-                  Riwayat pesanan tersimpan di akun member. Masuk dengan nomor WhatsApp yang
-                  terdaftar.
-                </p>
-                <button className="btn-primary" type="button" onClick={onLogin}>
-                  Masuk dengan nomor WhatsApp
-                </button>
-              </div>
+            <div className="fbrand-empty">
+              <img
+                src="/assets/empty/staff-fresh-empty.webp"
+                alt="Masuk untuk melihat transaksi di aplikasi"
+                className="fbrand-empty-img"
+                width={148}
+                height={148}
+                decoding="async"
+              />
+              <h3>Masuk untuk melihat transaksi Anda</h3>
+              <p>
+                Riwayat pesanan tersimpan di akun member. Masuk dengan nomor WhatsApp yang
+                terdaftar.
+              </p>
+              <button className="btn-primary" type="button" onClick={onLogin}>
+                Masuk dengan nomor WhatsApp
+              </button>
             </div>
           ) : loading ? (
             <div className="order-list" role="status" aria-label="Memuat riwayat pesanan">
@@ -271,24 +269,27 @@ export default function OrdersScreen({
                   type="button"
                   onClick={() => setReloadKey((current) => current + 1)}
                 >
-                  Coba lagi
+                  Muat ulang
                 </button>
               </div>
             </div>
           ) : orders.length === 0 ? (
-            <div className="orders-empty">
-              <div className="orders-art">
-                <OrderArt variant="app" />
-              </div>
-              <div className="orders-copy">
-                <h2>Belum ada pesanan</h2>
-                <p>
-                  Pesanan antar dan ambil di toko akan muncul di sini setelah Anda membuat pesanan.
-                </p>
-                <button className="btn-primary" type="button" onClick={onShop}>
-                  Mulai belanja
-                </button>
-              </div>
+            <div className="fbrand-empty">
+              <img
+                src="/assets/empty/staff-fresh-empty.webp"
+                alt="Belum ada transaksi di aplikasi"
+                className="fbrand-empty-img"
+                width={148}
+                height={148}
+                decoding="async"
+              />
+              <h3>Belum ada transaksi di aplikasi</h3>
+              <p>
+                Pesanan antar dan ambil di toko akan muncul di sini setelah Anda membuat pesanan.
+              </p>
+              <button className="btn-primary" type="button" onClick={onShop}>
+                Mulai belanja
+              </button>
             </div>
           ) : (
             <div className="order-list">
@@ -306,6 +307,11 @@ export default function OrdersScreen({
                   : effectiveOrder.order_status;
                 const isActiveStatus =
                   effectiveStatus !== 'completed' && effectiveStatus !== 'cancelled';
+                const stageIndex = getOrderStageIndex(effectiveStatus);
+                const stageLabels =
+                  order.fulfillment_type === 'pickup'
+                    ? (['Diterima', 'Disiapkan', 'Siap Diambil', 'Selesai'] as const)
+                    : (['Diterima', 'Disiapkan', 'Diantar', 'Selesai'] as const);
                 const scheduleText =
                   order.delivery_schedule_type === 'custom' && order.delivery_custom_time
                     ? order.delivery_custom_time
@@ -335,6 +341,37 @@ export default function OrdersScreen({
                       {order.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Antar ke alamat'} ·{' '}
                       {PAYMENT_LABELS[order.payment_method] ?? 'Metode pembayaran'}
                     </p>
+                    {stageIndex >= 0 ? (
+                      <>
+                        <div className="ford-stepper" aria-label="Tahap pelacakan pesanan">
+                          {stageLabels.map((label, idx) => {
+                            const done = idx < stageIndex;
+                            const current = idx === stageIndex;
+                            return (
+                              <div
+                                key={label}
+                                className={`ford-step${done ? ' is-done' : current ? ' is-current' : ''}`}
+                              >
+                                <span className="ford-step-dot" aria-hidden="true">
+                                  {done || current ? (
+                                    <Check size={10} strokeWidth={2.25} />
+                                  ) : (
+                                    idx + 1
+                                  )}
+                                </span>
+                                <span className="ford-step-label">{label}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {isActiveStatus ? (
+                          <p className="ford-wa-note">
+                            <MessageCircle size={12} strokeWidth={1.75} aria-hidden="true" />
+                            <span>Pembaruan status otomatis dikirim ke WhatsApp Anda</span>
+                          </p>
+                        ) : null}
+                      </>
+                    ) : null}
                     <ul className="order-items">
                       {order.items.map((item) => (
                         <li key={item.product_id}>
@@ -384,19 +421,22 @@ export default function OrdersScreen({
           hidden={tab !== 'store'}
         >
           {!session ? (
-            <div className="orders-empty">
-              <div className="orders-art">
-                <OrderArt variant="store" />
-              </div>
-              <div className="orders-copy">
-                <h2>Masuk untuk melihat struk toko</h2>
-                <p>
-                  Struk dari kasir fisik tersimpan di akun member setelah Anda memindai Kartu Kasir.
-                </p>
-                <button className="btn-primary" type="button" onClick={onLogin}>
-                  Masuk dengan nomor WhatsApp
-                </button>
-              </div>
+            <div className="fbrand-empty">
+              <img
+                src="/assets/empty/staff-fresh-empty.webp"
+                alt="Masuk untuk melihat struk toko"
+                className="fbrand-empty-img"
+                width={148}
+                height={148}
+                decoding="async"
+              />
+              <h3>Masuk untuk melihat struk toko</h3>
+              <p>
+                Struk dari kasir fisik tersimpan di akun member setelah Anda memindai Kartu Kasir.
+              </p>
+              <button className="btn-primary" type="button" onClick={onLogin}>
+                Masuk dengan nomor WhatsApp
+              </button>
             </div>
           ) : receiptsLoading ? (
             <div className="order-list" role="status" aria-label="Memuat struk belanja toko">
@@ -421,31 +461,34 @@ export default function OrdersScreen({
                   type="button"
                   onClick={() => setReceiptsReloadKey((current) => current + 1)}
                 >
-                  Coba lagi
+                  Muat ulang
                 </button>
               </div>
             </div>
           ) : receipts.length === 0 ? (
-            <div className="orders-empty">
-              <div className="orders-art">
-                <OrderArt variant="store" />
-              </div>
-              <div className="orders-copy">
-                <h2>Belum ada transaksi di toko</h2>
-                <p>
-                  Tunjukkan Kartu Kasir di kasir fisik. Struk digital akan muncul di sini setelah
-                  transaksi tercatat.
-                </p>
-                <div className="orders-actions">
-                  <button className="btn-primary" type="button" onClick={onOpenMember}>
-                    <QrCode size={15} aria-hidden="true" />
-                    Buka Kartu Kasir
-                  </button>
-                  <button className="text-link" type="button" onClick={onShop}>
-                    Mulai belanja
-                    <ArrowRight size={14} aria-hidden="true" />
-                  </button>
-                </div>
+            <div className="fbrand-empty">
+              <img
+                src="/assets/empty/staff-fresh-empty.webp"
+                alt="Belum ada transaksi di toko"
+                className="fbrand-empty-img"
+                width={148}
+                height={148}
+                decoding="async"
+              />
+              <h3>Belum ada transaksi di toko</h3>
+              <p>
+                Tunjukkan Kartu Kasir di kasir fisik. Struk digital akan tersimpan otomatis di sini
+                setelah transaksi tercatat.
+              </p>
+              <div className="orders-actions">
+                <button className="btn-primary" type="button" onClick={onOpenMember}>
+                  <QrCode size={15} strokeWidth={1.75} aria-hidden="true" />
+                  Buka Kartu Kasir
+                </button>
+                <button className="text-link" type="button" onClick={onShop}>
+                  Mulai belanja
+                  <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                </button>
               </div>
             </div>
           ) : (
@@ -519,8 +562,9 @@ export default function OrdersScreen({
               })()}
               branches={branches}
               activeBranch={activeBranch}
+              products={products}
               availability={availability}
-              customerWhatsapp={customerWhatsapp ?? session?.member.phoneMasked ?? MEMBER.phone}
+              customerWhatsapp={customerWhatsapp ?? session?.member.phoneMasked ?? '-'}
               cancellation={cancellations[selectedOrder.id]}
               review={reviews[selectedOrder.id]}
               onCancelOrder={onCancelOrder}
@@ -536,8 +580,9 @@ export default function OrdersScreen({
               receipt={selectedReceipt}
               branches={branches}
               activeBranch={activeBranch}
+              products={products}
               availability={availability}
-              memberCode={session?.member.memberCode ?? MEMBER.code}
+              memberCode={session?.member.memberCode ?? '-'}
               onReorderItems={onReorderItems}
               onToast={onToast}
               onClose={() => setSelectedReceipt(null)}

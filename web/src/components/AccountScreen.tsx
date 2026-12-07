@@ -1,29 +1,25 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Award,
   ChevronDown,
   ChevronRight,
   CircleHelp,
-  Clock,
-  Coins,
+  FileText,
+  Gift,
   ListChecks,
   LogOut,
   MapPin,
   QrCode,
   ReceiptText,
-  Settings,
   ShieldCheck,
   Store,
-  Ticket,
   UserRound,
 } from 'lucide-react';
-import { MEMBER } from '../data/seed';
-import { dateLabel } from '../lib/format';
 import { quick, smooth, tap } from '../lib/motion';
-import { displayMemberName, memberTierLabel, type SessionMember } from '../lib/session';
+import { type SessionMember } from '../lib/session';
+import { useMemberStore } from '../state/MemberStore';
+import type { Screen } from '../types';
 import AnimatedNumber from './AnimatedNumber';
-import { BentoGrid, BentoTile } from './bento/BentoPrimitives';
 
 interface AccountScreenProps {
   routineCount: number;
@@ -31,7 +27,10 @@ interface AccountScreenProps {
   activeBranchName?: string;
   primaryAddress?: string;
   onOpenAddress: () => void;
+  onOpenBranch?: () => void;
   onOpenProfile?: () => void;
+  onOpenMembership?: () => void;
+  onOpenMissions?: (tab?: 'active' | 'claim' | 'history') => void;
   onOpenMember: () => void;
   onOpenPoints?: () => void;
   onOpenVouchers?: () => void;
@@ -39,9 +38,20 @@ interface AccountScreenProps {
   onOpenShop: () => void;
   onOpenOrders: () => void;
   onOpenStoreReceipts?: () => void;
+  onNavigate?: (screen: Screen) => void;
   onLogin: () => void;
   onLogout: () => void;
 }
+
+const DESKTOP_NAV: ReadonlyArray<{ id: Screen; label: string }> = [
+  { id: 'home', label: 'Beranda' },
+  { id: 'belanja', label: 'Belanja' },
+  { id: 'promo', label: 'Promo' },
+  { id: 'orders', label: 'Pesanan' },
+  { id: 'account', label: 'Akun' },
+];
+
+type InfoPanelKey = 'help' | 'terms' | 'privacy' | null;
 
 export default function AccountScreen({
   routineCount,
@@ -49,7 +59,10 @@ export default function AccountScreen({
   activeBranchName,
   primaryAddress,
   onOpenAddress,
+  onOpenBranch,
   onOpenProfile,
+  onOpenMembership,
+  onOpenMissions,
   onOpenMember,
   onOpenPoints,
   onOpenVouchers,
@@ -57,391 +70,406 @@ export default function AccountScreen({
   onOpenShop,
   onOpenOrders,
   onOpenStoreReceipts,
+  onNavigate,
   onLogin,
   onLogout,
 }: AccountScreenProps) {
-  const [helpOpen, setHelpOpen] = useState(false);
+  const store = useMemberStore();
+  const [openInfo, setOpenInfo] = useState<InfoPanelKey>(null);
 
   const initials = member
-    ? displayMemberName(member.name)
+    ? store.user.fullName
         .split(' ')
         .map((part) => part.charAt(0))
         .join('')
         .slice(0, 2)
     : null;
-  const vouchers = member ? (member.voucherCount ?? 0) : 0;
-  const tierName = memberTierLabel(member?.tier);
-  const tierDisplay = tierName === 'Gold' ? 'Priority Gold' : `${tierName} Member`;
-  const memberSince = member?.memberSince ? dateLabel(member.memberSince) : MEMBER.memberSince;
-  const stampTarget = 4;
-  const stampCount = member ? Math.min(stampTarget, MEMBER.stamp) : 0;
+  const phoneDisplay = store.user.phone.trim();
+  const stampTarget = store.missions.totalStamps;
+  const stampCount = member ? store.missions.completedStamps : 0;
   const stampPct = Math.round((stampCount / stampTarget) * 100);
+  const canClaimMission = member && stampCount >= stampTarget && !store.missions.rewardClaimed;
+
+  const toggleInfo = (key: Exclude<InfoPanelKey, null>) => {
+    setOpenInfo((current) => (current === key ? null : key));
+  };
 
   return (
-    <main className="app-main account-main">
-      <div className="app-container account-container">
-        <section className="account-overview" aria-label="Ringkasan akun">
-          <button
-            className="profile-row"
-            type="button"
-            onClick={member ? (onOpenProfile ?? onOpenMember) : onLogin}
-            aria-label={
-              member
-                ? `Ubah profil ${displayMemberName(member.name)}`
-                : 'Masuk ke akun member Fresh'
-            }
-          >
-            <span className={`avatar-lg${member ? '' : ' avatar-guest'}`} aria-hidden="true">
-              {initials ?? <UserRound size={22} strokeWidth={1.75} />}
-            </span>
-            <span className="profile-id">
-              <strong>{member ? displayMemberName(member.name) : 'Belum masuk'}</strong>
-              <span>
-                {member ? (
-                  <>
-                    {member.phoneMasked} · <span className="mono">{member.memberCode}</span>
-                  </>
-                ) : (
-                  'Masuk dengan nomor WhatsApp untuk menggunakan kartu member.'
-                )}
-              </span>
-            </span>
-            {member ? (
-              <ChevronRight
-                className="profile-chevron"
-                size={21}
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-            ) : (
-              <span className="profile-login">Masuk</span>
-            )}
-          </button>
-
-          <BentoGrid className="account-hub-bento" ariaLabel="Pusat member Fresh Swalayan">
-            {member ? (
-              <BentoTile tone="fresh" highlight sheen className="account-tier-card">
-                <div>
-                  <div className="account-tier-top">
-                    <span className="account-tier-eyebrow">
-                      <Award size={12} strokeWidth={1.75} aria-hidden="true" />
-                      <span>{tierDisplay}</span>
-                    </span>
-                    <span className="account-hub-sub">Sejak {memberSince}</span>
-                  </div>
-                  <h2 className="account-tier-name">{displayMemberName(member.name)}</h2>
-                  <p className="account-tier-code">{member.memberCode}</p>
-                </div>
-
-                <div className="account-tier-foot">
-                  <span className="account-tier-branch">
-                    {activeBranchName ?? 'Cabang aktif Fresh Swalayan'}
-                  </span>
-                  <motion.button
-                    type="button"
-                    className="account-qr-cta"
-                    onClick={onOpenMember}
-                    whileTap={tap}
-                    transition={quick}
-                  >
-                    <QrCode size={15} strokeWidth={1.75} aria-hidden="true" />
-                    <span>QR Member</span>
-                  </motion.button>
-                </div>
-              </BentoTile>
-            ) : (
-              <BentoTile tone="fresh" highlight className="account-tier-card">
-                <div>
-                  <span className="account-tier-eyebrow">
-                    <ShieldCheck size={12} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Member Fresh</span>
-                  </span>
-                  <h2 className="account-tier-name">Belanja lebih hemat dengan kartu member</h2>
-                  <p className="account-hub-sub">
-                    Kumpulkan Fresh Poin, simpan voucher, dan pindai QR di kasir toko.
-                  </p>
-                </div>
-                <div className="account-tier-foot">
-                  <span className="account-tier-branch">Gratis daftar dalam 1 menit</span>
-                  <motion.button
-                    type="button"
-                    className="account-qr-cta"
-                    onClick={onLogin}
-                    whileTap={tap}
-                    transition={quick}
-                  >
-                    <span>Masuk akun</span>
-                  </motion.button>
-                </div>
-              </BentoTile>
-            )}
-
-            <div className="account-hub-grid">
-              <BentoTile
-                tone="brand"
-                highlight
-                className="account-hub-tile"
-                onClick={member ? (onOpenPoints ?? onOpenMember) : onLogin}
-                ariaLabel="Buka riwayat Fresh Poin"
-              >
-                <div className="account-hub-tile-head">
-                  <span className="account-hub-ico account-hub-ico--brand">
-                    <Coins size={15} strokeWidth={1.75} aria-hidden="true" />
-                  </span>
-                  <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
-                </div>
-                <div>
-                  <span className="account-hub-label">Fresh Poin</span>
-                  <div className="account-hub-value bento-mono">
-                    {member ? <AnimatedNumber value={member.points} /> : '0'}
-                  </div>
-                  <span className="account-hub-sub">Dapat ditukar saat checkout</span>
-                </div>
-              </BentoTile>
-
-              <BentoTile
-                tone="subtle"
-                className="account-hub-tile"
-                onClick={member ? onOpenMember : onLogin}
-                ariaLabel="Buka progres misi belanja"
-              >
-                <div className="account-hub-tile-head">
-                  <span className="account-hub-ico">
-                    <Award size={15} strokeWidth={1.75} aria-hidden="true" />
-                  </span>
-                  <span className="account-hub-sub bento-mono">
-                    {stampCount}/{stampTarget}
-                  </span>
-                </div>
-                <div>
-                  <span className="account-hub-label">Misi belanja</span>
-                  <div className="account-hub-value tabular">
-                    {member ? `${stampCount} dari ${stampTarget} stempel` : 'Masuk dulu'}
-                  </div>
-                  <div className="account-mission-bar" aria-hidden="true">
-                    <div className="account-mission-fill" style={{ width: `${stampPct}%` }} />
-                  </div>
-                </div>
-              </BentoTile>
-
-              <BentoTile
-                tone="brand"
-                className="account-hub-tile"
-                onClick={member ? (onOpenVouchers ?? onOpenPromo) : onOpenPromo}
-                ariaLabel="Buka daftar voucher aktif"
-              >
-                <div className="account-hub-tile-head">
-                  <span className="account-hub-ico account-hub-ico--brand">
-                    <Ticket size={15} strokeWidth={1.75} aria-hidden="true" />
-                  </span>
-                  <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
-                </div>
-                <div>
-                  <span className="account-hub-label">Voucher aktif</span>
-                  <div className="account-hub-value tabular">{vouchers} voucher</div>
-                  <span className="account-hub-sub">Siap dipakai hari ini</span>
-                </div>
-              </BentoTile>
-
-              <BentoTile
-                tone="fresh"
-                className="account-hub-tile"
-                onClick={member ? (onOpenStoreReceipts ?? onOpenOrders) : onLogin}
-                ariaLabel="Buka struk belanja toko (E-Receipt)"
-              >
-                <div className="account-hub-tile-head">
-                  <span className="account-hub-ico">
-                    <ReceiptText size={15} strokeWidth={1.75} aria-hidden="true" />
-                  </span>
-                  <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
-                </div>
-                <div>
-                  <span className="account-hub-label">Struk belanja toko</span>
-                  <div className="account-hub-value">E-Receipt</div>
-                  <span className="account-hub-sub">Riwayat belanja di kasir</span>
-                </div>
-              </BentoTile>
-            </div>
-          </BentoGrid>
-        </section>
-
-        <div className="account-grid">
-          <section className="account-section" aria-labelledby="account-shopping-title">
-            <h2 className="account-section-title" id="account-shopping-title">
-              Belanja &amp; pesanan
-            </h2>
-            <div className="menu-list">
-              <button className="menu-row" type="button" onClick={member ? onOpenAddress : onLogin}>
-                <span className="m-ico">
-                  <MapPin size={20} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <span className="m-text">
-                  Alamat pengiriman
-                  <small>
-                    {member
-                      ? (primaryAddress ?? 'Belum ada alamat pengiriman tersimpan')
-                      : 'Masuk untuk mengatur alamat pengiriman'}
-                  </small>
-                </span>
-                <ChevronRight className="m-chev" size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-              <button
-                className="menu-row"
-                type="button"
-                onClick={member ? (onOpenVouchers ?? onOpenPromo) : onOpenPromo}
-              >
-                <span className="m-ico">
-                  <Ticket size={20} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <span className="m-text">
-                  Voucher saya
-                  <small>
-                    {member ? `${vouchers} voucher aktif` : 'Masuk untuk memakai voucher'}
-                  </small>
-                </span>
-                <ChevronRight className="m-chev" size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-              <button className="menu-row" type="button" onClick={member ? onOpenShop : onLogin}>
-                <span className="m-ico">
-                  <ListChecks size={20} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <span className="m-text">
-                  Belanja rutin
-                  <small>
-                    {member
-                      ? `${routineCount} daftar belanja tersimpan`
-                      : 'Masuk untuk mengatur daftar rutin'}
-                  </small>
-                </span>
-                <ChevronRight className="m-chev" size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-              <button className="menu-row" type="button" onClick={member ? onOpenOrders : onLogin}>
-                <span className="m-ico">
-                  <ReceiptText size={20} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <span className="m-text">
-                  Riwayat pesanan
-                  <small>
-                    {member ? 'Transaksi aplikasi & struk toko' : 'Masuk untuk melihat riwayat'}
-                  </small>
-                </span>
-                <ChevronRight className="m-chev" size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
-          </section>
-
-          <section className="account-section" aria-labelledby="account-support-title">
-            <h2 className="account-section-title" id="account-support-title">
-              Akun &amp; bantuan
-            </h2>
-            <div className="menu-list">
-              <button
-                className="menu-row"
-                type="button"
-                aria-expanded={helpOpen}
-                onClick={() => setHelpOpen((current) => !current)}
-              >
-                <span className="m-ico">
-                  <CircleHelp size={20} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <span className="m-text">
-                  Bantuan &amp; garansi
-                  <small>Garansi produk segar, pengiriman, dan layanan cabang</small>
-                </span>
-                {helpOpen ? (
-                  <ChevronDown className="m-chev" size={18} strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <ChevronRight
-                    className="m-chev"
-                    size={18}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-
-              <button
-                className="menu-row"
-                type="button"
-                onClick={member ? (onOpenProfile ?? onOpenMember) : onLogin}
-              >
-                <span className="m-ico">
-                  <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <span className="m-text">
-                  Pengaturan akun
-                  <small>Profil, nomor WhatsApp, dan data member Anda</small>
-                </span>
-                <ChevronRight className="m-chev" size={18} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-              {member ? (
-                <button className="menu-row menu-danger" type="button" onClick={onLogout}>
-                  <span className="m-ico">
-                    <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
-                  </span>
-                  <span className="m-text">
-                    Keluar
-                    <small>Akhiri sesi di perangkat ini</small>
-                  </span>
-                  <ChevronRight
-                    className="m-chev"
-                    size={18}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </button>
-              ) : null}
-            </div>
-
-            <AnimatePresence initial={false}>
-              {helpOpen ? (
-                <motion.div
-                  className="account-help-panel"
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={smooth}
+    <main className="facc-main">
+      {/* Sticky Brand-Green Header (Anti Double-Boxed) */}
+      <header className="facc-sticky-header">
+        <div className="floy-container facc-sticky-row">
+          <h1>Akun</h1>
+          {onNavigate ? (
+            <nav className="fstage-desktop-nav" aria-label="Navigasi utama">
+              {DESKTOP_NAV.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={item.id === 'account' ? 'is-active' : ''}
+                  aria-current={item.id === 'account' ? 'page' : undefined}
+                  onClick={() => onNavigate(item.id)}
                 >
-                  <div className="account-help-item">
-                    <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-                    <span>
-                      <strong>Garansi segar 100%:</strong> Sayur, buah, atau produk rusak saat
-                      diterima akan diganti baru di hari yang sama.
-                    </span>
-                  </div>
-                  <div className="account-help-item">
-                    <Clock size={16} strokeWidth={1.75} aria-hidden="true" />
-                    <span>
-                      <strong>Pengantaran &amp; ambil di toko:</strong> Pesanan disiapkan dalam
-                      30–60 menit selama jam operasional cabang.
-                    </span>
-                  </div>
-                  <div className="account-help-item">
-                    <Store size={16} strokeWidth={1.75} aria-hidden="true" />
-                    <span>
-                      <strong>Layanan cabang:</strong> Tunjukkan nomor pesanan atau QR Member Anda
-                      kepada petugas layanan pelanggan di{' '}
-                      {activeBranchName ?? 'cabang Fresh Swalayan terdekat'}.
-                    </span>
-                  </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+          ) : null}
+        </div>
+      </header>
 
-            <div className="assurance">
-              <span className="assurance-ico">
-                <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+      {/* Seamless Green-to-White Stage */}
+      <section className="facc-stage" aria-label="Profil member dan ringkasan loyalitas">
+        <div className="floy-hero-texture stage-wave-texture" aria-hidden="true" />
+        <div className="floy-container">
+          <div className="facc-profile-card">
+            {/* Single Member Identity Row (Zero Name Duplication, Zero Stray Dots) */}
+            <button
+              type="button"
+              className="facc-identity-btn"
+              onClick={member ? (onOpenProfile ?? onOpenMember) : onLogin}
+              aria-label={member ? `Buka profil ${store.user.fullName}` : 'Masuk ke akun member'}
+            >
+              <span className="facc-identity-left">
+                <span className="facc-avatar" aria-hidden="true">
+                  {initials ?? <UserRound size={20} strokeWidth={1.75} />}
+                </span>
+                <span className="facc-identity-copy">
+                  <strong>{member ? store.user.fullName : 'Masuk ke akun member'}</strong>
+                  {member && phoneDisplay ? (
+                    <span className="tabular-num">{phoneDisplay}</span>
+                  ) : !member ? (
+                    <span>Kumpulkan Fresh Poin dan simpan voucher belanja</span>
+                  ) : null}
+                </span>
               </span>
-              <div>
-                <strong>Garansi segar hari ini</strong>
-                <p>
-                  Produk segar diganti baru jika tidak memenuhi standar. Berlaku di semua cabang.
-                </p>
+              <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            {/* Tier Card with .stage-wave-texture + tier-gold.webp + QR Member CTA */}
+            <div className="facc-tier-card">
+              <div className="floy-hero-texture stage-wave-texture" aria-hidden="true" />
+              <div className="facc-tier-inner">
+                <button
+                  type="button"
+                  className="facc-tier-left"
+                  onClick={member ? (onOpenMembership ?? onOpenMember) : onLogin}
+                  aria-label={`Lihat keuntungan ${store.user.tierLabel}`}
+                >
+                  <img
+                    className="facc-tier-mascot"
+                    src={store.user.tierMascotSrc}
+                    alt=""
+                    width={42}
+                    height={42}
+                    loading="eager"
+                  />
+                  <span className="facc-tier-meta">
+                    <span className="facc-tier-label">
+                      <span>{store.user.tierLabel}</span>
+                      <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <span className="facc-tier-sub tabular-num">
+                      {store.user.xp.toLocaleString('id-ID')} XP · Lihat keuntungan grade
+                    </span>
+                  </span>
+                </button>
+
+                <motion.button
+                  type="button"
+                  className="facc-qr-btn"
+                  onClick={member ? onOpenMember : onLogin}
+                  whileTap={tap}
+                  transition={quick}
+                >
+                  <QrCode size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>QR Member</span>
+                </motion.button>
               </div>
             </div>
-          </section>
+
+            {/* 4-Metric Strip 100% Synced with Beranda via MemberStore */}
+            <div className="facc-metrics" aria-label="Pintasan metrik loyalitas">
+              <button
+                type="button"
+                className="facc-metric-btn"
+                onClick={member ? (onOpenPoints ?? onOpenMember) : onLogin}
+              >
+                <span className="facc-metric-val facc-metric-val--loyalty tabular-num">
+                  {member ? <AnimatedNumber value={store.pointsBalance} /> : '0'}
+                </span>
+                <span className="facc-metric-lbl">Fresh Poin</span>
+              </button>
+
+              <button
+                type="button"
+                className="facc-metric-btn"
+                onClick={member ? (onOpenVouchers ?? onOpenPromo) : onOpenPromo}
+              >
+                <span className="facc-metric-val tabular-num">{store.voucherCount}</span>
+                <span className="facc-metric-lbl">Voucher</span>
+              </button>
+
+              <button
+                type="button"
+                className="facc-metric-btn"
+                onClick={member ? () => onOpenMissions?.('claim') : onLogin}
+              >
+                <span className="facc-metric-val facc-metric-val--fresh tabular-num">
+                  {stampCount}/{stampTarget}
+                </span>
+                <span className="facc-metric-lbl">Misi</span>
+              </button>
+
+              <button
+                type="button"
+                className="facc-metric-btn"
+                onClick={member ? (onOpenStoreReceipts ?? onOpenOrders) : onLogin}
+              >
+                <span className="facc-metric-val tabular-num">{store.storeReceiptsCount}</span>
+                <span className="facc-metric-lbl">Struk</span>
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* Misi Belanja Banner Block (AST-14: mission-banner-bg.webp) */}
+      <section className="floy-container facc-mission-wrap" aria-label="Misi Belanja">
+        <div className="facc-mission-banner">
+          <div className="facc-mission-scrim" aria-hidden="true" />
+          <div className="facc-mission-content">
+            <div className="facc-mission-copy">
+              <span className="facc-mission-kicker">Misi Belanja</span>
+              <h2>
+                {canClaimMission
+                  ? 'Hadiah 4/4 stempel siap diklaim'
+                  : store.missions.rewardClaimed
+                    ? 'Hadiah periode ini sudah diklaim'
+                    : 'Kumpulkan stempel belanja bulanan'}
+              </h2>
+              <p className="tabular-num">
+                {stampCount} dari {stampTarget} stempel · Bonus +
+                {store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin
+              </p>
+              <div className="facc-mission-bar" aria-hidden="true">
+                <div className="facc-mission-fill" style={{ width: `${stampPct}%` }} />
+              </div>
+            </div>
+
+            <motion.button
+              type="button"
+              className={`facc-mission-cta${canClaimMission ? '' : ' facc-mission-cta--done'}`}
+              onClick={
+                member ? () => onOpenMissions?.(canClaimMission ? 'claim' : 'active') : onLogin
+              }
+              whileTap={tap}
+              transition={quick}
+            >
+              <Gift size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span>{canClaimMission ? 'Klaim Hadiah' : 'Lihat Misi'}</span>
+            </motion.button>
+          </div>
+        </div>
+      </section>
+
+      <div className="facc-gutter" aria-hidden="true" />
+
+      {/* Section 1: Belanja & Alamat */}
+      <section className="facc-menu-group" aria-labelledby="facc-group-shop">
+        <div className="floy-container">
+          <h2 id="facc-group-shop" className="facc-group-title">
+            Belanja &amp; Alamat
+          </h2>
+          <div className="facc-menu-list">
+            <button
+              type="button"
+              className="facc-menu-row"
+              onClick={member ? onOpenAddress : onLogin}
+            >
+              <span className="facc-menu-ico">
+                <MapPin size={17} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="facc-menu-text">
+                <strong>Alamat Pengiriman</strong>
+                <small>{primaryAddress ?? 'Atur alamat rumah atau kantor untuk pengantaran'}</small>
+              </span>
+              <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            <button type="button" className="facc-menu-row" onClick={onOpenBranch ?? onOpenShop}>
+              <span className="facc-menu-ico">
+                <Store size={17} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="facc-menu-text">
+                <strong>Daftar Cabang Fresh</strong>
+                <small>{activeBranchName ?? 'Pilih gerai terdekat di kota Anda'}</small>
+              </span>
+              <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              className="facc-menu-row"
+              onClick={member ? (onOpenStoreReceipts ?? onOpenOrders) : onLogin}
+            >
+              <span className="facc-menu-ico">
+                <ReceiptText size={17} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="facc-menu-text">
+                <strong>Struk Belanja Toko (E-Receipt)</strong>
+                <small className="tabular-num">{store.storeReceiptsCount} arsip struk kasir</small>
+              </span>
+              <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            <button type="button" className="facc-menu-row" onClick={member ? onOpenShop : onLogin}>
+              <span className="facc-menu-ico">
+                <ListChecks size={17} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="facc-menu-text">
+                <strong>Belanja Rutin</strong>
+                <small className="tabular-num">{routineCount} daftar belanja tersimpan</small>
+              </span>
+              <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div className="facc-gutter" aria-hidden="true" />
+
+      {/* Section 2: Bantuan & Informasi */}
+      <section className="facc-menu-group" aria-labelledby="facc-group-info">
+        <div className="floy-container">
+          <h2 id="facc-group-info" className="facc-group-title">
+            Bantuan &amp; Informasi
+          </h2>
+          <div className="facc-menu-list">
+            <button
+              type="button"
+              className="facc-menu-row"
+              aria-expanded={openInfo === 'help'}
+              onClick={() => toggleInfo('help')}
+            >
+              <span className="facc-menu-ico">
+                <CircleHelp size={17} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="facc-menu-text">
+                <strong>Pusat Bantuan</strong>
+                <small>Garansi produk segar, pengiriman, dan layanan cabang</small>
+              </span>
+              {openInfo === 'help' ? (
+                <ChevronDown size={17} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="facc-menu-row"
+              aria-expanded={openInfo === 'terms'}
+              onClick={() => toggleInfo('terms')}
+            >
+              <span className="facc-menu-ico">
+                <FileText size={17} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="facc-menu-text">
+                <strong>Syarat &amp; Ketentuan</strong>
+                <small>Aturan poin, voucher, dan pengantaran pesanan</small>
+              </span>
+              {openInfo === 'terms' ? (
+                <ChevronDown size={17} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="facc-menu-row"
+              aria-expanded={openInfo === 'privacy'}
+              onClick={() => toggleInfo('privacy')}
+            >
+              <span className="facc-menu-ico">
+                <ShieldCheck size={17} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="facc-menu-text">
+                <strong>Kebijakan Privasi</strong>
+                <small>Perlindungan data nomor ponsel dan riwayat belanja Anda</small>
+              </span>
+              {openInfo === 'privacy' ? (
+                <ChevronDown size={17} strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          <AnimatePresence initial={false}>
+            {openInfo ? (
+              <motion.div
+                key={openInfo}
+                className="facc-info-drawer"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={smooth}
+              >
+                {openInfo === 'help' ? (
+                  <>
+                    <div>
+                      <strong>Garansi segar 100%:</strong> Sayur, buah, atau produk dingin yang
+                      tidak prima saat diterima diganti baru di hari yang sama.
+                    </div>
+                    <div>
+                      <strong>Pengantaran &amp; ambil di toko:</strong> Pesanan disiapkan dalam
+                      30–60 menit selama jam operasional gerai {activeBranchName ?? 'terdekat'}.
+                    </div>
+                  </>
+                ) : openInfo === 'terms' ? (
+                  <div>
+                    Fresh Poin bernilai setara Rp 1 per poin dan dapat ditukarkan menjadi voucher
+                    atau potongan belanja langsung. Voucher hanya berlaku sesuai minimal belanja dan
+                    cabang aktif yang dipilih.
+                  </div>
+                ) : (
+                  <div>
+                    Data profil, alamat pengiriman, dan riwayat pesanan Anda hanya digunakan untuk
+                    memproses transaksi, pemberitahuan pesanan, dan pencatatan poin keanggotaan
+                    Fresh Swalayan.
+                  </div>
+                )}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
+      </section>
+
+      <div className="facc-gutter" aria-hidden="true" />
+
+      {/* Section 3: Sesi */}
+      {member ? (
+        <section className="facc-menu-group" aria-label="Sesi akun">
+          <div className="floy-container">
+            <button
+              type="button"
+              className="facc-menu-row facc-menu-row--danger"
+              onClick={onLogout}
+            >
+              <span className="facc-menu-ico">
+                <LogOut size={17} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="facc-menu-text">
+                <strong>Keluar</strong>
+                <small>Akhiri sesi akun pada perangkat ini</small>
+              </span>
+              <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }

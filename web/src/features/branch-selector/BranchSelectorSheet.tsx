@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Clock, LocateFixed, MapPin, Search, X } from 'lucide-react';
+import { Check, Clock, LocateFixed, Lock, MapPin, Search, Trash2, X } from 'lucide-react';
 import DraggableBottomSheet, {
   SheetDescription,
   SheetTitle,
@@ -28,9 +28,11 @@ interface BranchSelectorSheetProps {
   activeBranch: Branch;
   userCoords: Coordinates | null;
   primaryAddressCity?: string;
+  cartCount?: number;
   conflictOverlay?: ReactNode;
   onUserCoordsChange: (coords: Coordinates | null) => void;
   onSelectBranch: (branch: Branch) => void;
+  onClearCart?: () => void;
   onClose: () => void;
 }
 
@@ -40,20 +42,24 @@ type GeoState =
   | { kind: 'ok'; name: string; km: number }
   | { kind: 'error'; message: string };
 
-const ALL_CITIES_CHIP = 'Semua Kota';
+const ALL_CITIES_CHIP = 'Semua';
 
 export default function BranchSelectorSheet({
   branches,
   activeBranch,
   userCoords,
   primaryAddressCity,
+  cartCount = 0,
   conflictOverlay,
   onUserCoordsChange,
   onSelectBranch,
+  onClearCart,
   onClose,
 }: BranchSelectorSheetProps) {
   const [city, setCity] = useState<string>(ALL_CITIES_CHIP);
   const [query, setQuery] = useState('');
+  const [lockNotice, setLockNotice] = useState<string | null>(null);
+  const isBranchLocked = cartCount > 0 && Boolean(onClearCart);
   const [geo, setGeo] = useState<GeoState>(() => {
     if (!userCoords) return { kind: 'idle' };
     const ranked = sortBranchesByDistance(branches, userCoords, activeBranch.id, new Date(), true);
@@ -182,6 +188,37 @@ export default function BranchSelectorSheet({
       </div>
 
       <div className="sheet-body feature-sheet-body">
+        {isBranchLocked ? (
+          <div className="fbranch-lock-banner" role="status">
+            <div className="fbranch-lock-top">
+              <span className="fbranch-lock-ico" aria-hidden="true">
+                <Lock size={15} strokeWidth={1.75} />
+              </span>
+              <div className="fbranch-lock-copy">
+                <strong>
+                  Cabang terkunci selama keranjang berisi{' '}
+                  <span className="tabular-num">{cartCount}</span> produk
+                </strong>
+                <p>
+                  {lockNotice ??
+                    'Harga dan stok mengikuti gerai aktif. Kosongkan keranjang terlebih dahulu jika Anda ingin pindah gerai.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="fbranch-lock-btn"
+              onClick={() => {
+                onClearCart?.();
+                setLockNotice(null);
+              }}
+            >
+              <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
+              <span>Kosongkan keranjang &amp; ganti cabang</span>
+            </button>
+          </div>
+        ) : null}
+
         <div
           className={`loc-geo feature-branch-geo${geo.kind === 'ok' ? ' is-ok' : geo.kind === 'error' ? ' is-error' : ''}`}
         >
@@ -202,8 +239,8 @@ export default function BranchSelectorSheet({
               {geo.kind === 'loading'
                 ? 'Mencari gerai terdekat…'
                 : geo.kind === 'ok'
-                  ? 'Perbarui Lokasi Terdekat'
-                  : 'Gunakan Lokasi Terdekat'}
+                  ? 'Perbarui lokasi terdekat'
+                  : 'Gunakan lokasi terdekat'}
             </span>
           </motion.button>
           <p className="loc-geo-note" role="status">
@@ -259,7 +296,7 @@ export default function BranchSelectorSheet({
           <div className="feature-empty-box">
             <MapPin size={20} strokeWidth={1.75} aria-hidden="true" />
             <strong>Gerai tidak ditemukan</strong>
-            <p>Coba kata kunci lain atau tampilkan semua kota untuk melihat 9 gerai kami.</p>
+            <p>Coba kata kunci lain atau pilih Semua untuk melihat 9 gerai resmi kami.</p>
             <button
               type="button"
               className="feature-btn-ghost"
@@ -276,18 +313,31 @@ export default function BranchSelectorSheet({
             {visibleEntries.map((entry) => {
               const { branch: item, distanceLabel, isNearest, status } = entry;
               const active = item.id === activeBranch.id;
+              const lockedOther = isBranchLocked && !active;
               return (
                 <motion.button
                   key={item.id}
                   type="button"
-                  className={`branch-card feature-branch-card${active ? ' is-active' : ''}`}
+                  className={`branch-card feature-branch-card${active ? ' is-active' : ''}${lockedOther ? ' is-locked-other' : ''}`}
                   aria-pressed={active}
-                  onClick={() => onSelectBranch(item)}
+                  onClick={() => {
+                    if (lockedOther) {
+                      setLockNotice(
+                        `Untuk pindah ke ${item.name}, kosongkan ${cartCount} produk di keranjang Anda terlebih dahulu.`,
+                      );
+                      return;
+                    }
+                    onSelectBranch(item);
+                  }}
                   whileTap={{ scale: 0.985 }}
                   transition={quick}
                 >
                   <span className="b-ico">
-                    <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                    {lockedOther ? (
+                      <Lock size={14} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                    )}
                   </span>
                   <span className="b-info">
                     <span className="b-title">
@@ -306,10 +356,11 @@ export default function BranchSelectorSheet({
                       </span>
                       <span>{status.detailText}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="tabular feature-branch-dist">{distanceLabel}</span>
+                      <span className="tabular-num feature-branch-dist">{distanceLabel}</span>
                     </span>
                     <small className="b-meta">
-                      Gratis ongkir mulai <span className="tabular">{money(item.freeShip)}</span>
+                      Gratis ongkir mulai{' '}
+                      <span className="tabular-num">{money(item.freeShip)}</span>
                     </small>
                   </span>
                   {active ? (

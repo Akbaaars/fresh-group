@@ -1,5 +1,6 @@
-import type { Branch } from '../data/seed';
-import type { ApiBranch } from './api';
+import { PRODUCT_CATEGORIES } from '../data/product-catalog';
+import type { Branch, Product } from '../data/seed';
+import type { ApiBranch, ApiCatalogItem, ApiTebusMurahItem } from './api';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,6 +55,67 @@ const LEGACY_SKU_API_IDS: Record<string, string> = {
   'FG-SYR-001': PRODUCT_API_IDS.sayur,
 };
 
+const CATEGORY_SHORT_LABELS: Record<string, string> = {
+  Sembako: 'Sembako',
+  Makanan: 'Makanan',
+  'Susu & Minum': 'Susu & Minum',
+  'Susu & Minuman': 'Susu & Minum',
+  'Buah Segar': 'Buah Segar',
+  Sayuran: 'Sayuran',
+  'Perawatan Diri': 'Perawatan',
+  'Rumah Tangga': 'Rumah Tangga',
+};
+
+const KNOWN_BRANDS: readonly string[] = [
+  'Frisian Flag',
+  'Topi Koki',
+  'Sania',
+  'Bimoli',
+  'Vipco',
+  'Gulaku',
+  'Indomie',
+  'Mie Sedaap',
+  'Roma',
+  'Tango',
+  'Ultra Milk',
+  'Bear Brand',
+  'Kapal Api',
+  'Teh Botol',
+  'Aqua',
+  'Lifebuoy',
+  'Pepsodent',
+  'Sunsilk',
+  'Rinso',
+  'Sunlight',
+  'Molto',
+  'So Klin',
+  'Wipol',
+  'ABC',
+  'Bango',
+  'Royco',
+  'Masako',
+  'Blue Band',
+  'Kraft',
+  'Nestle',
+];
+
+function inferBrandFromName(name: string): string {
+  const lower = name.toLowerCase();
+  for (const brand of KNOWN_BRANDS) {
+    if (lower.includes(brand.toLowerCase())) {
+      return brand;
+    }
+  }
+  const firstToken = name.trim().split(/\s+/)[0];
+  return firstToken && firstToken.length > 1 ? firstToken : 'Fresh Swalayan';
+}
+
+function normalizeCategoryName(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed === 'Susu & Minuman') return 'Susu & Minum';
+  return trimmed || 'Sembako';
+}
+
 function apiIdForSku(sku: string): string | null {
   const match = /^FG-([A-Z]{3})-(\d{3})$/.exec(sku);
   const prefix = match?.[1];
@@ -100,6 +162,38 @@ export function branchFromApi(api: ApiBranch): Branch {
   };
 }
 
+export function productFromApi(item: ApiCatalogItem, tebusOverride?: ApiTebusMurahItem): Product {
+  const cat = normalizeCategoryName(item.category);
+  const categoryMeta =
+    PRODUCT_CATEGORIES.find((entry) => entry.name === cat || entry.label === cat) ??
+    PRODUCT_CATEGORIES[0];
+  const effectivePrice = tebusOverride ? tebusOverride.special_price : item.price;
+  const basePrice = Math.max(item.base_price, effectivePrice);
+  const isPromo = effectivePrice < basePrice;
+
+  return {
+    id: item.product_id,
+    sku: item.sku,
+    slug: item.slug,
+    barcode: item.barcode ?? undefined,
+    name: item.name,
+    brand: inferBrandFromName(item.name),
+    cat,
+    catLabel: CATEGORY_SHORT_LABELS[cat] ?? categoryMeta.label,
+    categoryCode: categoryMeta.code,
+    department: categoryMeta.department,
+    subCategory: cat,
+    unit: item.unit,
+    price: effectivePrice,
+    base: basePrice,
+    img: item.image_url,
+    description: item.description,
+    soldOut: !item.is_available || item.stock_qty <= 0,
+    jsm: isPromo && !item.is_tebus_murah,
+    points: Math.max(1, Math.floor(effectivePrice / 1000)),
+  };
+}
+
 export function resolveBranchById(
   branches: readonly Branch[],
   savedId: string | null,
@@ -115,14 +209,16 @@ export function resolveBranchById(
 }
 
 export function productApiId(productId: string): string {
+  if (UUID_PATTERN.test(productId)) return productId;
   const directId = Object.entries(PRODUCT_API_IDS).find(([slug]) => slug === productId)?.[1];
   const id = LEGACY_SKU_API_IDS[productId] ?? directId ?? apiIdForSku(productId);
   if (!id) throw new Error(`Produk ${productId} belum dipetakan ke API.`);
   return id;
 }
 
-/** Kebalikan dari productApiId; null bila produk tidak dikenal di katalog web. */
+/** Kebalikan dari productApiId; mengembalikan UUID langsung bila produk sudah berbasis UUID API. */
 export function productSlug(apiId: string): string | null {
+  if (UUID_PATTERN.test(apiId)) return apiId;
   const entry = Object.entries(PRODUCT_API_IDS).find(([, id]) => id === apiId);
   if (entry) return entry[0];
   if (!/^44444444-4444-4444-8444-\d{12}$/.test(apiId)) return null;

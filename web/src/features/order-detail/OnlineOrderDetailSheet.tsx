@@ -19,7 +19,7 @@ import DraggableBottomSheet, {
   SheetDescription,
   SheetTitle,
 } from '../../components/DraggableBottomSheet';
-import type { Branch } from '../../data/seed';
+import type { Branch, Product } from '../../data/seed';
 import type { ApiOrder } from '../../lib/api';
 import { money } from '../../lib/format';
 import { quick, spring, tap } from '../../lib/motion';
@@ -39,6 +39,7 @@ interface OnlineOrderDetailSheetProps {
   order: ApiOrder;
   branches: readonly Branch[];
   activeBranch: Branch;
+  products?: readonly Product[];
   availability: Record<string, boolean>;
   customerWhatsapp: string;
   cancellation?: OrderCancellationRecord;
@@ -69,6 +70,7 @@ export default function OnlineOrderDetailSheet({
   order,
   branches,
   activeBranch,
+  products = [],
   availability,
   customerWhatsapp,
   cancellation,
@@ -172,7 +174,7 @@ export default function OnlineOrderDetailSheet({
     const unavailableNames: string[] = [];
 
     for (const item of order.items) {
-      const product = resolveCatalogProduct(item.product_id, item.name);
+      const product = resolveCatalogProduct(item.product_id, products, item.name);
       if (!product || availability[product.id] === false) {
         unavailableNames.push(item.name);
         continue;
@@ -522,7 +524,7 @@ export default function OnlineOrderDetailSheet({
           </h3>
           <div className="feature-order-items">
             {order.items.map((item) => {
-              const catalogMatch = resolveCatalogProduct(item.product_id, item.name);
+              const catalogMatch = resolveCatalogProduct(item.product_id, products, item.name);
               return (
                 <article key={`${item.product_id}-${item.name}`} className="feature-order-item">
                   {catalogMatch ? (

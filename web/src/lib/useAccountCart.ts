@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, fetchCart, saveCart, type CartItemPayload } from './api';
-import { productApiId, productSlug } from './mapping';
+import { productApiId } from './mapping';
 
 function serialize(cart: Record<string, number>, branchId?: string | null): string {
   const parts = Object.entries(cart)
@@ -20,9 +20,8 @@ function toPayload(cart: Record<string, number>): CartItemPayload[] {
 function cartFromApi(items: CartItemPayload[]): Record<string, number> {
   const cart: Record<string, number> = {};
   for (const item of items) {
-    const slug = productSlug(item.product_id);
-    if (!slug) continue;
-    cart[slug] = (cart[slug] ?? 0) + item.qty;
+    if (!item.product_id || item.qty <= 0) continue;
+    cart[item.product_id] = (cart[item.product_id] ?? 0) + item.qty;
   }
   return cart;
 }

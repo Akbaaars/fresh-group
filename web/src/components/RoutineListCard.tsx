@@ -1,16 +1,22 @@
 import { useState } from 'react';
 import { Bookmark, CalendarDays, ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
-import type { RoutineList } from '../data/seed';
-import { PRODUCTS, ROUTINE_CADENCES } from '../data/seed';
+import type { Product, RoutineList } from '../data/seed';
+import { ROUTINE_CADENCES } from '../data/seed';
 import { money } from '../lib/format';
 
 interface RoutineListCardProps {
   list: RoutineList;
+  products: readonly Product[];
   onAddMany: (items: Array<{ id: string; qty: number }>) => void;
   onToast: (message: string) => void;
 }
 
-export default function RoutineListCard({ list, onAddMany, onToast }: RoutineListCardProps) {
+export default function RoutineListCard({
+  list,
+  products,
+  onAddMany,
+  onToast,
+}: RoutineListCardProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Record<string, boolean>>(() =>
     list.items.reduce<Record<string, boolean>>((state, item) => {
@@ -26,7 +32,9 @@ export default function RoutineListCard({ list, onAddMany, onToast }: RoutineLis
   );
 
   const entries = list.items.flatMap((item) => {
-    const product = PRODUCTS.find((candidate) => candidate.id === item.productId);
+    const product = products.find(
+      (candidate) => candidate.id === item.productId || candidate.sku === item.productId,
+    );
     return product ? [{ ...item, product }] : [];
   });
   const cadence = ROUTINE_CADENCES.find((option) => option.id === list.cadence);
@@ -67,7 +75,8 @@ export default function RoutineListCard({ list, onAddMany, onToast }: RoutineLis
     }));
 
   const addAll = () => {
-    onAddMany(list.items.map((item) => ({ id: item.productId, qty: item.qty })));
+    if (entries.length === 0) return;
+    onAddMany(entries.map((entry) => ({ id: entry.product.id, qty: entry.qty })));
     onToast(`${list.name}: ${totalQty} item ditambahkan.`);
   };
 
@@ -75,7 +84,7 @@ export default function RoutineListCard({ list, onAddMany, onToast }: RoutineLis
     if (selectedEntries.length === 0) return;
     onAddMany(
       selectedEntries.map((entry) => ({
-        id: entry.productId,
+        id: entry.product.id,
         qty: quantities[entry.productId] ?? entry.qty,
       })),
     );

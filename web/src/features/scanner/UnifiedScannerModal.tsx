@@ -9,15 +9,11 @@ import DraggableBottomSheet, {
   SheetTitle,
 } from '../../components/DraggableBottomSheet';
 import type { Branch, Product } from '../../data/seed';
-import { LOGO_IMAGE, PRODUCTS } from '../../data/seed';
+import { LOGO_IMAGE } from '../../data/seed';
 import { money } from '../../lib/format';
 import { quick, spring, tap } from '../../lib/motion';
-import {
-  displayMemberName,
-  memberTierLabel,
-  normalizeMemberTier,
-  type SessionMember,
-} from '../../lib/session';
+import { normalizeMemberTier, type SessionMember } from '../../lib/session';
+import { useMemberStore } from '../../state/MemberStore';
 
 export type ScannerTab = 'price' | 'member';
 
@@ -36,7 +32,7 @@ interface UnifiedScannerModalProps {
 export default function UnifiedScannerModal({
   initialTab = 'price',
   branch,
-  products = PRODUCTS,
+  products = [],
   availability,
   member,
   onAdd,
@@ -44,6 +40,7 @@ export default function UnifiedScannerModal({
   onToast,
   onClose,
 }: UnifiedScannerModalProps) {
+  const memberStore = useMemberStore();
   const [tab, setTab] = useState<ScannerTab>(initialTab);
   const [code, setCode] = useState('');
   const [addedId, setAddedId] = useState<string | null>(null);
@@ -61,8 +58,11 @@ export default function UnifiedScannerModal({
   const soldOut = matched ? availability[matched.id] === false : false;
 
   const tierCode = normalizeMemberTier(member?.tier);
-  const tierLabel =
-    tierCode === 'GOLD' ? 'PRIORITY GOLD' : memberTierLabel(member?.tier).toUpperCase();
+  const syncedMemberName = memberStore.user.fullName;
+  const syncedMemberCode = memberStore.user.memberCode;
+  const syncedTierLabel = memberStore.user.tierLabel.toUpperCase();
+  const syncedPoints = memberStore.pointsBalance;
+  const syncedVoucherCount = memberStore.voucherCount;
 
   useEffect(() => {
     if (!copiedMemberCode) return;
@@ -84,13 +84,12 @@ export default function UnifiedScannerModal({
   };
 
   const copyMemberCode = async () => {
-    if (!member) return;
     try {
-      await navigator.clipboard.writeText(member.memberCode);
+      await navigator.clipboard.writeText(syncedMemberCode);
       setCopiedMemberCode(true);
-      onToast(`Nomor member ${member.memberCode} disalin.`);
+      onToast(`Nomor member ${syncedMemberCode} disalin.`);
     } catch {
-      onToast(`Nomor member Anda: ${member.memberCode}`);
+      onToast(`Nomor member Anda: ${syncedMemberCode}`);
     }
   };
 
@@ -305,15 +304,23 @@ export default function UnifiedScannerModal({
                   <span>Kartu Member Kasir</span>
                 </div>
                 <span
-                  className={`kasir-level ${tierCode === 'SILVER' ? 'kasir-level--silver' : 'kasir-level--gold'}`}
+                  className={`kasir-level fqr-tier-badge ${tierCode === 'SILVER' ? 'kasir-level--silver' : 'kasir-level--gold'}`}
                 >
-                  {tierLabel}
+                  <img
+                    src={memberStore.user.tierMascotSrc}
+                    alt=""
+                    className="fqr-tier-mascot"
+                    width={18}
+                    height={18}
+                    decoding="async"
+                  />
+                  <span>{syncedTierLabel}</span>
                 </span>
               </div>
               <div className="kasir-body">
-                <p className="kasir-name">{displayMemberName(member.name)}</p>
+                <p className="kasir-name">{syncedMemberName}</p>
                 <div className="feature-member-code-row">
-                  <span className="kasir-code mono">{member.memberCode}</span>
+                  <span className="kasir-code mono">{syncedMemberCode}</span>
                   <button type="button" className="feature-copy-code-btn" onClick={copyMemberCode}>
                     {copiedMemberCode ? (
                       <>
@@ -331,17 +338,17 @@ export default function UnifiedScannerModal({
                 <div className="kasir-scan">
                   <div className="kasir-qr">
                     <QRCodeSVG
-                      value={member.memberCode}
+                      value={syncedMemberCode}
                       size={148}
                       level="M"
                       marginSize={0}
                       bgColor="var(--surface)"
                       fgColor="var(--text)"
                       role="img"
-                      aria-label={`QR member ${member.memberCode}`}
+                      aria-label={`QR member ${syncedMemberCode}`}
                     />
                   </div>
-                  <Barcode value={member.memberCode} />
+                  <Barcode value={syncedMemberCode} />
                 </div>
                 <p className="kasir-scan-hint">
                   Tingkatkan kecerahan layar perangkat Anda saat kartu dipindai di kasir toko fisik.
@@ -349,13 +356,13 @@ export default function UnifiedScannerModal({
                 <div className="kasir-stats">
                   <div>
                     <span>Fresh Poin</span>
-                    <strong className="tabular">
-                      <AnimatedNumber value={member.points} />
+                    <strong className="tabular-num">
+                      <AnimatedNumber value={syncedPoints} />
                     </strong>
                   </div>
                   <div>
                     <span>Voucher Aktif</span>
-                    <strong className="tabular">{member.voucherCount ?? 0}</strong>
+                    <strong className="tabular-num">{syncedVoucherCount}</strong>
                   </div>
                 </div>
               </div>

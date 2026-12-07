@@ -72,7 +72,14 @@ export default function Barcode({ value }: { value: string }) {
       aria-label={`Barcode member ${text}`}
     >
       {bars.map((bar) => (
-        <rect key={bar.x} x={bar.x} y="0" width={bar.width} height="44" fill="#1c1917" />
+        <rect
+          key={bar.x}
+          x={bar.x}
+          y="0"
+          width={bar.width}
+          height="44"
+          fill="var(--text-primary)"
+        />
       ))}
     </svg>
   );

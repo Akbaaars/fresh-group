@@ -3,7 +3,6 @@ import { SquaresFour, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Clock3, ScanLine, Search, ShoppingCart, X } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
-import { PRODUCTS } from '../data/seed';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { PRODUCT_CATEGORY_ICONS } from '../lib/categoryIcons';
 import { quick, tap } from '../lib/motion';
@@ -32,6 +31,9 @@ const CATEGORIES: Array<{ key: string; label: string; Icon: PhosphorIcon }> = [
 interface SearchScreenProps {
   branch: Branch;
   products?: readonly Product[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   cart: Record<string, number>;
   availability: Record<string, boolean>;
   query: string;
@@ -51,7 +53,10 @@ interface SearchScreenProps {
 
 export default function SearchScreen({
   branch,
-  products = PRODUCTS,
+  products = [],
+  loading = false,
+  error = null,
+  onRetry,
   cart,
   availability,
   query,
@@ -155,7 +160,17 @@ export default function SearchScreen({
               </span>
               <span>Cabang {branch.name}</span>
             </div>
-            {results.length > 0 ? (
+            {error ? (
+              <div className="fapi-error-card" role="alert">
+                <h3>Katalog {branch.name} belum dapat dimuat</h3>
+                <p>{error}</p>
+                {onRetry ? (
+                  <button className="btn-primary" type="button" onClick={onRetry}>
+                    Muat ulang
+                  </button>
+                ) : null}
+              </div>
+            ) : loading || results.length > 0 ? (
               <StaggeredProductGrid
                 gridKey={`${branch.id}:search:${needles}`}
                 products={results}
@@ -166,13 +181,19 @@ export default function SearchScreen({
                 onSelectProduct={onSelectProduct}
                 showTier
                 skeletonCount={6}
+                loading={loading}
               />
             ) : (
-              <div className="catalog-empty">
-                <span className="catalog-empty-ico">
-                  <Search size={20} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <h2>Produk tidak ditemukan</h2>
+              <div className="fbrand-empty" role="status">
+                <img
+                  src="/assets/empty/staff-fresh-empty.webp"
+                  alt="Produk tidak ditemukan"
+                  className="fbrand-empty-img"
+                  width={148}
+                  height={148}
+                  decoding="async"
+                />
+                <h3>Produk tidak ditemukan</h3>
                 <p>Coba gunakan kata kunci lain atau periksa ejaan pencarian Anda.</p>
                 <button className="btn-primary" type="button" onClick={() => onQueryChange('')}>
                   Hapus pencarian

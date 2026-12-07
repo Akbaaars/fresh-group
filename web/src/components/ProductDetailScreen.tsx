@@ -15,9 +15,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
-import { fetchProductBySlug } from '../lib/api';
+import { ApiError, apiErrorMessage, fetchProductBySlug } from '../lib/api';
 import { discountPercent, money } from '../lib/format';
-import { branchApiId } from '../lib/mapping';
+import { branchApiId, productFromApi } from '../lib/mapping';
 import { quick, tap } from '../lib/motion';
 import { BentoGrid, BentoTile } from './bento/BentoPrimitives';
 
@@ -37,9 +37,11 @@ interface ProductDetailScreenProps {
 }
 
 interface RemoteEnrichment {
+  product: Product;
   description: string;
   stockQty: number;
   isAvailable: boolean;
+  isTebusMurah: boolean;
 }
 
 export default function ProductDetailScreen({
@@ -58,28 +60,51 @@ export default function ProductDetailScreen({
 }: ProductDetailScreenProps) {
   const [draftQty, setDraftQty] = useState(1);
   const [remote, setRemote] = useState<RemoteEnrichment | null>(null);
+  const [loading, setLoading] = useState(!product && Boolean(token && slug));
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!token || !slug) return;
     let active = true;
-    fetchProductBySlug(token, product?.slug ?? slug, branchApiId(branch.id))
-      .then((result) => {
+    const load = async () => {
+      if (!product) setLoading(true);
+      setError(null);
+      try {
+        const result = await fetchProductBySlug(
+          token,
+          product?.slug ?? slug,
+          branchApiId(branch.id),
+        );
         if (!active) return;
         setRemote({
+          product: productFromApi(result.product),
           description: result.product.description.trim(),
           stockQty: result.product.stock_qty,
           isAvailable: result.product.is_available,
+          isTebusMurah: result.product.is_tebus_murah,
         });
-      })
-      .catch(() => {
-        // Pertahankan deskripsi dan harga cabang lokal saat API detail belum tersedia.
-      });
+      } catch (cause) {
+        if (!active) return;
+        if (cause instanceof ApiError && cause.status === 404) {
+          setError(null);
+        } else {
+          setError(apiErrorMessage(cause));
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
     return () => {
       active = false;
     };
-  }, [token, slug, product?.slug, branch.id]);
+  }, [token, slug, product, branch.id, reloadKey]);
 
-  if (!product) {
+  const resolvedProduct = remote?.product ?? product;
+  const effectiveIsTebus = isTebusOnly || Boolean(remote?.isTebusMurah);
+
+  if (!resolvedProduct) {
     return (
       <div className="pd-page">
         <header className="pd-appbar">
@@ -101,32 +126,64 @@ export default function ProductDetailScreen({
         </header>
         <main className="pd-main">
           <div className="app-container pd-shell">
-            <section className="catalog-empty pd-not-found">
-              <span className="catalog-empty-ico">
-                <Package size={22} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              <h2>Produk tidak ditemukan</h2>
-              <p>
-                Produk yang Anda cari tidak tersedia atau tautan sudah berubah di {branch.name}.
-              </p>
-              <button type="button" className="btn-primary" onClick={onBrowseCatalog}>
-                Lihat katalog produk
-              </button>
-            </section>
+            {loading ? (
+              <div role="status" aria-label="Memuat detail produk">
+                <div className="sk pd-sk-media" aria-hidden="true" />
+                <div className="pd-sk-card" aria-hidden="true">
+                  <span className="sk sk-line sk-w-40" />
+                  <span className="sk sk-line sk-w-90" />
+                  <span className="sk sk-line sk-w-70" />
+                </div>
+              </div>
+            ) : error ? (
+              <section className="fapi-error-card" role="alert">
+                <h3>Detail produk belum dapat dimuat</h3>
+                <p>{error}</p>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setReloadKey((current) => current + 1)}
+                >
+                  Muat ulang
+                </button>
+              </section>
+            ) : (
+              <section className="fbrand-empty pd-not-found">
+                <img
+                  src="/assets/empty/staff-fresh-empty.webp"
+                  alt="Produk tidak ditemukan"
+                  className="fbrand-empty-img"
+                  width={148}
+                  height={148}
+                  decoding="async"
+                />
+                <h3>Produk tidak ditemukan</h3>
+                <p>
+                  Produk yang Anda cari tidak tersedia atau tautan sudah berubah di {branch.name}.
+                </p>
+                <button type="button" className="btn-primary" onClick={onBrowseCatalog}>
+                  Lihat katalog produk
+                </button>
+              </section>
+            )}
           </div>
         </main>
       </div>
     );
   }
 
+  const activeProduct = resolvedProduct;
   const effectiveSoldOut =
-    soldOut || (remote !== null && (!remote.isAvailable || remote.stockQty <= 0));
-  const isPromo = product.price < product.base;
-  const pct = discountPercent(product);
-  const saving = Math.max(0, product.base - product.price);
+    soldOut ||
+    (remote !== null ? !remote.isAvailable || remote.stockQty <= 0 : activeProduct.soldOut);
+  const isPromo = activeProduct.price < activeProduct.base;
+  const pct = discountPercent(activeProduct);
+  const saving = Math.max(0, activeProduct.base - activeProduct.price);
   const fullDescription =
-    remote?.description && remote.description.length > 0 ? remote.description : product.description;
-  const lineTotal = product.price * draftQty;
+    remote?.description && remote.description.length > 0
+      ? remote.description
+      : activeProduct.description;
+  const lineTotal = activeProduct.price * draftQty;
   const stockLabel = effectiveSoldOut
     ? `Stok Habis di ${branch.name}`
     : remote !== null && remote.stockQty > 0
@@ -134,8 +191,8 @@ export default function ProductDetailScreen({
       : `Tersedia di ${branch.name}`;
 
   const handleAddToCart = () => {
-    if (effectiveSoldOut || isTebusOnly) return;
-    onAddQty(product.id, draftQty);
+    if (effectiveSoldOut || effectiveIsTebus) return;
+    onAddQty(activeProduct.id, draftQty);
     setDraftQty(1);
   };
 
@@ -161,14 +218,20 @@ export default function ProductDetailScreen({
 
       <main className="pd-main">
         <div className="pd-shell">
-          <section className="pd-hero-media" aria-label={`Foto ${product.name}`}>
-            <img src={product.img} alt={product.name} width={400} height={400} decoding="async" />
+          <section className="pd-hero-media" aria-label={`Foto ${activeProduct.name}`}>
+            <img
+              src={activeProduct.img}
+              alt={activeProduct.name}
+              width={400}
+              height={400}
+              decoding="async"
+            />
             {isPromo ? <span className="pd-disc-badge tabular">-{pct}%</span> : null}
             <div className="pd-cat-ribbon">
               <Tag size={12} strokeWidth={1.75} aria-hidden="true" />
-              <span>{product.catLabel}</span>
-              {product.jsm ? <span className="pd-ribbon-sep">· Promo Pilihan</span> : null}
-              {isTebusOnly ? <span className="pd-ribbon-sep">· Tebus Murah Kasir</span> : null}
+              <span>{activeProduct.catLabel}</span>
+              {activeProduct.jsm ? <span className="pd-ribbon-sep">· Promo Pilihan</span> : null}
+              {effectiveIsTebus ? <span className="pd-ribbon-sep">· Tebus Murah Kasir</span> : null}
             </div>
           </section>
 
@@ -176,9 +239,11 @@ export default function ProductDetailScreen({
             <div className="pd-price-block">
               <div className="pd-price-row">
                 <strong className={`pd-price tabular${isPromo ? ' is-promo' : ''}`}>
-                  {money(product.price)}
+                  {money(activeProduct.price)}
                 </strong>
-                {isPromo ? <s className="pd-price-base tabular">{money(product.base)}</s> : null}
+                {isPromo ? (
+                  <s className="pd-price-base tabular">{money(activeProduct.base)}</s>
+                ) : null}
               </div>
               {isPromo ? (
                 <span className="pd-saving-badge tabular">Hemat {money(saving)}</span>
@@ -186,13 +251,13 @@ export default function ProductDetailScreen({
             </div>
 
             <h2 id="pd-product-name" className="pd-title">
-              {product.name}
+              {activeProduct.name}
             </h2>
 
             <div className="pd-meta-row">
               <span className="pd-unit-chip">
                 <Package size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>{product.unit}</span>
+                <span>{activeProduct.unit}</span>
               </span>
               <span className="pd-unit-chip">
                 <Store size={13} strokeWidth={1.75} aria-hidden="true" />
@@ -210,16 +275,16 @@ export default function ProductDetailScreen({
                   ) : (
                     <CheckCircle2 size={12} strokeWidth={1.75} aria-hidden="true" />
                   )}
-                  <span>Stok cabang</span>
+                  <span>Stok gerai</span>
                 </span>
                 <strong
-                  className={`pdp-assurance-val tabular ${effectiveSoldOut ? 'pdp-assurance-val--promo' : 'pdp-assurance-val--fresh'}`}
+                  className={`pdp-assurance-val tabular-num ${effectiveSoldOut ? 'pdp-assurance-val--promo' : 'pdp-assurance-val--fresh'}`}
                 >
                   {effectiveSoldOut
                     ? 'Stok habis'
                     : remote !== null && remote.stockQty > 0
                       ? `${remote.stockQty} tersedia`
-                      : 'Tersedia'}
+                      : 'Tersedia di gerai'}
                 </strong>
               </BentoTile>
 
@@ -228,16 +293,16 @@ export default function ProductDetailScreen({
                   <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
                   <span>Estimasi siap</span>
                 </span>
-                <strong className="pdp-assurance-val tabular">30–60 menit</strong>
+                <strong className="pdp-assurance-val tabular-num">Estimasi 30–60 menit</strong>
               </BentoTile>
 
               <BentoTile tone="brand" className="pdp-assurance-tile">
                 <span className="pdp-assurance-head">
                   <Coins size={12} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Fresh Poin</span>
+                  <span>Bonus member</span>
                 </span>
-                <strong className="pdp-assurance-val pdp-assurance-val--brand bento-mono">
-                  +{product.points} poin
+                <strong className="pdp-assurance-val pdp-assurance-val--brand tabular-num">
+                  +{activeProduct.points.toLocaleString('id-ID')} Fresh Poin
                 </strong>
               </BentoTile>
             </BentoGrid>
@@ -262,11 +327,11 @@ export default function ProductDetailScreen({
               </div>
             </div>
 
-            {product.grosir ? (
+            {activeProduct.grosir ? (
               <div className="pd-grosir-note">
                 <strong>Harga hemat pembelian banyak</strong>
                 <span className="tabular">
-                  Beli min. {product.grosir.qty} pcs · {money(product.grosir.price)}/pcs
+                  Beli min. {activeProduct.grosir.qty} pcs · {money(activeProduct.grosir.price)}/pcs
                 </span>
               </div>
             ) : null}
@@ -285,19 +350,19 @@ export default function ProductDetailScreen({
             <dl className="pd-spec-list">
               <div>
                 <dt>Kategori</dt>
-                <dd>{product.cat}</dd>
+                <dd>{activeProduct.cat}</dd>
               </div>
               <div>
                 <dt>Merek</dt>
-                <dd>{product.brand}</dd>
+                <dd>{activeProduct.brand}</dd>
               </div>
               <div>
                 <dt>Satuan kemasan</dt>
-                <dd>{product.unit}</dd>
+                <dd>{activeProduct.unit}</dd>
               </div>
               <div>
                 <dt>Kode produk</dt>
-                <dd className="mono">{product.sku}</dd>
+                <dd className="mono">{activeProduct.sku}</dd>
               </div>
             </dl>
 
@@ -314,13 +379,13 @@ export default function ProductDetailScreen({
 
       <footer className="pd-sticky-bar">
         <div className="pd-sticky-inner">
-          {isTebusOnly ? (
+          {effectiveIsTebus ? (
             <button type="button" className="btn-primary pd-add-btn" onClick={onBrowseCatalog}>
               Lengkapi Belanja untuk Tebus di Kasir
             </button>
           ) : (
             <>
-              <div className="pd-stepper" role="group" aria-label={`Jumlah ${product.name}`}>
+              <div className="pd-stepper" role="group" aria-label={`Jumlah ${activeProduct.name}`}>
                 <motion.button
                   type="button"
                   onClick={() => setDraftQty((current) => Math.max(1, current - 1))}

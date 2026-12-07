@@ -1,28 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
-  Award,
+  ChevronDown,
+  ChevronRight,
   Clock,
-  Gift,
-  Leaf,
+  MapPin,
   QrCode,
-  Repeat,
+  Search,
   ShieldCheck,
-  Ticket,
   Truck,
-  Zap,
 } from 'lucide-react';
+import {
+  HOME_STAGE_ORDER,
+  HOME_STAGE_THEMES,
+  SEARCH_PLACEHOLDERS,
+  type HomeStageId,
+} from '../config/homeStages';
+import { getBranchOperationalStatus } from '../core/branch-logic';
 import type { Branch, Product } from '../data/seed';
-import { PRODUCTS, VOUCHERS } from '../data/seed';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { PRODUCT_CATEGORY_ICONS } from '../lib/categoryIcons';
 import { discountPercent, money } from '../lib/format';
-import { quick, tap } from '../lib/motion';
-import { memberTierLabel, type SessionMember } from '../lib/session';
+import { quick, smooth, spring, tap } from '../lib/motion';
+import type { SessionMember } from '../lib/session';
+import { useMemberStore } from '../state/MemberStore';
 import type { Fulfillment, Screen } from '../types';
-import { BentoGrid, BentoTile } from './bento/BentoPrimitives';
 import type { PromoTab } from './PromoScreen';
 import StaggeredProductGrid from './StaggeredProductGrid';
 
@@ -34,41 +38,45 @@ interface OfficialCategory {
   spotlight?: boolean;
 }
 
-const SPOTLIGHT_DESCRIPTIONS: Record<string, string> = {
-  Sembako: 'Beras, minyak & gula',
-  'Buah Segar': 'Dipilih segar setiap pagi',
+const DESKTOP_NAV: ReadonlyArray<{ id: Screen; label: string }> = [
+  { id: 'home', label: 'Beranda' },
+  { id: 'belanja', label: 'Belanja' },
+  { id: 'promo', label: 'Promo' },
+  { id: 'orders', label: 'Pesanan' },
+  { id: 'account', label: 'Akun' },
+];
+
+const SPOTLIGHT_SUBTITLES: Record<string, string> = {
+  Sembako: 'Beras, minyak, gula',
+  'Buah Segar': 'Segar setiap pagi',
 };
 
 const OFFICIAL_CATEGORIES: OfficialCategory[] = PRODUCT_CATEGORIES.map(({ code, name, label }) => ({
   key: name,
   label,
-  subtitle: SPOTLIGHT_DESCRIPTIONS[label] ?? 'Pilihan harian',
+  subtitle: SPOTLIGHT_SUBTITLES[label] ?? 'Pilihan harian',
   Icon: PRODUCT_CATEGORY_ICONS[code],
   spotlight: label === 'Sembako' || label === 'Buah Segar',
 }));
-
-function formatEndOfDayRemaining(): string {
-  const now = new Date();
-  const end = new Date(now);
-  end.setHours(23, 59, 59, 999);
-  const diffSec = Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
-  const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
-  const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
-  const s = String(diffSec % 60).padStart(2, '0');
-  return `${h}:${m}:${s}`;
-}
 
 interface HomeScreenProps {
   branch: Branch;
   fulfillment: Fulfillment;
   products?: readonly Product[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   cart: Record<string, number>;
   availability: Record<string, boolean>;
   member: SessionMember | null;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onSelectProduct?: (product: Product) => void;
+  onOpenBranch?: () => void;
+  onOpenSearch?: () => void;
   onOpenMember: () => void;
+  onOpenMembership?: () => void;
+  onOpenMissions?: () => void;
   onOpenPoints?: () => void;
   onOpenVouchers?: () => void;
   onLogin: () => void;
@@ -79,39 +87,139 @@ interface HomeScreenProps {
 
 export default function HomeScreen({
   branch,
-  fulfillment,
-  products = PRODUCTS,
+  products = [],
+  loading = false,
+  error = null,
+  onRetry,
   cart,
   availability,
-  member,
   onAdd,
   onDec,
   onSelectProduct,
+  onOpenBranch,
+  onOpenSearch,
   onOpenMember,
+  onOpenMembership,
+  onOpenMissions,
   onOpenPoints,
   onOpenVouchers,
-  onLogin,
   onNavigate,
   onOpenPromoTab,
   onCategory,
 }: HomeScreenProps) {
-  const [remainingTime, setRemainingTime] = useState(formatEndOfDayRemaining);
+  const store = useMemberStore();
+  const [activeStage, setActiveStage] = useState<HomeStageId>('untukmu');
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const [searchSticky, setSearchSticky] = useState(false);
+
+  const theme = HOME_STAGE_THEMES[activeStage];
+  const branchStatus = getBranchOperationalStatus(branch);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setRemainingTime(formatEndOfDayRemaining());
-    }, 1000);
+      setPlaceholderIndex((current) => (current + 1) % SEARCH_PLACEHOLDERS.length);
+    }, 3200);
     return () => window.clearInterval(timer);
   }, []);
 
-  const flashProducts = products.filter((product) => product.jsm).slice(0, 4);
-  const promoProducts = products.filter((product) => product.price < product.base);
-  const maxDiscount =
-    promoProducts.length > 0 ? Math.max(...promoProducts.map(discountPercent)) : 0;
-  const branchProducts = products.slice(0, 8);
+  useEffect(() => {
+    let raf = 0;
+    const handleScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const next = window.scrollY > 12;
+        setSearchSticky((current) => (current === next ? current : next));
+      });
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  const stageMiniProducts = useMemo(() => {
+    if (activeStage === 'harga-super') {
+      return [...products]
+        .filter((item) => item.price < item.base)
+        .sort((a, b) => discountPercent(b) - discountPercent(a))
+        .slice(0, 4);
+    }
+    if (activeStage === 'segar-hari-ini') {
+      const fresh = products.filter(
+        (item) => item.catLabel === 'Buah Segar' || item.catLabel === 'Sayuran',
+      );
+      return (fresh.length >= 4 ? fresh : products).slice(0, 4);
+    }
+    if (activeStage === 'brand-pilihan') {
+      const preferredBrands = ['Frisian Flag', 'Topi Koki', 'Vipco', 'Indomie'];
+      const picked: Product[] = [];
+      const usedBrands = new Set<string>();
+
+      for (const targetBrand of preferredBrands) {
+        const found = products.find(
+          (item) => item.brand.toLowerCase() === targetBrand.toLowerCase(),
+        );
+        if (found) {
+          picked.push(found);
+          usedBrands.add(found.brand.toLowerCase());
+        }
+      }
+
+      for (const item of products) {
+        if (picked.length >= 4) break;
+        const key = item.brand.toLowerCase();
+        if (!usedBrands.has(key)) {
+          picked.push(item);
+          usedBrands.add(key);
+        }
+      }
+
+      return picked.slice(0, 4);
+    }
+    return products.filter((item) => item.price < item.base).slice(0, 4);
+  }, [activeStage, products]);
+
+  const getMiniCardRibbon = (item: Product, index: number): string => {
+    const pct = discountPercent(item);
+    const saving = Math.max(0, item.base - item.price);
+
+    if (activeStage === 'harga-super') {
+      return pct > 0 ? `Diskon ${pct}%` : (theme.miniCardRibbons[index] ?? 'Harga Super');
+    }
+
+    if (activeStage === 'untukmu') {
+      if (saving > 0) {
+        return pct >= 15 ? `Hemat ${pct}%` : `Hemat ${money(saving)}`;
+      }
+      return theme.miniCardRibbons[index] ?? 'Stok Terlaris';
+    }
+
+    return theme.miniCardRibbons[index] ?? 'Harga Spesial';
+  };
+
+  const superPriceProducts = useMemo(
+    () => products.filter((item) => item.price < item.base).slice(0, 4),
+    [products],
+  );
+  const stapleProducts = useMemo(() => {
+    const staples = products.filter(
+      (item) => item.catLabel === 'Sembako' || item.catLabel === 'Susu & Minum',
+    );
+    return (staples.length >= 4 ? staples : products).slice(0, 4);
+  }, [products]);
+  const freshMorningProducts = useMemo(() => {
+    const fresh = products.filter(
+      (item) => item.catLabel === 'Buah Segar' || item.catLabel === 'Sayuran',
+    );
+    return (fresh.length >= 4 ? fresh : products.slice(4)).slice(0, 4);
+  }, [products]);
 
   const spotlightCats = OFFICIAL_CATEGORIES.filter((cat) => cat.spotlight);
   const compactCats = OFFICIAL_CATEGORIES.filter((cat) => !cat.spotlight);
+  const activePlaceholder = SEARCH_PLACEHOLDERS[placeholderIndex] ?? SEARCH_PLACEHOLDERS[0] ?? '';
 
   const openPromoSection = (tab: PromoTab) => {
     if (onOpenPromoTab) {
@@ -121,202 +229,315 @@ export default function HomeScreen({
     onNavigate('promo');
   };
 
-  const isGold = memberTierLabel(member?.tier) === 'Gold';
-  const tierLabel = isGold ? 'Priority Gold' : 'Member Silver';
+  const renderSearchBar = (ariaLabel: string) => (
+    <motion.button
+      type="button"
+      className="fstage-search-oval"
+      onClick={onOpenSearch ?? (() => onNavigate('search'))}
+      aria-label={ariaLabel}
+      whileTap={tap}
+      transition={quick}
+    >
+      <Search className="fstage-search-ico" size={16} strokeWidth={1.75} aria-hidden="true" />
+      <span className="fstage-search-ticker">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={activePlaceholder}
+            className="fstage-search-placeholder"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={smooth}
+          >
+            {activePlaceholder}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+    </motion.button>
+  );
 
   return (
-    <main className="app-main home-main">
-      <div className="home-band">
-        <div className="app-container">
-          <BentoGrid className="home-loyalty-bento" ariaLabel="Loyalitas dan aksi cepat">
-            <BentoTile tone="fresh" highlight sheen className="home-loyalty-main">
-              <div className="home-loyalty-left">
-                <div className="home-loyalty-top">
-                  <span className={`home-tier-badge${isGold ? '' : ' home-tier-badge--silver'}`}>
-                    <Award size={12} strokeWidth={1.75} aria-hidden="true" />
-                    <span>{member ? tierLabel : 'Member Fresh'}</span>
+    <main className="app-main">
+      {searchSticky ? (
+        <div className={`fstage-search-sticky ${theme.stickyClass}`}>
+          <div className="app-container">
+            {renderSearchBar('Cari produk cepat di cabang aktif')}
+          </div>
+        </div>
+      ) : null}
+
+      <section className="fstage" aria-label="Panggung utama Fresh Swalayan">
+        {/* Band 1: Clean Sky / Gradient Area (Location + Search + Glass Wallet + 4 Sub-Tabs) */}
+        <div className="fstage-top-band">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`top-${theme.id}`}
+              className={`fstage-top-bg ${theme.stageClass}`}
+              initial={{ opacity: 0.45 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0.45 }}
+              transition={{ duration: 0.22 }}
+            >
+              <div className="fstage-bg-texture stage-wave-texture" />
+            </motion.div>
+          </AnimatePresence>
+
+          <div className="app-container fstage-inner">
+            <header className="fstage-topbar">
+              <button
+                type="button"
+                className="fstage-loc-btn"
+                onClick={onOpenBranch}
+                aria-label={`Ganti cabang aktif ${branch.name}, ${branchStatus.label} ${branchStatus.hoursLabel}`}
+              >
+                <span className="fstage-loc-pin" aria-hidden="true">
+                  <MapPin size={14} strokeWidth={1.75} />
+                </span>
+                <span className="fstage-loc-copy">
+                  <span className="fstage-loc-name">
+                    <span>{branch.name}</span>
+                    <ChevronDown size={15} strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                  {member ? (
+                  <span className="fstage-loc-hours tabular-num">
+                    {branchStatus.friendlyStatus}
+                  </span>
+                </span>
+              </button>
+
+              <nav className="fstage-desktop-nav" aria-label="Navigasi utama">
+                {DESKTOP_NAV.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={item.id === 'home' ? 'is-active' : ''}
+                    aria-current={item.id === 'home' ? 'page' : undefined}
+                    onClick={() => onNavigate(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+            </header>
+
+            <div className="fstage-search-wrap">
+              {renderSearchBar('Cari produk di cabang aktif')}
+            </div>
+
+            <section className="fwallet-card" aria-label="Ringkasan member dan pintasan cepat">
+              <div className="fwallet-top">
+                <span className="fwallet-greeting">Hai, {store.user.fullName}</span>
+                <button
+                  type="button"
+                  className="fwallet-tier-btn"
+                  onClick={onOpenMembership ?? (() => onNavigate('account'))}
+                  aria-label={`Status keanggotaan ${store.user.tierLabel}`}
+                >
+                  <img
+                    className="fwallet-tier-img"
+                    src={store.user.tierMascotSrc}
+                    alt=""
+                    width={20}
+                    height={20}
+                    loading="eager"
+                    fetchPriority="high"
+                  />
+                  <span>{store.user.tierLabel}</span>
+                  <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="fwallet-metrics">
+                <button
+                  type="button"
+                  className="fwallet-metric-btn"
+                  onClick={onOpenPoints ?? onOpenMember}
+                >
+                  <span className="fwallet-metric-val fwallet-metric-val--loyalty tabular-num">
+                    {store.pointsBalance.toLocaleString('id-ID')}
+                  </span>
+                  <span className="fwallet-metric-lbl">Fresh Poin</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="fwallet-metric-btn"
+                  onClick={onOpenVouchers ?? (() => openPromoSection('voucher'))}
+                >
+                  <span className="fwallet-metric-val tabular-num">{store.voucherCount}</span>
+                  <span className="fwallet-metric-lbl">Voucher</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="fwallet-metric-btn"
+                  onClick={onOpenMissions ?? (() => onNavigate('account'))}
+                >
+                  <span className="fwallet-metric-val fwallet-metric-val--fresh tabular-num">
+                    {store.missions.completedStamps}/{store.missions.totalStamps}
+                  </span>
+                  <span className="fwallet-metric-lbl">Misi</span>
+                </button>
+
+                <button type="button" className="fwallet-metric-btn" onClick={onOpenMember}>
+                  <span className="fwallet-metric-val fwallet-metric-val--fresh">
+                    <QrCode size={15} strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <span className="fwallet-metric-lbl">QR Member</span>
+                </button>
+              </div>
+            </section>
+
+            <div className="fstage-tabs" role="tablist" aria-label="Tema promo beranda">
+              {HOME_STAGE_ORDER.map((stageId) => {
+                const stageItem = HOME_STAGE_THEMES[stageId];
+                const isActive = activeStage === stageId;
+                return (
+                  <button
+                    key={stageId}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`fstage-tab${theme.isLightStage ? ' fstage-tab--on-light' : ''}${isActive ? ' is-active' : ''}`}
+                    onClick={() => setActiveStage(stageId)}
+                  >
+                    {isActive ? (
+                      <motion.span
+                        layoutId="fstage-active-tab-bg"
+                        className="fstage-tab-pill"
+                        transition={spring}
+                      />
+                    ) : null}
+                    <span className="fstage-tab-content">
+                      <img
+                        className="fstage-tab-ico"
+                        src={stageItem.iconSrc}
+                        alt=""
+                        width={24}
+                        height={24}
+                        loading="eager"
+                        fetchPriority="high"
+                      />
+                      <span>{stageItem.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Band 2: Open Hero Stage Band (Stage Illustration + Headline + 4 Floating Cards, fading smoothly to white) */}
+        <div className="fstage-hero-band">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`hero-bg-${theme.id}`}
+              className={`fstage-hero-bg ${theme.stageClass}`}
+              initial={{ opacity: 0.4 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0.4 }}
+              transition={{ duration: 0.22 }}
+            >
+              {activeStage === 'segar-hari-ini' ? (
+                <div className="fstage-hero-art--segar" aria-hidden="true" />
+              ) : theme.stageBgImage ? (
+                <img
+                  className="fstage-hero-art"
+                  src={theme.stageBgImage}
+                  alt=""
+                  width={1200}
+                  height={675}
+                  loading="eager"
+                  fetchPriority="high"
+                />
+              ) : null}
+              <div
+                className={`fstage-hero-scrim ${
+                  activeStage === 'brand-pilihan'
+                    ? 'fstage-hero-scrim--vip'
+                    : theme.isLightStage
+                      ? 'fstage-hero-scrim--light'
+                      : 'fstage-hero-scrim--dark'
+                }`}
+              />
+            </motion.div>
+          </AnimatePresence>
+
+          <div className="app-container fstage-inner">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`hero-content-${theme.id}`}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.22 }}
+              >
+                <div
+                  className={`fstage-hero-head${theme.isLightStage ? ' fstage-hero-head--light' : ''}${activeStage === 'segar-hari-ini' ? ' fstage-hero-head--segar' : ''}`}
+                >
+                  <div className="fstage-hero-row">
+                    <h1 className="fstage-hero-title">{theme.headline}</h1>
                     <button
                       type="button"
-                      className="text-link"
-                      onClick={onOpenPoints ?? onOpenMember}
-                      aria-label="Lihat riwayat Fresh Poin"
+                      className="fstage-hero-link"
+                      onClick={() =>
+                        activeStage === 'segar-hari-ini'
+                          ? onCategory('Buah Segar')
+                          : openPromoSection('special')
+                      }
                     >
-                      Riwayat
+                      <span>Lihat semua</span>
+                      <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
                     </button>
-                  ) : null}
+                  </div>
+                  <p className="fstage-hero-sub">{theme.subheadline}</p>
                 </div>
 
-                {member ? (
-                  <div className="home-loyalty-points">
-                    <span className="home-loyalty-label">Saldo Fresh Poin Anda</span>
-                    <div>
-                      <span className="home-loyalty-value">
-                        {member.points.toLocaleString('id-ID')}
-                      </span>
-                      <span className="home-loyalty-unit">poin</span>
-                    </div>
-                    <span className="home-loyalty-sub">
-                      {fulfillment === 'delivery'
-                        ? `Gratis ongkir mulai ${money(branch.freeShip)} di ${branch.name}`
-                        : `Ambil langsung di ${branch.name} tanpa antre`}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="home-loyalty-points">
-                    <span className="home-loyalty-label">Kartu member digital</span>
-                    <strong className="home-quick-title">Kumpulkan poin di setiap belanja</strong>
-                    <span className="home-loyalty-sub">
-                      Masuk untuk melihat poin, voucher aktif, dan QR kasir Anda.
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="home-loyalty-actions">
-                <motion.button
-                  type="button"
-                  className="home-qr-btn"
-                  onClick={member ? onOpenMember : onLogin}
-                  whileTap={tap}
-                  transition={quick}
-                >
-                  <QrCode size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span>{member ? 'QR Member' : 'Masuk akun'}</span>
-                </motion.button>
-              </div>
-            </BentoTile>
-
-            <BentoTile
-              tone="brand"
-              highlight
-              className="home-quick-tile"
-              onClick={onOpenVouchers ?? (() => openPromoSection('voucher'))}
-              ariaLabel="Buka voucher aktif Anda"
-            >
-              <div className="home-quick-head">
-                <span className="home-quick-ico home-quick-ico--brand">
-                  <Ticket size={15} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="home-quick-title">Voucher aktif</h2>
-                <span className="home-quick-meta home-quick-meta--brand tabular">
-                  {VOUCHERS.length} siap dipakai
-                </span>
-              </div>
-            </BentoTile>
-
-            <BentoTile
-              tone="fresh"
-              className="home-quick-tile"
-              onClick={() => onNavigate('belanja')}
-              ariaLabel="Buka belanja rutin di cabang aktif"
-            >
-              <div className="home-quick-head">
-                <span className="home-quick-ico home-quick-ico--fresh">
-                  <Repeat size={15} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="home-quick-title">Belanja rutin</h2>
-                <span className="home-quick-meta home-quick-meta--fresh">
-                  Pesan ulang kebutuhan
-                </span>
-              </div>
-            </BentoTile>
-          </BentoGrid>
+                <div className="fstage-mini-grid">
+                  {loading && stageMiniProducts.length === 0
+                    ? [0, 1, 2, 3].map((slot) => (
+                        <div
+                          key={slot}
+                          className="fstage-mini-card fstage-mini-sk"
+                          aria-hidden="true"
+                        >
+                          <span className="sk fstage-mini-sk-media" />
+                          <span className="sk fstage-mini-sk-ribbon" />
+                          <span className="sk fstage-mini-sk-price" />
+                        </div>
+                      ))
+                    : stageMiniProducts.map((item, index) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="fstage-mini-card"
+                          onClick={() =>
+                            onSelectProduct ? onSelectProduct(item) : openPromoSection('special')
+                          }
+                          aria-label={`${item.name}, ${money(item.price)}`}
+                        >
+                          <div className="fstage-mini-media">
+                            <img
+                              src={item.img}
+                              alt={item.name}
+                              width={160}
+                              height={160}
+                              loading="eager"
+                            />
+                          </div>
+                          <span className={`fstage-mini-ribbon ${theme.ribbonClass}`}>
+                            {getMiniCardRibbon(item, index)}
+                          </span>
+                          <span className="fstage-mini-price tabular-num">{money(item.price)}</span>
+                        </button>
+                      ))}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
-      </div>
+      </section>
 
       <div className="app-container">
-        <section className="section" aria-label="Sorotan promo cabang">
-          <BentoGrid className="home-promo-bento" ariaLabel="Penawaran hari ini">
-            <BentoTile
-              tone="promo"
-              highlight
-              className="home-promo-hero"
-              onClick={() => openPromoSection('special')}
-              ariaLabel="Buka Harga super hari ini"
-            >
-              <div className="home-promo-hero-head">
-                <span className="home-promo-pill">
-                  <Zap size={11} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Harga super hari ini</span>
-                </span>
-                <span className="home-promo-timer" aria-label={`Berakhir dalam ${remainingTime}`}>
-                  <Clock size={11} strokeWidth={1.75} aria-hidden="true" />
-                  <span>{remainingTime}</span>
-                </span>
-              </div>
-
-              <div>
-                <h1 className="home-promo-hero-title">
-                  Hemat hingga {maxDiscount}% di {branch.name}
-                </h1>
-                <p className="home-promo-hero-sub">
-                  {promoProducts.length} produk kebutuhan harian dengan harga spesial hari ini.
-                </p>
-              </div>
-
-              <div className="home-promo-thumb-row">
-                <div className="home-promo-thumbs" aria-hidden="true">
-                  {flashProducts.slice(0, 3).map((item) => (
-                    <img
-                      key={item.id}
-                      className="home-promo-thumb"
-                      src={item.img}
-                      alt=""
-                      width={34}
-                      height={34}
-                      loading="eager"
-                    />
-                  ))}
-                </div>
-                <span className="home-promo-cta">
-                  <span>Lihat promo</span>
-                  <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
-                </span>
-              </div>
-            </BentoTile>
-
-            <BentoTile
-              tone="brand"
-              className="home-promo-subtile"
-              onClick={() => openPromoSection('tebus')}
-              ariaLabel="Buka promo Tebus murah"
-            >
-              <span className="home-promo-subtile-tag home-promo-subtile-tag--brand">
-                <Gift size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>Tebus murah</span>
-              </span>
-              <div>
-                <h3>Harga spesial kasir</h3>
-                <p className="tabular">Mulai belanja {money(branch.tebusMin)}</p>
-              </div>
-            </BentoTile>
-
-            <BentoTile
-              tone="fresh"
-              className="home-promo-subtile"
-              onClick={() => onCategory('Buah Segar')}
-              ariaLabel="Buka kategori Buah Segar dan sayur"
-            >
-              <span className="home-promo-subtile-tag home-promo-subtile-tag--fresh">
-                <Leaf size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>Produk segar</span>
-              </span>
-              <div>
-                <h3>Buah & sayur segar</h3>
-                <p>Dipetik dan diseleksi hari ini</p>
-              </div>
-            </BentoTile>
-          </BentoGrid>
-        </section>
-
         <div className="trust-row" aria-label="Layanan Fresh Swalayan">
           <span>
             <Truck size={13} strokeWidth={1.75} aria-hidden="true" />
@@ -328,7 +549,7 @@ export default function HomeScreen({
           </span>
           <span>
             <Clock size={13} strokeWidth={1.75} aria-hidden="true" />
-            Siap diambil dalam 30–60 menit
+            Siap diambil 30–60 menit
           </span>
         </div>
 
@@ -341,104 +562,174 @@ export default function HomeScreen({
             </button>
           </div>
 
-          <div className="home-cat-bento">
-            <div className="home-cat-spotlight">
+          <div className="fcat-wrap">
+            <div className="fcat-spot-grid">
               {spotlightCats.map(({ key, label, subtitle, Icon }) => (
-                <BentoTile
+                <button
                   key={key}
-                  className="home-cat-tile home-cat-tile--spot"
+                  type="button"
+                  className="fcat-spot-card"
                   onClick={() => onCategory(key)}
-                  ariaLabel={`Kategori ${key}`}
+                  aria-label={`Kategori ${label}`}
                 >
-                  <span className="home-cat-ico">
+                  <span className="fcat-ico-box">
                     <Icon size={22} weight="duotone" aria-hidden="true" />
                   </span>
-                  <div>
-                    <span className="home-cat-name">{label}</span>
-                    <span className="home-cat-desc">{subtitle}</span>
-                  </div>
-                </BentoTile>
+                  <span className="fcat-spot-copy">
+                    <span className="fcat-spot-name">{label}</span>
+                    <span className="fcat-spot-sub">{subtitle}</span>
+                  </span>
+                </button>
               ))}
             </div>
 
-            <div className="home-cat-compact">
+            <div className="fcat-compact-grid">
               {compactCats.map(({ key, label, Icon }) => (
-                <BentoTile
+                <button
                   key={key}
-                  className="home-cat-tile"
+                  type="button"
+                  className="fcat-compact-card"
                   onClick={() => onCategory(key)}
-                  ariaLabel={`Kategori ${key}`}
+                  aria-label={`Kategori ${label}`}
                 >
-                  <span className="home-cat-ico">
-                    <Icon size={20} weight="duotone" aria-hidden="true" />
+                  <span className="fcat-ico-box">
+                    <Icon size={21} weight="duotone" aria-hidden="true" />
                   </span>
-                  <span className="home-cat-name">{label}</span>
-                </BentoTile>
+                  <span className="fcat-compact-label">{label}</span>
+                </button>
               ))}
             </div>
 
-            <div className="home-cat-desktop">
+            <div className="fcat-desktop-grid">
               {OFFICIAL_CATEGORIES.map(({ key, label, Icon }) => (
-                <BentoTile
+                <button
                   key={key}
-                  className="home-cat-tile"
+                  type="button"
+                  className="fcat-desktop-card"
                   onClick={() => onCategory(key)}
-                  ariaLabel={`Kategori ${key}`}
+                  aria-label={`Kategori ${label}`}
                 >
-                  <span className="home-cat-ico">
+                  <span className="fcat-ico-box">
                     <Icon size={22} weight="duotone" aria-hidden="true" />
                   </span>
-                  <span className="home-cat-name">{label}</span>
-                </BentoTile>
+                  <span className="fcat-compact-label">{label}</span>
+                </button>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="section" aria-labelledby="flash-title">
-          <div className="flash-head">
-            <h2 className="flash-title" id="flash-title">
-              <span className="flash-bolt">
-                <Zap size={13} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              Harga super hari ini
-            </h2>
-            <button className="text-link" type="button" onClick={() => openPromoSection('special')}>
-              Semua promo
-              <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </div>
-          <StaggeredProductGrid
-            gridKey={`${branch.id}:home-flash`}
-            products={flashProducts}
-            cart={cart}
-            availability={availability}
-            onAdd={onAdd}
-            onDec={onDec}
-            onSelectProduct={onSelectProduct}
-            skeletonCount={4}
-          />
-        </section>
+        {error ? (
+          <section className="fapi-error-card" role="alert">
+            <h3>Katalog {branch.name} belum dapat dimuat</h3>
+            <p>{error}</p>
+            {onRetry ? (
+              <button className="btn-primary" type="button" onClick={onRetry}>
+                Muat ulang
+              </button>
+            ) : null}
+          </section>
+        ) : !loading && products.length === 0 ? (
+          <section className="fbrand-empty" role="status">
+            <img
+              src="/assets/empty/staff-fresh-empty.webp"
+              alt="Katalog cabang belum tersedia"
+              className="fbrand-empty-img"
+              width={148}
+              height={148}
+              decoding="async"
+            />
+            <h3>Belum ada produk di {branch.name}</h3>
+            <p>
+              Stok katalog untuk gerai ini sedang diperbarui. Coba muat ulang atau pilih cabang
+              lain.
+            </p>
+            {onRetry ? (
+              <button className="btn-primary" type="button" onClick={onRetry}>
+                Muat ulang
+              </button>
+            ) : null}
+          </section>
+        ) : (
+          <>
+            {loading || superPriceProducts.length > 0 ? (
+              <section className="section" aria-labelledby="home-super-title">
+                <div className="sec-head">
+                  <h2 id="home-super-title">Harga super hari ini</h2>
+                  <button
+                    className="text-link"
+                    type="button"
+                    onClick={() => openPromoSection('special')}
+                  >
+                    Semua promo
+                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+                <StaggeredProductGrid
+                  gridKey={`${branch.id}:home-super`}
+                  products={superPriceProducts}
+                  cart={cart}
+                  availability={availability}
+                  onAdd={onAdd}
+                  onDec={onDec}
+                  onSelectProduct={onSelectProduct}
+                  skeletonCount={4}
+                  loading={loading}
+                />
+              </section>
+            ) : null}
 
-        <section className="section" aria-labelledby="branch-title">
-          <div className="sec-head">
-            <h2 id="branch-title">Pilihan dari cabang Anda</h2>
-            <button className="text-link" type="button" onClick={() => onCategory('Semua')}>
-              Lihat semua
-              <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </div>
-          <StaggeredProductGrid
-            gridKey={`${branch.id}:home-branch`}
-            products={branchProducts}
-            cart={cart}
-            availability={availability}
-            onAdd={onAdd}
-            onDec={onDec}
-            onSelectProduct={onSelectProduct}
-            skeletonCount={8}
-          />
-        </section>
+            {loading || stapleProducts.length > 0 ? (
+              <section className="section" aria-labelledby="home-staple-title">
+                <div className="sec-head">
+                  <h2 id="home-staple-title">Kebutuhan pokok pilihan</h2>
+                  <button className="text-link" type="button" onClick={() => onCategory('Semua')}>
+                    Lihat semua
+                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+                <StaggeredProductGrid
+                  gridKey={`${branch.id}:home-staples`}
+                  products={stapleProducts}
+                  cart={cart}
+                  availability={availability}
+                  onAdd={onAdd}
+                  onDec={onDec}
+                  onSelectProduct={onSelectProduct}
+                  skeletonCount={4}
+                  loading={loading}
+                />
+              </section>
+            ) : null}
+
+            {loading || freshMorningProducts.length > 0 ? (
+              <section className="section" aria-labelledby="home-fresh-title">
+                <div className="sec-head">
+                  <h2 id="home-fresh-title">Segar setiap pagi</h2>
+                  <button
+                    className="text-link"
+                    type="button"
+                    onClick={() => onCategory('Buah Segar')}
+                  >
+                    Lihat semua
+                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+                <StaggeredProductGrid
+                  gridKey={`${branch.id}:home-fresh`}
+                  products={freshMorningProducts}
+                  cart={cart}
+                  availability={availability}
+                  onAdd={onAdd}
+                  onDec={onDec}
+                  onSelectProduct={onSelectProduct}
+                  skeletonCount={4}
+                  loading={loading}
+                />
+              </section>
+            ) : null}
+          </>
+        )}
 
         <section className="assurance" aria-label="Jaminan mutu">
           <span className="assurance-ico">

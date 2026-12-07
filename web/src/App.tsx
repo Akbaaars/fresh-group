@@ -7,15 +7,11 @@ import BottomNav from './components/BottomNav';
 import FloatingActions from './components/FloatingActions';
 import type { CourierStatusOverride } from './components/CourierScreen';
 import type { PromoTab } from './components/PromoScreen';
-import {
-  applyBranchProductPricing,
-  isBranchStockAvailable,
-  validateCartForTargetBranch,
-  type CartBranchValidation,
-} from './core/branch-logic';
+import { MemberStoreProvider } from './state/MemberStore';
+import { validateCartForTargetBranch, type CartBranchValidation } from './core/branch-logic';
 import type { Branch, Product, RoutineList } from './data/seed';
-import { BRANCHES, LOGO_IMAGE, PRODUCTS, TEBUS_PRODUCTS } from './data/seed';
-import type { ApiCatalogItem, ApiOrder, CreateOrderResult } from './lib/api';
+import { LOGO_IMAGE } from './data/seed';
+import type { ApiOrder, ApiTebusMurahItem, CreateOrderResult } from './lib/api';
 import {
   ApiError,
   apiErrorMessage,
@@ -26,7 +22,10 @@ import {
   fetchBranchCatalog,
   fetchBranches,
   fetchMe,
+  fetchOrders,
   fetchPoints,
+  fetchPromotions,
+  fetchReceipts,
   fetchRoutineItems,
   fetchVouchers,
   redeemPoints,
@@ -35,9 +34,8 @@ import {
   updateAddress,
   updateMe,
 } from './lib/api';
-import { branchApiId, branchFromApi, productSlug, resolveBranchById } from './lib/mapping';
-import { readBranchPref, saveBranchPref } from './lib/branchPref';
-import { firstOf } from './lib/collections';
+import { branchApiId, branchFromApi, productFromApi, resolveBranchById } from './lib/mapping';
+import { clearBranchPref, readBranchPref, saveBranchPref } from './lib/branchPref';
 import { triggerCelebration } from './lib/confetti';
 import type { Coordinates } from './lib/geo';
 import {
@@ -78,14 +76,7 @@ import {
   type UserProfileData,
 } from './features/user-settings/schema';
 import { voucherFromApi, type VoucherWalletItem } from './features/vouchers/schema';
-import {
-  loadOrderCancellations,
-  loadOrderReviews,
-  saveOrderCancellations,
-  saveOrderReviews,
-  type OrderCancellationRecord,
-  type OrderReviewRecord,
-} from './features/order-detail/schema';
+import type { OrderCancellationRecord, OrderReviewRecord } from './features/order-detail/schema';
 import type { StockState } from './lib/stock';
 import { useDialogInteractions } from './lib/useDialogInteractions';
 import { useAccountCart } from './lib/useAccountCart';
@@ -114,6 +105,8 @@ const BranchSwitchConflictDialog = lazy(
 const BranchSheet = lazy(() => import('./components/sheets/BranchSheet'));
 const FavoriteSheet = lazy(() => import('./components/sheets/FavoriteSheet'));
 const LoyaltyPointsScreen = lazy(() => import('./features/loyalty-points/LoyaltyPointsScreen'));
+const MembershipPage = lazy(() => import('./features/loyalty-points/MembershipPage'));
+const MissionPage = lazy(() => import('./features/loyalty-points/MissionPage'));
 const OnlineOrderDetailSheet = lazy(() => import('./features/order-detail/OnlineOrderDetailSheet'));
 const NoticeSheet = lazy(() => import('./components/sheets/NoticeSheet'));
 const UnifiedScannerModal = lazy(() => import('./features/scanner/UnifiedScannerModal'));
@@ -144,46 +137,6 @@ function SheetFallback() {
   );
 }
 
-const DEFAULT_BRANCH = firstOf(BRANCHES);
-const COURIER_STATUS_STORAGE_KEY_PREFIX = 'fresh-group.courier-status.v2:';
-
-function loadCourierStatusOverrides(userId: string): Record<string, CourierStatusOverride> {
-  try {
-    const raw = window.localStorage.getItem(`${COURIER_STATUS_STORAGE_KEY_PREFIX}${userId}`);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
-    const safe: Record<string, CourierStatusOverride> = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value !== 'object' || value === null) continue;
-      const entry = value as { status?: unknown; paymentStatus?: unknown; updatedAt?: unknown };
-      if (entry.status !== 'delivering' && entry.status !== 'completed') continue;
-      safe[key] = {
-        status: entry.status,
-        paymentStatus: typeof entry.paymentStatus === 'string' ? entry.paymentStatus : undefined,
-        updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : new Date().toISOString(),
-      };
-    }
-    return safe;
-  } catch {
-    return {};
-  }
-}
-
-function saveCourierStatusOverrides(
-  userId: string,
-  overrides: Record<string, CourierStatusOverride>,
-): void {
-  try {
-    window.localStorage.setItem(
-      `${COURIER_STATUS_STORAGE_KEY_PREFIX}${userId}`,
-      JSON.stringify(overrides),
-    );
-  } catch {
-    // Abaikan jika penyimpanan lokal dibatasi browser.
-  }
-}
-
 function formatIndoDate(date: Date): string {
   return date.toLocaleDateString('id-ID', {
     day: '2-digit',
@@ -204,6 +157,7 @@ interface CustomerAppProps {
 function findProductBySlug(
   slug: string | undefined,
   catalog: readonly Product[],
+  tebusCatalog: readonly Product[],
 ): { product: Product; isTebus: boolean } | null {
   if (!slug) return null;
   const needle = slug.trim().toLowerCase();
@@ -217,7 +171,7 @@ function findProductBySlug(
 
   const regular = catalog.find(matches);
   if (regular) return { product: regular, isTebus: false };
-  const tebus = TEBUS_PRODUCTS.find(matches);
+  const tebus = tebusCatalog.find(matches);
   if (tebus) return { product: tebus, isTebus: true };
   return null;
 }
@@ -243,12 +197,9 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   }, [expectedRole, parsedRoute]);
 
   const [branchId, setBranchId] = useState<string | null>(() => readBranchPref()?.branchId ?? null);
-  const [adminBranchId, setAdminBranchId] = useState(() => {
-    const assigned = session.member.assignedBranchId;
-    return assigned
-      ? (resolveBranchById(BRANCHES, assigned)?.id ?? DEFAULT_BRANCH.id)
-      : DEFAULT_BRANCH.id;
-  });
+  const [adminBranchId, setAdminBranchId] = useState<string | null>(
+    () => session.member.assignedBranchId ?? null,
+  );
   const [stock] = useState<StockState>({});
   const [fulfillment, setFulfillment] = useState<Fulfillment>(
     () => readBranchPref()?.fulfillment ?? 'delivery',
@@ -260,10 +211,16 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [promoEntryTab, setPromoEntryTab] = useState<PromoTab>('special');
   const [ordersEntryTab, setOrdersEntryTab] = useState<'app' | 'store'>('app');
+  const [missionEntryTab, setMissionEntryTab] = useState<'active' | 'claim' | 'history'>('claim');
   const [routineLists, setRoutineLists] = useState<RoutineList[]>([]);
   const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [branches, setBranches] = useState<Branch[]>(BRANCHES);
+  const [branchesState, setBranchesState] = useState<{
+    key: string;
+    branches: Branch[];
+    error: string | null;
+  } | null>(null);
+  const [branchesAttempt, setBranchesAttempt] = useState(0);
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
   const [uncheckedIds, setUncheckedIds] = useState<Record<string, boolean>>({});
   const [pendingBranchSwitch, setPendingBranchSwitch] = useState<{
@@ -277,38 +234,61 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const [walletVouchers, setWalletVouchers] = useState<VoucherWalletItem[]>([]);
   const [walletVouchersLoaded, setWalletVouchersLoaded] = useState(false);
   const [pointMutations, setPointMutations] = useState<PointMutation[]>([]);
+  const [ordersCount, setOrdersCount] = useState(0);
+  const [receiptsCount, setReceiptsCount] = useState(0);
+  const [accountSyncState, setAccountSyncState] = useState<{
+    key: string;
+    error: string | null;
+  } | null>(null);
   const [appliedVoucherCode, setAppliedVoucherCode] = useState<string | null>(null);
   const [orderCancellations, setOrderCancellations] = useState<
     Record<string, OrderCancellationRecord>
-  >(() => loadOrderCancellations(session.member.id));
-  const [orderReviews, setOrderReviews] = useState<Record<string, OrderReviewRecord>>(() =>
-    loadOrderReviews(session.member.id),
-  );
+  >({});
+  const [orderReviews, setOrderReviews] = useState<Record<string, OrderReviewRecord>>({});
   const [courierStatusOverrides, setCourierStatusOverrides] = useState<
     Record<string, CourierStatusOverride>
-  >(() => loadCourierStatusOverrides(session.member.id));
+  >({});
   const [createdOrderDetail, setCreatedOrderDetail] = useState<ApiOrder | null>(null);
   const [accountSyncTick, setAccountSyncTick] = useState(0);
-  const [liveCatalogState, setLiveCatalogState] = useState<{
-    branchApiId: string;
-    map: Record<string, ApiCatalogItem>;
+  const [catalogState, setCatalogState] = useState<{
+    key: string;
+    products: Product[];
+    tebusProducts: Product[];
+    availability: Record<string, boolean>;
+    error: string | null;
   } | null>(null);
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const sessionRef = useRef(session);
 
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
 
-  const fallbackBranch = firstOf(branches);
-  const branch = resolveBranchById(branches, branchId) ?? fallbackBranch;
-  const adminBranch = resolveBranchById(branches, adminBranchId) ?? fallbackBranch;
+  const branchesKey = `${session.token}:${branchesAttempt}`;
+  const branches = useMemo(() => branchesState?.branches ?? [], [branchesState]);
+  const branchesLoading = branchesState?.key !== branchesKey;
+  const branchesError = branchesState?.key === branchesKey ? branchesState.error : null;
+
+  const accountKey = `${session.token}:${role}:${accountSyncTick}`;
+  const accountLoading = accountSyncState?.key !== accountKey;
+  const accountError = accountSyncState?.key === accountKey ? accountSyncState.error : null;
+
+  const selectedBranch = useMemo(
+    () => (branchId ? resolveBranchById(branches, branchId) : undefined),
+    [branches, branchId],
+  );
+  const adminBranch = useMemo(
+    () => (adminBranchId ? resolveBranchById(branches, adminBranchId) : undefined) ?? branches[0],
+    [branches, adminBranchId],
+  );
   const activeBranchApiId = useMemo(() => {
+    if (!selectedBranch) return null;
     try {
-      return branchApiId(branch.id);
+      return branchApiId(selectedBranch.id);
     } catch {
       return null;
     }
-  }, [branch.id]);
+  }, [selectedBranch]);
 
   const showToast = (text: string) => {
     toast(text, { duration: 2800 });
@@ -328,89 +308,185 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     [session.member, userProfile.fullName, walletVouchersLoaded, activeVoucherCount],
   );
 
+  const retryBranches = useCallback(() => {
+    setBranchesAttempt((attempt) => attempt + 1);
+  }, []);
+
+  const retryCatalog = useCallback(() => {
+    setCatalogAttempt((attempt) => attempt + 1);
+  }, []);
+
+  const retryAccountSync = useCallback(() => {
+    setAccountSyncTick((tick) => tick + 1);
+  }, []);
+
+  // Muat daftar cabang resmi langsung dari PostgreSQL dan validasi ulang preferensi cabang tersimpan.
   useEffect(() => {
     let active = true;
     fetchBranches(session.token)
       .then(({ branches: apiBranches }) => {
-        if (!active || apiBranches.length === 0) return;
-        setBranches(apiBranches.map(branchFromApi));
+        if (!active) return;
+        const mapped = apiBranches.map(branchFromApi);
+        if (mapped.length === 0) {
+          setBranchesState({
+            key: branchesKey,
+            branches: [],
+            error: 'Daftar cabang belum tersedia di server.',
+          });
+          return;
+        }
+        setBranchesState({ key: branchesKey, branches: mapped, error: null });
+        setBranchId((current) => {
+          if (!current) return null;
+          const matched = resolveBranchById(mapped, current);
+          if (!matched) {
+            clearBranchPref();
+            return null;
+          }
+          return matched.id;
+        });
+        setAdminBranchId((current) => {
+          if (current) {
+            const matched = resolveBranchById(mapped, current);
+            if (matched) return matched.id;
+          }
+          const assigned = sessionRef.current.member.assignedBranchId;
+          if (assigned) {
+            const matched = resolveBranchById(mapped, assigned);
+            if (matched) return matched.id;
+          }
+          return mapped[0]?.id ?? null;
+        });
       })
-      .catch(() => undefined);
+      .catch((cause: unknown) => {
+        if (!active) return;
+        if (cause instanceof ApiError && cause.status === 401) {
+          onLogout('expired');
+          return;
+        }
+        setBranchesState({
+          key: branchesKey,
+          branches: [],
+          error: apiErrorMessage(cause),
+        });
+      });
     return () => {
       active = false;
     };
-  }, [session.token]);
+  }, [session.token, branchesKey, onLogout]);
 
-  // Sinkronkan seluruh data milik akun (profil, tanggal lahir, tier Silver/Gold, poin, voucher, alamat) dari PostgreSQL.
+  // Sinkronkan seluruh data milik akun (profil, tier, poin, voucher, alamat, pesanan, struk) dari PostgreSQL.
   useEffect(() => {
     let active = true;
+
     const handleUnauthorized = (cause: unknown) => {
       if (cause instanceof ApiError && cause.status === 401) {
         onLogout('expired');
+        return true;
       }
+      return false;
     };
 
-    void Promise.allSettled([
+    const requests = [
       fetchMe(session.token),
       fetchAddresses(session.token),
       fetchVouchers(session.token),
       fetchPoints(session.token),
-    ]).then(([meResult, addrResult, voucherResult, pointsResult]) => {
-      if (!active) return;
+      role === 'customer' ? fetchOrders(session.token) : Promise.resolve({ orders: [] }),
+      role === 'customer' ? fetchReceipts(session.token) : Promise.resolve({ receipts: [] }),
+    ] as const;
 
-      const rejected = [meResult, addrResult, voucherResult, pointsResult].find(
-        (entry): entry is PromiseRejectedResult => entry.status === 'rejected',
-      );
-      if (rejected) {
-        handleUnauthorized(rejected.reason);
-      }
+    void Promise.allSettled(requests).then(
+      ([meResult, addrResult, voucherResult, pointsResult, ordersResult, receiptsResult]) => {
+        if (!active) return;
 
-      if (meResult.status === 'fulfilled') {
-        const current = sessionRef.current;
-        const refreshed = memberFromProfile(meResult.value.member);
-        const mergedMember = {
-          ...refreshed,
-          role: refreshed.role ?? current.member.role,
-        };
-        setUserProfile(profileFromSessionMember(mergedMember));
-        onSession({
-          ...current,
-          member: mergedMember,
-        });
-      }
+        const results = [
+          meResult,
+          addrResult,
+          voucherResult,
+          pointsResult,
+          ordersResult,
+          receiptsResult,
+        ];
+        for (const entry of results) {
+          if (entry.status === 'rejected' && handleUnauthorized(entry.reason)) {
+            return;
+          }
+        }
 
-      if (addrResult.status === 'fulfilled') {
-        setAddresses(addrResult.value.addresses.map(addressFromApi));
-      }
+        if (meResult.status === 'fulfilled') {
+          const current = sessionRef.current;
+          const refreshed = memberFromProfile(meResult.value.member);
+          const mergedMember = {
+            ...refreshed,
+            role: refreshed.role ?? current.member.role,
+          };
+          setUserProfile(profileFromSessionMember(mergedMember));
+          onSession({
+            ...current,
+            member: mergedMember,
+          });
+        }
 
-      if (voucherResult.status === 'fulfilled') {
-        setWalletVouchers(voucherResult.value.vouchers.map(voucherFromApi));
-        setWalletVouchersLoaded(true);
-      }
+        if (addrResult.status === 'fulfilled') {
+          setAddresses(addrResult.value.addresses.map(addressFromApi));
+        }
 
-      if (pointsResult.status === 'fulfilled') {
-        setPointMutations(pointsResult.value.mutations.map(pointMutationFromApi));
-      }
-    });
+        if (voucherResult.status === 'fulfilled') {
+          setWalletVouchers(voucherResult.value.vouchers.map(voucherFromApi));
+          setWalletVouchersLoaded(true);
+        }
+
+        if (pointsResult.status === 'fulfilled') {
+          setPointMutations(pointsResult.value.mutations.map(pointMutationFromApi));
+        }
+
+        if (ordersResult.status === 'fulfilled') {
+          setOrdersCount(ordersResult.value.orders.length);
+        }
+
+        if (receiptsResult.status === 'fulfilled') {
+          setReceiptsCount(receiptsResult.value.receipts.length);
+        }
+
+        let syncError: string | null = null;
+        if (
+          meResult.status === 'rejected' ||
+          (voucherResult.status === 'rejected' && pointsResult.status === 'rejected')
+        ) {
+          const firstFailure =
+            meResult.status === 'rejected'
+              ? meResult.reason
+              : voucherResult.status === 'rejected'
+                ? voucherResult.reason
+                : pointsResult.status === 'rejected'
+                  ? pointsResult.reason
+                  : null;
+          syncError = apiErrorMessage(firstFailure);
+        }
+
+        setAccountSyncState({ key: accountKey, error: syncError });
+      },
+    );
 
     return () => {
       active = false;
     };
-  }, [session.token, accountSyncTick, onSession, onLogout]);
+  }, [session.token, role, accountKey, onSession, onLogout]);
 
-  // Sinkronkan daftar belanja rutin & favorit pelanggan dari PostgreSQL sesuai stok cabang aktif.
+  // Sinkronkan daftar belanja rutin & favorit pelanggan dari PostgreSQL sesuai cabang aktif.
   useEffect(() => {
-    if (role !== 'customer') return;
+    if (role !== 'customer' || !activeBranchApiId) return;
     let active = true;
-    fetchRoutineItems(session.token, activeBranchApiId ?? undefined)
+    fetchRoutineItems(session.token, activeBranchApiId)
       .then(({ items }) => {
         if (!active) return;
         const favItems = items
           .filter((item) => item.is_favorite)
-          .map((item) => ({ productId: item.sku, qty: item.default_qty }));
+          .map((item) => ({ productId: item.product_id, qty: item.default_qty }));
         const routineItems = items
           .filter((item) => !item.is_favorite)
-          .map((item) => ({ productId: item.sku, qty: item.default_qty }));
+          .map((item) => ({ productId: item.product_id, qty: item.default_qty }));
         const lists: RoutineList[] = [];
         if (favItems.length > 0) {
           lists.push({
@@ -432,35 +508,88 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
         }
         setRoutineLists(lists);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setRoutineLists([]);
+      });
     return () => {
       active = false;
     };
   }, [activeBranchApiId, role, session.token, accountSyncTick]);
 
-  // Sinkronkan harga & stok live per cabang (`branch_inventories`) di atas master produk global.
+  const catalogKey =
+    role === 'customer' && selectedBranch && activeBranchApiId
+      ? `${session.token}:${activeBranchApiId}:${catalogAttempt}`
+      : null;
+
+  // Sinkronkan katalog & promosi live per cabang (`GET /v1/branches/:branchId/products` + `GET /v1/promotions`).
   useEffect(() => {
-    if (!branchId || !activeBranchApiId) return;
+    if (!catalogKey || !activeBranchApiId) return;
     let active = true;
-    fetchBranchCatalog(session.token, activeBranchApiId)
-      .then(({ items }) => {
-        if (!active) return;
-        const nextMap: Record<string, ApiCatalogItem> = {};
-        for (const item of items) {
-          nextMap[item.sku] = item;
-          const slug = productSlug(item.product_id);
-          if (slug) nextMap[slug] = item;
+
+    void Promise.allSettled([
+      fetchBranchCatalog(session.token, activeBranchApiId),
+      fetchPromotions(session.token, activeBranchApiId),
+    ]).then(([catalogResult, promoResult]) => {
+      if (!active) return;
+
+      if (catalogResult.status === 'rejected') {
+        if (catalogResult.reason instanceof ApiError && catalogResult.reason.status === 401) {
+          onLogout('expired');
+          return;
         }
-        setLiveCatalogState({ branchApiId: activeBranchApiId, map: nextMap });
-      })
-      .catch((cause: unknown) => {
-        if (!active) return;
-        if (cause instanceof ApiError && cause.status === 401) onLogout('expired');
+        setCatalogState({
+          key: catalogKey,
+          products: [],
+          tebusProducts: [],
+          availability: {},
+          error: apiErrorMessage(catalogResult.reason),
+        });
+        return;
+      }
+
+      const tebusOverrideByProductId = new Map<string, ApiTebusMurahItem>();
+      if (promoResult.status === 'fulfilled') {
+        for (const tebusItem of promoResult.value.tebus_murah) {
+          tebusOverrideByProductId.set(tebusItem.product_id, tebusItem);
+        }
+      }
+
+      const regularList: Product[] = [];
+      const tebusList: Product[] = [];
+      const nextAvailability: Record<string, boolean> = {};
+
+      for (const item of catalogResult.value.items) {
+        const tebusOverride = tebusOverrideByProductId.get(item.product_id);
+        const mapped = productFromApi(item, tebusOverride);
+        const isAvailable = item.is_available && item.stock_qty > 0;
+        nextAvailability[mapped.id] = isAvailable;
+        if (item.is_tebus_murah || Boolean(tebusOverride)) {
+          tebusList.push(mapped);
+        } else {
+          regularList.push(mapped);
+        }
+      }
+
+      setCatalogState({
+        key: catalogKey,
+        products: regularList,
+        tebusProducts: tebusList,
+        availability: nextAvailability,
+        error: null,
       });
+    });
+
     return () => {
       active = false;
     };
-  }, [branchId, activeBranchApiId, session.token, onLogout]);
+  }, [catalogKey, activeBranchApiId, session.token, onLogout]);
+
+  const activeCatalog = catalogKey && catalogState?.key === catalogKey ? catalogState : null;
+  const branchProducts = useMemo(() => activeCatalog?.products ?? [], [activeCatalog]);
+  const branchTebusProducts = useMemo(() => activeCatalog?.tebusProducts ?? [], [activeCatalog]);
+  const availability = useMemo(() => activeCatalog?.availability ?? {}, [activeCatalog]);
+  const catalogLoading = Boolean(catalogKey) && activeCatalog === null;
+  const catalogError = activeCatalog?.error ?? null;
 
   const handleServerCartBranch = useCallback(
     (serverBranchUuid: string) => {
@@ -484,50 +613,21 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   } = useAccountCart({
     token: session.token,
     enabled: role === 'customer',
-    branchId: branchId ? activeBranchApiId : null,
+    branchId: selectedBranch ? activeBranchApiId : null,
     onServerBranch: handleServerCartBranch,
     onExpired: () => onLogout('expired'),
   });
 
-  const liveCatalogMap = useMemo(
-    () =>
-      liveCatalogState && activeBranchApiId && liveCatalogState.branchApiId === activeBranchApiId
-        ? liveCatalogState.map
-        : null,
-    [liveCatalogState, activeBranchApiId],
+  const allBranchProducts = useMemo(
+    () => [...branchProducts, ...branchTebusProducts],
+    [branchProducts, branchTebusProducts],
   );
 
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
-  const branchProducts = useMemo(
-    () =>
-      PRODUCTS.map((product) => {
-        const live = liveCatalogMap?.[product.sku] ?? liveCatalogMap?.[product.id];
-        if (!live) return applyBranchProductPricing(branch, product);
-        return {
-          ...product,
-          base: live.base_price,
-          price: live.price,
-          description: live.description || product.description,
-          soldOut: !live.is_available || live.stock_qty <= 0,
-        };
-      }),
-    [branch, liveCatalogMap],
+  const cartSubtotal = useMemo(
+    () => allBranchProducts.reduce((sum, item) => sum + (cart[item.id] ?? 0) * item.price, 0),
+    [allBranchProducts, cart],
   );
-  const availability = useMemo(() => {
-    const map: Record<string, boolean> = {};
-    for (const product of PRODUCTS) {
-      const manualOverride = stock[branch.id]?.[product.id];
-      if (manualOverride !== undefined) {
-        map[product.id] = manualOverride;
-        continue;
-      }
-      const live = liveCatalogMap?.[product.sku] ?? liveCatalogMap?.[product.id];
-      map[product.id] = live
-        ? live.is_available && live.stock_qty > 0
-        : isBranchStockAvailable(stock, branch, product);
-    }
-    return map;
-  }, [stock, branch, liveCatalogMap]);
 
   const add = (id: string) => {
     if (!cart[id]) showToast('Produk ditambahkan ke keranjang.');
@@ -635,16 +735,15 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   };
 
   const activeProductMatch = useMemo(
-    () => (screen === 'product' ? findProductBySlug(routeProductSlug, branchProducts) : null),
-    [screen, routeProductSlug, branchProducts],
+    () =>
+      screen === 'product'
+        ? findProductBySlug(routeProductSlug, branchProducts, branchTebusProducts)
+        : null,
+    [screen, routeProductSlug, branchProducts, branchTebusProducts],
   );
 
   const handleSyncCourierOrderStatus = (orderId: string, next: CourierStatusOverride) => {
-    setCourierStatusOverrides((current) => {
-      const updated = { ...current, [orderId]: next };
-      saveCourierStatusOverrides(session.member.id, updated);
-      return updated;
-    });
+    setCourierStatusOverrides((current) => ({ ...current, [orderId]: next }));
   };
 
   const completeLogin = (next: Session) => {
@@ -716,11 +815,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
       note,
       cancelledAt: formatIndoDate(new Date()),
     };
-    setOrderCancellations((current) => {
-      const next = { ...current, [orderId]: record };
-      saveOrderCancellations(session.member.id, next);
-      return next;
-    });
+    setOrderCancellations((current) => ({ ...current, [orderId]: record }));
   };
 
   const handleSubmitOrderReview = (orderId: string, rating: number, comment: string) => {
@@ -730,11 +825,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
       comment,
       submittedAt: formatIndoDate(new Date()),
     };
-    setOrderReviews((current) => {
-      const next = { ...current, [orderId]: record };
-      saveOrderReviews(session.member.id, next);
-      return next;
-    });
+    setOrderReviews((current) => ({ ...current, [orderId]: record }));
   };
 
   const handleApplyVoucher = (voucher: VoucherWalletItem) => {
@@ -878,12 +969,18 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   };
 
   const selectBranch = (next: Branch) => {
-    if (next.id === branch.id) {
+    if (selectedBranch && next.id === selectedBranch.id) {
       setPendingBranchSwitch(null);
       setSheet(null);
       return;
     }
-    const validation = validateCartForTargetBranch(cart, next, branch, stock, PRODUCTS);
+    const validation = validateCartForTargetBranch(
+      cart,
+      next,
+      selectedBranch ?? null,
+      stock,
+      allBranchProducts,
+    );
     if (cartCount > 0 && validation.hasConflicts) {
       setPendingBranchSwitch({ targetBranch: next, validation });
       return;
@@ -947,25 +1044,34 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     sheet,
   );
 
-  if (!cartReady || cartLoadError) {
-    const loading = !cartReady && !cartLoadError;
+  const bootError = branchesError ?? cartLoadError;
+  const bootLoading = (branchesLoading || !cartReady) && !bootError;
+
+  if (bootLoading || bootError || branches.length === 0) {
     return (
       <div className="app app--boot">
-        <div className="boot-splash" role={loading ? 'status' : undefined} aria-live="polite">
+        <div className="boot-splash" role={bootLoading ? 'status' : undefined} aria-live="polite">
           <img className="boot-logo" src={LOGO_IMAGE} alt="" width={48} height={48} />
-          {loading ? (
+          {bootLoading ? (
             <>
               <span className="boot-skeleton boot-skeleton--title" aria-hidden="true" />
               <span className="boot-skeleton" aria-hidden="true" />
-              <p>Menyiapkan keranjang akun…</p>
+              <p>Menyiapkan cabang dan keranjang akun…</p>
             </>
           ) : (
             <>
               <p className="boot-error" role="alert">
-                {cartLoadError}
+                {bootError ?? 'Daftar cabang belum tersedia di server.'}
               </p>
-              <button className="boot-retry" type="button" onClick={retryCartLoad}>
-                Coba lagi
+              <button
+                className="boot-retry"
+                type="button"
+                onClick={() => {
+                  if (branchesError || branches.length === 0) retryBranches();
+                  if (cartLoadError) retryCartLoad();
+                }}
+              >
+                Muat ulang
               </button>
             </>
           )}
@@ -974,7 +1080,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     );
   }
 
-  if (role === 'customer' && !branchId) {
+  if (role === 'customer' && !selectedBranch) {
     return (
       <div className="app">
         <Suspense fallback={<ScreenFallback />}>
@@ -995,431 +1101,526 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     );
   }
 
+  const branch = selectedBranch ?? branches[0];
+  const activeAdminBranch = adminBranch ?? branches[0];
+  if (!branch || !activeAdminBranch) {
+    return null;
+  }
+
   return (
-    <div
-      className={`app${screen === 'home' ? ' app--home' : ''}${screen === 'account' ? ' app--account' : ''}`}
+    <MemberStoreProvider
+      member={effectiveMember}
+      ordersCount={ordersCount}
+      storeReceiptsCount={receiptsCount}
+      loading={accountLoading}
+      error={accountError}
+      onRetry={retryAccountSync}
+      vouchers={walletVouchers
+        .filter((voucher) => voucher.status === 'active')
+        .map((voucher) => ({
+          code: voucher.code,
+          title: voucher.title,
+          description: voucher.description,
+          minSpend: voucher.minSpend,
+          validUntil: voucher.validUntil,
+          kind: voucher.kind,
+          value: voucher.value,
+        }))}
     >
-      {role === 'customer' ? (
-        <>
-          {screen !== 'search' && screen !== 'product' ? (
-            <AppHeader
-              branch={branch}
-              userCoords={userCoords}
-              screen={screen}
-              onOpenSearch={openSearch}
-              onOpenBranch={() => setSheet('branch')}
-              onOpenNotices={() => setSheet('notices')}
-              onOpenScan={() => setSheet('scan')}
-              onOpenFavorites={() => setSheet('favorites')}
-              onNavigate={navigate}
-            />
-          ) : null}
+      <div
+        className={`app${screen === 'home' ? ' app--home' : ''}${screen === 'account' ? ' app--account' : ''}`}
+      >
+        {role === 'customer' ? (
+          <>
+            {screen !== 'home' &&
+            screen !== 'account' &&
+            screen !== 'search' &&
+            screen !== 'product' ? (
+              <AppHeader
+                branch={branch}
+                userCoords={userCoords}
+                screen={screen}
+                onOpenSearch={openSearch}
+                onOpenBranch={() => setSheet('branch')}
+                onOpenNotices={() => setSheet('notices')}
+                onOpenScan={() => setSheet('scan')}
+                onOpenFavorites={() => setSheet('favorites')}
+                onNavigate={navigate}
+              />
+            ) : null}
 
-          {cartSaveError ? (
-            <div className="cart-sync-notice" role="alert">
-              <span>{cartSaveError}</span>
-              <button type="button" onClick={retryCartSave}>
-                Coba lagi
-              </button>
-            </div>
-          ) : null}
+            {cartSaveError ? (
+              <div className="cart-sync-notice" role="alert">
+                <span>{cartSaveError}</span>
+                <button type="button" onClick={retryCartSave}>
+                  Coba lagi
+                </button>
+              </div>
+            ) : null}
 
+            <Suspense fallback={<ScreenFallback />}>
+              {screen === 'home' ? (
+                <HomeScreen
+                  branch={branch}
+                  products={branchProducts}
+                  fulfillment={fulfillment}
+                  cart={cart}
+                  availability={availability}
+                  member={effectiveMember}
+                  loading={catalogLoading}
+                  error={catalogError}
+                  onRetry={retryCatalog}
+                  onAdd={add}
+                  onDec={dec}
+                  onSelectProduct={openProduct}
+                  onOpenBranch={() => setSheet('branch')}
+                  onOpenSearch={openSearch}
+                  onOpenMember={() => setSheet('member')}
+                  onOpenMembership={() => setSheet('membership')}
+                  onOpenMissions={() => {
+                    setMissionEntryTab('claim');
+                    setSheet('missions');
+                  }}
+                  onOpenPoints={() => setSheet('points')}
+                  onOpenVouchers={() => setSheet('vouchers')}
+                  onLogin={() => setSheet('login')}
+                  onNavigate={navigate}
+                  onOpenPromoTab={openPromoTab}
+                  onCategory={openCategory}
+                />
+              ) : screen === 'product' ? (
+                <ProductDetailScreen
+                  key={`${branch.id}:${routeProductSlug ?? ''}`}
+                  product={activeProductMatch?.product ?? null}
+                  slug={routeProductSlug ?? ''}
+                  branch={branch}
+                  token={session.token}
+                  cartCount={cartCount}
+                  cartQty={activeProductMatch ? (cart[activeProductMatch.product.id] ?? 0) : 0}
+                  soldOut={
+                    activeProductMatch
+                      ? !activeProductMatch.isTebus &&
+                        availability[activeProductMatch.product.id] === false
+                      : false
+                  }
+                  isTebusOnly={activeProductMatch?.isTebus ?? false}
+                  onAddQty={addQtyToCart}
+                  onBack={() => navigate(returnTo === 'product' ? 'belanja' : returnTo)}
+                  onOpenCart={openCheckout}
+                  onBrowseCatalog={() => navigate('belanja')}
+                />
+              ) : screen === 'search' ? (
+                <SearchScreen
+                  branch={branch}
+                  products={branchProducts}
+                  cart={cart}
+                  availability={availability}
+                  query={searchQuery}
+                  recent={recentSearches}
+                  loading={catalogLoading}
+                  error={catalogError}
+                  onRetry={retryCatalog}
+                  onQueryChange={setSearchQuery}
+                  onCommit={commitSearch}
+                  onClearRecent={() => setRecentSearches([])}
+                  onBack={() => navigate(returnTo)}
+                  onOpenCart={openCheckout}
+                  onOpenScan={() => setSheet('scan')}
+                  onAdd={add}
+                  onDec={dec}
+                  onSelectProduct={openProduct}
+                  onCategory={openCategory}
+                  onToast={showToast}
+                />
+              ) : screen === 'belanja' ? (
+                <BelanjaScreen
+                  branch={branch}
+                  products={branchProducts}
+                  cart={cart}
+                  availability={availability}
+                  lists={routineLists}
+                  query={catalogQuery}
+                  category={catalogCategory}
+                  entryCatalog={catalogOnEntry}
+                  signedIn
+                  loading={catalogLoading}
+                  error={catalogError}
+                  onRetry={retryCatalog}
+                  onQueryChange={setCatalogQuery}
+                  onCategoryChange={setCatalogCategory}
+                  onAdd={add}
+                  onDec={dec}
+                  onSelectProduct={openProduct}
+                  onAddMany={addMany}
+                  onCreateList={addRoutineList}
+                  onLogin={() => setSheet('login')}
+                  onToast={showToast}
+                />
+              ) : screen === 'promo' ? (
+                <PromoScreen
+                  key={promoEntryTab}
+                  branch={branch}
+                  products={branchProducts}
+                  tebusProducts={branchTebusProducts}
+                  cart={cart}
+                  availability={availability}
+                  token={session.token}
+                  loading={catalogLoading}
+                  error={catalogError}
+                  onRetry={retryCatalog}
+                  onAdd={add}
+                  onDec={dec}
+                  onSelectProduct={openProduct}
+                  initialTab={promoEntryTab}
+                  onShop={() => navigate('belanja')}
+                  onOpenWallet={() => setSheet('vouchers')}
+                  onToast={showToast}
+                />
+              ) : screen === 'orders' ? (
+                <OrdersScreen
+                  key={ordersEntryTab}
+                  session={{ ...session, member: effectiveMember }}
+                  branches={branches}
+                  activeBranch={branch}
+                  products={allBranchProducts}
+                  availability={availability}
+                  customerWhatsapp={userProfile.whatsapp}
+                  cancellations={orderCancellations}
+                  reviews={orderReviews}
+                  statusOverrides={courierStatusOverrides}
+                  onCancelOrder={handleCancelOrder}
+                  onSubmitReview={handleSubmitOrderReview}
+                  onReorderItems={addMany}
+                  onToast={showToast}
+                  onLogin={() => setSheet('login')}
+                  onShop={() => navigate('belanja')}
+                  onOpenMember={() => setSheet('member')}
+                  initialTab={ordersEntryTab}
+                />
+              ) : screen === 'checkout' ? (
+                <CheckoutScreen
+                  branch={branch}
+                  products={branchProducts}
+                  tebusProducts={branchTebusProducts}
+                  availability={availability}
+                  catalogLoading={catalogLoading}
+                  catalogError={catalogError}
+                  onRetryCatalog={retryCatalog}
+                  userCoords={userCoords}
+                  fulfillment={fulfillment}
+                  cart={cart}
+                  uncheckedIds={uncheckedIds}
+                  session={{ ...session, member: effectiveMember }}
+                  primaryAddress={primaryAddress}
+                  onEditAddress={() => setSheet('address')}
+                  onOpenBranch={() => setSheet('branch')}
+                  onToggleItem={toggleCartItem}
+                  onAdd={add}
+                  onDec={dec}
+                  onRemoveItem={removeCartItem}
+                  walletVouchers={walletVouchers}
+                  appliedVoucherCode={appliedVoucherCode}
+                  onAppliedVoucherChange={setAppliedVoucherCode}
+                  onOpenVoucherWallet={() => setSheet('vouchers')}
+                  onFulfillment={changeFulfillment}
+                  onLogin={() => setSheet('login')}
+                  onBack={() => navigate(returnTo)}
+                  onShop={() => navigate('belanja')}
+                  onOrders={() => navigate('orders')}
+                  onOpenOrderDetail={(order) => {
+                    setCreatedOrderDetail(order);
+                    setSheet('orderDetail');
+                  }}
+                  onOrderCreated={handleOrderCreated}
+                />
+              ) : (
+                <AccountScreen
+                  routineCount={routineLists.length}
+                  member={effectiveMember}
+                  activeBranchName={branch.name}
+                  primaryAddress={
+                    primaryAddress
+                      ? `${primaryAddress.label} · ${primaryAddress.streetDetail}`
+                      : undefined
+                  }
+                  onOpenAddress={() => setSheet('address')}
+                  onOpenBranch={() => setSheet('branch')}
+                  onOpenProfile={() => setSheet('profile')}
+                  onOpenMembership={() => setSheet('membership')}
+                  onOpenMissions={(tab = 'claim') => {
+                    setMissionEntryTab(tab);
+                    setSheet('missions');
+                  }}
+                  onOpenMember={() => setSheet('member')}
+                  onOpenPoints={() => setSheet('points')}
+                  onOpenVouchers={() => setSheet('vouchers')}
+                  onOpenPromo={openVouchers}
+                  onOpenShop={() => navigate('belanja')}
+                  onOpenOrders={() => {
+                    setOrdersEntryTab('app');
+                    navigate('orders');
+                  }}
+                  onOpenStoreReceipts={openStoreReceipts}
+                  onNavigate={navigate}
+                  onLogin={() => setSheet('login')}
+                  onLogout={() => onLogout('manual')}
+                />
+              )}
+            </Suspense>
+
+            {screen !== 'checkout' && screen !== 'account' && screen !== 'product' ? (
+              <FloatingActions
+                cartCount={cartCount}
+                cartSubtotal={cartSubtotal}
+                freeShip={branch.freeShip}
+                tebusMin={branch.tebusMin}
+                onCheckout={openCheckout}
+                onOpenPromo={() => openPromoTab('special')}
+              />
+            ) : null}
+
+            {screen !== 'product' ? <BottomNav screen={screen} onNavigate={navigate} /> : null}
+          </>
+        ) : (
           <Suspense fallback={<ScreenFallback />}>
-            {screen === 'home' ? (
-              <HomeScreen
+            <>
+              {role === 'courier' ? (
+                <DemoHeader
+                  role={role}
+                  branch={activeAdminBranch}
+                  onExit={() => onLogout('manual')}
+                />
+              ) : null}
+              {role === 'admin' ? (
+                <AdminScreen
+                  session={session}
+                  branch={activeAdminBranch}
+                  onToast={showToast}
+                  onExit={() => onLogout('manual')}
+                />
+              ) : role === 'courier' ? (
+                <CourierScreen
+                  session={{ ...session, member: effectiveMember }}
+                  branch={activeAdminBranch}
+                  customerName={userProfile.fullName}
+                  customerWhatsapp={userProfile.whatsapp}
+                  statusOverrides={courierStatusOverrides}
+                  onSyncOrderStatus={handleSyncCourierOrderStatus}
+                  onChangeBranch={() => setSheet('adminBranch')}
+                  onToast={showToast}
+                />
+              ) : (
+                <HqScreen session={session} onToast={showToast} onExit={() => onLogout('manual')} />
+              )}
+            </>
+          </Suspense>
+        )}
+
+        <AnimatePresence>
+          <Suspense fallback={<SheetFallback />}>
+            {role === 'customer' && sheet === 'branch' ? (
+              <BranchSelectorSheet
+                key="branch"
+                branches={branches}
+                activeBranch={branch}
+                userCoords={userCoords}
+                primaryAddressCity={primaryAddress?.city}
+                cartCount={cartCount}
+                conflictOverlay={
+                  pendingBranchSwitch ? (
+                    <BranchSwitchConflictDialog
+                      key={`conflict-${pendingBranchSwitch.targetBranch.id}`}
+                      currentBranch={branch}
+                      targetBranch={pendingBranchSwitch.targetBranch}
+                      validation={pendingBranchSwitch.validation}
+                      onConfirm={confirmPendingBranchSwitch}
+                      onCancel={cancelPendingBranchSwitch}
+                    />
+                  ) : null
+                }
+                onUserCoordsChange={setUserCoords}
+                onSelectBranch={selectBranch}
+                onClearCart={clearCartForBranchChange}
+                onClose={() => {
+                  setPendingBranchSwitch(null);
+                  setSheet(null);
+                }}
+              />
+            ) : null}
+            {role === 'customer' && sheet !== 'branch' && pendingBranchSwitch ? (
+              <BranchSwitchConflictDialog
+                key={`conflict-${pendingBranchSwitch.targetBranch.id}`}
+                currentBranch={branch}
+                targetBranch={pendingBranchSwitch.targetBranch}
+                validation={pendingBranchSwitch.validation}
+                onConfirm={confirmPendingBranchSwitch}
+                onCancel={cancelPendingBranchSwitch}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'scan' ? (
+              <UnifiedScannerModal
+                key="scanner-price"
+                initialTab="price"
                 branch={branch}
                 products={branchProducts}
-                fulfillment={fulfillment}
-                cart={cart}
                 availability={availability}
                 member={effectiveMember}
                 onAdd={add}
-                onDec={dec}
-                onSelectProduct={openProduct}
-                onOpenMember={() => setSheet('member')}
-                onOpenPoints={() => setSheet('points')}
-                onOpenVouchers={() => setSheet('vouchers')}
                 onLogin={() => setSheet('login')}
-                onNavigate={navigate}
-                onOpenPromoTab={openPromoTab}
-                onCategory={openCategory}
-              />
-            ) : screen === 'product' ? (
-              <ProductDetailScreen
-                key={`${branch.id}:${routeProductSlug ?? ''}`}
-                product={activeProductMatch?.product ?? null}
-                slug={routeProductSlug ?? ''}
-                branch={branch}
-                token={session.token}
-                cartCount={cartCount}
-                cartQty={activeProductMatch ? (cart[activeProductMatch.product.id] ?? 0) : 0}
-                soldOut={
-                  activeProductMatch
-                    ? !activeProductMatch.isTebus &&
-                      availability[activeProductMatch.product.id] === false
-                    : false
-                }
-                isTebusOnly={activeProductMatch?.isTebus ?? false}
-                onAddQty={addQtyToCart}
-                onBack={() => navigate(returnTo === 'product' ? 'belanja' : returnTo)}
-                onOpenCart={openCheckout}
-                onBrowseCatalog={() => navigate('belanja')}
-              />
-            ) : screen === 'search' ? (
-              <SearchScreen
-                branch={branch}
-                products={branchProducts}
-                cart={cart}
-                availability={availability}
-                query={searchQuery}
-                recent={recentSearches}
-                onQueryChange={setSearchQuery}
-                onCommit={commitSearch}
-                onClearRecent={() => setRecentSearches([])}
-                onBack={() => navigate(returnTo)}
-                onOpenCart={openCheckout}
-                onOpenScan={() => setSheet('scan')}
-                onAdd={add}
-                onDec={dec}
-                onSelectProduct={openProduct}
-                onCategory={openCategory}
                 onToast={showToast}
+                onClose={() => setSheet(null)}
               />
-            ) : screen === 'belanja' ? (
-              <BelanjaScreen
-                branch={branch}
+            ) : null}
+            {role === 'customer' && sheet === 'favorites' ? (
+              <FavoriteSheet
+                key="favorites"
                 products={branchProducts}
                 cart={cart}
                 availability={availability}
                 lists={routineLists}
-                query={catalogQuery}
-                category={catalogCategory}
-                entryCatalog={catalogOnEntry}
-                signedIn
-                onQueryChange={setCatalogQuery}
-                onCategoryChange={setCatalogCategory}
                 onAdd={add}
-                onDec={dec}
-                onSelectProduct={openProduct}
                 onAddMany={addMany}
-                onCreateList={addRoutineList}
-                onLogin={() => setSheet('login')}
                 onToast={showToast}
+                onOpenRoutine={() => {
+                  setSheet(null);
+                  navigate('belanja');
+                }}
+                onClose={() => setSheet(null)}
               />
-            ) : screen === 'promo' ? (
-              <PromoScreen
-                key={promoEntryTab}
+            ) : null}
+            {role === 'customer' && sheet === 'notices' ? (
+              <NoticeSheet
+                key="notices"
+                onOpenOrders={() => {
+                  setSheet(null);
+                  navigate('orders');
+                }}
+                onClose={() => setSheet(null)}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'member' ? (
+              <UnifiedScannerModal
+                key="scanner-member"
+                initialTab="member"
                 branch={branch}
                 products={branchProducts}
-                cart={cart}
                 availability={availability}
-                token={session.token}
+                member={effectiveMember}
                 onAdd={add}
-                onDec={dec}
-                onSelectProduct={openProduct}
-                initialTab={promoEntryTab}
-                onShop={() => navigate('belanja')}
-                onOpenWallet={() => setSheet('vouchers')}
+                onLogin={() => setSheet('login')}
                 onToast={showToast}
+                onClose={() => setSheet(null)}
               />
-            ) : screen === 'orders' ? (
-              <OrdersScreen
-                key={ordersEntryTab}
-                session={{ ...session, member: effectiveMember }}
+            ) : null}
+            {role === 'customer' && sheet === 'profile' ? (
+              <UserProfileScreen
+                key="profile"
+                profile={userProfile}
+                memberCode={effectiveMember.memberCode}
+                tierLabel={memberTierLabel(effectiveMember.tier)}
+                onSave={handleSaveProfile}
+                onChangePassword={handleChangePassword}
+                onClose={() => setSheet(null)}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'address' ? (
+              <AddressBookSheet
+                key="address"
+                addresses={addresses}
+                defaultRecipient={userProfile.fullName}
+                defaultWhatsapp={userProfile.whatsapp}
+                onAdd={handleAddAddress}
+                onUpdate={handleUpdateAddress}
+                onRemove={handleRemoveAddress}
+                onSetPrimary={handleSetPrimaryAddress}
+                onClose={() => setSheet(null)}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'vouchers' ? (
+              <VoucherWalletScreen
+                key="vouchers"
+                vouchers={walletVouchers}
+                appliedVoucherCode={appliedVoucherCode}
+                onApplyVoucher={handleApplyVoucher}
+                onOpenPointsExchange={() => setSheet('points')}
+                onClose={() => setSheet(null)}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'points' ? (
+              <LoyaltyPointsScreen
+                key="points"
+                pointsBalance={effectiveMember.points}
+                mutations={pointMutations}
+                onRedeem={handleRedeemPoints}
+                onOpenVouchers={() => setSheet('vouchers')}
+                onClose={() => setSheet(null)}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'membership' ? (
+              <MembershipPage
+                key="membership"
+                onOpenMemberQr={() => setSheet('member')}
+                onOpenPoints={() => setSheet('points')}
+                onClose={() => setSheet(null)}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'missions' ? (
+              <MissionPage
+                key={`missions-${missionEntryTab}`}
+                initialTab={missionEntryTab}
+                onStartShopping={() => {
+                  setSheet(null);
+                  navigate('belanja');
+                }}
+                onToast={showToast}
+                onClose={() => setSheet(null)}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'orderDetail' && createdOrderDetail ? (
+              <OnlineOrderDetailSheet
+                key={`created-${createdOrderDetail.id}`}
+                order={(() => {
+                  const override = courierStatusOverrides[createdOrderDetail.id];
+                  if (!override) return createdOrderDetail;
+                  return {
+                    ...createdOrderDetail,
+                    order_status: override.status,
+                    payment_status: override.paymentStatus ?? createdOrderDetail.payment_status,
+                  };
+                })()}
                 branches={branches}
                 activeBranch={branch}
+                products={allBranchProducts}
                 availability={availability}
                 customerWhatsapp={userProfile.whatsapp}
-                cancellations={orderCancellations}
-                reviews={orderReviews}
-                statusOverrides={courierStatusOverrides}
+                cancellation={orderCancellations[createdOrderDetail.id]}
+                review={orderReviews[createdOrderDetail.id]}
                 onCancelOrder={handleCancelOrder}
                 onSubmitReview={handleSubmitOrderReview}
                 onReorderItems={addMany}
                 onToast={showToast}
-                onLogin={() => setSheet('login')}
-                onShop={() => navigate('belanja')}
-                onOpenMember={() => setSheet('member')}
-                initialTab={ordersEntryTab}
+                onClose={() => setSheet(null)}
               />
-            ) : screen === 'checkout' ? (
-              <CheckoutScreen
-                branch={branch}
-                products={branchProducts}
-                availability={availability}
-                userCoords={userCoords}
-                fulfillment={fulfillment}
-                cart={cart}
-                uncheckedIds={uncheckedIds}
-                session={{ ...session, member: effectiveMember }}
-                primaryAddress={primaryAddress}
-                onEditAddress={() => setSheet('address')}
-                onOpenBranch={() => setSheet('branch')}
-                onToggleItem={toggleCartItem}
-                onAdd={add}
-                onDec={dec}
-                onRemoveItem={removeCartItem}
-                walletVouchers={walletVouchers}
-                appliedVoucherCode={appliedVoucherCode}
-                onAppliedVoucherChange={setAppliedVoucherCode}
-                onOpenVoucherWallet={() => setSheet('vouchers')}
-                onFulfillment={changeFulfillment}
-                onLogin={() => setSheet('login')}
-                onBack={() => navigate(returnTo)}
-                onShop={() => navigate('belanja')}
-                onOrders={() => navigate('orders')}
-                onOpenOrderDetail={(order) => {
-                  setCreatedOrderDetail(order);
-                  setSheet('orderDetail');
-                }}
-                onOrderCreated={handleOrderCreated}
-              />
-            ) : (
-              <AccountScreen
-                routineCount={routineLists.length}
-                member={effectiveMember}
-                activeBranchName={branch.name}
-                primaryAddress={
-                  primaryAddress
-                    ? `${primaryAddress.label} · ${primaryAddress.streetDetail}`
-                    : undefined
-                }
-                onOpenAddress={() => setSheet('address')}
-                onOpenProfile={() => setSheet('profile')}
-                onOpenMember={() => setSheet('member')}
-                onOpenPoints={() => setSheet('points')}
-                onOpenVouchers={() => setSheet('vouchers')}
-                onOpenPromo={openVouchers}
-                onOpenShop={() => navigate('belanja')}
-                onOpenOrders={() => {
-                  setOrdersEntryTab('app');
-                  navigate('orders');
-                }}
-                onOpenStoreReceipts={openStoreReceipts}
-                onLogin={() => setSheet('login')}
-                onLogout={() => onLogout('manual')}
-              />
-            )}
-          </Suspense>
-
-          {screen !== 'checkout' && screen !== 'account' && screen !== 'product' ? (
-            <FloatingActions cartCount={cartCount} onCheckout={openCheckout} />
-          ) : null}
-
-          {screen !== 'product' ? <BottomNav screen={screen} onNavigate={navigate} /> : null}
-        </>
-      ) : (
-        <Suspense fallback={<ScreenFallback />}>
-          <>
-            {role === 'courier' ? (
-              <DemoHeader role={role} branch={adminBranch} onExit={() => onLogout('manual')} />
             ) : null}
-            {role === 'admin' ? (
-              <AdminScreen
-                session={session}
-                branch={adminBranch}
-                onToast={showToast}
-                onExit={() => onLogout('manual')}
+            {role === 'customer' && sheet === 'login' ? (
+              <LoginSheet key="login" onClose={() => setSheet(null)} onSuccess={completeLogin} />
+            ) : null}
+            {(role === 'admin' || role === 'courier') && sheet === 'adminBranch' ? (
+              <BranchSheet
+                key="admin-branch"
+                branches={branches}
+                branch={activeAdminBranch}
+                fulfillment={fulfillment}
+                variant="admin"
+                onFulfillment={setFulfillment}
+                onSelect={selectAdminBranch}
+                onClose={() => setSheet(null)}
               />
-            ) : role === 'courier' ? (
-              <CourierScreen
-                session={{ ...session, member: effectiveMember }}
-                branch={adminBranch}
-                customerName={userProfile.fullName}
-                customerWhatsapp={userProfile.whatsapp}
-                statusOverrides={courierStatusOverrides}
-                onSyncOrderStatus={handleSyncCourierOrderStatus}
-                onChangeBranch={() => setSheet('adminBranch')}
-                onToast={showToast}
-              />
-            ) : (
-              <HqScreen session={session} onToast={showToast} onExit={() => onLogout('manual')} />
-            )}
-          </>
-        </Suspense>
-      )}
-
-      <AnimatePresence>
-        <Suspense fallback={<SheetFallback />}>
-          {role === 'customer' && sheet === 'branch' ? (
-            <BranchSelectorSheet
-              key="branch"
-              branches={branches}
-              activeBranch={branch}
-              userCoords={userCoords}
-              primaryAddressCity={primaryAddress?.city}
-              conflictOverlay={
-                pendingBranchSwitch ? (
-                  <BranchSwitchConflictDialog
-                    key={`conflict-${pendingBranchSwitch.targetBranch.id}`}
-                    currentBranch={branch}
-                    targetBranch={pendingBranchSwitch.targetBranch}
-                    validation={pendingBranchSwitch.validation}
-                    onConfirm={confirmPendingBranchSwitch}
-                    onCancel={cancelPendingBranchSwitch}
-                  />
-                ) : null
-              }
-              onUserCoordsChange={setUserCoords}
-              onSelectBranch={selectBranch}
-              onClose={() => {
-                setPendingBranchSwitch(null);
-                setSheet(null);
-              }}
-            />
-          ) : null}
-          {role === 'customer' && sheet !== 'branch' && pendingBranchSwitch ? (
-            <BranchSwitchConflictDialog
-              key={`conflict-${pendingBranchSwitch.targetBranch.id}`}
-              currentBranch={branch}
-              targetBranch={pendingBranchSwitch.targetBranch}
-              validation={pendingBranchSwitch.validation}
-              onConfirm={confirmPendingBranchSwitch}
-              onCancel={cancelPendingBranchSwitch}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'scan' ? (
-            <UnifiedScannerModal
-              key="scanner-price"
-              initialTab="price"
-              branch={branch}
-              products={branchProducts}
-              availability={availability}
-              member={effectiveMember}
-              onAdd={add}
-              onLogin={() => setSheet('login')}
-              onToast={showToast}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'favorites' ? (
-            <FavoriteSheet
-              key="favorites"
-              products={branchProducts}
-              cart={cart}
-              availability={availability}
-              lists={routineLists}
-              onAdd={add}
-              onAddMany={addMany}
-              onToast={showToast}
-              onOpenRoutine={() => {
-                setSheet(null);
-                navigate('belanja');
-              }}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'notices' ? (
-            <NoticeSheet
-              key="notices"
-              onOpenOrders={() => {
-                setSheet(null);
-                navigate('orders');
-              }}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'member' ? (
-            <UnifiedScannerModal
-              key="scanner-member"
-              initialTab="member"
-              branch={branch}
-              products={branchProducts}
-              availability={availability}
-              member={effectiveMember}
-              onAdd={add}
-              onLogin={() => setSheet('login')}
-              onToast={showToast}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'profile' ? (
-            <UserProfileScreen
-              key="profile"
-              profile={userProfile}
-              memberCode={effectiveMember.memberCode}
-              tierLabel={memberTierLabel(effectiveMember.tier)}
-              onSave={handleSaveProfile}
-              onChangePassword={handleChangePassword}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'address' ? (
-            <AddressBookSheet
-              key="address"
-              addresses={addresses}
-              defaultRecipient={userProfile.fullName}
-              defaultWhatsapp={userProfile.whatsapp}
-              onAdd={handleAddAddress}
-              onUpdate={handleUpdateAddress}
-              onRemove={handleRemoveAddress}
-              onSetPrimary={handleSetPrimaryAddress}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'vouchers' ? (
-            <VoucherWalletScreen
-              key="vouchers"
-              vouchers={walletVouchers}
-              appliedVoucherCode={appliedVoucherCode}
-              onApplyVoucher={handleApplyVoucher}
-              onOpenPointsExchange={() => setSheet('points')}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'points' ? (
-            <LoyaltyPointsScreen
-              key="points"
-              pointsBalance={effectiveMember.points}
-              mutations={pointMutations}
-              onRedeem={handleRedeemPoints}
-              onOpenVouchers={() => setSheet('vouchers')}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'orderDetail' && createdOrderDetail ? (
-            <OnlineOrderDetailSheet
-              key={`created-${createdOrderDetail.id}`}
-              order={(() => {
-                const override = courierStatusOverrides[createdOrderDetail.id];
-                if (!override) return createdOrderDetail;
-                return {
-                  ...createdOrderDetail,
-                  order_status: override.status,
-                  payment_status: override.paymentStatus ?? createdOrderDetail.payment_status,
-                };
-              })()}
-              branches={branches}
-              activeBranch={branch}
-              availability={availability}
-              customerWhatsapp={userProfile.whatsapp}
-              cancellation={orderCancellations[createdOrderDetail.id]}
-              review={orderReviews[createdOrderDetail.id]}
-              onCancelOrder={handleCancelOrder}
-              onSubmitReview={handleSubmitOrderReview}
-              onReorderItems={addMany}
-              onToast={showToast}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-          {role === 'customer' && sheet === 'login' ? (
-            <LoginSheet key="login" onClose={() => setSheet(null)} onSuccess={completeLogin} />
-          ) : null}
-          {(role === 'admin' || role === 'courier') && sheet === 'adminBranch' ? (
-            <BranchSheet
-              key="admin-branch"
-              branches={branches}
-              branch={adminBranch}
-              fulfillment={fulfillment}
-              variant="admin"
-              onFulfillment={setFulfillment}
-              onSelect={selectAdminBranch}
-              onClose={() => setSheet(null)}
-            />
-          ) : null}
-        </Suspense>
-      </AnimatePresence>
-    </div>
+            ) : null}
+          </Suspense>
+        </AnimatePresence>
+      </div>
+    </MemberStoreProvider>
   );
 }
 

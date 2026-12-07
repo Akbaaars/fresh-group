@@ -14,6 +14,7 @@ interface StaggeredProductGridProps {
   onSelectProduct?: (product: Product) => void;
   showTier?: boolean;
   skeletonCount?: number;
+  loading?: boolean;
 }
 
 const gridContainerVariants = {
@@ -45,11 +46,12 @@ export default function StaggeredProductGrid({
   onSelectProduct,
   showTier = false,
   skeletonCount = 6,
+  loading = false,
 }: StaggeredProductGridProps) {
   const [settledKey, setSettledKey] = useState(gridKey);
   const prefersReducedMotion =
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const showSkeleton = !prefersReducedMotion && settledKey !== gridKey;
+  const showSkeleton = loading || (!prefersReducedMotion && settledKey !== gridKey);
 
   useEffect(() => {
     if (settledKey === gridKey) return;
@@ -61,7 +63,7 @@ export default function StaggeredProductGrid({
   }, [gridKey, settledKey, prefersReducedMotion]);
 
   if (showSkeleton) {
-    const count = Math.min(skeletonCount, Math.max(3, products.length));
+    const count = loading ? skeletonCount : Math.min(skeletonCount, Math.max(3, products.length));
     return (
       <div className={className} role="status" aria-label="Memperbarui daftar produk">
         {Array.from({ length: count }, (_, idx) => (

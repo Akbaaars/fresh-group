@@ -1,4 +1,4 @@
-import { clearSession } from './session';
+import { clearSession, getStoredAuthToken } from './session';
 
 const DEFAULT_API_ORIGIN =
   'https://freshgroup-gkh0dmbxh3ewehhh.indonesiacentral-01.azurewebsites.net';
@@ -266,6 +266,33 @@ export interface ApiProductDetailResult {
   product: ApiCatalogItem;
 }
 
+export interface ApiPromotion {
+  id: string;
+  branch_id: string | null;
+  code: string;
+  title: string;
+  description: string;
+  discount_type: string;
+  discount_value: number;
+  min_purchase: number;
+  starts_at: string;
+  ends_at: string;
+}
+
+export interface ApiTebusMurahItem {
+  product_id: string;
+  sku: string;
+  name: string;
+  branch_id: string | null;
+  required_min_spend: number;
+  special_price: number;
+}
+
+export interface ApiPromotionsResult {
+  promotions: ApiPromotion[];
+  tebus_murah: ApiTebusMurahItem[];
+}
+
 export interface ApiOrderItem {
   product_id: string;
   name: string;
@@ -382,9 +409,12 @@ function errorMessageOf(body: unknown): string {
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-  if (options.token) headers.Authorization = `Bearer ${options.token}`;
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+  const authToken = options.token ?? (!path.startsWith('/auth/') ? getStoredAuthToken() : null);
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
   let response: Response;
@@ -555,6 +585,12 @@ export function fetchBranchCatalog(
   branchId: string,
 ): Promise<ApiBranchCatalogResult> {
   return request<ApiBranchCatalogResult>(`/branches/${encodeURIComponent(branchId)}/products`, {
+    token,
+  });
+}
+
+export function fetchPromotions(token: string, branchId: string): Promise<ApiPromotionsResult> {
+  return request<ApiPromotionsResult>(`/promotions?branch_id=${encodeURIComponent(branchId)}`, {
     token,
   });
 }

@@ -71,13 +71,20 @@ export function memberFromProfile(profile: ApiMemberProfile): SessionMember {
 
 export function displayMemberName(name: string): string {
   const trimmed = name.trim();
-  // Sesi lama menyimpan nama seed sebelumnya; tampilkan nama akun yang berlaku.
-  if (trimmed === 'Beta Tester') return 'Budi Santoso';
   return trimmed || 'Member Fresh';
 }
 
 const STORAGE_KEY = 'auth_token';
 const LEGACY_SESSION_KEY = 'fresh-group.session.v1';
+
+export function getStoredAuthToken(): string | null {
+  try {
+    const token = window.localStorage.getItem(STORAGE_KEY);
+    return token && token.trim().length > 0 ? token.trim() : null;
+  } catch {
+    return null;
+  }
+}
 
 function decodeBase64Url(segment: string): string | null {
   try {
@@ -220,9 +227,25 @@ const LEGACY_ACCOUNT_STORAGE_KEYS = [
   'fresh-group.order-reviews.v1',
 ] as const;
 
+const LEGACY_BUSINESS_PREFIXES = [
+  'fresh-group.order-cancellations.v2:',
+  'fresh-group.order-reviews.v2:',
+  'fresh-group.courier-status.v2:',
+] as const;
+
 export function clearLegacyAccountCaches(): void {
   try {
     for (const key of LEGACY_ACCOUNT_STORAGE_KEYS) {
+      window.localStorage.removeItem(key);
+    }
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && LEGACY_BUSINESS_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
       window.localStorage.removeItem(key);
     }
   } catch {

@@ -1,0 +1,1085 @@
+/* ==========================================================================
+   Fresh Swalayan — Flagship Visual Polish (Tahap 1.5)
+   Seamless Dynamic Campaign Stage, Unboxed Native Location Header,
+   Sleek Glass Loyalty Strip, Separated Sky/Hero Illustration Bands,
+   Floating 4 Mini Cutout Cards (zero box-in-box), Aligned 7 Categories,
+   Sticky Promo Ticker & Polished Floating Cart Bar
+   ========================================================================== */
+
+/* ---------- Dynamic Campaign Stage (Two Seamless Bands) ---------- */
+.fstage {
+  position: relative;
+  overflow-x: clip;
+}
+
+/* Band 1: Clean Sky / Theme Gradient behind Top Bar, Search, Wallet, & 4 Sub-Tabs */
+.fstage-top-band {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 12px;
+}
+
+.fstage-top-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.fstage-top-bg.fstage--untukmu {
+  background: linear-gradient(180deg, var(--fresh-600) 0%, var(--fresh-700) 100%);
+}
+
+.fstage-top-bg.fstage--harga-super {
+  background: linear-gradient(180deg, var(--promo-800) 0%, var(--promo-600) 100%);
+}
+
+.fstage-top-bg.fstage--brand-pilihan {
+  background: linear-gradient(180deg, var(--stage-vip-dark) 0%, var(--stage-vip-mid) 100%);
+}
+
+.fstage-top-bg.fstage--segar-hari-ini {
+  background: linear-gradient(180deg, var(--stage-sky-top) 0%, var(--stage-sky-mid) 100%);
+}
+
+/* Band 2: Hero Stage Band below Sub-Tabs (Holds Stage Art + Headline + 4 Floating Cards) */
+.fstage-hero-band {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 0 18px;
+}
+
+.fstage-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.fstage-hero-bg.fstage--untukmu {
+  background: linear-gradient(
+    180deg,
+    var(--fresh-700) 0%,
+    var(--fresh-50) 64%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fstage-hero-bg.fstage--harga-super {
+  background: linear-gradient(
+    180deg,
+    var(--promo-600) 0%,
+    var(--promo-50) 64%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fstage-hero-bg.fstage--brand-pilihan {
+  background: linear-gradient(
+    180deg,
+    var(--stage-vip-mid) 0%,
+    var(--fresh-50) 76%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fstage-hero-bg.fstage--segar-hari-ini {
+  background: linear-gradient(
+    180deg,
+    var(--stage-sky-mid) 0%,
+    var(--stage-sky-soft) 58%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fstage-hero-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  opacity: 0.92;
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+}
+
+.fstage-hero-art--segar {
+  position: absolute;
+  inset: 0;
+  background-image: url('/assets/stages/stage-segar-hari-ini.webp');
+  background-repeat: no-repeat;
+  background-size: 115% auto;
+  background-position: right 18%;
+  opacity: 0.96;
+  mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
+}
+
+@media (min-width: 900px) {
+  .fstage-hero-art--segar {
+    background-size: cover;
+    background-position: right 22%;
+  }
+}
+
+.fstage-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.fstage-hero-scrim--dark {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(255, 255, 255, 0) 52%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fstage-hero-scrim--vip {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(13, 59, 42, 0.78) 0%,
+      rgba(13, 59, 42, 0.42) 56%,
+      rgba(13, 59, 42, 0) 100%
+    ),
+    linear-gradient(180deg, rgba(13, 59, 42, 0.12) 0%, transparent 56%, var(--bg-canvas) 100%);
+}
+
+.fstage-hero-scrim--light {
+  background: linear-gradient(
+    90deg,
+    rgba(235, 247, 255, 0.76) 0%,
+    rgba(235, 247, 255, 0.28) 52%,
+    rgba(235, 247, 255, 0) 100%
+  );
+}
+
+.fstage-bg-texture {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.fstage-inner {
+  position: relative;
+  z-index: 3;
+}
+
+/* ---------- Top Location Bar (Native Unboxed Header) + Desktop Nav ---------- */
+.fstage-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 0 6px;
+  color: #ffffff;
+}
+
+.fstage-loc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 4px 2px 0;
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  text-align: left;
+  transition:
+    transform 150ms var(--ease-standard),
+    opacity 150ms var(--ease-standard);
+}
+
+.fstage-loc-btn:hover {
+  opacity: 0.92;
+}
+
+.fstage-loc-btn:active {
+  transform: scale(0.97);
+}
+
+.fstage-loc-pin {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  flex: none;
+}
+
+.fstage-loc-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fstage-loc-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.16);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fstage-loc-hours {
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.fstage-desktop-nav {
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.fstage-desktop-nav button {
+  position: relative;
+  padding: 8px 12px;
+  border-radius: var(--radius-btn);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+  opacity: 0.9;
+  transition:
+    transform 150ms var(--ease-standard),
+    opacity 150ms var(--ease-standard);
+}
+
+.fstage-desktop-nav button:active {
+  transform: scale(0.97);
+}
+
+.fstage-desktop-nav button.is-active,
+.fstage-desktop-nav button:hover {
+  opacity: 1;
+}
+
+.fstage-desktop-nav button.is-active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+@media (min-width: 900px) {
+  .fstage-desktop-nav {
+    display: flex;
+  }
+}
+
+/* ---------- Oval Search Bar (Sticky on scrollY > 12px) ---------- */
+.fstage-search-wrap {
+  padding: 4px 0 10px;
+}
+
+.fstage-search-sticky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-sticky);
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    transform var(--dur-ui) var(--ease-standard),
+    opacity var(--dur-ui) var(--ease-standard);
+}
+
+.fstage-sticky--untukmu {
+  background: rgba(46, 125, 30, 0.92);
+}
+
+.fstage-sticky--harga-super {
+  background: rgba(185, 28, 28, 0.92);
+}
+
+.fstage-sticky--brand-pilihan {
+  background: rgba(13, 59, 42, 0.92);
+}
+
+.fstage-sticky--segar-hari-ini {
+  background: rgba(75, 163, 227, 0.92);
+}
+
+.fstage-search-oval {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  text-align: left;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  transition: transform 150ms var(--ease-standard);
+}
+
+.fstage-search-oval:active {
+  transform: scale(0.985);
+}
+
+.fstage-search-ico {
+  color: var(--text-muted);
+  flex: none;
+}
+
+.fstage-search-ticker {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.fstage-search-placeholder {
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Compact Glass Loyalty Strip (Polished) ---------- */
+.fwallet-card {
+  position: relative;
+  z-index: var(--z-overlap);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  margin-bottom: 12px;
+}
+
+.fwallet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+}
+
+.fwallet-greeting {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fwallet-tier-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex: none;
+  transition:
+    transform 150ms var(--ease-standard),
+    background-color 150ms var(--ease-standard);
+}
+
+.fwallet-tier-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.fwallet-tier-btn:active {
+  transform: scale(0.97);
+}
+
+.fwallet-tier-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex: none;
+}
+
+.fwallet-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--bg-canvas);
+}
+
+.fwallet-metric-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 8px 4px;
+  text-align: center;
+  color: var(--text-primary);
+  transition:
+    transform 150ms var(--ease-standard),
+    background-color 150ms var(--ease-standard);
+}
+
+.fwallet-metric-btn:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  bottom: 11px;
+  right: 0;
+  width: 1px;
+  background: var(--stone-100);
+}
+
+.fwallet-metric-btn:hover {
+  background: var(--bg-subtle);
+}
+
+.fwallet-metric-btn:active {
+  transform: scale(0.97);
+}
+
+.fwallet-metric-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.fwallet-metric-val--loyalty {
+  color: var(--loyalty-700);
+}
+
+.fwallet-metric-val--fresh {
+  color: var(--fresh-700);
+}
+
+.fwallet-metric-lbl {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ---------- Rounded Pill Sub-Tab Bar (Animated layoutId) ---------- */
+.fstage-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  align-items: stretch;
+}
+
+.fstage-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 8px 6px;
+  border-radius: 16px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transition:
+    color var(--dur-ui) var(--ease-standard),
+    transform 150ms var(--ease-standard);
+}
+
+.fstage-tab:active {
+  transform: scale(0.97);
+}
+
+.fstage-tab-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  z-index: 0;
+}
+
+.fstage-tab--on-light .fstage-tab-pill {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.fstage-tab-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.fstage-tab--on-light {
+  color: rgba(15, 41, 66, 0.8);
+  text-shadow: none;
+}
+
+.fstage-tab.is-active {
+  color: #ffffff;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.fstage-tab--on-light.is-active {
+  color: var(--text-primary);
+}
+
+.fstage-tab-ico {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+/* ---------- Open Hero Stage Headline + 4 Floating Promo Cutout Cards ---------- */
+.fstage-hero-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 12px;
+}
+
+.fstage-hero-head--segar {
+  min-height: 76px;
+  justify-content: flex-start;
+  padding-top: 2px;
+  padding-bottom: 10px;
+}
+
+.fstage-hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fstage-hero-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(15, 23, 42, 0.24);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fstage-hero-sub {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fstage-hero-head--segar .fstage-hero-sub {
+  max-width: 72%;
+}
+
+.fstage-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+  transition: transform 150ms var(--ease-standard);
+}
+
+.fstage-hero-link:active {
+  transform: scale(0.97);
+}
+
+.fstage-hero-head--light .fstage-hero-title {
+  color: var(--text-primary);
+  text-shadow: none;
+}
+
+.fstage-hero-head--light .fstage-hero-sub {
+  color: var(--text-secondary);
+  text-shadow: none;
+}
+
+.fstage-hero-head--light .fstage-hero-link {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(231, 229, 228, 0.9);
+  color: var(--fresh-700);
+}
+
+.fstage-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .fstage-mini-grid {
+    gap: 14px;
+  }
+
+  .fstage-hero-title {
+    font-size: 18px;
+  }
+}
+
+.fstage-mini-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(231, 229, 228, 0.7);
+  background: var(--bg-canvas);
+  box-shadow: 0 4px 14px rgba(28, 25, 23, 0.06);
+  text-align: center;
+  padding: 0;
+  transition:
+    transform 150ms var(--ease-standard),
+    border-color 150ms var(--ease-standard);
+}
+
+.fstage-mini-card:hover {
+  border-color: var(--border-strong);
+}
+
+.fstage-mini-card:active {
+  transform: scale(0.97);
+}
+
+.fstage-mini-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--bg-canvas);
+  padding: 8px;
+  overflow: hidden;
+}
+
+.fstage-mini-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
+.fstage-mini-ribbon {
+  display: block;
+  width: 100%;
+  padding: 4px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fstage-ribbon--fresh {
+  background: var(--fresh-600);
+  color: #ffffff;
+}
+
+.fstage-ribbon--promo {
+  background: var(--promo-600);
+  color: #ffffff;
+}
+
+.fstage-ribbon--vip {
+  background: var(--stage-vip-mid);
+  color: var(--loyalty-200);
+  font-weight: 700;
+}
+
+.fstage-mini-price {
+  padding: 6px 4px 8px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 7 Official Categories (2 Spotlight + 5 Items-Start) ---------- */
+.fcat-wrap {
+  display: grid;
+  gap: 12px;
+}
+
+.fcat-spot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fcat-spot-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  text-align: left;
+  transition:
+    transform 150ms var(--ease-standard),
+    border-color 150ms var(--ease-standard);
+}
+
+.fcat-spot-card:hover {
+  border-color: var(--fresh-600);
+}
+
+.fcat-spot-card:active {
+  transform: scale(0.97);
+}
+
+.fcat-spot-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.fcat-spot-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fcat-spot-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fcat-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  align-items: start;
+}
+
+.fcat-compact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 4px 2px;
+  text-align: center;
+  transition: transform 150ms var(--ease-standard);
+}
+
+.fcat-compact-card:active {
+  transform: scale(0.97);
+}
+
+.fcat-ico-box {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--fresh-100);
+  background: var(--fresh-50);
+  color: var(--fresh-700);
+  flex: none;
+}
+
+.fcat-compact-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.fcat-desktop-grid {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .fcat-spot-grid,
+  .fcat-compact-grid {
+    display: none;
+  }
+
+  .fcat-desktop-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+
+  .fcat-desktop-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 12px 8px;
+    border-radius: 14px;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-canvas);
+    text-align: center;
+    transition:
+      transform 150ms var(--ease-standard),
+      border-color 150ms var(--ease-standard);
+  }
+
+  .fcat-desktop-card:hover {
+    border-color: var(--fresh-600);
+  }
+
+  .fcat-desktop-card:active {
+    transform: scale(0.97);
+  }
+}
+
+/* ---------- Sticky Promo Ticker & Polished Floating Cart Bar ---------- */
+.floating-bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom));
+  z-index: var(--z-float);
+  pointer-events: none;
+  padding: 0 14px;
+}
+
+.floating-bottom-inner {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+}
+
+.floating-cart-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--fresh-600);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(46, 125, 30, 0.28);
+  font-family: var(--font-sans);
+  transition:
+    transform 150ms var(--ease-standard),
+    background-color 150ms var(--ease-standard);
+}
+
+.floating-cart-bar:hover {
+  background: var(--fresh-700);
+}
+
+.floating-cart-bar:active {
+  transform: scale(0.97);
+}
+
+.floating-cart-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.floating-cart-badge {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--loyalty-500);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+
+.floating-cart-meta {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  min-width: 0;
+}
+
+.floating-cart-meta span {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.92;
+  line-height: 1.2;
+}
+
+.floating-cart-meta strong {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.floating-cart-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+
+.sticky-promo-ticker {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--ticker-dark);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 20px rgba(15, 41, 66, 0.22);
+  font-family: var(--font-sans);
+  transition: transform 150ms var(--ease-standard);
+}
+
+.sticky-promo-ticker:active {
+  transform: scale(0.97);
+}
+
+.sticky-promo-ticker-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sticky-promo-ticker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--loyalty-500);
+  flex: none;
+}
+
+.sticky-promo-ticker-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--loyalty-200);
+  white-space: nowrap;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fstage-search-sticky,
+  .fstage-loc-btn,
+  .fstage-tab,
+  .fstage-mini-card,
+  .fcat-spot-card,
+  .floating-cart-bar,
+  .sticky-promo-ticker {
+    transition: none;
+  }
+}

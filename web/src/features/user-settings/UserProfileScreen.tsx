@@ -1,18 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import {
-  Calendar,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Mail,
-  Phone,
-  UserRound,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Camera, CheckCircle2, Eye, EyeOff, KeyRound, X } from 'lucide-react';
 import { apiErrorMessage } from '../../lib/api';
-import { spring } from '../../lib/motion';
+import { quick, spring, tap } from '../../lib/motion';
+import { useMemberStore } from '../../state/MemberStore';
 import {
   changePasswordFormSchema,
   userProfileSchema,
@@ -31,19 +22,40 @@ interface UserProfileScreenProps {
 
 type FieldErrors = Partial<Record<keyof UserProfileData, string>>;
 type PasswordFieldErrors = Partial<Record<keyof ChangePasswordFormData, string>>;
+type ActiveEditPanel = 'profile' | 'password' | null;
+
+function formatBirthDateDisplay(iso: string): string {
+  if (!iso) return 'Belum diatur';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
 
 export default function UserProfileScreen({
   profile,
   memberCode,
-  tierLabel,
   onSave,
   onChangePassword,
   onClose,
 }: UserProfileScreenProps) {
-  const [fullName, setFullName] = useState(profile.fullName);
-  const [whatsapp, setWhatsapp] = useState(profile.whatsapp);
+  const store = useMemberStore();
+  const initialName =
+    profile.fullName && !/^beta\s+tester$/i.test(profile.fullName.trim())
+      ? profile.fullName
+      : store.user.fullName;
+  const initialWhatsapp = profile.whatsapp.trim() || store.user.phone;
+
+  const [fullName, setFullName] = useState(initialName);
+  const [whatsapp, setWhatsapp] = useState(initialWhatsapp);
   const [email, setEmail] = useState(profile.email);
   const [birthDate, setBirthDate] = useState(profile.birthDate);
+  const [editPanel, setEditPanel] = useState<ActiveEditPanel>(null);
+  const [avatarNotice, setAvatarNotice] = useState<string | null>(null);
+
   const [errors, setErrors] = useState<FieldErrors>({});
   const [profileServerError, setProfileServerError] = useState<string | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
@@ -59,6 +71,26 @@ export default function UserProfileScreen({
   const [passwordServerError, setPasswordServerError] = useState<string | null>(null);
   const [passwordSavedNotice, setPasswordSavedNotice] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (editPanel) {
+        setEditPanel(null);
+        return;
+      }
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editPanel, onClose]);
+
+  const initials = fullName
+    .split(' ')
+    .map((part) => part.charAt(0))
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -84,6 +116,7 @@ export default function UserProfileScreen({
     try {
       await onSave(parsed.data);
       setSavedNotice(true);
+      setEditPanel(null);
     } catch (cause) {
       setSavedNotice(false);
       setProfileServerError(apiErrorMessage(cause));
@@ -125,6 +158,7 @@ export default function UserProfileScreen({
       setShowNew(false);
       setShowConfirm(false);
       setPasswordSavedNotice(true);
+      setEditPanel(null);
     } catch (cause) {
       setPasswordServerError(apiErrorMessage(cause));
     } finally {
@@ -133,49 +167,68 @@ export default function UserProfileScreen({
   };
 
   return (
-    <div className="sheet-layer">
-      <motion.button
-        className="sheet-scrim"
-        type="button"
-        onClick={onClose}
-        aria-label="Tutup profil pengguna"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.18 }}
-      />
-      <motion.div
-        className="sheet-panel feature-sheet-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="user-profile-title"
-        initial={{ y: 36, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 28, opacity: 0 }}
-        transition={spring}
-      >
-        <div className="sheet-grab" aria-hidden="true" />
-        <div className="sheet-head">
-          <div>
-            <h2 id="user-profile-title">Profil Pengguna</h2>
-            <p>
-              Atur data akun member Anda. Perubahan nama langsung tampil pada kartu member dan
-              pesanan.
-            </p>
+    <motion.div
+      className="floy-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="user-profile-title"
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 14 }}
+      transition={spring}
+    >
+      <div className="floy-page">
+        <header className="floy-sticky-bar">
+          <div className="floy-container floy-sticky-inner">
+            <div className="floy-sticky-left">
+              <button
+                type="button"
+                className="floy-back-btn"
+                onClick={onClose}
+                aria-label="Kembali"
+              >
+                <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              <h1 id="user-profile-title" className="floy-bar-title">
+                Profil Saya
+              </h1>
+            </div>
           </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
-            <X size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
+        </header>
+
+        <div className="fprof-hero" aria-hidden="true">
+          <div className="floy-hero-texture stage-wave-texture" />
         </div>
 
-        <div className="sheet-body feature-sheet-body">
-          <div className="feature-identity-banner">
-            <div className="feature-identity-meta">
-              <span className="feature-eyebrow">{tierLabel} Member</span>
-              <strong className="mono">{memberCode}</strong>
+        <div className="floy-container">
+          <section className="fprof-avatar-section" aria-label="Foto dan identitas member">
+            <div className="fprof-avatar-ring">
+              <span>{initials || 'BS'}</span>
+              <button
+                type="button"
+                className="fprof-camera-btn"
+                onClick={() =>
+                  setAvatarNotice('Foto profil member menggunakan inisial terverifikasi akun Anda.')
+                }
+                aria-label="Ubah foto profil"
+              >
+                <Camera size={13} strokeWidth={1.75} aria-hidden="true" />
+              </button>
             </div>
-            <span className="feature-pill-badge">Akun Terverifikasi</span>
-          </div>
+            <h2>{fullName}</h2>
+            <div className="fprof-member-meta">
+              <span>{store.user.tierLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span className="mono">{memberCode || store.user.memberCode}</span>
+            </div>
+          </section>
+
+          {avatarNotice ? (
+            <div className="feature-inline-success" role="status">
+              <CheckCircle2 size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>{avatarNotice}</span>
+            </div>
+          ) : null}
 
           {savedNotice ? (
             <div className="feature-inline-success" role="status">
@@ -184,304 +237,447 @@ export default function UserProfileScreen({
             </div>
           ) : null}
 
-          <form className="feature-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-            <div className="feature-field">
-              <label className="field-label" htmlFor="profile-full-name">
-                <UserRound size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Nama Lengkap</span>
-              </label>
-              <input
-                id="profile-full-name"
-                className="field-input"
-                type="text"
-                value={fullName}
-                onChange={(event) => {
-                  setFullName(event.target.value);
-                  setSavedNotice(false);
-                  setProfileServerError(null);
-                }}
-                placeholder="Nama lengkap Anda"
-                aria-invalid={Boolean(errors.fullName)}
-                disabled={profileBusy}
-              />
-              {errors.fullName ? (
-                <p className="feature-field-error" role="alert">
-                  {errors.fullName}
-                </p>
-              ) : null}
+          {passwordSavedNotice ? (
+            <div className="feature-inline-success" role="status">
+              <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>Kata sandi akun berhasil diperbarui.</span>
             </div>
+          ) : null}
 
-            <div className="feature-field">
-              <label className="field-label" htmlFor="profile-whatsapp">
-                <Phone size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Nomor WhatsApp</span>
-              </label>
-              <input
-                id="profile-whatsapp"
-                className="field-input tabular"
-                type="tel"
-                inputMode="tel"
-                value={whatsapp}
-                onChange={(event) => {
-                  setWhatsapp(event.target.value);
-                  setSavedNotice(false);
-                  setProfileServerError(null);
-                }}
-                placeholder="0812-xxxx-xxxx"
-                aria-invalid={Boolean(errors.whatsapp)}
-                disabled={profileBusy}
-              />
-              {errors.whatsapp ? (
-                <p className="feature-field-error" role="alert">
-                  {errors.whatsapp}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="feature-field">
-              <label className="field-label" htmlFor="profile-email">
-                <Mail size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Email (opsional)</span>
-              </label>
-              <input
-                id="profile-email"
-                className="field-input"
-                type="email"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setSavedNotice(false);
-                  setProfileServerError(null);
-                }}
-                placeholder="nama@email.com"
-                aria-invalid={Boolean(errors.email)}
-                disabled={profileBusy}
-              />
-              {errors.email ? (
-                <p className="feature-field-error" role="alert">
-                  {errors.email}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="feature-field">
-              <label className="field-label" htmlFor="profile-birth-date">
-                <Calendar size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Tanggal Lahir</span>
-              </label>
-              <input
-                id="profile-birth-date"
-                className="field-input tabular"
-                type="date"
-                value={birthDate}
-                onChange={(event) => {
-                  setBirthDate(event.target.value);
-                  setSavedNotice(false);
-                  setProfileServerError(null);
-                }}
-                aria-invalid={Boolean(errors.birthDate)}
-                disabled={profileBusy}
-              />
-              {errors.birthDate ? (
-                <p className="feature-field-error" role="alert">
-                  {errors.birthDate}
-                </p>
-              ) : null}
-            </div>
-
-            {profileServerError ? (
-              <p className="form-error" role="alert">
-                {profileServerError}
-              </p>
-            ) : null}
-
-            <div className="feature-form-actions">
-              <button className="btn-primary btn-block" type="submit" disabled={profileBusy}>
-                {profileBusy ? 'Menyimpan…' : 'Simpan Perubahan Profil'}
-              </button>
-            </div>
-          </form>
-
-          {onChangePassword ? (
-            <section
-              className="feature-password-section"
-              aria-labelledby="profile-password-heading"
-            >
-              <div className="feature-subsection-head">
-                <h3 id="profile-password-heading">
-                  <KeyRound size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Ubah Kata Sandi</span>
-                </h3>
-                <p>
-                  Gunakan kata sandi baru minimal 6 karakter untuk menjaga keamanan akun member
-                  Anda.
-                </p>
+          {/* Read-Only Clean Split Attribute Rows */}
+          <section className="fprof-split-card" aria-label="Data pribadi member">
+            <div className="fprof-split-row">
+              <span className="fprof-split-label">Nama Lengkap</span>
+              <div className="fprof-split-right">
+                <span className="fprof-split-value">{fullName}</span>
+                <button
+                  type="button"
+                  className="fprof-edit-link"
+                  onClick={() => {
+                    setSavedNotice(false);
+                    setEditPanel('profile');
+                  }}
+                >
+                  Ubah
+                </button>
               </div>
+            </div>
 
-              {passwordSavedNotice ? (
-                <div className="feature-inline-success" role="status">
-                  <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Kata sandi berhasil diperbarui.</span>
-                </div>
-              ) : null}
+            <div className="fprof-split-row">
+              <span className="fprof-split-label">Nomor WhatsApp</span>
+              <div className="fprof-split-right">
+                <span className="fprof-split-value tabular-num">{whatsapp}</span>
+                <button
+                  type="button"
+                  className="fprof-edit-link"
+                  onClick={() => {
+                    setSavedNotice(false);
+                    setEditPanel('profile');
+                  }}
+                >
+                  Ubah
+                </button>
+              </div>
+            </div>
 
-              <form
-                className="feature-form"
-                onSubmit={(event) => void handlePasswordSubmit(event)}
-                noValidate
-              >
-                <div className="feature-field">
-                  <label className="field-label" htmlFor="profile-current-password">
-                    <span>Kata Sandi Saat Ini</span>
-                  </label>
-                  <div className="password-field">
-                    <input
-                      id="profile-current-password"
-                      className="field-input password-input"
-                      type={showCurrent ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      placeholder="Masukkan kata sandi saat ini"
-                      value={currentPassword}
-                      onChange={(event) => {
-                        setCurrentPassword(event.target.value);
-                        setPasswordSavedNotice(false);
-                        setPasswordServerError(null);
-                      }}
-                      aria-invalid={Boolean(passwordErrors.currentPassword)}
-                      disabled={passwordBusy}
-                    />
-                    <button
-                      className="password-toggle"
-                      type="button"
-                      onClick={() => setShowCurrent((prev) => !prev)}
-                      aria-label={
-                        showCurrent
-                          ? 'Sembunyikan kata sandi saat ini'
-                          : 'Tampilkan kata sandi saat ini'
-                      }
-                      aria-pressed={showCurrent}
-                      disabled={passwordBusy}
-                    >
-                      {showCurrent ? (
-                        <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
-                      ) : (
-                        <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                  {passwordErrors.currentPassword ? (
-                    <p className="feature-field-error" role="alert">
-                      {passwordErrors.currentPassword}
-                    </p>
-                  ) : null}
-                </div>
+            <div className="fprof-split-row">
+              <span className="fprof-split-label">Email</span>
+              <div className="fprof-split-right">
+                <span className="fprof-split-value">{email || 'Belum diatur'}</span>
+                <button
+                  type="button"
+                  className="fprof-edit-link"
+                  onClick={() => {
+                    setSavedNotice(false);
+                    setEditPanel('profile');
+                  }}
+                >
+                  Ubah
+                </button>
+              </div>
+            </div>
 
-                <div className="feature-field">
-                  <label className="field-label" htmlFor="profile-new-password">
-                    <span>Kata Sandi Baru</span>
-                  </label>
-                  <div className="password-field">
-                    <input
-                      id="profile-new-password"
-                      className="field-input password-input"
-                      type={showNew ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      placeholder="Minimal 6 karakter"
-                      value={newPassword}
-                      onChange={(event) => {
-                        setNewPassword(event.target.value);
-                        setPasswordSavedNotice(false);
-                        setPasswordServerError(null);
-                      }}
-                      aria-invalid={Boolean(passwordErrors.newPassword)}
-                      disabled={passwordBusy}
-                    />
-                    <button
-                      className="password-toggle"
-                      type="button"
-                      onClick={() => setShowNew((prev) => !prev)}
-                      aria-label={
-                        showNew ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'
-                      }
-                      aria-pressed={showNew}
-                      disabled={passwordBusy}
-                    >
-                      {showNew ? (
-                        <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
-                      ) : (
-                        <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                  {passwordErrors.newPassword ? (
-                    <p className="feature-field-error" role="alert">
-                      {passwordErrors.newPassword}
-                    </p>
-                  ) : null}
-                </div>
+            <div className="fprof-split-row">
+              <span className="fprof-split-label">Tanggal Lahir</span>
+              <div className="fprof-split-right">
+                <span className="fprof-split-value tabular-num">
+                  {formatBirthDateDisplay(birthDate)}
+                </span>
+                <button
+                  type="button"
+                  className="fprof-edit-link"
+                  onClick={() => {
+                    setSavedNotice(false);
+                    setEditPanel('profile');
+                  }}
+                >
+                  Ubah
+                </button>
+              </div>
+            </div>
 
-                <div className="feature-field">
-                  <label className="field-label" htmlFor="profile-confirm-password">
-                    <span>Konfirmasi Kata Sandi Baru</span>
-                  </label>
-                  <div className="password-field">
-                    <input
-                      id="profile-confirm-password"
-                      className="field-input password-input"
-                      type={showConfirm ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      placeholder="Ulangi kata sandi baru"
-                      value={confirmPassword}
-                      onChange={(event) => {
-                        setConfirmPassword(event.target.value);
-                        setPasswordSavedNotice(false);
-                        setPasswordServerError(null);
-                      }}
-                      aria-invalid={Boolean(passwordErrors.confirmPassword)}
-                      disabled={passwordBusy}
-                    />
-                    <button
-                      className="password-toggle"
-                      type="button"
-                      onClick={() => setShowConfirm((prev) => !prev)}
-                      aria-label={
-                        showConfirm
-                          ? 'Sembunyikan konfirmasi kata sandi'
-                          : 'Tampilkan konfirmasi kata sandi'
-                      }
-                      aria-pressed={showConfirm}
-                      disabled={passwordBusy}
-                    >
-                      {showConfirm ? (
-                        <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
-                      ) : (
-                        <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                  {passwordErrors.confirmPassword ? (
-                    <p className="feature-field-error" role="alert">
-                      {passwordErrors.confirmPassword}
-                    </p>
-                  ) : null}
-                </div>
+            <div className="fprof-split-row">
+              <span className="fprof-split-label">Nomor Member</span>
+              <div className="fprof-split-right">
+                <span className="fprof-split-value mono">
+                  {memberCode || store.user.memberCode}
+                </span>
+              </div>
+            </div>
 
-                {passwordServerError ? (
-                  <p className="form-error" role="alert">
-                    {passwordServerError}
-                  </p>
-                ) : null}
-
-                <div className="feature-form-actions">
-                  <button className="btn-secondary btn-block" type="submit" disabled={passwordBusy}>
-                    {passwordBusy ? 'Menyimpan kata sandi…' : 'Simpan Kata Sandi Baru'}
+            {onChangePassword ? (
+              <div className="fprof-split-row">
+                <span className="fprof-split-label">Kata Sandi</span>
+                <div className="fprof-split-right">
+                  <span className="fprof-split-value">••••••••</span>
+                  <button
+                    type="button"
+                    className="fprof-edit-link"
+                    onClick={() => {
+                      setPasswordSavedNotice(false);
+                      setEditPanel('password');
+                    }}
+                  >
+                    Ubah
                   </button>
                 </div>
-              </form>
-            </section>
-          ) : null}
+              </div>
+            ) : null}
+          </section>
         </div>
-      </motion.div>
-    </div>
+      </div>
+
+      {/* Edit Profile Subsheet */}
+      {editPanel === 'profile' ? (
+        <div className="feature-subsheet-layer" role="dialog" aria-modal="true">
+          <button
+            className="feature-subsheet-scrim"
+            type="button"
+            disabled={profileBusy}
+            onClick={() => setEditPanel(null)}
+            aria-label="Tutup ubah profil"
+          />
+          <motion.div
+            className="feature-subsheet-panel"
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 20, opacity: 0 }}
+            transition={spring}
+          >
+            <div className="feature-subsheet-head">
+              <div>
+                <span className="feature-eyebrow">Data Member</span>
+                <h3>Ubah Profil Saya</h3>
+              </div>
+              <button
+                className="icon-btn"
+                type="button"
+                disabled={profileBusy}
+                onClick={() => setEditPanel(null)}
+                aria-label="Tutup"
+              >
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+
+            <form
+              className="feature-form"
+              onSubmit={(event) => void handleSubmit(event)}
+              noValidate
+            >
+              <div className="feature-field">
+                <label className="field-label" htmlFor="profile-full-name">
+                  <span>Nama Lengkap</span>
+                </label>
+                <input
+                  id="profile-full-name"
+                  className="field-input"
+                  type="text"
+                  value={fullName}
+                  onChange={(event) => {
+                    setFullName(event.target.value);
+                    setProfileServerError(null);
+                  }}
+                  aria-invalid={Boolean(errors.fullName)}
+                  disabled={profileBusy}
+                />
+                {errors.fullName ? (
+                  <p className="feature-field-error" role="alert">
+                    {errors.fullName}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="feature-field">
+                <label className="field-label" htmlFor="profile-whatsapp">
+                  <span>Nomor WhatsApp</span>
+                </label>
+                <input
+                  id="profile-whatsapp"
+                  className="field-input tabular-num"
+                  type="tel"
+                  inputMode="tel"
+                  value={whatsapp}
+                  onChange={(event) => {
+                    setWhatsapp(event.target.value);
+                    setProfileServerError(null);
+                  }}
+                  aria-invalid={Boolean(errors.whatsapp)}
+                  disabled={profileBusy}
+                />
+                {errors.whatsapp ? (
+                  <p className="feature-field-error" role="alert">
+                    {errors.whatsapp}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="feature-field">
+                <label className="field-label" htmlFor="profile-email">
+                  <span>Email (opsional)</span>
+                </label>
+                <input
+                  id="profile-email"
+                  className="field-input"
+                  type="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    setProfileServerError(null);
+                  }}
+                  placeholder="nama@email.com"
+                  aria-invalid={Boolean(errors.email)}
+                  disabled={profileBusy}
+                />
+                {errors.email ? (
+                  <p className="feature-field-error" role="alert">
+                    {errors.email}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="feature-field">
+                <label className="field-label" htmlFor="profile-birth-date">
+                  <span>Tanggal Lahir</span>
+                </label>
+                <input
+                  id="profile-birth-date"
+                  className="field-input tabular-num"
+                  type="date"
+                  value={birthDate}
+                  onChange={(event) => {
+                    setBirthDate(event.target.value);
+                    setProfileServerError(null);
+                  }}
+                  aria-invalid={Boolean(errors.birthDate)}
+                  disabled={profileBusy}
+                />
+                {errors.birthDate ? (
+                  <p className="feature-field-error" role="alert">
+                    {errors.birthDate}
+                  </p>
+                ) : null}
+              </div>
+
+              {profileServerError ? (
+                <p className="form-error" role="alert">
+                  {profileServerError}
+                </p>
+              ) : null}
+
+              <motion.button
+                className="btn-primary btn-block"
+                type="submit"
+                disabled={profileBusy}
+                whileTap={profileBusy ? undefined : tap}
+                transition={quick}
+              >
+                {profileBusy ? 'Menyimpan…' : 'Simpan Perubahan'}
+              </motion.button>
+            </form>
+          </motion.div>
+        </div>
+      ) : null}
+
+      {/* Edit Password Subsheet */}
+      {editPanel === 'password' && onChangePassword ? (
+        <div className="feature-subsheet-layer" role="dialog" aria-modal="true">
+          <button
+            className="feature-subsheet-scrim"
+            type="button"
+            disabled={passwordBusy}
+            onClick={() => setEditPanel(null)}
+            aria-label="Tutup ubah kata sandi"
+          />
+          <motion.div
+            className="feature-subsheet-panel"
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 20, opacity: 0 }}
+            transition={spring}
+          >
+            <div className="feature-subsheet-head">
+              <div>
+                <span className="feature-eyebrow">Keamanan Akun</span>
+                <h3>
+                  <KeyRound size={15} strokeWidth={1.75} aria-hidden="true" /> Ubah Kata Sandi
+                </h3>
+              </div>
+              <button
+                className="icon-btn"
+                type="button"
+                disabled={passwordBusy}
+                onClick={() => setEditPanel(null)}
+                aria-label="Tutup"
+              >
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+
+            <form
+              className="feature-form"
+              onSubmit={(event) => void handlePasswordSubmit(event)}
+              noValidate
+            >
+              <div className="feature-field">
+                <label className="field-label" htmlFor="profile-current-password">
+                  <span>Kata Sandi Saat Ini</span>
+                </label>
+                <div className="password-field">
+                  <input
+                    id="profile-current-password"
+                    className="field-input password-input"
+                    type={showCurrent ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="Masukkan kata sandi saat ini"
+                    value={currentPassword}
+                    onChange={(event) => {
+                      setCurrentPassword(event.target.value);
+                      setPasswordServerError(null);
+                    }}
+                    aria-invalid={Boolean(passwordErrors.currentPassword)}
+                    disabled={passwordBusy}
+                  />
+                  <button
+                    className="password-toggle"
+                    type="button"
+                    onClick={() => setShowCurrent((prev) => !prev)}
+                    aria-label="Tampilkan atau sembunyikan kata sandi saat ini"
+                    disabled={passwordBusy}
+                  >
+                    {showCurrent ? (
+                      <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                {passwordErrors.currentPassword ? (
+                  <p className="feature-field-error" role="alert">
+                    {passwordErrors.currentPassword}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="feature-field">
+                <label className="field-label" htmlFor="profile-new-password">
+                  <span>Kata Sandi Baru</span>
+                </label>
+                <div className="password-field">
+                  <input
+                    id="profile-new-password"
+                    className="field-input password-input"
+                    type={showNew ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    placeholder="Minimal 6 karakter"
+                    value={newPassword}
+                    onChange={(event) => {
+                      setNewPassword(event.target.value);
+                      setPasswordServerError(null);
+                    }}
+                    aria-invalid={Boolean(passwordErrors.newPassword)}
+                    disabled={passwordBusy}
+                  />
+                  <button
+                    className="password-toggle"
+                    type="button"
+                    onClick={() => setShowNew((prev) => !prev)}
+                    aria-label="Tampilkan atau sembunyikan kata sandi baru"
+                    disabled={passwordBusy}
+                  >
+                    {showNew ? (
+                      <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                {passwordErrors.newPassword ? (
+                  <p className="feature-field-error" role="alert">
+                    {passwordErrors.newPassword}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="feature-field">
+                <label className="field-label" htmlFor="profile-confirm-password">
+                  <span>Konfirmasi Kata Sandi Baru</span>
+                </label>
+                <div className="password-field">
+                  <input
+                    id="profile-confirm-password"
+                    className="field-input password-input"
+                    type={showConfirm ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    placeholder="Ulangi kata sandi baru"
+                    value={confirmPassword}
+                    onChange={(event) => {
+                      setConfirmPassword(event.target.value);
+                      setPasswordServerError(null);
+                    }}
+                    aria-invalid={Boolean(passwordErrors.confirmPassword)}
+                    disabled={passwordBusy}
+                  />
+                  <button
+                    className="password-toggle"
+                    type="button"
+                    onClick={() => setShowConfirm((prev) => !prev)}
+                    aria-label="Tampilkan atau sembunyikan konfirmasi kata sandi"
+                    disabled={passwordBusy}
+                  >
+                    {showConfirm ? (
+                      <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                {passwordErrors.confirmPassword ? (
+                  <p className="feature-field-error" role="alert">
+                    {passwordErrors.confirmPassword}
+                  </p>
+                ) : null}
+              </div>
+
+              {passwordServerError ? (
+                <p className="form-error" role="alert">
+                  {passwordServerError}
+                </p>
+              ) : null}
+
+              <motion.button
+                className="btn-primary btn-block"
+                type="submit"
+                disabled={passwordBusy}
+                whileTap={passwordBusy ? undefined : tap}
+                transition={quick}
+              >
+                {passwordBusy ? 'Menyimpan…' : 'Simpan Kata Sandi Baru'}
+              </motion.button>
+            </form>
+          </motion.div>
+        </div>
+      ) : null}
+    </motion.div>
   );
 }

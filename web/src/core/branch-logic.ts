@@ -159,7 +159,7 @@ export const OFFICIAL_BRANCHES: readonly OfficialBranchSpec[] = [
     id: 'br-plg-04',
     branchCode: 'FG-PLG-04',
     city: 'Palembang',
-    name: 'Fresh Talker',
+    name: 'Fresh Talker (Talang Keramat)',
     area: 'Talang Keramat',
     address: 'Kawasan Talang Keramat, Palembang, Sumatera Selatan',
     openHour: '08.00',
@@ -238,8 +238,10 @@ export const branchSearchSchema = z.object({
 export interface BranchOperationalStatus {
   isOpen: boolean;
   label: 'Buka' | 'Tutup';
+  openHour: string;
   hoursLabel: string;
   hoursWib: string;
+  friendlyStatus: string;
   detailText: string;
 }
 
@@ -389,13 +391,16 @@ export function getBranchOperationalStatus(
   const isOpen = currentMinute >= openMinute && currentMinute < closeMinute;
   const label: 'Buka' | 'Tutup' = isOpen ? 'Buka' : 'Tutup';
   const hoursWib = `${hoursLabel} WIB`;
+  const friendlyStatus = isOpen ? `Buka · ${hoursLabel}` : `Buka pukul ${openHour}`;
   const detailText = isOpen ? `Buka hingga ${closeHour} WIB` : `Buka kembali pukul ${openHour} WIB`;
 
   return {
     isOpen,
     label,
+    openHour,
     hoursLabel,
     hoursWib,
+    friendlyStatus,
     detailText,
   };
 }
@@ -459,7 +464,7 @@ export function filterBranches(
   const city = parsed.success ? parsed.data.city : rawCity;
 
   return entries.filter(({ branch, code }) => {
-    const cityMatches = city === 'Semua Kota' || branch.city === city;
+    const cityMatches = city === 'Semua' || city === 'Semua Kota' || branch.city === city;
     if (!cityMatches) return false;
     if (!query) return true;
     return (

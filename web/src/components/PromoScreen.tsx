@@ -13,8 +13,7 @@ import {
   Truck,
   Zap,
 } from 'lucide-react';
-import type { Branch, Product } from '../data/seed';
-import { PRODUCTS, TEBUS_PRODUCTS, VOUCHERS, type Voucher } from '../data/seed';
+import type { Branch, Product, Voucher } from '../data/seed';
 import { apiErrorMessage, fetchVouchers, type ApiVoucher } from '../lib/api';
 import { dateLabel, discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
@@ -34,6 +33,10 @@ const TABS = [
 interface PromoScreenProps {
   branch: Branch;
   products?: readonly Product[];
+  tebusProducts?: readonly Product[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   cart: Record<string, number>;
   availability: Record<string, boolean>;
   token?: string | null;
@@ -60,7 +63,11 @@ function toVoucher(voucher: ApiVoucher): Voucher {
 
 export default function PromoScreen({
   branch,
-  products = PRODUCTS,
+  products = [],
+  tebusProducts = [],
+  loading = false,
+  error = null,
+  onRetry,
   cart,
   availability,
   token = null,
@@ -84,7 +91,7 @@ export default function PromoScreen({
   const [tab, setTab] = useState<PromoTab>(initialTab);
   const [dealFilter, setDealFilter] = useState<DealFilter>('all');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const [vouchers, setVouchers] = useState<Voucher[]>(token ? [] : VOUCHERS);
+  const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [voucherLoading, setVoucherLoading] = useState(Boolean(token));
   const [voucherError, setVoucherError] = useState<string | null>(null);
   const [voucherAttempt, setVoucherAttempt] = useState(0);
@@ -216,7 +223,7 @@ export default function PromoScreen({
                 <p className="promo-showcase-copy tabular">Min. belanja {money(branch.tebusMin)}</p>
               </div>
               <div className="promo-showcase-foot">
-                <span className="tabular">{TEBUS_PRODUCTS.length} item</span>
+                <span className="tabular">{tebusProducts.length} item</span>
                 <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
               </div>
             </BentoTile>
@@ -327,18 +334,47 @@ export default function PromoScreen({
             )}
           </div>
 
-          <StaggeredProductGrid
-            gridKey={`${branch.id}:promo:${dealFilter}`}
-            className="p-grid promo-grid"
-            products={visibleSpecialProducts}
-            cart={cart}
-            availability={availability}
-            onAdd={onAdd}
-            onDec={onDec}
-            onSelectProduct={onSelectProduct}
-            showTier
-            skeletonCount={6}
-          />
+          {error ? (
+            <div className="fapi-error-card" role="alert">
+              <h3>Promo {branch.name} belum dapat dimuat</h3>
+              <p>{error}</p>
+              {onRetry ? (
+                <button className="btn-primary" type="button" onClick={onRetry}>
+                  Muat ulang
+                </button>
+              ) : null}
+            </div>
+          ) : loading || visibleSpecialProducts.length > 0 ? (
+            <StaggeredProductGrid
+              gridKey={`${branch.id}:promo:${dealFilter}`}
+              className="p-grid promo-grid"
+              products={visibleSpecialProducts}
+              cart={cart}
+              availability={availability}
+              onAdd={onAdd}
+              onDec={onDec}
+              onSelectProduct={onSelectProduct}
+              showTier
+              skeletonCount={6}
+              loading={loading}
+            />
+          ) : (
+            <div className="fbrand-empty" role="status">
+              <img
+                src="/assets/empty/staff-fresh-empty.webp"
+                alt="Belum ada produk promo"
+                className="fbrand-empty-img"
+                width={148}
+                height={148}
+                decoding="async"
+              />
+              <h3>Belum ada promo spesial saat ini</h3>
+              <p>Jelajahi katalog reguler {branch.name} untuk kebutuhan harian Anda.</p>
+              <button className="btn-primary" type="button" onClick={onShop}>
+                Lihat semua produk
+              </button>
+            </div>
+          )}
         </section>
 
         <section
@@ -356,7 +392,7 @@ export default function PromoScreen({
                 maupun kasir toko.
               </p>
             </div>
-            <span className="promo-pill">{TEBUS_PRODUCTS.length} item</span>
+            <span className="promo-pill">{tebusProducts.length} item</span>
           </div>
 
           <motion.div
@@ -407,39 +443,69 @@ export default function PromoScreen({
             </p>
           </motion.div>
 
-          <div className="tebus-carousel-viewport" ref={tebusEmblaRef}>
-            <div className="tebus-list tebus-carousel-track">
-              {TEBUS_PRODUCTS.map((product) => (
-                <motion.article
-                  className={`tebus-item tebus-carousel-slide${onSelectProduct ? ' is-clickable' : ''}`}
-                  key={product.id}
-                  onClick={onSelectProduct ? () => onSelectProduct(product) : undefined}
-                  whileTap={tap}
-                  transition={quick}
-                >
-                  <img
-                    src={product.img}
-                    alt={product.name}
-                    width={200}
-                    height={200}
-                    decoding="async"
-                  />
-                  <div className="tebus-item-main">
-                    <span className="tebus-tag">Tebus murah</span>
-                    <h3>{product.name}</h3>
-                    <p>{product.unit}</p>
-                  </div>
-                  <div className="tebus-item-price">
-                    <s className="tabular">{money(product.base)}</s>
-                    <strong className="tabular">
-                      <AnimatedNumber value={product.price} variant="currency" />
-                    </strong>
-                    <small>Hemat {money(product.base - product.price)}</small>
-                  </div>
-                </motion.article>
-              ))}
+          {error ? (
+            <div className="fapi-error-card" role="alert">
+              <h3>Produk Tebus Murah belum dapat dimuat</h3>
+              <p>{error}</p>
+              {onRetry ? (
+                <button className="btn-primary" type="button" onClick={onRetry}>
+                  Muat ulang
+                </button>
+              ) : null}
             </div>
-          </div>
+          ) : loading ? (
+            <div className="voucher-skeleton-grid" role="status" aria-label="Memuat Tebus Murah">
+              <BentoSkeleton height={120} />
+              <BentoSkeleton height={120} />
+            </div>
+          ) : tebusProducts.length === 0 ? (
+            <div className="fbrand-empty" role="status">
+              <img
+                src="/assets/empty/staff-fresh-empty.webp"
+                alt="Belum ada promo Tebus Murah"
+                className="fbrand-empty-img"
+                width={148}
+                height={148}
+                decoding="async"
+              />
+              <h3>Belum ada item Tebus Murah</h3>
+              <p>Promo Tebus Murah di {branch.name} akan muncul di sini saat periode aktif.</p>
+            </div>
+          ) : (
+            <div className="tebus-carousel-viewport" ref={tebusEmblaRef}>
+              <div className="tebus-list tebus-carousel-track">
+                {tebusProducts.map((product) => (
+                  <motion.article
+                    className={`tebus-item tebus-carousel-slide${onSelectProduct ? ' is-clickable' : ''}`}
+                    key={product.id}
+                    onClick={onSelectProduct ? () => onSelectProduct(product) : undefined}
+                    whileTap={tap}
+                    transition={quick}
+                  >
+                    <img
+                      src={product.img}
+                      alt={product.name}
+                      width={200}
+                      height={200}
+                      decoding="async"
+                    />
+                    <div className="tebus-item-main">
+                      <span className="tebus-tag">Tebus murah</span>
+                      <h3>{product.name}</h3>
+                      <p>{product.unit}</p>
+                    </div>
+                    <div className="tebus-item-price">
+                      <s className="tabular">{money(product.base)}</s>
+                      <strong className="tabular">
+                        <AnimatedNumber value={product.price} variant="currency" />
+                      </strong>
+                      <small>Hemat {money(product.base - product.price)}</small>
+                    </div>
+                  </motion.article>
+                ))}
+              </div>
+            </div>
+          )}
 
           <motion.button
             className="btn-primary tebus-cta"
@@ -481,18 +547,16 @@ export default function PromoScreen({
           </div>
 
           {voucherError ? (
-            <div className="orders-empty">
-              <div className="orders-copy">
-                <h2>Voucher belum dapat ditampilkan</h2>
-                <p role="alert">{voucherError}</p>
-                <button
-                  className="btn-primary"
-                  type="button"
-                  onClick={() => setVoucherAttempt((attempt) => attempt + 1)}
-                >
-                  Coba lagi
-                </button>
-              </div>
+            <div className="fapi-error-card" role="alert">
+              <h3>Voucher belum dapat ditampilkan</h3>
+              <p>{voucherError}</p>
+              <button
+                className="btn-primary"
+                type="button"
+                onClick={() => setVoucherAttempt((attempt) => attempt + 1)}
+              >
+                Muat ulang
+              </button>
             </div>
           ) : voucherLoading ? (
             <div
@@ -504,11 +568,17 @@ export default function PromoScreen({
               <BentoSkeleton height={120} />
             </div>
           ) : vouchers.length === 0 ? (
-            <div className="orders-empty">
-              <div className="orders-copy">
-                <h2>Belum ada voucher aktif</h2>
-                <p>Voucher yang tersimpan di akun Anda akan muncul di sini.</p>
-              </div>
+            <div className="fbrand-empty" role="status">
+              <img
+                src="/assets/empty/staff-fresh-empty.webp"
+                alt="Belum ada voucher aktif"
+                className="fbrand-empty-img"
+                width={148}
+                height={148}
+                decoding="async"
+              />
+              <h3>Belum ada voucher aktif</h3>
+              <p>Voucher yang tersimpan di akun Anda akan muncul di sini.</p>
             </div>
           ) : (
             <div className="voucher-list">

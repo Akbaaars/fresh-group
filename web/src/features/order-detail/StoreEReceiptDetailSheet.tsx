@@ -5,7 +5,7 @@ import DraggableBottomSheet, {
   SheetDescription,
   SheetTitle,
 } from '../../components/DraggableBottomSheet';
-import type { Branch } from '../../data/seed';
+import type { Branch, Product } from '../../data/seed';
 import type { ApiReceipt } from '../../lib/api';
 import { money } from '../../lib/format';
 import { quick, tap } from '../../lib/motion';
@@ -15,6 +15,7 @@ interface StoreEReceiptDetailSheetProps {
   receipt: ApiReceipt;
   branches: readonly Branch[];
   activeBranch: Branch;
+  products?: readonly Product[];
   availability: Record<string, boolean>;
   memberCode: string;
   onReorderItems: (items: Array<{ id: string; qty: number }>) => void;
@@ -26,6 +27,7 @@ export default function StoreEReceiptDetailSheet({
   receipt,
   branches,
   activeBranch,
+  products = [],
   availability,
   memberCode,
   onReorderItems,
@@ -62,7 +64,7 @@ export default function StoreEReceiptDetailSheet({
     const unavailableNames: string[] = [];
 
     for (const item of receipt.items) {
-      const product = resolveCatalogProduct(item.product_id, item.name);
+      const product = resolveCatalogProduct(item.product_id, products, item.name);
       if (!product || availability[product.id] === false) {
         unavailableNames.push(item.name);
         continue;

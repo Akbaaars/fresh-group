@@ -36,14 +36,12 @@ export default function ProductCard({
           aria-label={`Lihat detail ${product.name}`}
         >
           <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
-          {isPromo ? <span className="p-disc tabular">-{pct}%</span> : null}
-          {product.jsm ? <span className="p-jsm">JSM</span> : null}
+          {isPromo ? <span className="p-disc tabular-num">-{pct}%</span> : null}
         </button>
       ) : (
         <div className="p-media">
           <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
-          {isPromo ? <span className="p-disc tabular">-{pct}%</span> : null}
-          {product.jsm ? <span className="p-jsm">JSM</span> : null}
+          {isPromo ? <span className="p-disc tabular-num">-{pct}%</span> : null}
         </div>
       )}
       <div className="p-body">
@@ -61,12 +59,14 @@ export default function ProductCard({
         </h3>
         <div className="p-price">
           {isPromo ? (
-            <s className="tabular">{money(product.base)}</s>
+            <s className="tabular-num">{money(product.base)}</s>
           ) : (
             <span className="p-normal">Harga cabang</span>
           )}
-          <strong className={`tabular${isPromo ? ' is-promo' : ''}`}>{money(product.price)}</strong>
-          <span className="p-points tabular">+{product.points} poin</span>
+          <strong className={`tabular-num${isPromo ? ' is-promo' : ''}`}>
+            {money(product.price)}
+          </strong>
+          <span className="p-points tabular-num">+{product.points} poin</span>
         </div>
         {showTier && product.grosir ? (
           <span className="p-tier">

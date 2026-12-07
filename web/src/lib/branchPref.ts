@@ -33,3 +33,11 @@ export function saveBranchPref(pref: BranchPref): void {
     // Penyimpanan diblokir: pilihan tetap berlaku selama tab ini terbuka.
   }
 }
+
+export function clearBranchPref(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Abaikan jika penyimpanan lokal dibatasi browser.
+  }
+}
