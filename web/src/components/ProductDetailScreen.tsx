@@ -362,7 +362,7 @@ export default function ProductDetailScreen({
               </div>
               <div>
                 <dt>Kode produk</dt>
-                <dd className="mono">{activeProduct.sku}</dd>
+                <dd className="tabular-num">{activeProduct.sku}</dd>
               </div>
             </dl>
 

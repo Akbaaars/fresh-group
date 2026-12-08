@@ -171,6 +171,8 @@ const TEBUS_IMAGE_SKU_MAP: Record<string, string> = {
 const CATALOG_SKU_PATTERN = /^FG-(?:SMB|MKN|MNM|BUH|SYR|PRD|RMT)-\d{3}$/i;
 const LOCAL_PRODUCT_IMAGE_PATTERN = /^(\/images\/products\/[^/?#]+)\.(png|jpe?g|webp)$/i;
 
+const EXTERNAL_OR_DATA_IMAGE_PATTERN = /^(?:https?:\/\/|data:image\/)/i;
+
 export function normalizeProductImageUrl(
   imageUrl: string | null | undefined,
   sku?: string,
@@ -182,12 +184,12 @@ export function normalizeProductImageUrl(
       (CATALOG_SKU_PATTERN.test(normalizedSku) ? normalizedSku : undefined))
     : undefined;
 
-  if (LOCAL_PRODUCT_IMAGE_PATTERN.test(trimmed)) {
-    return trimmed.replace(LOCAL_PRODUCT_IMAGE_PATTERN, '$1.webp');
+  if (mappedSku && !EXTERNAL_OR_DATA_IMAGE_PATTERN.test(trimmed)) {
+    return `/images/products/${mappedSku}.webp`;
   }
 
-  if (mappedSku && (!trimmed || trimmed === '/images/product-placeholder.svg')) {
-    return `/images/products/${mappedSku}.webp`;
+  if (LOCAL_PRODUCT_IMAGE_PATTERN.test(trimmed)) {
+    return trimmed.replace(LOCAL_PRODUCT_IMAGE_PATTERN, '$1.webp');
   }
 
   if (trimmed) {

@@ -32,7 +32,7 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     ribbonClass: 'fstage-ribbon--fresh',
     headline: 'Pilihan hemat hari ini',
     subheadline: 'Stok segar langsung dari gerai terdekat',
-    miniCardRibbons: ['Stok Terlaris', 'Stok Terlaris', 'Pilihan Hemat', 'Pilihan Harian'],
+    miniCardRibbons: ['Diskon 8%', 'Diskon 9%', 'Hemat 12%', 'Segar Pagi'],
   },
   'harga-super': {
     id: 'harga-super',
@@ -44,7 +44,7 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     ribbonClass: 'fstage-ribbon--promo',
     headline: 'Harga super minggu ini',
     subheadline: 'Hemat hingga 35% kebutuhan pokok pilihan',
-    miniCardRibbons: ['Harga Super', 'Harga Super', 'Promo Cabang', 'Harga Spesial'],
+    miniCardRibbons: ['Diskon 8%', 'Diskon 9%', 'Hemat 12%', 'Harga Super'],
   },
   'brand-pilihan': {
     id: 'brand-pilihan',
@@ -57,7 +57,7 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     ribbonClass: 'fstage-ribbon--vip',
     headline: 'Brand pilihan eksklusif',
     subheadline: 'Bonus poin & promo khusus merek favorit',
-    miniCardRibbons: ['2x Fresh Poin', 'Merek Pilihan', 'Bonus Poin', 'Edisi Member'],
+    miniCardRibbons: ['Bonus Poin', 'Diskon 8%', 'Hemat 12%', 'Brand Resmi'],
   },
   'segar-hari-ini': {
     id: 'segar-hari-ini',
@@ -70,7 +70,7 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     ribbonClass: 'fstage-ribbon--fresh',
     headline: 'Panen segar pagi ini',
     subheadline: 'Buah & sayur dipilih segar tiap pagi',
-    miniCardRibbons: ['Panen Pagi', 'Garansi Segar', 'Petani Lokal', 'Stok Baru'],
+    miniCardRibbons: ['Segar Pagi', 'Panen Pagi', 'Segar Harian', 'Stok Baru'],
   },
 };
 

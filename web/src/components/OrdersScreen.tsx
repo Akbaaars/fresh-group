@@ -326,7 +326,7 @@ export default function OrdersScreen({
                   >
                     <header className="order-card-head">
                       <div>
-                        <strong className="mono">{order.order_number}</strong>
+                        <strong className="tabular-num">{order.order_number}</strong>
                         <span>{longDateLabel(order.created_at)}</span>
                       </div>
                       <span className={`order-status is-${effectiveStatus}`}>
@@ -503,7 +503,7 @@ export default function OrdersScreen({
                 >
                   <header className="order-card-head">
                     <div>
-                      <strong className="mono">{receipt.receipt_number}</strong>
+                      <strong className="tabular-num">{receipt.receipt_number}</strong>
                       <span>{longDateLabel(receipt.purchased_at)}</span>
                     </div>
                     <span className="order-status is-completed">

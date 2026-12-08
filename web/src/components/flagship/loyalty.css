@@ -1013,9 +1013,12 @@
 /* Embedded Tier Card with .stage-wave-texture + tier-gold.webp */
 .facc-tier-card {
   position: relative;
+  display: block;
+  width: calc(100% - 24px);
   margin: 0 12px 12px;
   padding: 14px;
   border-radius: 14px;
+  border: 0;
   overflow: hidden;
   background: linear-gradient(
     125deg,
@@ -1023,7 +1026,14 @@
     var(--fresh-700) 64%,
     var(--loyalty-700) 100%
   );
-  color: #ffffff;
+  color: var(--bg-canvas);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-standard);
+}
+
+.facc-tier-card:active {
+  transform: scale(0.985);
 }
 
 .facc-tier-inner {
@@ -1040,8 +1050,9 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1;
   text-align: left;
-  color: #ffffff;
+  color: var(--bg-canvas);
 }
 
 .facc-tier-mascot {
@@ -1054,6 +1065,7 @@
 .facc-tier-meta {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -1063,32 +1075,26 @@
   gap: 4px;
   font-size: 15px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--bg-canvas);
+  line-height: 1.25;
 }
 
 .facc-tier-sub {
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.9);
 }
 
-.facc-qr-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
+.facc-tier-arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
   background: var(--bg-canvas);
-  color: var(--fresh-800);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
+  color: var(--fresh-600);
   flex: none;
-  transition: transform 150ms var(--ease-standard);
-}
-
-.facc-qr-btn:active {
-  transform: scale(0.96);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
 }
 
 /* Synced 4-Metric Strip inside Profile Card */
@@ -1261,16 +1267,7 @@
 
 .facc-menu-group {
   background: var(--bg-canvas);
-  padding: 12px 0 4px;
-}
-
-.facc-group-title {
-  margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  padding: 4px 0;
 }
 
 .facc-menu-list {
@@ -1299,13 +1296,13 @@
 }
 
 .facc-menu-ico {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-hairline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: transparent;
   color: var(--text-secondary);
   flex: none;
 }
@@ -1332,14 +1329,26 @@
   text-overflow: ellipsis;
 }
 
-.facc-menu-row--danger .facc-menu-ico {
-  background: var(--promo-50);
-  border-color: var(--promo-100);
+.facc-logout-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 16px;
+  background: var(--bg-canvas);
+  border: 0;
   color: var(--promo-600);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 150ms var(--ease-standard);
 }
 
-.facc-menu-row--danger .facc-menu-text strong {
-  color: var(--promo-600);
+.facc-logout-row:active {
+  opacity: 0.72;
 }
 
 .facc-info-drawer {

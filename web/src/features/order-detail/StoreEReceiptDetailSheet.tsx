@@ -100,7 +100,7 @@ export default function StoreEReceiptDetailSheet({
         <div>
           <span className="feature-eyebrow">Struk Digital Toko</span>
           <SheetTitle asChild>
-            <h2 className="mono tabular" id="store-receipt-detail-title">
+            <h2 className="tabular-num" id="store-receipt-detail-title">
               {receipt.receipt_number}
             </h2>
           </SheetTitle>
@@ -121,7 +121,8 @@ export default function StoreEReceiptDetailSheet({
               <span>Struk Kasir Resmi</span>
             </span>
             <h3>
-              <span className="mono">{branchCode}</span> · Fresh Swalayan - {receipt.branch_name}
+              <span className="tabular-num">{branchCode}</span> · Fresh Swalayan -{' '}
+              {receipt.branch_name}
             </h3>
             <p>{branchAddress}</p>
           </header>
@@ -131,7 +132,7 @@ export default function StoreEReceiptDetailSheet({
           <dl className="feature-receipt-meta">
             <div>
               <dt>Nomor Struk Kasir</dt>
-              <dd className="mono tabular">{receipt.receipt_number}</dd>
+              <dd className="tabular-num">{receipt.receipt_number}</dd>
             </div>
             <div>
               <dt>Tanggal &amp; Jam</dt>

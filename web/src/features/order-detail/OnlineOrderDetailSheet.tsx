@@ -397,7 +397,7 @@ export default function OnlineOrderDetailSheet({
         <div>
           <span className="feature-eyebrow">Detail Pesanan Aplikasi</span>
           <SheetTitle asChild>
-            <h2 className="mono tabular" id="online-order-detail-title">
+            <h2 className="tabular-num" id="online-order-detail-title">
               {order.order_number}
             </h2>
           </SheetTitle>

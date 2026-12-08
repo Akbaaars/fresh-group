@@ -1374,6 +1374,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 cartSubtotal={cartSubtotal}
                 freeShip={branch.freeShip}
                 tebusMin={branch.tebusMin}
+                showPromoTicker={screen === 'home'}
                 onCheckout={openCheckout}
                 onOpenPromo={() => openPromoTab('special')}
               />

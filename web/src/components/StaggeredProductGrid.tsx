@@ -68,11 +68,13 @@ export default function StaggeredProductGrid({
       <div className={className} role="status" aria-label="Memperbarui daftar produk">
         {Array.from({ length: count }, (_, idx) => (
           <div className="p-card p-card-skeleton" key={idx} aria-hidden="true">
-            <div className="p-media p-sk-media" />
-            <div className="p-body">
-              <span className="sk sk-line sk-w-40" />
+            <div className="p-card-top">
+              <div className="p-media p-sk-media" />
               <span className="sk sk-line sk-w-90" />
               <span className="sk sk-line sk-w-60" />
+            </div>
+            <div className="p-card-bottom">
+              <span className="sk sk-line sk-w-40" />
               <span className="sk sk-btn" />
             </div>
           </div>

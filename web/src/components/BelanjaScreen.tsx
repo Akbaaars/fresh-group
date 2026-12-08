@@ -128,15 +128,6 @@ export default function BelanjaScreen({
   return (
     <main className="app-main">
       <div className="app-container">
-        <div className="shop-head">
-          <p>
-            {signedIn
-              ? `Rutinitas dan katalog ${branch.name}, ${branch.city}.`
-              : `Katalog ${branch.name}, ${branch.city}.`}{' '}
-            Harga dan stok mengikuti cabang aktif.
-          </p>
-        </div>
-
         <div className="shop-tabs" role="tablist" aria-label="Mode belanja">
           <motion.button
             id="shop-tab-routine"

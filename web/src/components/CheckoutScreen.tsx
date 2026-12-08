@@ -497,7 +497,7 @@ export default function CheckoutScreen({
               <CheckCircle2 size={26} aria-hidden="true" />
             </span>
             <span className="eyebrow">Pesanan berhasil dibuat</span>
-            <h1 className="mono" id="success-title">
+            <h1 className="tabular-num" id="success-title">
               {createdOrder.order_number}
             </h1>
             <p className="cs-meta">

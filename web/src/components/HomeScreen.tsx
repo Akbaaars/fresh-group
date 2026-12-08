@@ -47,8 +47,8 @@ const DESKTOP_NAV: ReadonlyArray<{ id: Screen; label: string }> = [
 ];
 
 const SPOTLIGHT_SUBTITLES: Record<string, string> = {
-  Sembako: 'Beras, minyak, gula',
-  'Buah Segar': 'Segar setiap pagi',
+  Sembako: 'Beras & minyak',
+  'Buah Segar': 'Segar harian',
 };
 
 const OFFICIAL_CATEGORIES: OfficialCategory[] = PRODUCT_CATEGORIES.map(({ code, name, label }) => ({
@@ -184,37 +184,33 @@ export default function HomeScreen({
 
   const getMiniCardRibbon = (item: Product, index: number): string => {
     const pct = discountPercent(item);
-    const saving = Math.max(0, item.base - item.price);
 
-    if (activeStage === 'harga-super') {
-      return pct > 0 ? `Diskon ${pct}%` : (theme.miniCardRibbons[index] ?? 'Harga Super');
+    if (activeStage === 'segar-hari-ini') {
+      return theme.miniCardRibbons[index] ?? 'Segar Pagi';
     }
 
-    if (activeStage === 'untukmu') {
-      if (saving > 0) {
-        return pct >= 15 ? `Hemat ${pct}%` : `Hemat ${money(saving)}`;
-      }
-      return theme.miniCardRibbons[index] ?? 'Stok Terlaris';
+    if (activeStage === 'harga-super' || activeStage === 'untukmu') {
+      return pct > 0 ? `Diskon ${pct}%` : (theme.miniCardRibbons[index] ?? 'Hemat 12%');
     }
 
-    return theme.miniCardRibbons[index] ?? 'Harga Spesial';
+    return pct > 0 ? `Hemat ${pct}%` : (theme.miniCardRibbons[index] ?? 'Brand Resmi');
   };
 
   const superPriceProducts = useMemo(
-    () => products.filter((item) => item.price < item.base).slice(0, 4),
+    () => products.filter((item) => item.price < item.base).slice(0, 6),
     [products],
   );
   const stapleProducts = useMemo(() => {
     const staples = products.filter(
       (item) => item.catLabel === 'Sembako' || item.catLabel === 'Susu & Minum',
     );
-    return (staples.length >= 4 ? staples : products).slice(0, 4);
+    return (staples.length >= 6 ? staples : products).slice(0, 6);
   }, [products]);
   const freshMorningProducts = useMemo(() => {
     const fresh = products.filter(
       (item) => item.catLabel === 'Buah Segar' || item.catLabel === 'Sayuran',
     );
-    return (fresh.length >= 4 ? fresh : products.slice(4)).slice(0, 4);
+    return (fresh.length >= 6 ? fresh : products.slice(6)).slice(0, 6);
   }, [products]);
 
   const spotlightCats = OFFICIAL_CATEGORIES.filter((cat) => cat.spotlight);
@@ -397,7 +393,7 @@ export default function HomeScreen({
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    className={`fstage-tab${theme.isLightStage ? ' fstage-tab--on-light' : ''}${isActive ? ' is-active' : ''}`}
+                    className={`fstage-tab items-start justify-start pt-2${theme.isLightStage ? ' fstage-tab--on-light' : ''}${isActive ? ' is-active' : ''}`}
                     onClick={() => setActiveStage(stageId)}
                   >
                     {isActive ? (
@@ -673,7 +669,7 @@ export default function HomeScreen({
                   onAdd={onAdd}
                   onDec={onDec}
                   onSelectProduct={onSelectProduct}
-                  skeletonCount={4}
+                  skeletonCount={6}
                   loading={loading}
                 />
               </section>
@@ -696,7 +692,7 @@ export default function HomeScreen({
                   onAdd={onAdd}
                   onDec={onDec}
                   onSelectProduct={onSelectProduct}
-                  skeletonCount={4}
+                  skeletonCount={6}
                   loading={loading}
                 />
               </section>
@@ -723,7 +719,7 @@ export default function HomeScreen({
                   onAdd={onAdd}
                   onDec={onDec}
                   onSelectProduct={onSelectProduct}
-                  skeletonCount={4}
+                  skeletonCount={6}
                   loading={loading}
                 />
               </section>

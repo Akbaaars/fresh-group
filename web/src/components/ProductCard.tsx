@@ -21,34 +21,30 @@ export default function ProductCard({
   onDec,
   onSelect,
   soldOut = product.soldOut ?? false,
-  showTier = false,
 }: ProductCardProps) {
   const isPromo = product.price < product.base;
   const pct = discountPercent(product);
 
   return (
     <article className={`p-card${soldOut ? ' is-soldout' : ''}`}>
-      {onSelect ? (
-        <button
-          type="button"
-          className="p-media p-media-btn"
-          onClick={() => onSelect(product)}
-          aria-label={`Lihat detail ${product.name}`}
-        >
-          <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
-          {isPromo ? <span className="p-disc tabular-num">-{pct}%</span> : null}
-        </button>
-      ) : (
-        <div className="p-media">
-          <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
-          {isPromo ? <span className="p-disc tabular-num">-{pct}%</span> : null}
-        </div>
-      )}
-      <div className="p-body">
-        <p className="p-meta">
-          {product.catLabel} · {product.unit}
-        </p>
-        <h3>
+      <div className="p-card-top">
+        {onSelect ? (
+          <button
+            type="button"
+            className="p-media p-media-btn"
+            onClick={() => onSelect(product)}
+            aria-label={`Lihat detail ${product.name}`}
+          >
+            <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
+            {isPromo && pct > 0 ? <span className="p-disc tabular-num">-{pct}%</span> : null}
+          </button>
+        ) : (
+          <div className="p-media">
+            <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
+            {isPromo && pct > 0 ? <span className="p-disc tabular-num">-{pct}%</span> : null}
+          </div>
+        )}
+        <h3 className="p-name">
           {onSelect ? (
             <button type="button" className="p-title-btn" onClick={() => onSelect(product)}>
               {product.name}
@@ -57,28 +53,17 @@ export default function ProductCard({
             product.name
           )}
         </h3>
+      </div>
+
+      <div className="p-card-bottom">
         <div className="p-price">
-          {isPromo ? (
-            <s className="tabular-num">{money(product.base)}</s>
-          ) : (
-            <span className="p-normal">Harga cabang</span>
-          )}
-          <strong className={`tabular-num${isPromo ? ' is-promo' : ''}`}>
-            {money(product.price)}
-          </strong>
-          <span className="p-points tabular-num">+{product.points} poin</span>
+          {isPromo ? <s className="tabular-num">{money(product.base)}</s> : null}
+          <strong className="tabular-num">{money(product.price)}</strong>
         </div>
-        {showTier && product.grosir ? (
-          <span className="p-tier">
-            Beli {product.grosir.qty} · {money(product.grosir.price)}/pcs
-          </span>
-        ) : null}
-        {showTier && isPromo ? (
-          <p className="p-saving tabular">Hemat {money(product.base - product.price)}</p>
-        ) : null}
+
         {soldOut ? (
-          <button className="btn-add" type="button" disabled>
-            Stok habis
+          <button className="btn-add is-soldout-btn" type="button" disabled>
+            Habis
           </button>
         ) : (
           <motion.div className="cart-morph-slot" layout transition={spring}>
@@ -100,11 +85,11 @@ export default function ProductCard({
                   whileTap={tap}
                   transition={quick}
                 >
-                  <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <Minus size={13} strokeWidth={1.75} aria-hidden="true" />
                 </motion.button>
                 <motion.span
                   key={qty}
-                  className="tabular"
+                  className="tabular-num"
                   initial={{ scale: 0.88, opacity: 0.65 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={quick}
@@ -118,7 +103,7 @@ export default function ProductCard({
                   whileTap={tap}
                   transition={quick}
                 >
-                  <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
                 </motion.button>
               </motion.div>
             ) : (
@@ -134,8 +119,7 @@ export default function ProductCard({
                 transition={spring}
                 whileTap={tap}
               >
-                <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Keranjang</span>
+                <span>+ Beli</span>
               </motion.button>
             )}
           </motion.div>
