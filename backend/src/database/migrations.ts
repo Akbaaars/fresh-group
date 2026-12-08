@@ -154,6 +154,7 @@ export async function ensureDemoSeedIfIncomplete(
         [SEED_IDS.courier, hashPassword(DEFAULT_MEMBER_SEED_PASSWORD)],
       );
       let descUpdated = 0;
+      let imgUpdated = 0;
       for (const product of SEED_PRODUCTS) {
         const res = await client.query(
           `UPDATE products SET description = $2
@@ -161,9 +162,23 @@ export async function ensureDemoSeedIfIncomplete(
           [product.id, product.description],
         );
         descUpdated += res.rowCount ?? 0;
+
+        const imgRes = await client.query(
+          `UPDATE products SET image_url = $2
+           WHERE id = $1
+             AND (
+               image_url ~* '^/images/products/[^/]+\\.(png|jpe?g)$'
+               OR length(btrim(image_url)) = 0
+             )`,
+          [product.id, product.imageUrl],
+        );
+        imgUpdated += imgRes.rowCount ?? 0;
       }
       if (descUpdated > 0) {
         log(`+ Deskripsi ${descUpdated} produk diisi otomatis`);
+      }
+      if (imgUpdated > 0) {
+        log(`+ Foto ${imgUpdated} produk diperbarui ke format .webp`);
       }
       log(`= Seed cabang sudah lengkap (${total} cabang aktif)`);
       return;

@@ -288,7 +288,7 @@ const PROMO_PRICES: Record<string, number> = {
 };
 
 function catalogImage(sku: string): string {
-  return `/images/products/${sku}.png`;
+  return `/images/products/${sku}.webp`;
 }
 
 export function buildProductDescription(
@@ -352,7 +352,7 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
       'Pouch 1 Liter',
       true,
     ),
-    imageUrl: '/images/products/FG-SMB-002.png',
+    imageUrl: '/images/products/FG-SMB-002.webp',
     isTebusMurah: true,
     tebusMinSpend: 50000,
     basePrice: 18500,
@@ -372,7 +372,7 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
       'Pack 1 Kg',
       true,
     ),
-    imageUrl: '/images/products/FG-SMB-005.png',
+    imageUrl: '/images/products/FG-SMB-005.webp',
     isTebusMurah: true,
     tebusMinSpend: 50000,
     basePrice: 17500,
@@ -392,7 +392,7 @@ const TEBUS_PRODUCTS: ProductSeed[] = [
       'Kotak 946 ml',
       true,
     ),
-    imageUrl: '/images/products/FG-MNM-001.png',
+    imageUrl: '/images/products/FG-MNM-001.webp',
     isTebusMurah: true,
     tebusMinSpend: 50000,
     basePrice: 18900,
@@ -1011,7 +1011,7 @@ export async function applySeed(db: Queryable): Promise<void> {
       title: 'Harga Super Mingguan Fresh Swalayan',
       subtitle: 'Hemat hingga 25% untuk sembako, buah segar, dan kebutuhan dapur.',
       badge: 'HARGA SUPER',
-      imageUrl: '/images/products/FG-SMB-001.png',
+      imageUrl: '/images/products/FG-SMB-001.webp',
       targetPath: '/promo',
       sortOrder: 1,
     },
@@ -1020,7 +1020,7 @@ export async function applySeed(db: Queryable): Promise<void> {
       title: 'Tebus Murah Mulai Belanja Rp 50.000',
       subtitle: 'Lengkapi keranjang dan pilih produk tebus murah pilihan gerai.',
       badge: 'TEBUS MURAH',
-      imageUrl: '/images/products/FG-SMB-002.png',
+      imageUrl: '/images/products/FG-SMB-002.webp',
       targetPath: '/promo',
       sortOrder: 2,
     },

@@ -71,6 +71,7 @@ import {
   type ApiHqTebusMurahItem,
   type ApiHqVoucher,
 } from '../lib/api';
+import { normalizeProductImageUrl } from '../lib/mapping';
 import type { Session } from '../lib/session';
 import './cms/cms.css';
 import SalesChart from './cms/SalesChart';
@@ -742,7 +743,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
     setBannerSubtitle(banner.subtitle);
     setBannerBadge(banner.badge || 'Semua Cabang');
     setBannerTarget(banner.target_path || '/promo');
-    setBannerImageUrl(banner.image_url);
+    setBannerImageUrl(normalizeProductImageUrl(banner.image_url));
     setBannerStartsAt(banner.starts_at.slice(0, 10));
     setBannerEndsAt(banner.ends_at.slice(0, 10));
   };
@@ -928,7 +929,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
           category: product.category,
           unit: product.unit,
           description: product.description,
-          image_url: product.image_url,
+          image_url: normalizeProductImageUrl(product.image_url, product.sku),
           is_tebus_murah: product.is_tebus_murah,
           tebus_murah_min_spend: product.tebus_murah_min_spend,
           base_price: product.min_base_price,
@@ -967,7 +968,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
             category: product.category,
             unit: product.unit,
             description: product.description,
-            image_url: product.image_url,
+            image_url: normalizeProductImageUrl(product.image_url, product.sku),
             is_tebus_murah: nextActive,
             tebus_murah_min_spend: nextActive ? minSpend : null,
           },
@@ -2359,7 +2360,8 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                   ) : (
                     <div className="cms-list">
                       {banners.map((banner, index) => {
-                        const safeThumb = isSafeImageUrl(banner.image_url) ? banner.image_url : '';
+                        const normalizedThumb = normalizeProductImageUrl(banner.image_url);
+                        const safeThumb = isSafeImageUrl(normalizedThumb) ? normalizedThumb : '';
                         return (
                           <div className="cms-list-row" key={banner.id}>
                             <div className="cms-row" style={{ minWidth: 0, flex: 1 }}>

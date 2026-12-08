@@ -162,6 +162,41 @@ export function branchFromApi(api: ApiBranch): Branch {
   };
 }
 
+const TEBUS_IMAGE_SKU_MAP: Record<string, string> = {
+  'FG-TEBUS-MINYAK-1L': 'FG-SMB-002',
+  'FG-TEBUS-GULA-1K': 'FG-SMB-005',
+  'FG-TEBUS-SUSU-1L': 'FG-MNM-001',
+};
+
+const CATALOG_SKU_PATTERN = /^FG-(?:SMB|MKN|MNM|BUH|SYR|PRD|RMT)-\d{3}$/i;
+const LOCAL_PRODUCT_IMAGE_PATTERN = /^(\/images\/products\/[^/?#]+)\.(png|jpe?g|webp)$/i;
+
+export function normalizeProductImageUrl(
+  imageUrl: string | null | undefined,
+  sku?: string,
+): string {
+  const trimmed = (imageUrl ?? '').trim();
+  const normalizedSku = sku?.trim().toUpperCase();
+  const mappedSku = normalizedSku
+    ? (TEBUS_IMAGE_SKU_MAP[normalizedSku] ??
+      (CATALOG_SKU_PATTERN.test(normalizedSku) ? normalizedSku : undefined))
+    : undefined;
+
+  if (LOCAL_PRODUCT_IMAGE_PATTERN.test(trimmed)) {
+    return trimmed.replace(LOCAL_PRODUCT_IMAGE_PATTERN, '$1.webp');
+  }
+
+  if (mappedSku && (!trimmed || trimmed === '/images/product-placeholder.svg')) {
+    return `/images/products/${mappedSku}.webp`;
+  }
+
+  if (trimmed) {
+    return trimmed;
+  }
+
+  return mappedSku ? `/images/products/${mappedSku}.webp` : '/images/product-placeholder.svg';
+}
+
 export function productFromApi(item: ApiCatalogItem, tebusOverride?: ApiTebusMurahItem): Product {
   const cat = normalizeCategoryName(item.category);
   const categoryMeta =
@@ -186,7 +221,7 @@ export function productFromApi(item: ApiCatalogItem, tebusOverride?: ApiTebusMur
     unit: item.unit,
     price: effectivePrice,
     base: basePrice,
-    img: item.image_url,
+    img: normalizeProductImageUrl(item.image_url, item.sku),
     description: item.description,
     soldOut: !item.is_available || item.stock_qty <= 0,
     jsm: isPromo && !item.is_tebus_murah,
