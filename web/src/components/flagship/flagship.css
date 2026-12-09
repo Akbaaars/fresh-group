@@ -379,7 +379,10 @@
   border-radius: 0;
   background: var(--bg-canvas);
   border-bottom: 1px solid var(--border-hairline);
-  will-change: opacity;
+  transition:
+    opacity 100ms ease-out,
+    box-shadow 100ms ease-out;
+  will-change: opacity, box-shadow;
 }
 
 .fstage-sticky-inner {

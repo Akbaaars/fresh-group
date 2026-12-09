@@ -974,7 +974,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 52px;
+  min-height: 56px;
 }
 
 .facc-sticky-row h1 {
@@ -988,11 +988,11 @@
 .facc-stage {
   position: relative;
   overflow: hidden;
-  padding: 8px 0 20px;
+  padding: 14px 0 16px;
   background: linear-gradient(
     180deg,
     var(--fresh-600) 0%,
-    var(--fresh-700) 44%,
+    var(--fresh-700) 46%,
     var(--fresh-50) 80%,
     var(--bg-canvas) 100%
   );
@@ -1211,7 +1211,7 @@
 
 /* Mission Banner Block on Account */
 .facc-mission-wrap {
-  padding: 4px 0 16px;
+  padding: 0 16px 16px;
 }
 
 .facc-mission-banner {

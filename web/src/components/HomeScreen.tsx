@@ -63,10 +63,14 @@ const OFFICIAL_CATEGORIES: OfficialCategory[] = PRODUCT_CATEGORIES.map(({ code, 
   spotlight: label === 'Sembako' || label === 'Buah Segar',
 }));
 
-function clamp01(value: number): number {
-  if (value <= 0) return 0;
-  if (value >= 1) return 1;
-  return value;
+type StickyOpacityStep = 0 | 0.25 | 0.5 | 0.75 | 1;
+
+function getStickyOpacityStep(scrollY: number): StickyOpacityStep {
+  if (scrollY <= 0) return 0;
+  if (scrollY <= 10) return 0.25;
+  if (scrollY <= 20) return 0.5;
+  if (scrollY <= 30) return 0.75;
+  return 1;
 }
 
 interface HomeScreenProps {
@@ -136,10 +140,9 @@ export default function HomeScreen({
   const store = useMemberStore();
   const [activeStage, setActiveStage] = useState<HomeStageId>('untukmu');
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
-  const [stickyProgress, setStickyProgress] = useState(0);
+  const [stickyOpacity, setStickyOpacity] = useState<StickyOpacityStep>(0);
 
-  const topSearchRowRef = useRef<HTMLDivElement | null>(null);
-  const initialSearchBottomRef = useRef<number>(132);
+  const mainRef = useRef<HTMLElement | null>(null);
 
   const theme = HOME_STAGE_THEMES[activeStage];
   const branchStatus = getBranchOperationalStatus(branch);
@@ -155,53 +158,48 @@ export default function HomeScreen({
   useEffect(() => {
     let raf = 0;
 
-    const getScrollY = () =>
-      window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-
-    const measureAnchor = () => {
-      const row = topSearchRowRef.current;
-      if (!row) return;
-      const bottom = row.getBoundingClientRect().bottom + getScrollY();
-      if (bottom > 24) {
-        initialSearchBottomRef.current = bottom;
+    const findScrollParent = (node: HTMLElement | null): HTMLElement | null => {
+      let current = node?.parentElement ?? null;
+      while (current && current !== document.body && current !== document.documentElement) {
+        const overflowY = window.getComputedStyle(current).overflowY;
+        if (overflowY === 'auto' || overflowY === 'scroll') {
+          return current;
+        }
+        current = current.parentElement;
       }
+      return null;
     };
 
-    const syncProgress = () => {
-      raf = 0;
-      const scrollY = getScrollY();
-      const row = topSearchRowRef.current;
-      if (scrollY <= 0 || !row) {
-        setStickyProgress((current) => (current === 0 ? current : 0));
-        return;
-      }
+    const scrollContainer = findScrollParent(mainRef.current);
 
-      const rect = row.getBoundingClientRect();
-      const initialBottom = Math.max(1, initialSearchBottomRef.current);
-      const next = rect.bottom <= 0 ? 1 : clamp01(scrollY / initialBottom);
-      const rounded = Math.round(next * 1000) / 1000;
-      setStickyProgress((current) => (Math.abs(current - rounded) < 0.002 ? current : rounded));
+    const getScrollY = () =>
+      Math.max(
+        window.scrollY || 0,
+        document.documentElement.scrollTop || 0,
+        document.body.scrollTop || 0,
+        mainRef.current?.scrollTop || 0,
+        scrollContainer?.scrollTop || 0,
+      );
+
+    const syncOpacity = () => {
+      raf = 0;
+      const nextStep = getStickyOpacityStep(getScrollY());
+      setStickyOpacity((current) => (current === nextStep ? current : nextStep));
     };
 
     const onScroll = () => {
       if (raf) return;
-      raf = window.requestAnimationFrame(syncProgress);
+      raf = window.requestAnimationFrame(syncOpacity);
     };
 
-    const onResize = () => {
-      measureAnchor();
-      onScroll();
-    };
-
-    measureAnchor();
-    syncProgress();
+    syncOpacity();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize, { passive: true });
+    scrollContainer?.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
+      scrollContainer?.removeEventListener('scroll', onScroll);
     };
   }, []);
 
@@ -282,7 +280,7 @@ export default function HomeScreen({
   const compactCats = OFFICIAL_CATEGORIES.filter((cat) => !cat.spotlight);
   const activePlaceholder = SEARCH_PLACEHOLDERS[placeholderIndex] ?? SEARCH_PLACEHOLDERS[0] ?? '';
   const trimmedSearchQuery = searchQuery.trim();
-  const stickyInteractive = stickyProgress > 0.08;
+  const stickyInteractive = stickyOpacity >= 0.5;
   const headerBadgeTone = isRedStage ? 'fstage-icon-badge--gold' : 'fstage-icon-badge--promo';
   const headerBtnClass = `fstage-icon-btn${theme.isLightStage ? ' fstage-icon-btn--on-light' : ''}`;
 
@@ -326,16 +324,16 @@ export default function HomeScreen({
   );
 
   return (
-    <main className="app-main">
-      {/* Progressive 1px Sticky White Search Bar (Home Only) */}
+    <main className="app-main" ref={mainRef}>
+      {/* Progressive 5-Step Sticky White Search Bar (Home Only) */}
       <div
         className="fstage-sticky-bar"
         style={{
-          opacity: stickyProgress,
+          opacity: stickyOpacity,
           pointerEvents: stickyInteractive ? 'auto' : 'none',
           boxShadow:
-            stickyProgress > 0
-              ? `0 4px 16px rgba(28, 25, 23, ${(0.08 * stickyProgress).toFixed(4)})`
+            stickyOpacity > 0
+              ? `0 4px 16px rgba(28, 25, 23, ${(0.08 * stickyOpacity).toFixed(4)})`
               : 'none',
         }}
         aria-hidden={!stickyInteractive}
@@ -438,7 +436,7 @@ export default function HomeScreen({
               </motion.button>
             </header>
 
-            <div className="fstage-search-row" ref={topSearchRowRef}>
+            <div className="fstage-search-row">
               <div className="fstage-search-slot">
                 {renderSearchBar('Cari produk di cabang aktif', 'top')}
               </div>
