@@ -9,7 +9,12 @@ import {
 } from '@nestjs/common';
 import { DATABASE, type Database, type Queryable } from '../database/database.types.js';
 import { AUTH_CONFIG, type AuthConfig } from './auth.config.js';
-import { maskPhone, type LoginInput, type RegisterInput } from './auth.schema.js';
+import {
+  maskPhone,
+  type CheckAccountInput,
+  type LoginInput,
+  type RegisterInput,
+} from './auth.schema.js';
 import type { UserRole } from './auth-user.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { signAccessToken } from './tokens.js';
@@ -23,6 +28,8 @@ const LOGIN_IP_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_IP_MAX_FAILURES = 30;
 const REGISTER_IP_WINDOW_MS = 60 * 60 * 1000;
 const REGISTER_IP_MAX_ATTEMPTS = 20;
+const CHECK_ACCOUNT_IP_WINDOW_MS = 10 * 60 * 1000;
+const CHECK_ACCOUNT_IP_MAX_ATTEMPTS = 40;
 
 interface UserAuthRow {
   id: string;
@@ -69,6 +76,13 @@ export interface AuthSessionResponse {
   member: AuthMemberPayload;
 }
 
+export interface CheckAccountResponse {
+  exists: boolean;
+  channel: 'phone' | 'member_code';
+  normalizedIdentifier: string;
+  maskedIdentifier: string;
+}
+
 function normalizeTier(raw: string): 'SILVER' | 'GOLD' {
   return raw.toUpperCase().includes('GOLD') ? 'GOLD' : 'SILVER';
 }
@@ -90,11 +104,37 @@ export class AuthService {
   private readonly failedLoginsByPhone = new Map<string, number[]>();
   private readonly failedLoginsByIp = new Map<string, number[]>();
   private readonly registrationsByIp = new Map<string, number[]>();
+  private readonly accountChecksByIp = new Map<string, number[]>();
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  async checkAccount(input: CheckAccountInput, requestIp: string): Promise<CheckAccountResponse> {
+    this.assertNotRateLimited(
+      this.accountChecksByIp,
+      requestIp,
+      CHECK_ACCOUNT_IP_MAX_ATTEMPTS,
+      CHECK_ACCOUNT_IP_WINDOW_MS,
+      'Terlalu banyak percobaan pemeriksaan akun. Coba lagi beberapa saat.',
+    );
+    this.recordAttempt(this.accountChecksByIp, requestIp, CHECK_ACCOUNT_IP_WINDOW_MS);
+
+    const { channel, normalizedIdentifier, maskedIdentifier } = input.identifier;
+    const query =
+      channel === 'phone'
+        ? 'SELECT 1 AS found FROM users WHERE phone_number = $1 LIMIT 1'
+        : 'SELECT 1 AS found FROM users WHERE UPPER(member_code) = $1 LIMIT 1';
+    const result = await this.db.query<{ found: number }>(query, [normalizedIdentifier]);
+
+    return {
+      exists: result.rows.length > 0,
+      channel,
+      normalizedIdentifier,
+      maskedIdentifier,
+    };
+  }
 
   async register(input: RegisterInput, requestIp: string): Promise<AuthSessionResponse> {
     this.assertNotRateLimited(
@@ -253,6 +293,7 @@ export class AuthService {
     this.failedLoginsByPhone.clear();
     this.failedLoginsByIp.clear();
     this.registrationsByIp.clear();
+    this.accountChecksByIp.clear();
   }
 
   private async findUserByPhone(db: Queryable, phone: string): Promise<UserAuthRow | null> {

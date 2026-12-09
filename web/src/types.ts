@@ -7,6 +7,7 @@ export type Role = 'customer' | 'admin' | 'hq' | 'courier';
 
 export type Sheet =
   | 'branch'
+  | 'stores'
   | 'member'
   | 'address'
   | 'roles'

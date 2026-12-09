@@ -399,6 +399,7 @@ interface RequestOptions {
   body?: unknown;
   token?: string;
   idempotencyKey?: string;
+  suppressUnauthorized?: boolean;
 }
 
 function errorMessageOf(body: unknown): string {
@@ -448,7 +449,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (!response.ok) {
-    if (response.status === 401 && !path.startsWith('/auth/')) {
+    if (response.status === 401 && !path.startsWith('/auth/') && !options.suppressUnauthorized) {
       clearSession();
       unauthorizedHandler?.();
     }
@@ -483,6 +484,74 @@ export function registerMember(
     method: 'POST',
     body: { fullName, phoneNumber, password },
   });
+}
+
+export interface CheckAccountApiPayload {
+  exists: boolean;
+  channel: 'phone' | 'member_code';
+  normalizedIdentifier: string;
+  maskedIdentifier: string;
+}
+
+export type CheckAccountResult =
+  | {
+      status: 'registered';
+      channel: 'phone' | 'member_code';
+      normalizedIdentifier: string;
+      maskedIdentifier: string;
+    }
+  | {
+      status: 'unregistered';
+      channel: 'phone' | 'member_code';
+      normalizedIdentifier: string;
+      maskedIdentifier: string;
+    }
+  | {
+      status: 'unavailable';
+      message?: string;
+    };
+
+/**
+ * Mengecek apakah nomor WhatsApp atau kode member sudah terdaftar melalui
+ * endpoint publik POST /v1/auth/check-account.
+ * Mengembalikan 'unavailable' bila endpoint belum aktif atau terkena batas permintaan,
+ * sehingga UI tidak pernah menganggap nomor baru sebagai akun terdaftar secara diam-diam.
+ */
+export async function checkAuthAccount(identifier: string): Promise<CheckAccountResult> {
+  try {
+    const result = await request<CheckAccountApiPayload>('/auth/check-account', {
+      method: 'POST',
+      body: { identifier },
+      suppressUnauthorized: true,
+    });
+    if (typeof result.exists === 'boolean') {
+      return {
+        status: result.exists ? 'registered' : 'unregistered',
+        channel: result.channel === 'member_code' ? 'member_code' : 'phone',
+        normalizedIdentifier: result.normalizedIdentifier || identifier.trim(),
+        maskedIdentifier: result.maskedIdentifier || identifier.trim(),
+      };
+    }
+    return { status: 'unavailable' };
+  } catch (cause) {
+    if (cause instanceof ApiError) {
+      if (
+        cause.status === 404 &&
+        (cause.code === 'USER_NOT_FOUND' || cause.code === 'MEMBER_NOT_FOUND')
+      ) {
+        return {
+          status: 'unregistered',
+          channel: /^FG/i.test(identifier.trim()) ? 'member_code' : 'phone',
+          normalizedIdentifier: identifier.trim(),
+          maskedIdentifier: identifier.trim(),
+        };
+      }
+      if (cause.status === 429) {
+        return { status: 'unavailable', message: cause.message };
+      }
+    }
+    return { status: 'unavailable' };
+  }
 }
 
 export function changePassword(
@@ -580,6 +649,10 @@ export function fetchBranches(token: string): Promise<BranchesResult> {
   return request<BranchesResult>('/branches', { token });
 }
 
+export function fetchPublicBranches(): Promise<BranchesResult> {
+  return request<BranchesResult>('/branches', { suppressUnauthorized: true });
+}
+
 export function fetchBranchCatalog(
   token: string,
   branchId: string,
@@ -589,10 +662,32 @@ export function fetchBranchCatalog(
   });
 }
 
+export function fetchPublicBranchCatalog(branchId: string): Promise<ApiBranchCatalogResult> {
+  return request<ApiBranchCatalogResult>(`/branches/${encodeURIComponent(branchId)}/products`, {
+    suppressUnauthorized: true,
+  });
+}
+
 export function fetchPromotions(token: string, branchId: string): Promise<ApiPromotionsResult> {
   return request<ApiPromotionsResult>(`/promotions?branch_id=${encodeURIComponent(branchId)}`, {
     token,
   });
+}
+
+export async function fetchPublicPromotions(branchId: string): Promise<ApiPromotionsResult> {
+  try {
+    return await request<ApiPromotionsResult>(
+      `/branches/${encodeURIComponent(branchId)}/promotions`,
+      { suppressUnauthorized: true },
+    );
+  } catch (cause) {
+    if (cause instanceof ApiError && cause.status === 404) {
+      return request<ApiPromotionsResult>(`/promotions?branch_id=${encodeURIComponent(branchId)}`, {
+        suppressUnauthorized: true,
+      });
+    }
+    throw cause;
+  }
 }
 
 export function fetchCart(token: string): Promise<CartResult> {

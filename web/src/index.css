@@ -51,14 +51,21 @@
   --fresh-950: #143a10;
   --ticker-dark: var(--fresh-950);
   --ticker-gold: #fde68a;
-  --map-bg: #eef5ec;
+  --map-bg: #f3f7f2;
+  --map-surface: #f3f7f2;
+  --map-park: #e1efe0;
   --map-road: #ffffff;
+  --map-road-outline: #dde6dc;
   --map-river: #cbe5f5;
   --stage-vip-dark: #0d3b2a;
   --stage-vip-mid: #14532d;
   --stage-sky-top: #4ba3e3;
   --stage-sky-mid: #93d2f8;
   --stage-sky-soft: #e6f4fd;
+  --auth-stage-top: #1e5634;
+  --auth-stage-mid: #266640;
+  --auth-stage-bot: #266640;
+  --cat-tint: rgba(241, 248, 238, 0.65);
 
   /* Warm Stone Neutral Ramp */
   --stone-50: #fafaf9;

@@ -66,6 +66,46 @@ export const changePasswordSchema = z
     message: 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
   });
 
+const MEMBER_CODE_PATTERN = /^FG[A-Z0-9-]{4,18}$/;
+
+export function maskMemberCode(code: string): string {
+  const upper = code.trim().toUpperCase();
+  if (upper.length <= 6) return upper;
+  return `${upper.slice(0, 3)}-****-${upper.slice(-4)}`;
+}
+
+export const checkAccountSchema = z.object({
+  identifier: z
+    .string()
+    .trim()
+    .min(1, 'Nomor WhatsApp atau nomor member wajib diisi.')
+    .max(32, 'Nomor WhatsApp atau nomor member terlalu panjang.')
+    .transform((value, ctx) => {
+      const normalizedPhone = normalizePhone(value);
+      if (normalizedPhone) {
+        return {
+          channel: 'phone' as const,
+          normalizedIdentifier: normalizedPhone,
+          maskedIdentifier: maskPhone(normalizedPhone),
+        };
+      }
+      const upper = value.toUpperCase();
+      if (MEMBER_CODE_PATTERN.test(upper)) {
+        return {
+          channel: 'member_code' as const,
+          normalizedIdentifier: upper,
+          maskedIdentifier: maskMemberCode(upper),
+        };
+      }
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Gunakan nomor WhatsApp Indonesia (08...) atau nomor member (FG-...).',
+      });
+      return z.NEVER;
+    }),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type CheckAccountInput = z.infer<typeof checkAccountSchema>;

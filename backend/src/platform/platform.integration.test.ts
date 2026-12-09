@@ -312,19 +312,39 @@ test('AppModule menyelesaikan seluruh dependensi NestJS tanpa env WhatsApp dan m
       const address = app.getHttpServer().address() as AddressInfo;
       const base = `http://127.0.0.1:${address.port}`;
 
-      const protectedPaths = [
-        '/v1/health',
+      const publicCatalogPaths = [
         '/v1/branches',
+        `/v1/branches/${SEED_IDS.branches.oneMayang}/products`,
+        `/v1/branches/${SEED_IDS.branches.oneMayang}/promotions`,
         `/v1/catalog?branch_id=${SEED_IDS.branches.oneMayang}`,
         `/v1/promotions?branch_id=${SEED_IDS.branches.oneMayang}`,
+        '/v1/products/FG-SMB-003',
+      ];
+
+      for (const route of publicCatalogPaths) {
+        const res = await fetch(`${base}${route}`);
+        assert.notEqual(
+          res.status,
+          401,
+          `katalog publik tidak boleh 401 tanpa token pada ${route}`,
+        );
+      }
+
+      const checkBypass = await fetch(`${base}/v1/auth/check-account`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ identifier: '088912347776' }),
+      });
+      assert.notEqual(checkBypass.status, 401);
+
+      const protectedPaths = [
+        '/v1/health',
         '/v1/me',
         '/v1/cart',
         '/v1/orders',
         '/v1/admin/orders',
         '/v1/admin/inventory',
         '/v1/courier/orders',
-        `/v1/branches/${SEED_IDS.branches.oneMayang}/products`,
-        '/v1/products/FG-SMB-003',
         '/v1/hq/overview',
         '/v1/me/routine-items',
       ];
@@ -479,6 +499,68 @@ test('HTTP e2e: rute register/login publik, ubah kata sandi, dan isolasi ketat r
       assert.equal(regBody.member.role, 'customer');
       assert.equal(regBody.member.full_name, 'Dewi Anggraini');
       assert.match(regBody.member.member_code, /^FGJ-2026-\d{4}$/);
+
+      // Public read-only catalog endpoints return 200 without JWT
+      for (const publicRoute of [
+        '/v1/branches',
+        `/v1/branches/${SEED_IDS.branches.oneMayang}/products`,
+        `/v1/branches/${SEED_IDS.branches.oneMayang}/promotions`,
+        `/v1/catalog?branch_id=${SEED_IDS.branches.oneMayang}`,
+        `/v1/promotions?branch_id=${SEED_IDS.branches.oneMayang}`,
+      ]) {
+        const pubRes = await fetch(`${base}${publicRoute}`);
+        assert.equal(
+          pubRes.status,
+          200,
+          `katalog publik harus 200 tanpa token pada ${publicRoute}`,
+        );
+      }
+
+      // POST /v1/auth/check-account returns exists=false for unregistered phone and exists=true for registered phone & member code
+      const checkUnregRes = await fetch(`${base}/v1/auth/check-account`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ identifier: '088912347776' }),
+      });
+      assert.equal(checkUnregRes.status, 200);
+      const checkUnregJson = (await checkUnregRes.json()) as {
+        exists: boolean;
+        channel: string;
+        normalizedIdentifier: string;
+        maskedIdentifier: string;
+      };
+      assert.equal(checkUnregJson.exists, false);
+      assert.equal(checkUnregJson.channel, 'phone');
+      assert.equal(checkUnregJson.normalizedIdentifier, '088912347776');
+
+      const checkRegPhoneRes = await fetch(`${base}/v1/auth/check-account`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ identifier: '+62 812-7777-6666' }),
+      });
+      assert.equal(checkRegPhoneRes.status, 200);
+      const checkRegPhoneJson = (await checkRegPhoneRes.json()) as {
+        exists: boolean;
+        channel: string;
+        normalizedIdentifier: string;
+        maskedIdentifier: string;
+      };
+      assert.equal(checkRegPhoneJson.exists, true);
+      assert.equal(checkRegPhoneJson.channel, 'phone');
+      assert.equal(checkRegPhoneJson.normalizedIdentifier, '081277776666');
+
+      const checkRegCodeRes = await fetch(`${base}/v1/auth/check-account`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ identifier: regBody.member.member_code.toLowerCase() }),
+      });
+      assert.equal(checkRegCodeRes.status, 200);
+      const checkRegCodeJson = (await checkRegCodeRes.json()) as {
+        exists: boolean;
+        channel: string;
+      };
+      assert.equal(checkRegCodeJson.exists, true);
+      assert.equal(checkRegCodeJson.channel, 'member_code');
 
       // Duplicate phone rejected with 409 and clear message
       const dupRes = await fetch(`${base}/v1/auth/register`, {

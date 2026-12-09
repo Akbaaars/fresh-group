@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   changePasswordSchema,
+  checkAccountSchema,
   loginSchema,
   maskPhone,
   normalizePhone,
@@ -66,4 +67,22 @@ test('changePasswordSchema menolak kata sandi baru yang sama atau terlalu pendek
 
 test('maskPhone menyembunyikan digit tengah', () => {
   assert.equal(maskPhone('081274001122'), '0812-****-1122');
+});
+
+test('checkAccountSchema memvalidasi nomor WhatsApp dan kode member', () => {
+  const phoneResult = checkAccountSchema.parse({ identifier: '+62 812-7400-1122' });
+  assert.deepEqual(phoneResult.identifier, {
+    channel: 'phone',
+    normalizedIdentifier: '081274001122',
+    maskedIdentifier: '0812-****-1122',
+  });
+
+  const codeResult = checkAccountSchema.parse({ identifier: 'fgj-2026-8841' });
+  assert.deepEqual(codeResult.identifier, {
+    channel: 'member_code',
+    normalizedIdentifier: 'FGJ-2026-8841',
+    maskedIdentifier: 'FGJ-****-8841',
+  });
+
+  assert.throws(() => checkAccountSchema.parse({ identifier: 'tidak-valid' }));
 });

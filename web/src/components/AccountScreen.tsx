@@ -29,6 +29,7 @@ interface AccountScreenProps {
   onOpenAddress: () => void;
   onOpenSettings?: () => void;
   onOpenBranch?: () => void;
+  onOpenNearbyStores?: () => void;
   onOpenProfile?: () => void;
   onOpenMembership?: () => void;
   onOpenMissions?: (tab?: 'active' | 'claim' | 'history') => void;
@@ -61,6 +62,7 @@ export default function AccountScreen({
   onOpenAddress,
   onOpenSettings,
   onOpenBranch,
+  onOpenNearbyStores,
   onOpenProfile,
   onOpenMembership,
   onOpenMissions,
@@ -303,12 +305,16 @@ export default function AccountScreen({
               </button>
             ) : null}
 
-            <button type="button" className="facc-menu-row" onClick={onOpenBranch ?? onOpenShop}>
+            <button
+              type="button"
+              className="facc-menu-row"
+              onClick={onOpenNearbyStores ?? onOpenBranch ?? onOpenShop}
+            >
               <span className="facc-menu-ico">
                 <Store size={18} strokeWidth={1.75} aria-hidden="true" />
               </span>
               <span className="facc-menu-text">
-                <strong>Daftar Cabang Fresh</strong>
+                <strong>Gerai Terdekat</strong>
                 {activeBranchName ? <small>{activeBranchName}</small> : null}
               </span>
               <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />

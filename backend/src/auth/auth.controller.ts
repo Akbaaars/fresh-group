@@ -1,7 +1,18 @@
 import { Body, Controller, HttpCode, Inject, Post, Req } from '@nestjs/common';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from './auth.schema.js';
-import { AuthService, type AuthSessionResponse } from './auth.service.js';
+import {
+  checkAccountSchema,
+  loginSchema,
+  registerSchema,
+  type CheckAccountInput,
+  type LoginInput,
+  type RegisterInput,
+} from './auth.schema.js';
+import {
+  AuthService,
+  type AuthSessionResponse,
+  type CheckAccountResponse,
+} from './auth.service.js';
 import { Public } from './public.decorator.js';
 
 interface IncomingRequest {
@@ -12,6 +23,17 @@ interface IncomingRequest {
 @Controller('auth')
 export class AuthController {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+
+  @Public()
+  @Post('check-account')
+  @HttpCode(200)
+  checkAccount(
+    @Body(new ZodValidationPipe(checkAccountSchema)) body: CheckAccountInput,
+    @Req() request: IncomingRequest,
+  ): Promise<CheckAccountResponse> {
+    const ip = (request.ip ?? request.socket?.remoteAddress ?? 'unknown').slice(0, 64);
+    return this.auth.checkAccount(body, ip);
+  }
 
   @Public()
   @Post('register')

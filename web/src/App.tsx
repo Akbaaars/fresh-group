@@ -93,6 +93,7 @@ import { loadSavedProductIds, saveSavedProductIds } from './lib/savedProducts';
 import type { StockState } from './lib/stock';
 import { useDialogInteractions } from './lib/useDialogInteractions';
 import { useAccountCart } from './lib/useAccountCart';
+import { hasSeenWelcomeGuide, type TourStepId } from './features/onboarding/welcomeSeen';
 import type { Fulfillment, Role, Screen, Sheet } from './types';
 
 const AccountScreen = lazy(() => import('./components/AccountScreen'));
@@ -114,11 +115,13 @@ const AccountSettingsScreen = lazy(() => import('./features/user-settings/Accoun
 const AddressFormScreen = lazy(() => import('./features/user-settings/AddressFormScreen'));
 const DaftarAlamatScreen = lazy(() => import('./features/user-settings/DaftarAlamatScreen'));
 const CaraBelanjaScreen = lazy(() => import('./features/branch-selector/CaraBelanjaScreen'));
+const NearbyStoresScreen = lazy(() => import('./features/branch-selector/NearbyStoresScreen'));
 const BranchSwitchConflictDialog = lazy(
   () => import('./features/branch-selector/BranchSwitchConflictDialog'),
 );
 const BranchSheet = lazy(() => import('./components/sheets/BranchSheet'));
 const FavoriteSheet = lazy(() => import('./components/sheets/FavoriteSheet'));
+const GuestStorefrontShell = lazy(() => import('./features/auth/GuestStorefrontShell'));
 const LoyaltyPointsScreen = lazy(() => import('./features/loyalty-points/LoyaltyPointsScreen'));
 const MembershipPage = lazy(() => import('./features/loyalty-points/MembershipPage'));
 const MissionPage = lazy(() => import('./features/loyalty-points/MissionPage'));
@@ -128,6 +131,7 @@ const ProductScannerSheet = lazy(() => import('./features/scanner/ProductScanner
 const UnifiedScannerModal = lazy(() => import('./features/scanner/UnifiedScannerModal'));
 const UserProfileScreen = lazy(() => import('./features/user-settings/UserProfileScreen'));
 const VoucherWalletScreen = lazy(() => import('./features/vouchers/VoucherWalletScreen'));
+const WelcomeGuideSheet = lazy(() => import('./features/onboarding/WelcomeGuideSheet'));
 
 const SHOPPING_METHOD_SESSION_KEY = 'fresh-group.shopping-method-confirmed.v1';
 
@@ -149,6 +153,7 @@ function saveShoppingMethodConfirmed(): void {
 
 const FOCUS_SHEETS: ReadonlySet<Sheet> = new Set<Sheet>([
   'branch',
+  'stores',
   'scan',
   'notices',
   'favorites',
@@ -200,6 +205,8 @@ type LogoutReason = 'manual' | 'expired';
 interface CustomerAppProps {
   session: Session;
   pathname: string;
+  showWelcomeGuide?: boolean;
+  onDismissWelcomeGuide?: () => void;
   onSession: (session: Session) => void;
   onLogout: (reason: LogoutReason) => void;
 }
@@ -226,7 +233,15 @@ function findProductBySlug(
   return null;
 }
 
-function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProps) {
+function CustomerApp({
+  session,
+  pathname,
+  showWelcomeGuide = false,
+  onDismissWelcomeGuide,
+  onSession,
+  onLogout,
+}: CustomerAppProps) {
+  const [tourHighlight, setTourHighlight] = useState<TourStepId | null>(null);
   const parsedRoute = useMemo(() => parseAppRoute(pathname), [pathname]);
   const expectedRole: Role =
     session.member.role === 'branch_admin'
@@ -1563,6 +1578,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                   onNavigate={navigate}
                   onOpenPromoTab={openPromoTab}
                   onCategory={openCategory}
+                  tourHighlight={tourHighlight}
                 />
               ) : screen === 'product' ? (
                 <ProductDetailScreen
@@ -1735,6 +1751,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                   }}
                   onOpenSettings={() => setSheet('settings')}
                   onOpenBranch={openBranchPicker}
+                  onOpenNearbyStores={() => setSheet('stores')}
                   onOpenProfile={() => setSheet('profile')}
                   onOpenMembership={() => setSheet('membership')}
                   onOpenMissions={(tab = 'claim') => {
@@ -1850,6 +1867,20 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                   setPendingBranchSwitch(null);
                   setSheet(null);
                 }}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'stores' ? (
+              <NearbyStoresScreen
+                key="nearby-stores"
+                branches={branches}
+                activeBranchId={branch.id}
+                userCoords={userCoords}
+                onUserCoordsChange={setUserCoords}
+                onSelectBranch={(picked) => {
+                  setSheet(null);
+                  confirmCaraBelanja(picked, fulfillment);
+                }}
+                onClose={() => setSheet(null)}
               />
             ) : null}
             {role === 'customer' && sheet !== 'branch' && pendingBranchSwitch ? (
@@ -2063,6 +2094,18 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 onClose={() => setSheet(null)}
               />
             ) : null}
+            {role === 'customer' &&
+            screen === 'home' &&
+            showWelcomeGuide &&
+            !sheet &&
+            !storefrontRefreshing ? (
+              <WelcomeGuideSheet
+                key="welcome-guide"
+                memberName={displayMemberName(effectiveMember.name)}
+                onHighlightSection={setTourHighlight}
+                onClose={() => onDismissWelcomeGuide?.()}
+              />
+            ) : null}
           </Suspense>
         </AnimatePresence>
       </div>
@@ -2073,6 +2116,8 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
 export default function App() {
   const pathname = usePathname();
   const [session, setSession] = useState<Session | null>(() => loadSession());
+  const [guestMode, setGuestMode] = useState(false);
+  const [showWelcomeGuide, setShowWelcomeGuide] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [redirectAfterLogin, setRedirectAfterLogin] = useState<string>(() => {
     const initialPath = getCurrentPathname();
@@ -2084,11 +2129,15 @@ export default function App() {
   }, []);
 
   const applySession = useCallback(
-    (next: Session) => {
+    (next: Session, isFirstAuth = false) => {
       clearLegacyAccountCaches();
       saveSession(next);
       setSession(next);
+      setGuestMode(false);
       setNotice(null);
+      if (isFirstAuth && next.member.role === 'customer' && !hasSeenWelcomeGuide()) {
+        setShowWelcomeGuide(true);
+      }
       if (isPublicPath(getCurrentPathname())) {
         const safeTarget = sanitizeInternalPath(redirectAfterLogin);
         const destination =
@@ -2108,6 +2157,8 @@ export default function App() {
   const endSession = useCallback((reason: LogoutReason) => {
     clearSession();
     setSession(null);
+    setGuestMode(false);
+    setShowWelcomeGuide(false);
     if (reason === 'manual') {
       setRedirectAfterLogin(HOME_PATH);
       setNotice(null);
@@ -2136,30 +2187,42 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <AuthGuard
-        session={session}
-        pathname={pathname}
-        redirectAfterLogin={redirectAfterLogin}
-        onCaptureRedirect={captureRedirect}
-        onInvalidSession={handleInvalidSession}
-        loginView={
-          <Suspense fallback={<ScreenFallback />}>
-            <LoginGate notice={notice} onSuccess={applySession} />
-          </Suspense>
-        }
-      >
-        {(validSession) => (
-          <FlyToCartProvider>
-            <CustomerApp
-              key={validSession.member.id}
-              session={validSession}
-              pathname={pathname}
-              onSession={applySession}
-              onLogout={endSession}
-            />
-          </FlyToCartProvider>
-        )}
-      </AuthGuard>
+      {!session && guestMode ? (
+        <Suspense fallback={<ScreenFallback />}>
+          <GuestStorefrontShell onRequestAuth={() => setGuestMode(false)} />
+        </Suspense>
+      ) : (
+        <AuthGuard
+          session={session}
+          pathname={pathname}
+          redirectAfterLogin={redirectAfterLogin}
+          onCaptureRedirect={captureRedirect}
+          onInvalidSession={handleInvalidSession}
+          loginView={
+            <Suspense fallback={<ScreenFallback />}>
+              <LoginGate
+                notice={notice}
+                onSuccess={applySession}
+                onSkipGuest={() => setGuestMode(true)}
+              />
+            </Suspense>
+          }
+        >
+          {(validSession) => (
+            <FlyToCartProvider>
+              <CustomerApp
+                key={validSession.member.id}
+                session={validSession}
+                pathname={pathname}
+                showWelcomeGuide={showWelcomeGuide}
+                onDismissWelcomeGuide={() => setShowWelcomeGuide(false)}
+                onSession={applySession}
+                onLogout={endSession}
+              />
+            </FlyToCartProvider>
+          )}
+        </AuthGuard>
+      )}
       <Toaster
         position="bottom-center"
         className="fresh-toaster"

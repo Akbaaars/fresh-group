@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
@@ -23,7 +22,7 @@ import {
 import { getBranchOperationalStatus } from '../core/branch-logic';
 import type { Branch, Product } from '../data/seed';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
-import { PRODUCT_CATEGORY_ICONS } from '../lib/categoryIcons';
+import { CATEGORY_ASSETS } from '../lib/assets';
 import { discountPercent, money } from '../lib/format';
 import { quick, smooth, spring, tap } from '../lib/motion';
 import type { SessionMember } from '../lib/session';
@@ -38,7 +37,7 @@ interface OfficialCategory {
   key: string;
   label: string;
   subtitle: string;
-  Icon: PhosphorIcon;
+  imageSrc: string;
   spotlight?: boolean;
 }
 
@@ -59,7 +58,7 @@ const OFFICIAL_CATEGORIES: OfficialCategory[] = PRODUCT_CATEGORIES.map(({ code, 
   key: name,
   label,
   subtitle: SPOTLIGHT_SUBTITLES[label] ?? 'Pilihan harian',
-  Icon: PRODUCT_CATEGORY_ICONS[code],
+  imageSrc: CATEGORY_ASSETS[code],
   spotlight: label === 'Sembako' || label === 'Buah Segar',
 }));
 
@@ -107,6 +106,7 @@ interface HomeScreenProps {
   onNavigate: (screen: Screen) => void;
   onOpenPromoTab?: (tab: PromoTab) => void;
   onCategory: (category: string) => void;
+  tourHighlight?: 'header' | 'loyalty' | 'promo' | null;
 }
 
 export default function HomeScreen({
@@ -124,6 +124,7 @@ export default function HomeScreen({
   savedCount,
   unreadNoticeCount,
   searchQuery = '',
+  member,
   onAdd,
   onDec,
   onToggleSave,
@@ -138,9 +139,11 @@ export default function HomeScreen({
   onOpenMissions,
   onOpenPoints,
   onOpenVouchers,
+  onLogin,
   onNavigate,
   onOpenPromoTab,
   onCategory,
+  tourHighlight = null,
 }: HomeScreenProps) {
   const store = useMemberStore();
   const [activeStage, setActiveStage] = useState<HomeStageId>('untukmu');
@@ -247,7 +250,11 @@ export default function HomeScreen({
 
       return picked.slice(0, 4);
     }
-    return products.filter((item) => item.price < item.base).slice(0, 4);
+    const discounted = products.filter((item) => item.price < item.base);
+    if (discounted.length >= 4) return discounted.slice(0, 4);
+    const seen = new Set(discounted.map((item) => item.id));
+    const fallback = products.filter((item) => !seen.has(item.id));
+    return [...discounted, ...fallback].slice(0, 4);
   }, [activeStage, products]);
 
   const getMiniCardRibbon = (item: Product, index: number): string => {
@@ -388,7 +395,7 @@ export default function HomeScreen({
             <header className="fstage-topbar">
               <button
                 type="button"
-                className="fstage-loc-btn"
+                className={`fstage-loc-btn${tourHighlight === 'header' ? ' is-tour-focus' : ''}`}
                 onClick={onOpenBranch}
                 aria-label={`Ubah cara belanja dan lokasi, ${branch.name}, ${branchStatus.label} ${branchStatus.hoursLabel}`}
               >
@@ -493,27 +500,38 @@ export default function HomeScreen({
               </motion.button>
             </div>
 
-            <section className="fwallet-card" aria-label="Ringkasan member dan pintasan cepat">
+            <section
+              className={`fwallet-card${tourHighlight === 'loyalty' ? ' is-tour-focus' : ''}`}
+              aria-label="Ringkasan member dan pintasan cepat"
+            >
               <div className="fwallet-top">
-                <span className="fwallet-greeting">Hai, {store.user.fullName}</span>
-                <button
-                  type="button"
-                  className="fwallet-tier-btn"
-                  onClick={onOpenMembership ?? (() => onNavigate('account'))}
-                  aria-label={`Status keanggotaan ${store.user.tierLabel}`}
-                >
-                  <img
-                    className="fwallet-tier-img"
-                    src={store.user.tierMascotSrc}
-                    alt=""
-                    width={20}
-                    height={20}
-                    loading="eager"
-                    fetchPriority="high"
-                  />
-                  <span>{store.user.tierLabel}</span>
-                  <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
-                </button>
+                <span className="fwallet-greeting">
+                  Hai, {member ? store.user.fullName : 'Member Fresh'}
+                </span>
+                {member ? (
+                  <button
+                    type="button"
+                    className="fwallet-tier-btn"
+                    onClick={onOpenMembership ?? (() => onNavigate('account'))}
+                    aria-label={`Status keanggotaan ${store.user.tierLabel}`}
+                  >
+                    <img
+                      className="fwallet-tier-img"
+                      src={store.user.tierMascotSrc}
+                      alt=""
+                      width={20}
+                      height={20}
+                      loading="eager"
+                      fetchPriority="high"
+                    />
+                    <span>{store.user.tierLabel}</span>
+                    <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button type="button" className="fwallet-guest-btn" onClick={onLogin}>
+                    Masuk / Daftar
+                  </button>
+                )}
               </div>
 
               <div className="fwallet-metrics">
@@ -732,7 +750,7 @@ export default function HomeScreen({
 
           <div className="fcat-wrap">
             <div className="fcat-spot-grid">
-              {spotlightCats.map(({ key, label, subtitle, Icon }) => (
+              {spotlightCats.map(({ key, label, subtitle, imageSrc }) => (
                 <button
                   key={key}
                   type="button"
@@ -740,8 +758,16 @@ export default function HomeScreen({
                   onClick={() => onCategory(key)}
                   aria-label={`Kategori ${label}`}
                 >
-                  <span className="fcat-ico-box">
-                    <Icon size={22} weight="duotone" aria-hidden="true" />
+                  <span className="fcat-ico-box fcat-ico-box--spot">
+                    <img
+                      src={imageSrc}
+                      alt=""
+                      width={48}
+                      height={48}
+                      loading="lazy"
+                      decoding="async"
+                      className="fcat-img fcat-img--spot"
+                    />
                   </span>
                   <span className="fcat-spot-copy">
                     <span className="fcat-spot-name">{label}</span>
@@ -752,7 +778,7 @@ export default function HomeScreen({
             </div>
 
             <div className="fcat-compact-grid">
-              {compactCats.map(({ key, label, Icon }) => (
+              {compactCats.map(({ key, label, imageSrc }) => (
                 <button
                   key={key}
                   type="button"
@@ -760,8 +786,16 @@ export default function HomeScreen({
                   onClick={() => onCategory(key)}
                   aria-label={`Kategori ${label}`}
                 >
-                  <span className="fcat-ico-box">
-                    <Icon size={21} weight="duotone" aria-hidden="true" />
+                  <span className="fcat-ico-box fcat-ico-box--compact">
+                    <img
+                      src={imageSrc}
+                      alt=""
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
+                      className="fcat-img fcat-img--compact"
+                    />
                   </span>
                   <span className="fcat-compact-label">{label}</span>
                 </button>
@@ -769,7 +803,7 @@ export default function HomeScreen({
             </div>
 
             <div className="fcat-desktop-grid">
-              {OFFICIAL_CATEGORIES.map(({ key, label, Icon }) => (
+              {OFFICIAL_CATEGORIES.map(({ key, label, imageSrc }) => (
                 <button
                   key={key}
                   type="button"
@@ -777,8 +811,16 @@ export default function HomeScreen({
                   onClick={() => onCategory(key)}
                   aria-label={`Kategori ${label}`}
                 >
-                  <span className="fcat-ico-box">
-                    <Icon size={22} weight="duotone" aria-hidden="true" />
+                  <span className="fcat-ico-box fcat-ico-box--spot">
+                    <img
+                      src={imageSrc}
+                      alt=""
+                      width={48}
+                      height={48}
+                      loading="lazy"
+                      decoding="async"
+                      className="fcat-img fcat-img--spot"
+                    />
                   </span>
                   <span className="fcat-compact-label">{label}</span>
                 </button>
