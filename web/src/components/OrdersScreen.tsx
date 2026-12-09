@@ -1,14 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ArrowRight,
-  Check,
-  ChevronRight,
-  MessageCircle,
-  QrCode,
-  ReceiptText,
-  Store,
-} from 'lucide-react';
+import { Check, ChevronRight, MessageCircle, QrCode, ReceiptText, Store } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
 import type { OrderCancellationRecord, OrderReviewRecord } from '../features/order-detail/schema';
@@ -428,7 +420,7 @@ export default function OrdersScreen({
               />
               <h3>Masuk untuk melihat struk toko</h3>
               <p>
-                Struk dari kasir fisik tersimpan di akun member setelah Anda memindai Kartu Kasir.
+                Struk dari kasir gerai tersimpan di akun member setelah Anda memindai Kartu Member
               </p>
               <button className="btn-primary" type="button" onClick={onLogin}>
                 Masuk dengan nomor WhatsApp
@@ -472,18 +464,14 @@ export default function OrdersScreen({
                 decoding="async"
               />
               <h3>Belum ada transaksi di toko</h3>
-              <p>
-                Tunjukkan Kartu Kasir di kasir fisik. Struk digital akan tersimpan otomatis di sini
-                setelah transaksi tercatat.
-              </p>
+              <p>Tunjukkan Kartu Member di kasir gerai. Struk belanja otomatis tersimpan di sini</p>
               <div className="orders-actions">
                 <button className="btn-primary" type="button" onClick={onOpenMember}>
                   <QrCode size={15} strokeWidth={1.75} aria-hidden="true" />
-                  Buka Kartu Kasir
+                  Buka Kartu Member
                 </button>
                 <button className="text-link" type="button" onClick={onShop}>
                   Mulai belanja
-                  <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </div>
             </div>

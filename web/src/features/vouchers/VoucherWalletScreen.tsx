@@ -34,17 +34,28 @@ function formatStubAmount(voucher: VoucherWalletItem): string {
   return money(voucher.value);
 }
 
+function formatEndOfCurrentMonth(): string {
+  const now = new Date();
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  return lastDay.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 function buildBranchStorePromos(branch?: Branch): readonly VoucherWalletItem[] {
   const branchName = branch?.name ?? 'Fresh Swalayan';
   const freeShipMin = branch?.freeShip ?? 100000;
+  const validUntil = formatEndOfCurrentMonth();
   return [
     {
       id: 'branch-promo-hemat10',
       code: 'FRESHHEMAT10',
-      title: `Potongan Belanja Rp 10.000 ${branchName}`,
-      description: `Berlaku untuk belanja kebutuhan harian di ${branchName}.`,
+      title: 'Potongan Belanja Rp 10.000',
+      description: `Berlaku untuk belanja kebutuhan harian di ${branchName}`,
       minSpend: 100000,
-      validUntil: 'Akhir bulan ini',
+      validUntil,
       kind: 'fixed',
       value: 10000,
       status: 'active',
@@ -57,10 +68,10 @@ function buildBranchStorePromos(branch?: Branch): readonly VoucherWalletItem[] {
     {
       id: 'branch-promo-ongkir',
       code: 'ONGKIRFRESH',
-      title: `Gratis Ongkir Kurir ${branchName}`,
-      description: `Bebas ongkos kirim untuk belanja minimal ${money(freeShipMin)}.`,
+      title: 'Gratis Ongkir Kurir Toko',
+      description: `Bebas ongkos kirim untuk belanja minimal ${money(freeShipMin)}`,
       minSpend: freeShipMin,
-      validUntil: 'Akhir bulan ini',
+      validUntil,
       kind: 'shipping',
       value: branch?.deliveryFee ?? 10000,
       status: 'active',
@@ -73,10 +84,10 @@ function buildBranchStorePromos(branch?: Branch): readonly VoucherWalletItem[] {
     {
       id: 'branch-promo-kasir',
       code: 'KASIRFRESH5',
-      title: `Potongan Kasir Toko Rp 5.000`,
-      description: `Tunjukkan kode ini bersama QR Member di kasir ${branchName}.`,
+      title: 'Potongan Kasir Toko Rp 5.000',
+      description: `Tunjukkan kode ini bersama QR Member di kasir ${branchName}`,
       minSpend: 50000,
-      validUntil: 'Akhir bulan ini',
+      validUntil,
       kind: 'fixed',
       value: 5000,
       status: 'active',
@@ -223,7 +234,7 @@ export default function VoucherWalletScreen({
                   {activeVouchers.length} Voucher
                 </strong>
                 <p className="floy-hero-sub">
-                  Siap dipakai di checkout aplikasi maupun kasir cabang.
+                  Siap dipakai di checkout aplikasi maupun kasir cabang
                 </p>
               </div>
 
@@ -327,35 +338,64 @@ export default function VoucherWalletScreen({
             </div>
           ) : visibleList.length === 0 ? (
             <>
-              <div className="fbrand-empty" role="status">
-                <img
-                  className="fbrand-empty-img"
-                  src="/assets/empty/staff-fresh-empty.webp"
-                  alt="Petugas Fresh Swalayan"
-                  width={148}
-                  height={148}
-                  loading="eager"
-                />
-                <h3>
-                  {tab === 'app'
-                    ? 'Belum ada voucher aplikasi tersimpan'
-                    : 'Belum ada voucher kasir toko tersimpan'}
-                </h3>
-                <p>
-                  {tab === 'app'
-                    ? 'Tukarkan Fresh Poin Anda atau gunakan kode promo gerai aktif di bawah ini saat checkout.'
-                    : 'Tunjukkan kode promo gerai di bawah ini ke kasir saat berbelanja di toko'}
-                </p>
-                <motion.button
-                  type="button"
-                  className="btn-primary"
-                  onClick={onOpenPointsExchange}
-                  whileTap={tap}
-                  transition={quick}
-                >
-                  Tukar Fresh Poin
-                </motion.button>
-              </div>
+              {tabBranchPromos.length > 0 ? (
+                <div className="fvch-empty-strip" role="status">
+                  <span className="fvch-empty-strip-ico" aria-hidden="true">
+                    <Ticket size={18} strokeWidth={1.75} />
+                  </span>
+                  <div className="fvch-empty-strip-copy">
+                    <strong>
+                      {tab === 'app'
+                        ? 'Belum ada voucher aplikasi tersimpan'
+                        : 'Belum ada voucher kasir tersimpan'}
+                    </strong>
+                    <p>
+                      {tab === 'app'
+                        ? 'Tukar Fresh Poin atau langsung pakai kode promo aktif di bawah'
+                        : 'Tunjukkan kode promo gerai di bawah saat pembayaran di kasir'}
+                    </p>
+                  </div>
+                  <motion.button
+                    type="button"
+                    className="fvch-empty-strip-btn"
+                    onClick={onOpenPointsExchange}
+                    whileTap={tap}
+                    transition={quick}
+                  >
+                    Tukar Poin
+                  </motion.button>
+                </div>
+              ) : (
+                <div className="fbrand-empty" role="status">
+                  <img
+                    className="fbrand-empty-img"
+                    src="/assets/empty/staff-fresh-empty.webp"
+                    alt="Petugas Fresh Swalayan"
+                    width={148}
+                    height={148}
+                    loading="eager"
+                  />
+                  <h3>
+                    {tab === 'app'
+                      ? 'Belum ada voucher aplikasi tersimpan'
+                      : 'Belum ada voucher kasir toko tersimpan'}
+                  </h3>
+                  <p>
+                    {tab === 'app'
+                      ? 'Tukarkan Fresh Poin Anda untuk mendapatkan potongan belanja di checkout'
+                      : 'Tunjukkan Kartu Member di kasir gerai untuk menikmati promo khusus member'}
+                  </p>
+                  <motion.button
+                    type="button"
+                    className="btn-primary"
+                    onClick={onOpenPointsExchange}
+                    whileTap={tap}
+                    transition={quick}
+                  >
+                    Tukar Fresh Poin
+                  </motion.button>
+                </div>
+              )}
 
               {tabBranchPromos.length > 0 ? (
                 <section className="fvch-store-promos" aria-label="Kode promo aktif gerai">
@@ -399,7 +439,9 @@ export default function VoucherWalletScreen({
                             </div>
 
                             <div className="fvch-ticket-foot">
-                              <span className="fvch-ticket-exp">{voucher.validUntil}</span>
+                              <span className="fvch-ticket-exp tabular-num">
+                                s.d. {voucher.validUntil}
+                              </span>
                               <div className="fvch-ticket-actions">
                                 {tab === 'app' ? (
                                   <button

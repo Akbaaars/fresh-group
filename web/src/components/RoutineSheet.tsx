@@ -59,8 +59,8 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
   });
   const canSave = validation.success;
   const hint = validation.success
-    ? 'Estimasi harga cabang aktif.'
-    : (validation.error.issues[0]?.message ?? 'Periksa kembali daftar.');
+    ? 'Estimasi harga cabang aktif'
+    : (validation.error.issues[0]?.message ?? 'Periksa kembali daftar');
 
   const toggle = (productId: string) =>
     setSelected((current) => {
@@ -111,7 +111,7 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
         <div className="sheet-head">
           <div>
             <h2 id="list-sheet-title">Buat daftar belanja</h2>
-            <p>Pilih produk dan atur jadwal. Daftar aktif selama sesi ini.</p>
+            <p>Simpan produk langganan agar belanja ulang lebih cepat</p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} aria-hidden="true" />
@@ -239,8 +239,8 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
                 {hint}
               </small>
             </div>
-            <button className="btn-primary" type="submit" disabled={!canSave}>
-              Buat daftar
+            <button className="btn-primary list-sheet-submit" type="submit" disabled={!canSave}>
+              Simpan Daftar
             </button>
           </div>
         </form>

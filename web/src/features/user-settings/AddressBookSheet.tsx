@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Check, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { apiErrorMessage } from '../../lib/api';
 import { spring } from '../../lib/motion';
+import { useDialogInteractions } from '../../lib/useDialogInteractions';
 import { addressInputSchema, type AddressInput, type SavedAddress } from './schema';
 
 interface AddressBookSheetProps {
@@ -48,6 +49,15 @@ export default function AddressBookSheet({
   const [errors, setErrors] = useState<FormErrors>({});
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  useDialogInteractions(true, () => {
+    if (mode !== 'list' && !busy) {
+      setServerError(null);
+      setMode('list');
+      return;
+    }
+    if (!busy) onClose();
+  });
 
   const openCreate = () => {
     setMode('create');
@@ -167,20 +177,6 @@ export default function AddressBookSheet({
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <div className="feature-addr-head-left">
-            {mode !== 'list' ? (
-              <button
-                className="feature-addr-back"
-                type="button"
-                onClick={() => {
-                  setServerError(null);
-                  setMode('list');
-                }}
-                disabled={busy}
-                aria-label="Kembali ke daftar alamat"
-              >
-                <ArrowLeft size={19} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            ) : null}
             <div>
               <h2 id="address-book-title">
                 {mode === 'list'
@@ -196,7 +192,20 @@ export default function AddressBookSheet({
               </p>
             </div>
           </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
+          <button
+            className="icon-btn"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (mode !== 'list') {
+                setServerError(null);
+                setMode('list');
+                return;
+              }
+              onClose();
+            }}
+            aria-label={mode === 'list' ? 'Tutup' : 'Kembali ke daftar alamat'}
+          >
             <X size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
@@ -306,7 +315,7 @@ export default function AddressBookSheet({
               ) : null}
 
               <div className="feature-field">
-                <span className="field-label">Label Alamat</span>
+                <span className="field-label">Label alamat</span>
                 <div
                   className="city-chips feature-label-chips"
                   role="group"
@@ -353,7 +362,7 @@ export default function AddressBookSheet({
 
               <div className="feature-field">
                 <label className="field-label" htmlFor="addr-recipient">
-                  Nama Penerima
+                  Nama penerima
                 </label>
                 <input
                   id="addr-recipient"
@@ -381,7 +390,7 @@ export default function AddressBookSheet({
                   inputMode="tel"
                   value={whatsapp}
                   onChange={(event) => setWhatsapp(event.target.value)}
-                  placeholder="0812-xxxx-xxxx"
+                  placeholder="081234567890"
                 />
                 {errors.whatsapp ? (
                   <p className="feature-field-error" role="alert">
@@ -392,7 +401,7 @@ export default function AddressBookSheet({
 
               <div className="feature-field">
                 <label className="field-label" htmlFor="addr-city">
-                  Kota / Wilayah
+                  Kota atau wilayah
                 </label>
                 <input
                   id="addr-city"
@@ -411,12 +420,12 @@ export default function AddressBookSheet({
 
               <div className="feature-field">
                 <label className="field-label" htmlFor="addr-street">
-                  Detail Jalan &amp; Patokan
+                  Detail jalan &amp; patokan
                 </label>
                 <textarea
                   id="addr-street"
                   className="checkout-note"
-                  rows={3}
+                  rows={2}
                   value={streetDetail}
                   onChange={(event) => setStreetDetail(event.target.value)}
                   placeholder="Nama jalan, nomor rumah, RT/RW, dan patokan terdekat"

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Heart, Minus, Plus } from 'lucide-react';
+import { Heart, Lock, Minus, Plus } from 'lucide-react';
 import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
@@ -111,6 +111,7 @@ export default function ProductCard({
             whileTap={tap}
             transition={quick}
           >
+            <Lock size={12} strokeWidth={1.75} aria-hidden="true" />
             <span>Terkunci</span>
           </motion.button>
         ) : (

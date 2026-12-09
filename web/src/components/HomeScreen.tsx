@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowRight,
   Bell,
   ChevronDown,
   ChevronRight,
@@ -638,7 +637,6 @@ export default function HomeScreen({
                       }
                     >
                       <span>Lihat semua</span>
-                      <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
                     </button>
                   </div>
                   <p className="fstage-hero-sub">{theme.subheadline}</p>
@@ -710,7 +708,6 @@ export default function HomeScreen({
             <h2 id="cat-title">Kategori belanja</h2>
             <button className="text-link" type="button" onClick={() => onCategory('Semua')}>
               Semua produk
-              <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
 
@@ -814,7 +811,6 @@ export default function HomeScreen({
                     onClick={() => openPromoSection('special')}
                   >
                     Semua promo
-                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </div>
 
@@ -867,7 +863,6 @@ export default function HomeScreen({
                   <h2 id="home-staple-title">Kebutuhan pokok pilihan</h2>
                   <button className="text-link" type="button" onClick={() => onCategory('Semua')}>
                     Lihat semua
-                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </div>
                 <StaggeredProductGrid
@@ -896,7 +891,6 @@ export default function HomeScreen({
                     onClick={() => onCategory('Buah Segar')}
                   >
                     Lihat semua
-                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </div>
                 <StaggeredProductGrid

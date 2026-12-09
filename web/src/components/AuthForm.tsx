@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, MessageCircle, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, MessageCircle } from 'lucide-react';
 import { z } from 'zod';
 import { apiErrorMessage, loginWithPassword, registerMember } from '../lib/api';
 import { memberFromProfile, type Session } from '../lib/session';
@@ -205,7 +205,7 @@ export default function AuthForm({
           <div className="login-field-group">
             <div className="login-label-row">
               <label className="field-label" htmlFor="login-password">
-                Kata Sandi
+                Kata sandi
               </label>
               <button
                 type="button"
@@ -277,24 +277,23 @@ export default function AuthForm({
             {busy ? 'Memproses masuk…' : 'Masuk'}
           </button>
 
-          <div className="login-divider" aria-hidden="true">
-            <span>atau</span>
-          </div>
-
-          <button
-            className="login-quick-btn btn-block"
-            type="button"
-            onClick={() => switchMode('register')}
-            disabled={busy}
-          >
-            Daftar
-          </button>
+          <p className="login-switch-row">
+            Belum punya akun?{' '}
+            <button
+              className="login-switch-link"
+              type="button"
+              onClick={() => switchMode('register')}
+              disabled={busy}
+            >
+              Daftar member
+            </button>
+          </p>
         </form>
       ) : (
         <form className="login-form" onSubmit={(event) => void handleRegister(event)} noValidate>
           <div className="login-field-group">
             <label className="field-label" htmlFor="register-name">
-              Nama Lengkap
+              Nama lengkap
             </label>
             <input
               id="register-name"
@@ -353,7 +352,7 @@ export default function AuthForm({
 
           <div className="login-field-group">
             <label className="field-label" htmlFor="register-password">
-              Buat Kata Sandi
+              Buat kata sandi
             </label>
             <div className="password-field">
               <input
@@ -408,22 +407,16 @@ export default function AuthForm({
             {busy ? 'Mendaftarkan akun…' : 'Daftar'}
           </button>
 
-          <div className="login-divider" aria-hidden="true">
-            <span>atau</span>
-          </div>
-
-          <button
-            className="login-quick-btn btn-block"
-            type="button"
-            onClick={() => switchMode('login')}
-            disabled={busy}
-          >
-            Masuk
-          </button>
-
-          <p className="login-note">
-            <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-            Kode member Fresh Swalayan langsung dibuat setelah pendaftaran selesai.
+          <p className="login-switch-row">
+            Sudah punya akun?{' '}
+            <button
+              className="login-switch-link"
+              type="button"
+              onClick={() => switchMode('login')}
+              disabled={busy}
+            >
+              Masuk
+            </button>
           </p>
         </form>
       )}

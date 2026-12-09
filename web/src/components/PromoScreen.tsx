@@ -37,6 +37,16 @@ interface PromoScreenProps {
   onToast: (message: string) => void;
 }
 
+function formatEndOfCurrentMonth(): string {
+  const now = new Date();
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  return lastDay.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 function toVoucher(voucher: ApiVoucher): Voucher {
   return {
     code: voucher.code,
@@ -98,27 +108,32 @@ export default function PromoScreen({
     };
   }, [token]);
 
+  const monthEndLabel = formatEndOfCurrentMonth();
   const branchPromoVouchers: Voucher[] = [
     {
       code: 'FRESHHEMAT10',
-      title: `Potongan Belanja Rp 10.000 ${branch.name}`,
-      description: `Berlaku untuk belanja kebutuhan harian di ${branch.name}.`,
+      title: 'Potongan Belanja Rp 10.000',
+      description: `Berlaku untuk belanja kebutuhan harian di ${branch.name}`,
       minSpend: 100000,
-      validUntil: 'Akhir bulan ini',
+      validUntil: monthEndLabel,
       kind: 'fixed',
       value: 10000,
     },
     {
       code: 'ONGKIRFRESH',
-      title: `Gratis Ongkir Kurir ${branch.name}`,
-      description: `Bebas ongkos kirim mulai belanja ${money(branch.freeShip)}.`,
+      title: 'Gratis Ongkir Kurir Toko',
+      description: `Bebas ongkos kirim mulai belanja ${money(branch.freeShip)}`,
       minSpend: branch.freeShip,
-      validUntil: 'Akhir bulan ini',
+      validUntil: monthEndLabel,
       kind: 'shipping',
       value: branch.deliveryFee,
     },
   ];
   const displayVouchers = vouchers.length > 0 ? vouchers : branchPromoVouchers;
+  const useTwoColSpecial =
+    promoProducts.length === 2 ||
+    promoProducts.length === 4 ||
+    (promoProducts.length > 0 && promoProducts.length % 3 === 1);
 
   const subtotal = products.reduce(
     (sum, product) => sum + (cart[product.id] ?? 0) * product.price,
@@ -232,7 +247,7 @@ export default function PromoScreen({
           ) : loading || promoProducts.length > 0 ? (
             <StaggeredProductGrid
               gridKey={`${branch.id}:promo:special`}
-              className="p-grid promo-grid"
+              className={`p-grid promo-grid${useTwoColSpecial ? ' p-grid--two' : ''}`}
               products={promoProducts}
               cart={cart}
               availability={availability}
@@ -411,13 +426,16 @@ export default function PromoScreen({
                     <span className="fvch-stub-kicker">
                       {voucher.kind === 'shipping' ? 'Ongkir' : 'Potongan'}
                     </span>
-                    <strong className="fvch-stub-val tabular-num">{money(voucher.value)}</strong>
+                    <strong className="fvch-stub-val tabular-num">
+                      {voucher.kind === 'shipping' ? 'Gratis' : money(voucher.value)}
+                    </strong>
                   </div>
 
                   <div className="fvch-ticket-body">
                     <div className="fvch-ticket-top">
                       <div className="fvch-ticket-badges">
                         <span className="fvch-code-chip mono">{voucher.code}</span>
+                        <span className="fvch-branch-tag">{branch.name}</span>
                       </div>
                       <h3>{voucher.title}</h3>
                       <span className="fvch-ticket-meta tabular-num">

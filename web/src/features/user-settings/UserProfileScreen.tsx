@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Camera, CheckCircle2, Eye, EyeOff, KeyRound, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, X } from 'lucide-react';
 import { apiErrorMessage } from '../../lib/api';
 import { quick, spring, tap } from '../../lib/motion';
 import { useMemberStore } from '../../state/MemberStore';
@@ -47,14 +47,15 @@ export default function UserProfileScreen({
     profile.fullName && !/^beta\s+tester$/i.test(profile.fullName.trim())
       ? profile.fullName
       : store.user.fullName;
-  const initialWhatsapp = profile.whatsapp.trim() || store.user.phone;
+  const rawWa = profile.whatsapp.trim() || store.user.phone.trim();
+  const initialWhatsapp = rawWa && rawWa !== '-' ? rawWa : '';
 
   const [fullName, setFullName] = useState(initialName);
   const [whatsapp, setWhatsapp] = useState(initialWhatsapp);
   const [email, setEmail] = useState(profile.email);
   const [birthDate, setBirthDate] = useState(profile.birthDate);
   const [editPanel, setEditPanel] = useState<ActiveEditPanel>(null);
-  const [avatarNotice, setAvatarNotice] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const [errors, setErrors] = useState<FieldErrors>({});
   const [profileServerError, setProfileServerError] = useState<string | null>(null);
@@ -84,6 +85,19 @@ export default function UserProfileScreen({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [editPanel, onClose]);
+
+  const resolvedMemberCode = memberCode || store.user.memberCode;
+  const displayWhatsapp =
+    whatsapp.trim() && whatsapp.trim() !== '-' ? whatsapp.trim() : 'Belum diatur';
+
+  const handleCopyMemberCode = () => {
+    if (!resolvedMemberCode || resolvedMemberCode === '-') return;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(resolvedMemberCode);
+    }
+    setCopiedCode(true);
+    window.setTimeout(() => setCopiedCode(false), 2000);
+  };
 
   const initials = fullName
     .split(' ')
@@ -203,51 +217,33 @@ export default function UserProfileScreen({
         <div className="floy-container">
           <section className="fprof-avatar-section" aria-label="Foto dan identitas member">
             <div className="fprof-avatar-ring">
-              <span>{initials || 'BS'}</span>
-              <button
-                type="button"
-                className="fprof-camera-btn"
-                onClick={() =>
-                  setAvatarNotice('Foto profil member menggunakan inisial terverifikasi akun Anda.')
-                }
-                aria-label="Ubah foto profil"
-              >
-                <Camera size={13} strokeWidth={1.75} aria-hidden="true" />
-              </button>
+              <span>{initials || 'FS'}</span>
             </div>
             <h2>{fullName}</h2>
             <div className="fprof-member-meta">
               <span>{store.user.tierLabel}</span>
               <span aria-hidden="true">·</span>
-              <span className="mono">{memberCode || store.user.memberCode}</span>
+              <span className="mono">{resolvedMemberCode}</span>
             </div>
           </section>
-
-          {avatarNotice ? (
-            <div className="feature-inline-success" role="status">
-              <CheckCircle2 size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>{avatarNotice}</span>
-            </div>
-          ) : null}
 
           {savedNotice ? (
             <div className="feature-inline-success" role="status">
               <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>Perubahan profil Anda berhasil disimpan.</span>
+              <span>Perubahan profil Anda berhasil disimpan</span>
             </div>
           ) : null}
 
           {passwordSavedNotice ? (
             <div className="feature-inline-success" role="status">
               <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>Kata sandi akun berhasil diperbarui.</span>
+              <span>Kata sandi akun berhasil diperbarui</span>
             </div>
           ) : null}
 
-          {/* Read-Only Clean Split Attribute Rows */}
           <section className="fprof-split-card" aria-label="Data pribadi member">
             <div className="fprof-split-row">
-              <span className="fprof-split-label">Nama Lengkap</span>
+              <span className="fprof-split-label">Nama lengkap</span>
               <div className="fprof-split-right">
                 <span className="fprof-split-value">{fullName}</span>
                 <button
@@ -266,7 +262,7 @@ export default function UserProfileScreen({
             <div className="fprof-split-row">
               <span className="fprof-split-label">Nomor WhatsApp</span>
               <div className="fprof-split-right">
-                <span className="fprof-split-value tabular-num">{whatsapp}</span>
+                <span className="fprof-split-value tabular-num">{displayWhatsapp}</span>
                 <button
                   type="button"
                   className="fprof-edit-link"
@@ -298,7 +294,7 @@ export default function UserProfileScreen({
             </div>
 
             <div className="fprof-split-row">
-              <span className="fprof-split-label">Tanggal Lahir</span>
+              <span className="fprof-split-label">Tanggal lahir</span>
               <div className="fprof-split-right">
                 <span className="fprof-split-value tabular-num">
                   {formatBirthDateDisplay(birthDate)}
@@ -317,17 +313,18 @@ export default function UserProfileScreen({
             </div>
 
             <div className="fprof-split-row">
-              <span className="fprof-split-label">Nomor Member</span>
+              <span className="fprof-split-label">Nomor member</span>
               <div className="fprof-split-right">
-                <span className="fprof-split-value mono">
-                  {memberCode || store.user.memberCode}
-                </span>
+                <span className="fprof-split-value mono">{resolvedMemberCode}</span>
+                <button type="button" className="fprof-edit-link" onClick={handleCopyMemberCode}>
+                  {copiedCode ? 'Tersalin' : 'Salin'}
+                </button>
               </div>
             </div>
 
             {onChangePassword ? (
               <div className="fprof-split-row">
-                <span className="fprof-split-label">Kata Sandi</span>
+                <span className="fprof-split-label">Kata sandi</span>
                 <div className="fprof-split-right">
                   <span className="fprof-split-value">••••••••</span>
                   <button
@@ -387,7 +384,7 @@ export default function UserProfileScreen({
             >
               <div className="feature-field">
                 <label className="field-label" htmlFor="profile-full-name">
-                  <span>Nama Lengkap</span>
+                  <span>Nama lengkap</span>
                 </label>
                 <input
                   id="profile-full-name"
@@ -417,6 +414,7 @@ export default function UserProfileScreen({
                   className="field-input tabular-num"
                   type="tel"
                   inputMode="tel"
+                  placeholder="081234567890"
                   value={whatsapp}
                   onChange={(event) => {
                     setWhatsapp(event.target.value);
@@ -458,7 +456,7 @@ export default function UserProfileScreen({
 
               <div className="feature-field">
                 <label className="field-label" htmlFor="profile-birth-date">
-                  <span>Tanggal Lahir</span>
+                  <span>Tanggal lahir</span>
                 </label>
                 <input
                   id="profile-birth-date"
@@ -541,7 +539,7 @@ export default function UserProfileScreen({
             >
               <div className="feature-field">
                 <label className="field-label" htmlFor="profile-current-password">
-                  <span>Kata Sandi Saat Ini</span>
+                  <span>Kata sandi saat ini</span>
                 </label>
                 <div className="password-field">
                   <input
@@ -581,7 +579,7 @@ export default function UserProfileScreen({
 
               <div className="feature-field">
                 <label className="field-label" htmlFor="profile-new-password">
-                  <span>Kata Sandi Baru</span>
+                  <span>Kata sandi baru</span>
                 </label>
                 <div className="password-field">
                   <input
@@ -621,7 +619,7 @@ export default function UserProfileScreen({
 
               <div className="feature-field">
                 <label className="field-label" htmlFor="profile-confirm-password">
-                  <span>Konfirmasi Kata Sandi Baru</span>
+                  <span>Konfirmasi kata sandi baru</span>
                 </label>
                 <div className="password-field">
                   <input

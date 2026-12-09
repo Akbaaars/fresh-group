@@ -286,10 +286,8 @@
   min-height: 108px;
   padding: 12px 6px 10px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.25);
   color: #ffffff;
   text-align: center;
   transition:
@@ -318,7 +316,7 @@
   border-radius: var(--radius-micro);
   background: var(--text-primary);
   color: #ffffff;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
   letter-spacing: 0.01em;
@@ -331,15 +329,15 @@
 }
 
 .fmem-tier-name {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1.2;
 }
 
 .fmem-tier-xp {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  opacity: 0.82;
+  opacity: 0.96;
 }
 
 /* Animated Speech-Bubble Pointer + Benefit Panel */
@@ -442,7 +440,7 @@
 }
 
 .fmem-benefit-item.is-locked {
-  opacity: 0.68;
+  opacity: 1;
 }
 
 .fmem-benefit-ico {
@@ -462,7 +460,7 @@
 
 .fmem-benefit-ico--off {
   background: var(--bg-gutter);
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .fmem-benefit-copy {
@@ -475,6 +473,7 @@
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text-primary);
+  line-height: 1.3;
 }
 
 .fmem-benefit-copy p {
@@ -485,14 +484,16 @@
 }
 
 .fmem-benefit-tag {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--fresh-700);
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
-.fmem-benefit-item.is-locked .fmem-benefit-tag {
-  color: var(--text-muted);
+.fmem-benefit-tag.is-active {
+  color: var(--fresh-700);
 }
 
 /* ---------- 2. Fresh Poin Page (§5.3) ---------- */
@@ -770,6 +771,7 @@
 }
 
 .fvch-stub {
+  position: relative;
   flex: 0 0 98px;
   display: flex;
   flex-direction: column;
@@ -781,22 +783,43 @@
   border-right: 1px dashed var(--border-strong);
 }
 
+.fvch-stub::before,
+.fvch-stub::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  z-index: 2;
+}
+
+.fvch-stub::before {
+  top: -7px;
+}
+
+.fvch-stub::after {
+  bottom: -7px;
+}
+
 .fvch-stub--app {
   background: var(--fresh-600);
   color: #ffffff;
-  border-right-color: rgba(255, 255, 255, 0.4);
+  border-right-color: rgba(255, 255, 255, 0.45);
 }
 
 .fvch-stub--store {
   background: var(--loyalty-50);
-  color: var(--loyalty-700);
+  color: var(--loyalty-800);
   border-right-color: var(--loyalty-200);
 }
 
 .fvch-stub-kicker {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  opacity: 0.88;
+  opacity: 0.92;
 }
 
 .fvch-stub-val {
@@ -826,17 +849,23 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .fvch-code-chip {
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--bg-gutter);
   border: 1px solid var(--border-hairline);
   color: var(--text-primary);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
+}
+
+.fvch-branch-tag {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .fvch-ticket-body h3 {
@@ -929,8 +958,61 @@
   text-transform: uppercase;
 }
 
+.fvch-empty-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.fvch-empty-strip-ico {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--fresh-50);
+  color: var(--fresh-700);
+}
+
+.fvch-empty-strip-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.fvch-empty-strip-copy strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.fvch-empty-strip-copy p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.fvch-empty-strip-btn {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--fresh-600);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .fvch-store-promos {
-  margin-top: 16px;
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -952,7 +1034,7 @@
 
 .fvch-store-promos-head span {
   font-size: 11.5px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 /* ---------- 4. Account Page (Anti Double-Boxed §5.5) ---------- */
@@ -1147,7 +1229,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-btn);
   background: var(--bg-canvas);
   color: var(--fresh-600);
   flex: none;
@@ -1280,14 +1362,14 @@
   max-width: 220px;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.25);
   overflow: hidden;
 }
 
 .facc-mission-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--loyalty-500);
+  background: #ffffff;
 }
 
 .facc-mission-cta {
@@ -1296,9 +1378,10 @@
   gap: 5px;
   height: 36px;
   padding: 0 14px;
-  border-radius: 10px;
-  background: var(--loyalty-500);
-  color: var(--text-primary);
+  border-radius: var(--radius-btn);
+  background: rgba(0, 0, 0, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
   font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -1311,7 +1394,7 @@
 }
 
 .facc-mission-cta--done {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.4);
   color: #ffffff;
 }
@@ -1575,12 +1658,15 @@
   place-items: center;
   width: 40px;
   height: 40px;
+  margin-left: -8px;
   border-radius: var(--radius-btn);
-  background: rgba(0, 0, 0, 0.28);
+  background: transparent;
   border: 0;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   color: #ffffff;
+}
+
+.fmis-dark-back:active {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .fmis-banner-copy h1 {
@@ -1665,12 +1751,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   padding: 10px 6px;
   border-radius: 10px;
   border: 1px dashed var(--border-strong);
   background: var(--bg-subtle);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
 }
@@ -1680,6 +1766,49 @@
   border-color: var(--fresh-200);
   background: var(--fresh-50);
   color: var(--fresh-700);
+}
+
+.fmis-stamp-badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.fmis-stamp-badge.is-done {
+  background: var(--fresh-600);
+  color: #ffffff;
+}
+
+.fmis-stamp-badge.is-todo {
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+}
+
+.fmis-guide {
+  margin-top: 8px;
+  padding: 4px 2px 16px;
+}
+
+.fmis-guide h4 {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fmis-guide-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
 }
 
 /* Branded Empty State (AST-13: staff-fresh-empty.webp) */
@@ -1924,11 +2053,11 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  padding: 10px 10px 8px;
+  padding: 10px 12px;
   margin: 8px 0 10px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--bg-subtle);
-  border: 1px solid var(--border-hairline);
+  border: 0;
 }
 
 .ford-step {
@@ -1940,17 +2069,34 @@
   text-align: center;
 }
 
+.ford-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: calc(50% + 12px);
+  width: calc(100% - 20px);
+  height: 1.5px;
+  background: var(--border-strong);
+  z-index: 0;
+}
+
+.ford-step.is-done:not(:last-child)::after {
+  background: var(--fresh-600);
+}
+
 .ford-step-dot {
-  width: 18px;
-  height: 18px;
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
   border-radius: 999px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-canvas);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -1962,10 +2108,10 @@
 }
 
 .ford-step-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  color: var(--text-muted);
-  line-height: 1.2;
+  color: var(--text-secondary);
+  line-height: 1.25;
 }
 
 .ford-step.is-done .ford-step-label,

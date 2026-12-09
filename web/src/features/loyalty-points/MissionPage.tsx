@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, CheckCircle2, Gift, ShoppingBag, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Gift, ShoppingBag, Sparkles } from 'lucide-react';
 import { quick, spring, tap } from '../../lib/motion';
 import { useMemberStore } from '../../state/MemberStore';
 
@@ -95,8 +95,7 @@ export default function MissionPage({
             <div className="fmis-banner-copy">
               <h1 id="mission-page-title">Misi Belanja</h1>
               <p>
-                Kumpulkan stempel transaksi bulanan dan klaim bonus Fresh Poin langsung ke akun
-                Anda.
+                Kumpulkan stempel transaksi bulanan dan klaim bonus Fresh Poin langsung ke akun Anda
               </p>
             </div>
           </div>
@@ -167,15 +166,24 @@ export default function MissionPage({
 
                   <div className="fmis-stamps">
                     {Array.from({ length: store.missions.totalStamps }, (_, idx) => idx + 1).map(
-                      (step) => (
-                        <div
-                          key={step}
-                          className={`fmis-stamp-cell${step <= store.missions.completedStamps ? ' is-done' : ''}`}
-                        >
-                          <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                          <span className="tabular-num">Stempel {step}</span>
-                        </div>
-                      ),
+                      (step) => {
+                        const isDone = step <= store.missions.completedStamps;
+                        return (
+                          <div key={step} className={`fmis-stamp-cell${isDone ? ' is-done' : ''}`}>
+                            <span
+                              className={`fmis-stamp-badge${isDone ? ' is-done' : ' is-todo'}`}
+                              aria-hidden="true"
+                            >
+                              {isDone ? (
+                                <Check size={14} strokeWidth={2.25} />
+                              ) : (
+                                <span className="tabular-num">{step}</span>
+                              )}
+                            </span>
+                            <span className="tabular-num">Stempel {step}</span>
+                          </div>
+                        );
+                      },
                     )}
                   </div>
 
@@ -190,6 +198,21 @@ export default function MissionPage({
                     <span>Lanjutkan Belanja</span>
                   </motion.button>
                 </article>
+
+                <section className="fmis-guide" aria-label="Cara kerja misi">
+                  <h4>Cara kerja misi</h4>
+                  <ol className="fmis-guide-list">
+                    <li>
+                      Belanja lewat aplikasi atau pindai QR Member di kasir gerai Fresh Swalayan
+                    </li>
+                    <li>
+                      Setiap transaksi selesai otomatis menambah satu stempel periode berjalan
+                    </li>
+                    <li>
+                      Klaim bonus Fresh Poin begitu keempat stempel terpenuhi sebelum akhir bulan
+                    </li>
+                  </ol>
+                </section>
               </div>
             )
           ) : tab === 'claim' ? (
@@ -204,7 +227,6 @@ export default function MissionPage({
                         <strong className="tabular-num">
                           +{store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin
                         </strong>
-                        .
                       </p>
                     </div>
                     <span className="fmem-status-chip fmem-status-chip--active tabular-num">
@@ -216,7 +238,9 @@ export default function MissionPage({
                     {Array.from({ length: store.missions.totalStamps }, (_, idx) => idx + 1).map(
                       (step) => (
                         <div key={step} className="fmis-stamp-cell is-done">
-                          <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                          <span className="fmis-stamp-badge is-done" aria-hidden="true">
+                            <Check size={14} strokeWidth={2.25} />
+                          </span>
                           <span className="tabular-num">Stempel {step}</span>
                         </div>
                       ),

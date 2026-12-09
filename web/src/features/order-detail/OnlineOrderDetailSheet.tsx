@@ -52,7 +52,7 @@ interface OnlineOrderDetailSheetProps {
 }
 
 const PAYMENT_LABELS: Record<string, string> = {
-  QRIS: 'QRIS (Semua E-Wallet & Mobile Banking)',
+  QRIS: 'QRIS',
   VA: 'Transfer Virtual Account',
   COD: 'Bayar di Tempat (COD)',
   KASIR: 'Bayar di Kasir Toko',
@@ -460,7 +460,7 @@ export default function OnlineOrderDetailSheet({
                     className={`feature-step${done ? ' is-done' : ''}${active ? ' is-active' : ''}`}
                   >
                     <span className="feature-step-dot" aria-hidden="true">
-                      {done ? <Check size={12} strokeWidth={1.75} /> : index + 1}
+                      {done || active ? <Check size={12} strokeWidth={2.25} /> : index + 1}
                     </span>
                     <div className="feature-step-copy">
                       <strong>{step.title}</strong>
@@ -476,8 +476,18 @@ export default function OnlineOrderDetailSheet({
         <div className="feature-wa-banner" role="note">
           <MessageCircle size={16} strokeWidth={1.75} aria-hidden="true" />
           <span>
-            Pembaruan status pesanan dikirim otomatis ke WhatsApp{' '}
-            <strong className="tabular">{customerWhatsapp}</strong>.
+            {(() => {
+              const waClean = customerWhatsapp.trim();
+              const hasWa = Boolean(waClean && waClean !== '-' && waClean !== '.');
+              return hasWa ? (
+                <>
+                  Pembaruan status pesanan dikirim otomatis ke WhatsApp{' '}
+                  <strong className="tabular">{waClean}</strong>
+                </>
+              ) : (
+                'Pembaruan status pesanan dikirim otomatis ke WhatsApp Anda'
+              );
+            })()}
           </span>
         </div>
 
@@ -633,71 +643,75 @@ export default function OnlineOrderDetailSheet({
           </div>
         ) : null}
 
-        <div className="feature-order-actions">
-          {waUrl ? (
-            <a
-              className="feature-btn-secondary"
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Hubungi Toko</span>
-            </a>
-          ) : (
-            <button
-              className="feature-btn-secondary"
-              type="button"
-              onClick={() => {
-                const message = `Nomor WhatsApp resmi ${branchLabel} belum tersedia saat ini. Anda dapat menghubungi layanan pelanggan saat jam buka ${resolvedBranch?.hours ?? '08.00–21.00'}.`;
-                setContactNotice(message);
-                onToast(`Nomor WhatsApp ${branchLabel} belum tersedia.`);
-              }}
-            >
-              <MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Hubungi Toko</span>
-            </button>
-          )}
+        {!isCancelled && effectiveStatus !== 'completed' ? (
+          <div className="feature-order-actions feature-order-actions--active">
+            {waUrl ? (
+              <a
+                className="feature-btn-secondary"
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Hubungi Toko</span>
+              </a>
+            ) : (
+              <button
+                className="feature-btn-secondary"
+                type="button"
+                onClick={() => {
+                  const message = `Nomor WhatsApp resmi ${branchLabel} belum tersedia saat ini. Anda dapat menghubungi layanan pelanggan saat jam buka ${resolvedBranch?.hours ?? '08.00–21.00'}.`;
+                  setContactNotice(message);
+                  onToast(`Nomor WhatsApp ${branchLabel} belum tersedia.`);
+                }}
+              >
+                <MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Hubungi Toko</span>
+              </button>
+            )}
 
-          {canCancel ? (
-            <button
-              className="feature-btn-danger"
-              type="button"
-              onClick={() => {
-                setCancelError(null);
-                setSubModal('cancel');
-              }}
-            >
-              <X size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Batalkan Pesanan</span>
-            </button>
-          ) : null}
+            {canCancel ? (
+              <button
+                className="feature-btn-danger"
+                type="button"
+                onClick={() => {
+                  setCancelError(null);
+                  setSubModal('cancel');
+                }}
+              >
+                <X size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Batalkan Pesanan</span>
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="feature-order-actions feature-order-actions--done">
+            {canReview && !review ? (
+              <button
+                className="feature-btn-secondary"
+                type="button"
+                onClick={() => {
+                  setReviewError(null);
+                  setSubModal('review');
+                }}
+              >
+                <Star size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Beri Ulasan</span>
+              </button>
+            ) : null}
 
-          {canReview && !review ? (
-            <button
-              className="feature-btn-secondary"
+            <motion.button
+              className="btn-primary feature-order-reorder"
               type="button"
-              onClick={() => {
-                setReviewError(null);
-                setSubModal('review');
-              }}
+              onClick={handleReorder}
+              whileTap={tap}
+              transition={quick}
             >
-              <Star size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Beri Ulasan</span>
-            </button>
-          ) : null}
-
-          <motion.button
-            className="btn-primary feature-order-reorder"
-            type="button"
-            onClick={handleReorder}
-            whileTap={tap}
-            transition={quick}
-          >
-            <RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />
-            <span>Pesan Lagi</span>
-          </motion.button>
-        </div>
+              <RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>Pesan Lagi</span>
+            </motion.button>
+          </div>
+        )}
       </div>
     </DraggableBottomSheet>
   );

@@ -119,8 +119,8 @@ export default function UnifiedScannerModal({
           <SheetDescription asChild>
             <p>
               {tab === 'price'
-                ? `Arahkan atau masukkan nomor barcode kemasan untuk memeriksa harga di ${branch.name}.`
-                : 'Tunjukkan QR Code atau Barcode ini kepada kasir untuk mencatat poin belanja Anda.'}
+                ? `Arahkan atau masukkan nomor barcode kemasan untuk memeriksa harga di ${branch.name}`
+                : 'Tunjukkan QR Code atau Barcode ini kepada kasir untuk mencatat poin belanja Anda'}
             </p>
           </SheetDescription>
         </div>
@@ -298,7 +298,7 @@ export default function UnifiedScannerModal({
                 className="feature-btn-ghost"
                 onClick={() => setBrightMode((prev) => !prev)}
               >
-                {brightMode ? 'Standar' : 'Terangkan'}
+                {brightMode ? 'Matikan' : 'Aktifkan'}
               </button>
             </div>
 
@@ -359,7 +359,7 @@ export default function UnifiedScannerModal({
                       <div className="kasir-qr">
                         <QRCodeSVG
                           value={syncedMemberCode}
-                          size={148}
+                          size={136}
                           level="M"
                           marginSize={0}
                           bgColor="var(--surface)"
@@ -374,7 +374,7 @@ export default function UnifiedScannerModal({
                   ) : null}
                 </div>
                 <p className="kasir-scan-hint">
-                  Tingkatkan kecerahan layar perangkat Anda saat kartu dipindai di kasir toko fisik.
+                  Tingkatkan kecerahan layar perangkat Anda saat kartu dipindai di kasir gerai
                 </p>
                 <div className="kasir-stats">
                   <div>

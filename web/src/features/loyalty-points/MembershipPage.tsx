@@ -273,8 +273,10 @@ export default function MembershipPage({
                     <div className="fmem-benefit-copy">
                       <strong>{benefit.title}</strong>
                       <p>{benefit.description}</p>
+                      <span className={`fmem-benefit-tag${enabled ? ' is-active' : ''}`}>
+                        {enabled ? 'Aktif di grade ini' : `Tersedia di ${requiredTier}`}
+                      </span>
                     </div>
-                    <span className="fmem-benefit-tag">{enabled ? 'Aktif' : requiredTier}</span>
                   </li>
                 );
               })}
