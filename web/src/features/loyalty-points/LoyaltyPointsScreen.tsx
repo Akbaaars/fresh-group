@@ -201,9 +201,9 @@ export default function LoyaltyPointsScreen({
           </div>
         </section>
 
-        <div className="floy-container floy-overlap">
-          {/* Overlapping Reward Carousel (-mt-6) */}
-          <section className="fpts-carousel-card" aria-label="Program reward menarik untuk Anda">
+        <div className="floy-container floy-body-flow">
+          {/* Open Edge-to-Edge Reward Carousel (zero double-boxed wrapper) */}
+          <section className="fpts-carousel-sec" aria-label="Program reward menarik untuk Anda">
             <div className="fpts-carousel-head">
               <h3>Program reward menarik untuk Anda</h3>
               <Sparkles size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -337,16 +337,6 @@ export default function LoyaltyPointsScreen({
                   </article>
                 );
               })}
-            </div>
-          ) : store.error ? (
-            <div className="fapi-error-card" role="alert">
-              <h3>Riwayat poin belum dapat dimuat</h3>
-              <p>{store.error}</p>
-              {store.onRetry ? (
-                <button className="btn-primary" type="button" onClick={store.onRetry}>
-                  Muat ulang
-                </button>
-              ) : null}
             </div>
           ) : store.loading && mutations.length === 0 ? (
             <div className="order-list" role="status" aria-label="Memuat riwayat poin">

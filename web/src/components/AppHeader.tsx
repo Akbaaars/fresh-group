@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, ChevronDown, Heart, ScanLine, Search } from 'lucide-react';
+import { ArrowLeft, Bell, ChevronDown, Heart, ScanLine, Search } from 'lucide-react';
 import { getBranchDisplayDistance, getBranchOperationalStatus } from '../core/branch-logic';
 import type { Branch } from '../data/seed';
 import { LOGO_IMAGE } from '../data/seed';
@@ -131,6 +131,7 @@ interface AppHeaderProps {
   branch: Branch;
   userCoords?: Coordinates | null;
   screen: Screen;
+  onBack?: () => void;
   onOpenSearch: () => void;
   onOpenBranch: () => void;
   onOpenNotices: () => void;
@@ -143,6 +144,7 @@ export default function AppHeader({
   branch,
   userCoords = null,
   screen,
+  onBack,
   onOpenSearch,
   onOpenBranch,
   onOpenNotices,
@@ -190,7 +192,14 @@ export default function AppHeader({
             </span>
           </motion.button>
         ) : (
-          <h1 className="head-title">{TITLE[screen]}</h1>
+          <div className="head-title-group">
+            {onBack ? (
+              <button type="button" className="head-back-btn" onClick={onBack} aria-label="Kembali">
+                <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            ) : null}
+            <h1 className="head-title">{TITLE[screen]}</h1>
+          </div>
         )}
 
         <nav className="app-nav" aria-label="Navigasi utama">

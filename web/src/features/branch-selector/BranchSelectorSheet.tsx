@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Clock, LocateFixed, Lock, MapPin, Search, Trash2, X } from 'lucide-react';
+import { Check, Clock, LocateFixed, Lock, MapPin, Search, X } from 'lucide-react';
 import DraggableBottomSheet, {
   SheetDescription,
   SheetTitle,
@@ -187,34 +187,28 @@ export default function BranchSelectorSheet({
         </button>
       </div>
 
-      <div className="sheet-body feature-sheet-body">
+      <div className="feature-branch-controls">
         {isBranchLocked ? (
           <div className="fbranch-lock-banner" role="status">
-            <div className="fbranch-lock-top">
-              <span className="fbranch-lock-ico" aria-hidden="true">
-                <Lock size={15} strokeWidth={1.75} />
-              </span>
-              <div className="fbranch-lock-copy">
-                <strong>
-                  Cabang terkunci selama keranjang berisi{' '}
-                  <span className="tabular-num">{cartCount}</span> produk
-                </strong>
-                <p>
-                  {lockNotice ??
-                    'Harga dan stok mengikuti gerai aktif. Kosongkan keranjang terlebih dahulu jika Anda ingin pindah gerai.'}
-                </p>
-              </div>
-            </div>
+            <span className="fbranch-lock-ico" aria-hidden="true">
+              <Lock size={14} strokeWidth={1.75} />
+            </span>
+            <p className="fbranch-lock-copy">
+              {lockNotice ?? (
+                <>
+                  Keranjang berisi <strong className="tabular-num">{cartCount}</strong> barang
+                </>
+              )}
+            </p>
             <button
               type="button"
-              className="fbranch-lock-btn"
+              className="fbranch-lock-link"
               onClick={() => {
                 onClearCart?.();
                 setLockNotice(null);
               }}
             >
-              <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
-              <span>Kosongkan keranjang &amp; ganti cabang</span>
+              Kosongkan
             </button>
           </div>
         ) : null}
@@ -223,7 +217,7 @@ export default function BranchSelectorSheet({
           className={`loc-geo feature-branch-geo${geo.kind === 'ok' ? ' is-ok' : geo.kind === 'error' ? ' is-error' : ''}`}
         >
           <motion.button
-            className="loc-near"
+            className="loc-near feature-branch-near-btn"
             type="button"
             onClick={handleLocateNearest}
             disabled={geo.kind === 'loading'}
@@ -243,15 +237,13 @@ export default function BranchSelectorSheet({
                   : 'Gunakan lokasi terdekat'}
             </span>
           </motion.button>
-          <p className="loc-geo-note" role="status">
-            {geo.kind === 'ok'
-              ? `Gerai terdekat dari Anda: ${geo.name} (${formatDistanceKm(geo.km)}).`
-              : geo.kind === 'error'
-                ? geo.message
-                : primaryAddressCity
-                  ? `Jarak dihitung dari area ${primaryAddressCity}. Aktifkan lokasi agar lebih akurat.`
-                  : 'Aktifkan lokasi agar gerai diurutkan dari jarak terdekat Anda.'}
-          </p>
+          {geo.kind === 'ok' || geo.kind === 'error' ? (
+            <p className="loc-geo-note" role="status">
+              {geo.kind === 'ok'
+                ? `Gerai terdekat: ${geo.name} (${formatDistanceKm(geo.km)}).`
+                : geo.message}
+            </p>
+          ) : null}
         </div>
 
         <div className="feature-branch-search" role="search">
@@ -275,14 +267,18 @@ export default function BranchSelectorSheet({
           ) : null}
         </div>
 
-        <div className="city-chips feature-branch-cities" role="tablist" aria-label="Kota gerai">
+        <div
+          className="city-chips feature-branch-cities no-scrollbar"
+          role="tablist"
+          aria-label="Kota gerai"
+        >
           {cityTabs.map((item) => (
             <motion.button
               key={item}
               type="button"
               role="tab"
               aria-selected={city === item}
-              className={`chip${city === item ? ' is-active' : ''}`}
+              className={`chip feature-branch-city-chip${city === item ? ' is-active' : ''}`}
               whileTap={tap}
               transition={quick}
               onClick={() => setCity(item)}
@@ -291,7 +287,9 @@ export default function BranchSelectorSheet({
             </motion.button>
           ))}
         </div>
+      </div>
 
+      <div className="sheet-body feature-branch-scroll">
         {visibleEntries.length === 0 ? (
           <div className="feature-empty-box">
             <MapPin size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -352,11 +350,14 @@ export default function BranchSelectorSheet({
                         className={`feature-branch-status${status.isOpen ? ' is-open' : ' is-closed'}`}
                       >
                         <Clock size={11} strokeWidth={1.75} aria-hidden="true" />
-                        <span>{status.label}</span>
+                        <span>{status.detailText}</span>
                       </span>
-                      <span>{status.detailText}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-num feature-branch-dist">{distanceLabel}</span>
+                      {entry.km !== null || distanceLabel !== item.city ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-num feature-branch-dist">{distanceLabel}</span>
+                        </>
+                      ) : null}
                     </span>
                     <small className="b-meta">
                       Gratis ongkir mulai{' '}

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Minus, Plus } from 'lucide-react';
+import { Heart, Minus, Plus } from 'lucide-react';
 import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
@@ -10,8 +10,13 @@ interface ProductCardProps {
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onSelect?: (product: Product) => void;
+  isSaved?: boolean;
+  onToggleSave?: (product: Product) => void;
   soldOut?: boolean;
   showTier?: boolean;
+  actionLabel?: string;
+  locked?: boolean;
+  onLockedClick?: (product: Product) => void;
 }
 
 export default function ProductCard({
@@ -20,7 +25,12 @@ export default function ProductCard({
   onAdd,
   onDec,
   onSelect,
+  isSaved = false,
+  onToggleSave,
   soldOut = product.soldOut ?? false,
+  actionLabel = '+ Beli',
+  locked = false,
+  onLockedClick,
 }: ProductCardProps) {
   const isPromo = product.price < product.base;
   const pct = discountPercent(product);
@@ -28,22 +38,49 @@ export default function ProductCard({
   return (
     <article className={`p-card${soldOut ? ' is-soldout' : ''}`}>
       <div className="p-card-top">
-        {onSelect ? (
-          <button
-            type="button"
-            className="p-media p-media-btn"
-            onClick={() => onSelect(product)}
-            aria-label={`Lihat detail ${product.name}`}
-          >
-            <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
-            {isPromo && pct > 0 ? <span className="p-disc tabular-num">-{pct}%</span> : null}
-          </button>
-        ) : (
-          <div className="p-media">
-            <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
-            {isPromo && pct > 0 ? <span className="p-disc tabular-num">-{pct}%</span> : null}
-          </div>
-        )}
+        <div className="p-media">
+          {onSelect ? (
+            <button
+              type="button"
+              className="p-media-trigger"
+              onClick={() => onSelect(product)}
+              aria-label={`Lihat detail ${product.name}`}
+            >
+              <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
+              {isPromo && pct > 0 ? <span className="p-disc tabular-num">-{pct}%</span> : null}
+            </button>
+          ) : (
+            <div className="p-media-trigger">
+              <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
+              {isPromo && pct > 0 ? <span className="p-disc tabular-num">-{pct}%</span> : null}
+            </div>
+          )}
+
+          {onToggleSave ? (
+            <motion.button
+              type="button"
+              className={`p-fav-btn${isSaved ? ' is-saved' : ''}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleSave(product);
+              }}
+              aria-label={
+                isSaved ? `Hapus ${product.name} dari produk disimpan` : `Simpan ${product.name}`
+              }
+              aria-pressed={isSaved}
+              whileTap={{ scale: 0.9 }}
+              transition={quick}
+            >
+              <Heart
+                size={13}
+                strokeWidth={1.75}
+                fill={isSaved ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
+            </motion.button>
+          ) : null}
+        </div>
+
         <h3 className="p-name">
           {onSelect ? (
             <button type="button" className="p-title-btn" onClick={() => onSelect(product)}>
@@ -65,6 +102,17 @@ export default function ProductCard({
           <button className="btn-add is-soldout-btn" type="button" disabled>
             Habis
           </button>
+        ) : locked && qty === 0 ? (
+          <motion.button
+            className="btn-add is-locked-btn"
+            type="button"
+            onClick={() => onLockedClick?.(product)}
+            aria-label={`${product.name} terkunci, minimal belanja belum terpenuhi`}
+            whileTap={tap}
+            transition={quick}
+          >
+            <span>Terkunci</span>
+          </motion.button>
         ) : (
           <motion.div className="cart-morph-slot" layout transition={spring}>
             {qty > 0 ? (
@@ -98,7 +146,7 @@ export default function ProductCard({
                 </motion.span>
                 <motion.button
                   type="button"
-                  onClick={() => onAdd(product.id)}
+                  onClick={() => (locked ? onLockedClick?.(product) : onAdd(product.id))}
                   aria-label={`Tambah ${product.name}`}
                   whileTap={tap}
                   transition={quick}
@@ -119,7 +167,7 @@ export default function ProductCard({
                 transition={spring}
                 whileTap={tap}
               >
-                <span>+ Beli</span>
+                <span>{actionLabel}</span>
               </motion.button>
             )}
           </motion.div>

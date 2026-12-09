@@ -41,13 +41,23 @@ export interface MemberStoreValue {
 const EMPTY_USER: MemberStoreUser = {
   fullName: 'Member Fresh',
   phone: '-',
-  memberCode: '-',
+  memberCode: '',
   tierId: 'fresh-starter',
   tierLabel: 'Fresh Starter',
   tierMascotSrc: '/assets/tiers/tier-starter.webp',
   xp: 0,
   joinedAt: '-',
 };
+
+function resolveMemberCode(member: SessionMember | null): string {
+  const explicit = member?.memberCode?.trim();
+  if (explicit && explicit !== '-') return explicit;
+  const idSeed = member?.id?.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (idSeed && idSeed.length >= 4) {
+    return `FG-${idSeed.slice(0, 8)}`;
+  }
+  return '';
+}
 
 const EMPTY_STORE_VALUE: MemberStoreValue = {
   isAuthenticated: false,
@@ -150,7 +160,7 @@ export function MemberStoreProvider({
   const value = useMemo<MemberStoreValue>(() => {
     const pointsBalance = Math.max(0, member?.points ?? 0);
     const tier = resolveTier(pointsBalance, member?.tier, ordersCount);
-    const completedStamps = Math.min(4, Math.max(0, member?.stamp ?? ordersCount));
+    const completedStamps = Math.min(4, Math.max(0, member?.stamp ?? 0, ordersCount));
     const derivedXp =
       typeof member?.freshStar === 'number' && member.freshStar > 0
         ? member.freshStar * 100
@@ -164,7 +174,7 @@ export function MemberStoreProvider({
       user: {
         fullName: member?.name ? displayMemberName(member.name) : EMPTY_USER.fullName,
         phone: member?.phoneNumber?.trim() || member?.phoneMasked?.trim() || '-',
-        memberCode: member?.memberCode?.trim() || '-',
+        memberCode: resolveMemberCode(member),
         tierId: tier.tierId,
         tierLabel: tier.tierLabel,
         tierMascotSrc: tier.tierMascotSrc,

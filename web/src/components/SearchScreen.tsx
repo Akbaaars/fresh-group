@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { SquaresFour, type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Clock3, ScanLine, Search, ShoppingCart, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock3, ScanBarcode, Search, X } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { PRODUCT_CATEGORY_ICONS } from '../lib/categoryIcons';
@@ -46,6 +46,8 @@ interface SearchScreenProps {
   onOpenScan?: () => void;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  savedIds?: ReadonlySet<string>;
+  onToggleSave?: (product: Product) => void;
   onSelectProduct?: (product: Product) => void;
   onCategory: (category: string) => void;
   onToast: (message: string) => void;
@@ -65,10 +67,11 @@ export default function SearchScreen({
   onCommit,
   onClearRecent,
   onBack,
-  onOpenCart,
   onOpenScan,
   onAdd,
   onDec,
+  savedIds,
+  onToggleSave,
   onSelectProduct,
   onCategory,
   onToast,
@@ -85,7 +88,6 @@ export default function SearchScreen({
           product.unit.toLowerCase().includes(needles),
       )
     : [];
-  const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -102,14 +104,14 @@ export default function SearchScreen({
         <div className="app-container">
           <div className="search-head-row">
             <button className="search-back" type="button" onClick={onBack} aria-label="Kembali">
-              <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+              <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
             <form className="search-field" role="search" onSubmit={submit}>
               <Search size={16} strokeWidth={1.75} className="search-ico" aria-hidden="true" />
               <input
                 type="search"
                 autoFocus
-                placeholder="Cari beras, minyak goreng, sayur segar..."
+                placeholder="Cari beras, minyak, sayur..."
                 aria-label="Cari produk"
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
@@ -131,22 +133,11 @@ export default function SearchScreen({
                 type="button"
                 onClick={onOpenScan}
                 aria-label="Pindai barcode produk"
-                title="Cek harga barcode"
+                title="Pindai barcode produk"
               >
-                <ScanLine size={17} strokeWidth={1.75} aria-hidden="true" />
+                <ScanBarcode size={20} strokeWidth={1.75} aria-hidden="true" />
               </button>
             ) : null}
-            <button
-              className="search-cart"
-              type="button"
-              onClick={onOpenCart}
-              aria-label={`Buka keranjang, ${cartCount} item`}
-            >
-              <ShoppingCart size={17} strokeWidth={1.75} aria-hidden="true" />
-              {cartCount > 0 ? (
-                <span className="search-cart-count tabular">{cartCount}</span>
-              ) : null}
-            </button>
           </div>
         </div>
       </header>
@@ -176,9 +167,11 @@ export default function SearchScreen({
                 products={results}
                 cart={cart}
                 availability={availability}
+                savedIds={savedIds}
                 onAdd={onAdd}
                 onDec={onDec}
                 onSelectProduct={onSelectProduct}
+                onToggleSave={onToggleSave}
                 showTier
                 skeletonCount={6}
                 loading={loading}

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Coins,
+  Heart,
   Minus,
   Package,
   Plus,
@@ -30,6 +31,8 @@ interface ProductDetailScreenProps {
   cartQty: number;
   soldOut: boolean;
   isTebusOnly?: boolean;
+  isSaved?: boolean;
+  onToggleSave?: (product: Product) => void;
   onAddQty: (id: string, qty: number) => void;
   onBack: () => void;
   onOpenCart: () => void;
@@ -53,6 +56,8 @@ export default function ProductDetailScreen({
   cartQty,
   soldOut,
   isTebusOnly = false,
+  isSaved = false,
+  onToggleSave,
   onAddQty,
   onBack,
   onOpenCart,
@@ -204,15 +209,39 @@ export default function ProductDetailScreen({
             <ArrowLeft size={19} strokeWidth={1.75} aria-hidden="true" />
           </button>
           <h1 className="pd-appbar-title">Detail Produk</h1>
-          <button
-            type="button"
-            className="pd-icon-btn pd-cart-btn"
-            onClick={onOpenCart}
-            aria-label={`Buka keranjang, ${cartCount} item`}
-          >
-            <ShoppingCart size={18} strokeWidth={1.75} aria-hidden="true" />
-            {cartCount > 0 ? <span className="pd-cart-badge tabular">{cartCount}</span> : null}
-          </button>
+          <div className="pd-appbar-actions">
+            {onToggleSave ? (
+              <motion.button
+                type="button"
+                className={`pd-icon-btn pd-fav-btn${isSaved ? ' is-saved' : ''}`}
+                onClick={() => onToggleSave(activeProduct)}
+                aria-label={
+                  isSaved
+                    ? `Hapus ${activeProduct.name} dari produk disimpan`
+                    : `Simpan ${activeProduct.name}`
+                }
+                aria-pressed={isSaved}
+                whileTap={{ scale: 0.9 }}
+                transition={quick}
+              >
+                <Heart
+                  size={18}
+                  strokeWidth={1.75}
+                  fill={isSaved ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
+              </motion.button>
+            ) : null}
+            <button
+              type="button"
+              className="pd-icon-btn pd-cart-btn"
+              onClick={onOpenCart}
+              aria-label={`Buka keranjang, ${cartCount} item`}
+            >
+              <ShoppingCart size={18} strokeWidth={1.75} aria-hidden="true" />
+              {cartCount > 0 ? <span className="pd-cart-badge tabular">{cartCount}</span> : null}
+            </button>
+          </div>
         </div>
       </header>
 

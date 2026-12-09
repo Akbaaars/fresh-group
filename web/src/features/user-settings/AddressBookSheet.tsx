@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Check, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { apiErrorMessage } from '../../lib/api';
 import { spring } from '../../lib/motion';
 import { addressInputSchema, type AddressInput, type SavedAddress } from './schema';
@@ -16,7 +16,13 @@ interface AddressBookSheetProps {
   onClose: () => void;
 }
 
-const LABEL_PRESETS = ['Rumah', 'Kantor', 'Apartemen', 'Lainnya'] as const;
+const FIXED_LABEL_PRESETS = ['Rumah', 'Kantor', 'Apartemen'] as const;
+const LABEL_PRESETS = [...FIXED_LABEL_PRESETS, 'Lainnya'] as const;
+type LabelPreset = (typeof LABEL_PRESETS)[number];
+
+function isFixedPreset(value: string): value is (typeof FIXED_LABEL_PRESETS)[number] {
+  return (FIXED_LABEL_PRESETS as readonly string[]).includes(value);
+}
 
 type FormErrors = Partial<Record<keyof AddressInput, string>>;
 
@@ -32,7 +38,8 @@ export default function AddressBookSheet({
 }: AddressBookSheetProps) {
   const [mode, setMode] = useState<'list' | 'create' | 'edit'>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [label, setLabel] = useState('Rumah');
+  const [presetChoice, setPresetChoice] = useState<LabelPreset>('Rumah');
+  const [customLabel, setCustomLabel] = useState('');
   const [recipientName, setRecipientName] = useState(defaultRecipient);
   const [whatsapp, setWhatsapp] = useState(defaultWhatsapp);
   const [city, setCity] = useState('Jambi');
@@ -45,7 +52,8 @@ export default function AddressBookSheet({
   const openCreate = () => {
     setMode('create');
     setEditingId(null);
-    setLabel('Rumah');
+    setPresetChoice('Rumah');
+    setCustomLabel('');
     setRecipientName(defaultRecipient);
     setWhatsapp(defaultWhatsapp);
     setCity('Jambi');
@@ -58,7 +66,13 @@ export default function AddressBookSheet({
   const openEdit = (item: SavedAddress) => {
     setMode('edit');
     setEditingId(item.id);
-    setLabel(item.label);
+    if (isFixedPreset(item.label)) {
+      setPresetChoice(item.label);
+      setCustomLabel('');
+    } else {
+      setPresetChoice('Lainnya');
+      setCustomLabel(item.label);
+    }
     setRecipientName(item.recipientName);
     setWhatsapp(item.whatsapp);
     setCity(item.city);
@@ -71,8 +85,9 @@ export default function AddressBookSheet({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setServerError(null);
+    const effectiveLabel = presetChoice === 'Lainnya' ? customLabel.trim() : presetChoice;
     const parsed = addressInputSchema.safeParse({
-      label,
+      label: effectiveLabel,
       recipientName,
       whatsapp,
       city,
@@ -140,7 +155,7 @@ export default function AddressBookSheet({
         transition={{ duration: 0.18 }}
       />
       <motion.div
-        className="sheet-panel feature-sheet-panel"
+        className="sheet-panel feature-sheet-panel feature-addr-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="address-book-title"
@@ -151,33 +166,50 @@ export default function AddressBookSheet({
       >
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
-          <div>
-            <h2 id="address-book-title">
-              {mode === 'list'
-                ? 'Buku Alamat Anda'
-                : mode === 'create'
-                  ? 'Tambah Alamat Baru'
-                  : 'Ubah Alamat'}
-            </h2>
-            <p>
-              {mode === 'list'
-                ? 'Pilih Alamat Utama untuk digunakan secara otomatis saat pengiriman pesanan.'
-                : 'Lengkapi detail penerima dan patokan jalan agar kurir mudah menemukan lokasi Anda.'}
-            </p>
+          <div className="feature-addr-head-left">
+            {mode !== 'list' ? (
+              <button
+                className="feature-addr-back"
+                type="button"
+                onClick={() => {
+                  setServerError(null);
+                  setMode('list');
+                }}
+                disabled={busy}
+                aria-label="Kembali ke daftar alamat"
+              >
+                <ArrowLeft size={19} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            ) : null}
+            <div>
+              <h2 id="address-book-title">
+                {mode === 'list'
+                  ? 'Buku Alamat Anda'
+                  : mode === 'create'
+                    ? 'Tambah Alamat Baru'
+                    : 'Ubah Alamat'}
+              </h2>
+              <p>
+                {mode === 'list'
+                  ? 'Pilih Alamat Utama untuk digunakan otomatis saat pengiriman pesanan'
+                  : 'Lengkapi detail penerima dan patokan jalan agar kurir mudah menemukan lokasi Anda'}
+              </p>
+            </div>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
             <X size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="sheet-body feature-sheet-body">
-          {serverError ? (
-            <p className="form-error" role="alert">
-              {serverError}
-            </p>
-          ) : null}
-          {mode === 'list' ? (
-            <>
+        {mode === 'list' ? (
+          <>
+            <div className="sheet-body feature-sheet-body feature-addr-scroll">
+              {serverError ? (
+                <p className="form-error" role="alert">
+                  {serverError}
+                </p>
+              ) : null}
+
               {addresses.length === 0 ? (
                 <div className="feature-address-card" role="status">
                   <p className="feature-address-detail">
@@ -246,7 +278,9 @@ export default function AddressBookSheet({
                   ))}
                 </div>
               )}
+            </div>
 
+            <div className="feature-sheet-sticky-foot">
               <button
                 className="btn-primary btn-block"
                 type="button"
@@ -256,36 +290,60 @@ export default function AddressBookSheet({
                 <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
                 <span>Tambah Alamat Baru</span>
               </button>
-            </>
-          ) : (
-            <form
-              className="feature-form"
-              onSubmit={(event) => void handleSubmit(event)}
-              noValidate
-            >
+            </div>
+          </>
+        ) : (
+          <form
+            className="feature-addr-form-shell"
+            onSubmit={(event) => void handleSubmit(event)}
+            noValidate
+          >
+            <div className="sheet-body feature-sheet-body feature-addr-scroll">
+              {serverError ? (
+                <p className="form-error" role="alert">
+                  {serverError}
+                </p>
+              ) : null}
+
               <div className="feature-field">
                 <span className="field-label">Label Alamat</span>
-                <div className="city-chips" role="group" aria-label="Pilihan label alamat">
+                <div
+                  className="city-chips feature-label-chips"
+                  role="group"
+                  aria-label="Pilihan label alamat"
+                >
                   {LABEL_PRESETS.map((preset) => (
                     <button
                       key={preset}
                       type="button"
-                      className={`chip${label === preset ? ' is-active' : ''}`}
-                      onClick={() => setLabel(preset)}
+                      className={`chip${presetChoice === preset ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setPresetChoice(preset);
+                        if (errors.label) {
+                          setErrors((prev) => ({ ...prev, label: undefined }));
+                        }
+                      }}
                     >
                       {preset}
                     </button>
                   ))}
                 </div>
-                <input
-                  id="addr-label"
-                  className="field-input"
-                  type="text"
-                  value={label}
-                  onChange={(event) => setLabel(event.target.value)}
-                  placeholder="Contoh: Rumah, Kantor"
-                  aria-label="Label alamat"
-                />
+                {presetChoice === 'Lainnya' ? (
+                  <input
+                    id="addr-label"
+                    className="field-input"
+                    type="text"
+                    value={customLabel}
+                    onChange={(event) => {
+                      setCustomLabel(event.target.value);
+                      if (errors.label) {
+                        setErrors((prev) => ({ ...prev, label: undefined }));
+                      }
+                    }}
+                    placeholder="Contoh: Rumah Orang Tua, Kos"
+                    aria-label="Label alamat lainnya"
+                  />
+                ) : null}
                 {errors.label ? (
                   <p className="feature-field-error" role="alert">
                     {errors.label}
@@ -380,26 +438,15 @@ export default function AddressBookSheet({
                   <span>Jadikan sebagai Alamat Utama saat checkout</span>
                 </label>
               ) : null}
+            </div>
 
-              <div className="feature-form-row">
-                <button
-                  className="feature-btn-secondary"
-                  type="button"
-                  onClick={() => {
-                    setServerError(null);
-                    setMode('list');
-                  }}
-                  disabled={busy}
-                >
-                  Kembali
-                </button>
-                <button className="btn-primary" type="submit" disabled={busy}>
-                  {busy ? 'Menyimpan…' : mode === 'create' ? 'Simpan Alamat' : 'Perbarui Alamat'}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
+            <div className="feature-sheet-sticky-foot">
+              <button className="btn-primary btn-block" type="submit" disabled={busy}>
+                {busy ? 'Menyimpan…' : mode === 'create' ? 'Simpan Alamat' : 'Perbarui Alamat'}
+              </button>
+            </div>
+          </form>
+        )}
       </motion.div>
     </div>
   );

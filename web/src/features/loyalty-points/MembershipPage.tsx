@@ -239,17 +239,15 @@ export default function MembershipPage({
                 <h3>Keuntungan grade ini</h3>
                 <p>{activeTier.summary}</p>
               </div>
-              <span
-                className={`fmem-status-chip ${
-                  isUnlockedForUser ? 'fmem-status-chip--active' : 'fmem-status-chip--locked'
-                }`}
-              >
-                {isUserCurrentTier
-                  ? 'Grade Anda'
-                  : isUnlockedForUser
-                    ? 'Sudah terbuka'
-                    : `Butuh ${activeTier.xpLabel}`}
-              </span>
+              {!isUserCurrentTier ? (
+                <span
+                  className={`fmem-status-chip ${
+                    isUnlockedForUser ? 'fmem-status-chip--active' : 'fmem-status-chip--locked'
+                  }`}
+                >
+                  {isUnlockedForUser ? 'Sudah terbuka' : `Butuh ${activeTier.xpLabel}`}
+                </span>
+              ) : null}
             </div>
 
             <ul className="fmem-benefit-list">

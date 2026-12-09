@@ -45,6 +45,8 @@ interface BelanjaScreenProps {
   onCategoryChange: (value: string) => void;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  savedIds?: ReadonlySet<string>;
+  onToggleSave?: (product: Product) => void;
   onSelectProduct?: (product: Product) => void;
   onAddMany: (items: Array<{ id: string; qty: number }>) => void;
   onCreateList: (list: RoutineList) => void;
@@ -69,6 +71,8 @@ export default function BelanjaScreen({
   onCategoryChange,
   onAdd,
   onDec,
+  savedIds,
+  onToggleSave,
   onSelectProduct,
   onAddMany,
   onCreateList,
@@ -322,7 +326,11 @@ export default function BelanjaScreen({
                 <div className="routine-head list-head">
                   <div>
                     <h2>Daftar saya</h2>
-                    <p>{lists.length} daftar · tersedia selama Anda menggunakan aplikasi.</p>
+                    <p>
+                      {lists.length === 0
+                        ? 'Buat daftar bulanan agar belanja ulang lebih cepat'
+                        : `${lists.length} daftar belanja rutin tersimpan`}
+                    </p>
                   </div>
                   <motion.button
                     className="btn-new-list"
@@ -443,9 +451,11 @@ export default function BelanjaScreen({
               products={visible}
               cart={cart}
               availability={availability}
+              savedIds={savedIds}
               onAdd={onAdd}
               onDec={onDec}
               onSelectProduct={onSelectProduct}
+              onToggleSave={onToggleSave}
               showTier
               skeletonCount={6}
               loading={loading}

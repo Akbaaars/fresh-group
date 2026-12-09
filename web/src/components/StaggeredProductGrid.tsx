@@ -9,10 +9,15 @@ interface StaggeredProductGridProps {
   products: readonly Product[];
   cart: Record<string, number>;
   availability: Record<string, boolean>;
+  savedIds?: ReadonlySet<string>;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
   onSelectProduct?: (product: Product) => void;
+  onToggleSave?: (product: Product) => void;
   showTier?: boolean;
+  actionLabel?: string;
+  locked?: boolean;
+  onLockedClick?: (product: Product) => void;
   skeletonCount?: number;
   loading?: boolean;
 }
@@ -41,10 +46,15 @@ export default function StaggeredProductGrid({
   products,
   cart,
   availability,
+  savedIds,
   onAdd,
   onDec,
   onSelectProduct,
+  onToggleSave,
   showTier = false,
+  actionLabel,
+  locked = false,
+  onLockedClick,
   skeletonCount = 6,
   loading = false,
 }: StaggeredProductGridProps) {
@@ -97,10 +107,15 @@ export default function StaggeredProductGrid({
             product={product}
             qty={cart[product.id] ?? 0}
             soldOut={availability[product.id] === false}
+            isSaved={savedIds?.has(product.id) ?? false}
             onAdd={onAdd}
             onDec={onDec}
             onSelect={onSelectProduct}
+            onToggleSave={onToggleSave}
             showTier={showTier}
+            actionLabel={actionLabel}
+            locked={locked}
+            onLockedClick={onLockedClick}
           />
         </motion.div>
       ))}

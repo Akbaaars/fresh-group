@@ -176,10 +176,6 @@ export default function OrdersScreen({
   return (
     <main className="app-main">
       <div className="app-container">
-        <div className="shop-head">
-          <p>Pantau pesanan aplikasi dan arsip struk digital transaksi kasir toko Anda.</p>
-        </div>
-
         <div className="shop-tabs" role="tablist" aria-label="Jenis transaksi">
           <motion.button
             id="orders-tab-app"

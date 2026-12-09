@@ -1,187 +1,155 @@
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Heart, Plus, X } from 'lucide-react';
-import type { Product, RoutineList } from '../../data/seed';
-import { ROUTINE_CADENCES } from '../../data/seed';
-import { money } from '../../lib/format';
-import { spring } from '../../lib/motion';
+import { ArrowLeft, Plus } from 'lucide-react';
+import type { Branch, Product } from '../../data/seed';
+import { quick, spring, tap } from '../../lib/motion';
+import StaggeredProductGrid from '../StaggeredProductGrid';
 
 interface FavoriteSheetProps {
+  branch: Branch;
   products?: readonly Product[];
+  savedIds: ReadonlySet<string>;
   cart: Record<string, number>;
   availability: Record<string, boolean>;
-  lists: RoutineList[];
   onAdd: (id: string) => void;
+  onDec: (id: string) => void;
   onAddMany: (items: Array<{ id: string; qty: number }>) => void;
+  onSelectProduct: (product: Product) => void;
+  onToggleSave: (product: Product) => void;
   onToast: (message: string) => void;
-  onOpenRoutine: () => void;
+  onBrowseCatalog: () => void;
   onClose: () => void;
 }
 
 export default function FavoriteSheet({
+  branch,
   products = [],
+  savedIds,
   cart,
   availability,
-  lists,
   onAdd,
+  onDec,
   onAddMany,
+  onSelectProduct,
+  onToggleSave,
   onToast,
-  onOpenRoutine,
+  onBrowseCatalog,
   onClose,
 }: FavoriteSheetProps) {
-  const favoriteProducts = lists
-    .flatMap((list) => list.items)
-    .reduce<Array<{ product: Product; defaultQty: number }>>((acc, item) => {
-      const product = products.find(
-        (candidate) => candidate.id === item.productId || candidate.sku === item.productId,
-      );
-      if (!product || acc.some((entry) => entry.product.id === product.id)) return acc;
-      acc.push({ product, defaultQty: item.qty });
-      return acc;
-    }, []);
+  const savedProducts = useMemo(
+    () => products.filter((product) => savedIds.has(product.id)),
+    [products, savedIds],
+  );
+
+  const availableSavedProducts = useMemo(
+    () => savedProducts.filter((product) => availability[product.id] !== false && !product.soldOut),
+    [savedProducts, availability],
+  );
+
+  const handleAddAll = () => {
+    if (availableSavedProducts.length === 0) {
+      onToast('Seluruh produk tersimpan sedang habis di cabang ini.');
+      return;
+    }
+    onAddMany(availableSavedProducts.map((item) => ({ id: item.id, qty: 1 })));
+    onToast(`${availableSavedProducts.length} produk disimpan ditambahkan ke keranjang.`);
+  };
 
   return (
-    <div className="sheet-layer">
-      <motion.button
-        className="sheet-scrim"
-        type="button"
-        onClick={onClose}
-        aria-label="Tutup"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.18 }}
-      />
+    <div
+      className="focus-overlay-layer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="saved-products-title"
+    >
       <motion.div
-        className="sheet-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="favorite-sheet-title"
-        initial={{ y: 36, opacity: 0 }}
+        className="focus-overlay-shell"
+        initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 28, opacity: 0 }}
+        exit={{ y: 20, opacity: 0 }}
         transition={spring}
       >
-        <div className="sheet-grab" aria-hidden="true" />
-        <div className="sheet-head">
-          <div>
-            <h2 id="favorite-sheet-title">Favorit &amp; belanja rutin</h2>
-            <p>Produk favorit dan daftar belanja rutin yang tersimpan di akun Anda.</p>
-          </div>
-          <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="sheet-body">
-          {favoriteProducts.length === 0 && lists.length === 0 ? (
-            <div className="fbrand-empty">
-              <img
-                src="/assets/empty/staff-fresh-empty.webp"
-                alt="Belum ada daftar favorit tersimpan"
-                className="fbrand-empty-img"
-                width={136}
-                height={136}
-                decoding="async"
-              />
-              <h3>Belum ada produk favorit</h3>
-              <p>
-                Simpan produk rutin di halaman Belanja agar Anda bisa belanja ulang lebih cepat.
+        <header className="focus-toolbar">
+          <div className="app-container focus-toolbar-row">
+            <button
+              type="button"
+              className="focus-toolbar-btn"
+              onClick={onClose}
+              aria-label="Kembali"
+            >
+              <ArrowLeft size={19} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <div className="focus-toolbar-copy">
+              <h1 id="saved-products-title">Produk Disimpan</h1>
+              <p className="tabular-num">
+                {savedProducts.length} produk · Harga &amp; stok {branch.name}
               </p>
-              <button className="btn-primary" type="button" onClick={onOpenRoutine}>
-                Buka halaman Belanja Rutin
-              </button>
             </div>
-          ) : (
-            <>
-              {favoriteProducts.length > 0 ? (
-                <>
-                  <p className="suggest-label">Produk favorit Anda</p>
-                  <ul className="fav-rows">
-                    {favoriteProducts.map(({ product, defaultQty }) => {
-                      const qty = cart[product.id] ?? 0;
-                      const isOut = availability[product.id] === false;
-                      return (
-                        <li className="fav-row" key={product.id}>
-                          <img src={product.img} alt="" width={56} height={56} />
-                          <div className="fav-row-copy">
-                            <strong>{product.name}</strong>
-                            <small>
-                              {product.unit} · rutin {defaultQty} pcs
-                              {qty > 0 ? ` · ${qty} di keranjang` : ''}
-                            </small>
-                            <span className="fav-row-price tabular">{money(product.price)}</span>
-                          </div>
-                          {isOut ? (
-                            <span className="fav-out">Habis</span>
-                          ) : (
-                            <button
-                              className="fav-add"
-                              type="button"
-                              onClick={() => onAdd(product.id)}
-                              aria-label={`Tambah ${product.name} ke keranjang`}
-                            >
-                              <Plus size={15} aria-hidden="true" />
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              ) : null}
+          </div>
+        </header>
 
-              {lists.length > 0 ? (
-                <>
-                  <p className="suggest-label fav-lists-label">Daftar belanja rutin</p>
-                  <ul className="fav-rows">
-                    {lists.map((list) => {
-                      const cadence = ROUTINE_CADENCES.find((option) => option.id === list.cadence);
-                      const resolvedItems = list.items.flatMap((item) => {
-                        const match = products.find(
-                          (p) => p.id === item.productId || p.sku === item.productId,
-                        );
-                        return match ? [{ id: match.id, qty: item.qty }] : [];
-                      });
-                      const totalQty = resolvedItems.reduce((sum, item) => sum + item.qty, 0);
-                      return (
-                        <li className="fav-list" key={list.id}>
-                          <span className="fav-list-ico">
-                            <Heart size={15} aria-hidden="true" />
-                          </span>
-                          <div className="fav-row-copy">
-                            <strong>{list.name}</strong>
-                            <small>
-                              {cadence?.label ?? list.cadence} · {resolvedItems.length} produk ·{' '}
-                              {totalQty} item
-                            </small>
-                          </div>
-                          <button
-                            className="btn-outline fav-list-add"
-                            type="button"
-                            disabled={resolvedItems.length === 0}
-                            onClick={() => {
-                              onAddMany(resolvedItems);
-                              onToast(`${list.name}: ${totalQty} item ditambahkan.`);
-                            }}
-                          >
-                            Tambah semua
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              ) : null}
+        <div className="focus-overlay-body">
+          <div className="app-container saved-stack">
+            {savedProducts.length === 0 ? (
+              <div className="fbrand-empty" role="status">
+                <img
+                  src="/assets/empty/staff-fresh-empty.webp"
+                  alt="Belum ada produk disimpan"
+                  className="fbrand-empty-img"
+                  width={148}
+                  height={148}
+                  decoding="async"
+                />
+                <h3>Belum ada produk disimpan</h3>
+                <p>
+                  Ketuk ikon hati di sudut kartu produk untuk menyimpannya agar lebih cepat dibeli
+                  kembali.
+                </p>
+                <button className="btn-primary" type="button" onClick={onBrowseCatalog}>
+                  Jelajahi Katalog
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="saved-summary-bar">
+                  <div className="saved-summary-copy">
+                    <strong className="tabular-num">{savedProducts.length} produk tersimpan</strong>
+                    <span>
+                      {availableSavedProducts.length === savedProducts.length
+                        ? `Semua tersedia di ${branch.name}`
+                        : `${availableSavedProducts.length} dari ${savedProducts.length} tersedia di ${branch.name}`}
+                    </span>
+                  </div>
+                  <motion.button
+                    type="button"
+                    className="saved-add-all-btn"
+                    disabled={availableSavedProducts.length === 0}
+                    onClick={handleAddAll}
+                    whileTap={tap}
+                    transition={quick}
+                  >
+                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Tambah Semua</span>
+                  </motion.button>
+                </div>
 
-              <button
-                className="btn-outline btn-block fav-open"
-                type="button"
-                onClick={onOpenRoutine}
-              >
-                Buka halaman Belanja Rutin
-              </button>
-            </>
-          )}
+                <StaggeredProductGrid
+                  gridKey={`${branch.id}:saved:${savedProducts.length}`}
+                  products={savedProducts}
+                  cart={cart}
+                  availability={availability}
+                  savedIds={savedIds}
+                  onAdd={onAdd}
+                  onDec={onDec}
+                  onSelectProduct={(product) => {
+                    onClose();
+                    onSelectProduct(product);
+                  }}
+                  onToggleSave={onToggleSave}
+                />
+              </>
+            )}
+          </div>
         </div>
       </motion.div>
     </div>

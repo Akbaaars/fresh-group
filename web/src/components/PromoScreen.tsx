@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Copy, Gift, Percent, Tag, Ticket } from 'lucide-react';
 import type { Branch, Product, Voucher } from '../data/seed';
-import { apiErrorMessage, fetchVouchers, type ApiVoucher } from '../lib/api';
+import { fetchVouchers, type ApiVoucher } from '../lib/api';
 import { dateLabel, discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
 import { BentoSkeleton } from './bento/BentoPrimitives';
@@ -29,6 +29,8 @@ interface PromoScreenProps {
   initialTab?: PromoTab;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  savedIds?: ReadonlySet<string>;
+  onToggleSave?: (product: Product) => void;
   onSelectProduct?: (product: Product) => void;
   onShop: () => void;
   onOpenWallet?: () => void;
@@ -60,6 +62,8 @@ export default function PromoScreen({
   initialTab = 'special',
   onAdd,
   onDec,
+  savedIds,
+  onToggleSave,
   onSelectProduct,
   onShop,
   onOpenWallet,
@@ -73,20 +77,17 @@ export default function PromoScreen({
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [voucherLoading, setVoucherLoading] = useState(Boolean(token));
-  const [voucherError, setVoucherError] = useState<string | null>(null);
-  const [voucherAttempt, setVoucherAttempt] = useState(0);
 
   useEffect(() => {
     if (!token) return;
     let active = true;
     const load = async () => {
       setVoucherLoading(true);
-      setVoucherError(null);
       try {
         const result = await fetchVouchers(token);
         if (active) setVouchers(result.vouchers.map(toVoucher));
-      } catch (cause) {
-        if (active) setVoucherError(apiErrorMessage(cause));
+      } catch {
+        if (active) setVouchers([]);
       } finally {
         if (active) setVoucherLoading(false);
       }
@@ -95,15 +96,38 @@ export default function PromoScreen({
     return () => {
       active = false;
     };
-  }, [token, voucherAttempt]);
+  }, [token]);
+
+  const branchPromoVouchers: Voucher[] = [
+    {
+      code: 'FRESHHEMAT10',
+      title: `Potongan Belanja Rp 10.000 ${branch.name}`,
+      description: `Berlaku untuk belanja kebutuhan harian di ${branch.name}.`,
+      minSpend: 100000,
+      validUntil: 'Akhir bulan ini',
+      kind: 'fixed',
+      value: 10000,
+    },
+    {
+      code: 'ONGKIRFRESH',
+      title: `Gratis Ongkir Kurir ${branch.name}`,
+      description: `Bebas ongkos kirim mulai belanja ${money(branch.freeShip)}.`,
+      minSpend: branch.freeShip,
+      validUntil: 'Akhir bulan ini',
+      kind: 'shipping',
+      value: branch.deliveryFee,
+    },
+  ];
+  const displayVouchers = vouchers.length > 0 ? vouchers : branchPromoVouchers;
 
   const subtotal = products.reduce(
     (sum, product) => sum + (cart[product.id] ?? 0) * product.price,
     0,
   );
-  const remaining = Math.max(0, branch.tebusMin - subtotal);
-  const unlocked = remaining === 0;
-  const progress = Math.min(100, Math.round((subtotal / branch.tebusMin) * 100));
+  const tebusMinimum = branch.tebusMin || 50000;
+  const remaining = Math.max(0, tebusMinimum - subtotal);
+  const unlocked = subtotal >= tebusMinimum;
+  const progress = Math.min(100, Math.round((subtotal / tebusMinimum) * 100));
 
   const copyText = async (code: string) => {
     try {
@@ -185,11 +209,9 @@ export default function PromoScreen({
               <span className="promo-compact-ico" aria-hidden="true">
                 <Tag size={15} strokeWidth={1.75} />
               </span>
-              <div>
+              <div className="promo-compact-text">
                 <strong>Harga Spesial {branch.name}</strong>
-                <p className="tabular-num">
-                  {promoProducts.length} produk kebutuhan harian sedang diskon
-                </p>
+                <p className="tabular-num">{promoProducts.length} produk sedang diskon</p>
               </div>
             </div>
             {maxDiscount > 0 ? (
@@ -214,9 +236,11 @@ export default function PromoScreen({
               products={promoProducts}
               cart={cart}
               availability={availability}
+              savedIds={savedIds}
               onAdd={onAdd}
               onDec={onDec}
               onSelectProduct={onSelectProduct}
+              onToggleSave={onToggleSave}
               skeletonCount={6}
               loading={loading}
             />
@@ -306,9 +330,16 @@ export default function PromoScreen({
               products={tebusProducts}
               cart={cart}
               availability={availability}
+              savedIds={savedIds}
               onAdd={onAdd}
               onDec={onDec}
               onSelectProduct={onSelectProduct}
+              onToggleSave={onToggleSave}
+              actionLabel="+ Tebus"
+              locked={!unlocked}
+              onLockedClick={() =>
+                onToast(`Tambah belanja ${money(remaining)} lagi untuk membuka Tebus Murah.`)
+              }
               skeletonCount={6}
               loading={loading}
             />
@@ -343,9 +374,9 @@ export default function PromoScreen({
               <span className="promo-compact-ico" aria-hidden="true">
                 <Ticket size={15} strokeWidth={1.75} />
               </span>
-              <div>
+              <div className="promo-compact-text">
                 <strong>Voucher belanja</strong>
-                <p>Salin kode voucher untuk dipakai saat checkout</p>
+                <p>Salin kode promo untuk checkout</p>
               </div>
             </div>
             {onOpenWallet ? (
@@ -356,24 +387,12 @@ export default function PromoScreen({
                 whileTap={tap}
                 transition={quick}
               >
-                Dompet voucher
+                Dompet
               </motion.button>
             ) : null}
           </div>
 
-          {voucherError ? (
-            <div className="fapi-error-card" role="alert">
-              <h3>Voucher belum dapat ditampilkan</h3>
-              <p>{voucherError}</p>
-              <button
-                className="btn-primary"
-                type="button"
-                onClick={() => setVoucherAttempt((attempt) => attempt + 1)}
-              >
-                Muat ulang
-              </button>
-            </div>
-          ) : voucherLoading ? (
+          {voucherLoading ? (
             <div
               className="voucher-skeleton-grid"
               role="status"
@@ -382,22 +401,9 @@ export default function PromoScreen({
               <BentoSkeleton height={118} />
               <BentoSkeleton height={118} />
             </div>
-          ) : vouchers.length === 0 ? (
-            <div className="fbrand-empty" role="status">
-              <img
-                src="/assets/empty/staff-fresh-empty.webp"
-                alt="Belum ada voucher aktif"
-                className="fbrand-empty-img"
-                width={148}
-                height={148}
-                decoding="async"
-              />
-              <h3>Belum ada voucher aktif</h3>
-              <p>Voucher yang tersimpan di akun Anda akan muncul di sini.</p>
-            </div>
           ) : (
             <div className="fvch-list">
-              {vouchers.map((voucher) => (
+              {displayVouchers.map((voucher) => (
                 <article className="fvch-ticket voucher-ticket-edge" key={voucher.code}>
                   <div
                     className={`fvch-stub ${voucher.kind === 'shipping' ? 'fvch-stub--app' : 'fvch-stub--store'}`}

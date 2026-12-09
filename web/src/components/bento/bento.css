@@ -822,11 +822,16 @@
 
 .cart-tebus-drawer {
   overflow: hidden;
+  width: 100%;
+  min-width: 0;
 }
 
 .cart-tebus-list {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
   padding-top: 8px;
   border-top: 1px solid var(--brand-200);
 }
@@ -835,8 +840,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
+  min-width: 0;
   padding: 8px;
-  border-radius: var(--radius-inner);
+  border-radius: 10px;
   border: 1px solid var(--brand-200);
   background: var(--surface-canvas);
 }
@@ -844,9 +851,10 @@
 .cart-tebus-img {
   width: 44px;
   height: 44px;
-  border-radius: var(--radius-micro);
+  border-radius: 8px;
   border: 1px solid var(--border-hairline);
-  object-fit: cover;
+  object-fit: contain;
+  background: var(--surface-canvas);
   flex: none;
 }
 
@@ -856,13 +864,15 @@
 }
 
 .cart-tebus-name {
-  display: block;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.3;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 
 .cart-tebus-prices {
@@ -888,14 +898,15 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: var(--radius-micro);
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
   border: 1px solid var(--fresh-600);
   background: var(--fresh-600);
   color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
   flex: none;
 }
 
@@ -907,7 +918,7 @@
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-micro);
+  border-radius: 8px;
   background: var(--surface-canvas);
   height: 32px;
   flex: none;

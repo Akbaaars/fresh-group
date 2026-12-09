@@ -77,6 +77,13 @@ import {
 } from './features/user-settings/schema';
 import { voucherFromApi, type VoucherWalletItem } from './features/vouchers/schema';
 import type { OrderCancellationRecord, OrderReviewRecord } from './features/order-detail/schema';
+import {
+  buildLiveNotifications,
+  loadReadNotificationIds,
+  saveReadNotificationIds,
+  type NotificationTarget,
+} from './lib/notifications';
+import { loadSavedProductIds, saveSavedProductIds } from './lib/savedProducts';
 import type { StockState } from './lib/stock';
 import { useDialogInteractions } from './lib/useDialogInteractions';
 import { useAccountCart } from './lib/useAccountCart';
@@ -109,9 +116,24 @@ const MembershipPage = lazy(() => import('./features/loyalty-points/MembershipPa
 const MissionPage = lazy(() => import('./features/loyalty-points/MissionPage'));
 const OnlineOrderDetailSheet = lazy(() => import('./features/order-detail/OnlineOrderDetailSheet'));
 const NoticeSheet = lazy(() => import('./components/sheets/NoticeSheet'));
+const ProductScannerSheet = lazy(() => import('./features/scanner/ProductScannerSheet'));
 const UnifiedScannerModal = lazy(() => import('./features/scanner/UnifiedScannerModal'));
 const UserProfileScreen = lazy(() => import('./features/user-settings/UserProfileScreen'));
 const VoucherWalletScreen = lazy(() => import('./features/vouchers/VoucherWalletScreen'));
+
+const FOCUS_SHEETS: ReadonlySet<Sheet> = new Set<Sheet>([
+  'scan',
+  'notices',
+  'favorites',
+  'membership',
+  'points',
+  'vouchers',
+  'missions',
+  'profile',
+  'address',
+  'member',
+  'orderDetail',
+]);
 
 function ScreenFallback() {
   return (
@@ -235,7 +257,15 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   const [walletVouchersLoaded, setWalletVouchersLoaded] = useState(false);
   const [pointMutations, setPointMutations] = useState<PointMutation[]>([]);
   const [ordersCount, setOrdersCount] = useState(0);
+  const [recentOrders, setRecentOrders] = useState<ApiOrder[]>([]);
   const [receiptsCount, setReceiptsCount] = useState(0);
+  const accountStorageKey = session.member.id || session.member.memberCode || 'customer';
+  const [savedProductIds, setSavedProductIds] = useState<string[]>(() =>
+    loadSavedProductIds(accountStorageKey),
+  );
+  const [readNoticeIds, setReadNoticeIds] = useState<string[]>(() =>
+    loadReadNotificationIds(accountStorageKey),
+  );
   const [accountSyncState, setAccountSyncState] = useState<{
     key: string;
     error: string | null;
@@ -443,6 +473,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
 
         if (ordersResult.status === 'fulfilled') {
           setOrdersCount(ordersResult.value.orders.length);
+          setRecentOrders(ordersResult.value.orders);
         }
 
         if (receiptsResult.status === 'fulfilled') {
@@ -450,19 +481,8 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
         }
 
         let syncError: string | null = null;
-        if (
-          meResult.status === 'rejected' ||
-          (voucherResult.status === 'rejected' && pointsResult.status === 'rejected')
-        ) {
-          const firstFailure =
-            meResult.status === 'rejected'
-              ? meResult.reason
-              : voucherResult.status === 'rejected'
-                ? voucherResult.reason
-                : pointsResult.status === 'rejected'
-                  ? pointsResult.reason
-                  : null;
-          syncError = apiErrorMessage(firstFailure);
+        if (meResult.status === 'rejected') {
+          syncError = apiErrorMessage(meResult.reason);
         }
 
         setAccountSyncState({ key: accountKey, error: syncError });
@@ -622,6 +642,72 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
     () => [...branchProducts, ...branchTebusProducts],
     [branchProducts, branchTebusProducts],
   );
+
+  const savedIdSet = useMemo(() => new Set(savedProductIds), [savedProductIds]);
+  const savedCount = useMemo(() => {
+    if (allBranchProducts.length === 0) return savedProductIds.length;
+    return allBranchProducts.filter((product) => savedIdSet.has(product.id)).length;
+  }, [allBranchProducts, savedIdSet, savedProductIds.length]);
+
+  const toggleSavedProduct = useCallback(
+    (product: Product) => {
+      let added = false;
+      setSavedProductIds((current) => {
+        const exists = current.includes(product.id);
+        added = !exists;
+        const next = exists ? current.filter((id) => id !== product.id) : [product.id, ...current];
+        saveSavedProductIds(accountStorageKey, next);
+        return next;
+      });
+      toast(
+        added
+          ? `${product.name} disimpan ke Produk Favorit.`
+          : `${product.name} dihapus dari Produk Favorit.`,
+        { duration: 2200 },
+      );
+    },
+    [accountStorageKey],
+  );
+
+  const liveNotifications = useMemo(() => {
+    const activeBranch = selectedBranch ?? branches[0];
+    if (!activeBranch) return [];
+    return buildLiveNotifications({
+      branch: activeBranch,
+      member: effectiveMember,
+      orders: recentOrders,
+      products: branchProducts,
+      vouchers: walletVouchers,
+    });
+  }, [selectedBranch, branches, effectiveMember, recentOrders, branchProducts, walletVouchers]);
+
+  const readNoticeSet = useMemo(() => new Set(readNoticeIds), [readNoticeIds]);
+  const unreadNoticeCount = useMemo(
+    () => liveNotifications.filter((notice) => !readNoticeSet.has(notice.id)).length,
+    [liveNotifications, readNoticeSet],
+  );
+
+  const markNoticeRead = useCallback(
+    (id: string) => {
+      setReadNoticeIds((current) => {
+        if (current.includes(id)) return current;
+        const next = [...current, id];
+        saveReadNotificationIds(accountStorageKey, next);
+        return next;
+      });
+    },
+    [accountStorageKey],
+  );
+
+  const markAllNoticesRead = useCallback(() => {
+    const allIds = liveNotifications.map((item) => item.id);
+    setReadNoticeIds((current) => {
+      const merged = Array.from(new Set([...current, ...allIds]));
+      saveReadNotificationIds(accountStorageKey, merged);
+      return merged;
+    });
+    toast('Semua notifikasi ditandai sudah dibaca.', { duration: 2200 });
+  }, [accountStorageKey, liveNotifications]);
 
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
   const cartSubtotal = useMemo(
@@ -945,9 +1031,30 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
   };
 
   const openSearch = () => {
-    setSearchQuery('');
     navigatePath(pathForView('customer', 'search'));
     window.scrollTo(0, 0);
+  };
+
+  const handleNotificationTarget = (target: NotificationTarget) => {
+    if (target === 'orders') {
+      setOrdersEntryTab('app');
+      navigate('orders');
+      return;
+    }
+    if (target === 'promo') {
+      openPromoTab('special');
+      return;
+    }
+    if (target === 'vouchers') {
+      setSheet('vouchers');
+      return;
+    }
+    if (target === 'points') {
+      setSheet('points');
+      return;
+    }
+    setMissionEntryTab('claim');
+    setSheet('missions');
   };
 
   const commitSearch = (term: string) => {
@@ -1140,6 +1247,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                 branch={branch}
                 userCoords={userCoords}
                 screen={screen}
+                onBack={screen === 'checkout' ? () => navigate(returnTo) : undefined}
                 onOpenSearch={openSearch}
                 onOpenBranch={() => setSheet('branch')}
                 onOpenNotices={() => setSheet('notices')}
@@ -1166,15 +1274,23 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                   fulfillment={fulfillment}
                   cart={cart}
                   availability={availability}
+                  savedIds={savedIdSet}
+                  savedCount={savedCount}
+                  unreadNoticeCount={unreadNoticeCount}
+                  searchQuery={searchQuery}
                   member={effectiveMember}
                   loading={catalogLoading}
                   error={catalogError}
                   onRetry={retryCatalog}
                   onAdd={add}
                   onDec={dec}
+                  onToggleSave={toggleSavedProduct}
                   onSelectProduct={openProduct}
                   onOpenBranch={() => setSheet('branch')}
                   onOpenSearch={openSearch}
+                  onOpenScan={() => setSheet('scan')}
+                  onOpenFavorites={() => setSheet('favorites')}
+                  onOpenNotices={() => setSheet('notices')}
                   onOpenMember={() => setSheet('member')}
                   onOpenMembership={() => setSheet('membership')}
                   onOpenMissions={() => {
@@ -1204,6 +1320,10 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                       : false
                   }
                   isTebusOnly={activeProductMatch?.isTebus ?? false}
+                  isSaved={
+                    activeProductMatch ? savedIdSet.has(activeProductMatch.product.id) : false
+                  }
+                  onToggleSave={toggleSavedProduct}
                   onAddQty={addQtyToCart}
                   onBack={() => navigate(returnTo === 'product' ? 'belanja' : returnTo)}
                   onOpenCart={openCheckout}
@@ -1215,6 +1335,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                   products={branchProducts}
                   cart={cart}
                   availability={availability}
+                  savedIds={savedIdSet}
                   query={searchQuery}
                   recent={recentSearches}
                   loading={catalogLoading}
@@ -1228,6 +1349,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                   onOpenScan={() => setSheet('scan')}
                   onAdd={add}
                   onDec={dec}
+                  onToggleSave={toggleSavedProduct}
                   onSelectProduct={openProduct}
                   onCategory={openCategory}
                   onToast={showToast}
@@ -1238,6 +1360,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                   products={branchProducts}
                   cart={cart}
                   availability={availability}
+                  savedIds={savedIdSet}
                   lists={routineLists}
                   query={catalogQuery}
                   category={catalogCategory}
@@ -1250,6 +1373,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                   onCategoryChange={setCatalogCategory}
                   onAdd={add}
                   onDec={dec}
+                  onToggleSave={toggleSavedProduct}
                   onSelectProduct={openProduct}
                   onAddMany={addMany}
                   onCreateList={addRoutineList}
@@ -1264,12 +1388,14 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
                   tebusProducts={branchTebusProducts}
                   cart={cart}
                   availability={availability}
+                  savedIds={savedIdSet}
                   token={session.token}
                   loading={catalogLoading}
                   error={catalogError}
                   onRetry={retryCatalog}
                   onAdd={add}
                   onDec={dec}
+                  onToggleSave={toggleSavedProduct}
                   onSelectProduct={openProduct}
                   initialTab={promoEntryTab}
                   onShop={() => navigate('belanja')}
@@ -1368,7 +1494,11 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               )}
             </Suspense>
 
-            {screen !== 'checkout' && screen !== 'account' && screen !== 'product' ? (
+            {screen !== 'checkout' &&
+            screen !== 'account' &&
+            screen !== 'product' &&
+            screen !== 'search' &&
+            !FOCUS_SHEETS.has(sheet) ? (
               <FloatingActions
                 cartCount={cartCount}
                 cartSubtotal={cartSubtotal}
@@ -1380,7 +1510,12 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               />
             ) : null}
 
-            {screen !== 'product' ? <BottomNav screen={screen} onNavigate={navigate} /> : null}
+            {screen !== 'product' &&
+            screen !== 'search' &&
+            screen !== 'checkout' &&
+            !FOCUS_SHEETS.has(sheet) ? (
+              <BottomNav screen={screen} onNavigate={navigate} />
+            ) : null}
           </>
         ) : (
           <Suspense fallback={<ScreenFallback />}>
@@ -1459,15 +1594,15 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
               />
             ) : null}
             {role === 'customer' && sheet === 'scan' ? (
-              <UnifiedScannerModal
-                key="scanner-price"
-                initialTab="price"
+              <ProductScannerSheet
+                key="scanner-product"
                 branch={branch}
-                products={branchProducts}
+                products={allBranchProducts}
+                cart={cart}
                 availability={availability}
-                member={effectiveMember}
                 onAdd={add}
-                onLogin={() => setSheet('login')}
+                onDec={dec}
+                onSelectProduct={openProduct}
                 onToast={showToast}
                 onClose={() => setSheet(null)}
               />
@@ -1475,14 +1610,18 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
             {role === 'customer' && sheet === 'favorites' ? (
               <FavoriteSheet
                 key="favorites"
-                products={branchProducts}
+                branch={branch}
+                products={allBranchProducts}
+                savedIds={savedIdSet}
                 cart={cart}
                 availability={availability}
-                lists={routineLists}
                 onAdd={add}
+                onDec={dec}
                 onAddMany={addMany}
+                onSelectProduct={openProduct}
+                onToggleSave={toggleSavedProduct}
                 onToast={showToast}
-                onOpenRoutine={() => {
+                onBrowseCatalog={() => {
                   setSheet(null);
                   navigate('belanja');
                 }}
@@ -1492,10 +1631,12 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
             {role === 'customer' && sheet === 'notices' ? (
               <NoticeSheet
                 key="notices"
-                onOpenOrders={() => {
-                  setSheet(null);
-                  navigate('orders');
-                }}
+                notifications={liveNotifications}
+                readIds={readNoticeSet}
+                unreadCount={unreadNoticeCount}
+                onMarkRead={markNoticeRead}
+                onMarkAllRead={markAllNoticesRead}
+                onNavigateTarget={handleNotificationTarget}
                 onClose={() => setSheet(null)}
               />
             ) : null}
@@ -1540,6 +1681,7 @@ function CustomerApp({ session, pathname, onSession, onLogout }: CustomerAppProp
             {role === 'customer' && sheet === 'vouchers' ? (
               <VoucherWalletScreen
                 key="vouchers"
+                branch={branch}
                 vouchers={walletVouchers}
                 appliedVoucherCode={appliedVoucherCode}
                 onApplyVoucher={handleApplyVoucher}

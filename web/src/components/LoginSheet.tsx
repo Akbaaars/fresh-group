@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { spring } from '../lib/motion';
 import type { Session } from '../lib/session';
-import AuthForm from './AuthForm';
+import AuthForm, { type AuthMode } from './AuthForm';
 
 interface LoginSheetProps {
   onClose: () => void;
@@ -10,6 +11,8 @@ interface LoginSheetProps {
 }
 
 export default function LoginSheet({ onClose, onSuccess }: LoginSheetProps) {
+  const [mode, setMode] = useState<AuthMode>('login');
+
   return (
     <div className="sheet-layer">
       <motion.button
@@ -35,14 +38,21 @@ export default function LoginSheet({ onClose, onSuccess }: LoginSheetProps) {
         <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <div>
-            <h2 id="login-title">Selamat Datang di Fresh Swalayan</h2>
+            <h2 id="login-title">
+              {mode === 'login' ? 'Masuk ke Akun Anda' : 'Daftar Member Fresh'}
+            </h2>
+            <p>
+              {mode === 'login'
+                ? 'Akses poin, voucher, dan riwayat belanja gerai Fresh'
+                : 'Kode member langsung aktif setelah pendaftaran selesai'}
+            </p>
           </div>
           <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
-            <X size={18} aria-hidden="true" />
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
         <div className="sheet-body">
-          <AuthForm onSuccess={onSuccess} />
+          <AuthForm mode={mode} onModeChange={setMode} onSuccess={onSuccess} />
         </div>
       </motion.div>
     </div>

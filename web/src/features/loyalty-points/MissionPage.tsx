@@ -137,17 +137,7 @@ export default function MissionPage({
             })}
           </div>
 
-          {store.error ? (
-            <div className="fapi-error-card" role="alert">
-              <h3>Data misi belum dapat dimuat</h3>
-              <p>{store.error}</p>
-              {store.onRetry ? (
-                <button className="btn-primary" type="button" onClick={store.onRetry}>
-                  Muat ulang
-                </button>
-              ) : null}
-            </div>
-          ) : tab === 'active' ? (
+          {tab === 'active' ? (
             store.missions.completedStamps >= store.missions.totalStamps ? (
               renderEmptyState(
                 'Target stempel periode ini telah terpenuhi',

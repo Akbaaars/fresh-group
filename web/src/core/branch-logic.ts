@@ -239,6 +239,7 @@ export interface BranchOperationalStatus {
   isOpen: boolean;
   label: 'Buka' | 'Tutup';
   openHour: string;
+  closeHour: string;
   hoursLabel: string;
   hoursWib: string;
   friendlyStatus: string;
@@ -392,12 +393,13 @@ export function getBranchOperationalStatus(
   const label: 'Buka' | 'Tutup' = isOpen ? 'Buka' : 'Tutup';
   const hoursWib = `${hoursLabel} WIB`;
   const friendlyStatus = isOpen ? `Buka · ${hoursLabel}` : `Buka pukul ${openHour}`;
-  const detailText = isOpen ? `Buka hingga ${closeHour} WIB` : `Buka kembali pukul ${openHour} WIB`;
+  const detailText = isOpen ? `Buka s.d. ${closeHour} WIB` : `Buka pukul ${openHour} WIB`;
 
   return {
     isOpen,
     label,
     openHour,
+    closeHour,
     hoursLabel,
     hoursWib,
     friendlyStatus,

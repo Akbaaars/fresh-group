@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, MessageCircle, ShieldCheck } from 'lucide-react';
 import { z } from 'zod';
 import { apiErrorMessage, loginWithPassword, registerMember } from '../lib/api';
 import { memberFromProfile, type Session } from '../lib/session';
@@ -38,19 +38,32 @@ const registerFormSchema = z.object({
     .max(128, 'Kata sandi maksimal 128 karakter.'),
 });
 
-type AuthMode = 'login' | 'register';
+export type AuthMode = 'login' | 'register';
 
 interface AuthFormProps {
+  mode?: AuthMode;
+  onModeChange?: (mode: AuthMode) => void;
+  activeBranchName?: string;
+  activeBranchWhatsapp?: string;
   onSuccess: (session: Session) => void;
   showHeading?: boolean;
 }
 
-export default function AuthForm({ onSuccess, showHeading = false }: AuthFormProps) {
-  const [mode, setMode] = useState<AuthMode>('login');
+export default function AuthForm({
+  mode: controlledMode,
+  onModeChange,
+  activeBranchName = 'Fresh Swalayan',
+  activeBranchWhatsapp = '0852-8368-5588',
+  onSuccess,
+  showHeading = false,
+}: AuthFormProps) {
+  const [internalMode, setInternalMode] = useState<AuthMode>('login');
+  const mode = controlledMode ?? internalMode;
 
   const [loginPhone, setLoginPhone] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
 
   const [fullName, setFullName] = useState('');
   const [registerPhone, setRegisterPhone] = useState('');
@@ -63,7 +76,12 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
 
   const switchMode = (next: AuthMode) => {
     if (busy) return;
-    setMode(next);
+    if (onModeChange) {
+      onModeChange(next);
+    } else {
+      setInternalMode(next);
+    }
+    setShowForgotHelp(false);
     setError(null);
     setFieldErrors({});
   };
@@ -141,7 +159,14 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
     <div className="login-form-wrap">
       {showHeading ? (
         <div className="login-head">
-          <h2 id="login-title">Selamat Datang di Fresh Swalayan</h2>
+          <h2 id="login-title">
+            {mode === 'login' ? 'Masuk ke Akun Anda' : 'Daftar Member Fresh'}
+          </h2>
+          <p>
+            {mode === 'login'
+              ? 'Akses poin, voucher, dan riwayat belanja gerai Fresh'
+              : 'Kode member langsung aktif setelah pendaftaran selesai'}
+          </p>
         </div>
       ) : null}
 
@@ -178,9 +203,19 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
           </div>
 
           <div className="login-field-group">
-            <label className="field-label" htmlFor="login-password">
-              Kata Sandi
-            </label>
+            <div className="login-label-row">
+              <label className="field-label" htmlFor="login-password">
+                Kata Sandi
+              </label>
+              <button
+                type="button"
+                className="login-forgot-link"
+                onClick={() => setShowForgotHelp((prev) => !prev)}
+                aria-expanded={showForgotHelp}
+              >
+                Lupa kata sandi?
+              </button>
+            </div>
             <div className="password-field">
               <input
                 id="login-password"
@@ -219,6 +254,16 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
               <p className="feature-field-error" role="alert">
                 {fieldErrors.password}
               </p>
+            ) : null}
+            {showForgotHelp ? (
+              <div className="login-forgot-box" role="status">
+                <MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                <p>
+                  Hubungi layanan pelanggan {activeBranchName} via WhatsApp{' '}
+                  <strong className="tabular">{activeBranchWhatsapp}</strong> untuk bantuan atur
+                  ulang kata sandi akun Anda.
+                </p>
+              </div>
             ) : null}
           </div>
 
@@ -350,9 +395,7 @@ export default function AuthForm({ onSuccess, showHeading = false }: AuthFormPro
               <p className="feature-field-error" role="alert">
                 {fieldErrors.password}
               </p>
-            ) : (
-              <p className="field-hint">Minimal 6 karakter.</p>
-            )}
+            ) : null}
           </div>
 
           {error ? (

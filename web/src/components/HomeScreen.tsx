@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
+  Bell,
   ChevronDown,
   ChevronRight,
   Clock,
+  Heart,
   MapPin,
   QrCode,
+  ScanBarcode,
   Search,
   ShieldCheck,
   Truck,
@@ -27,6 +30,7 @@ import { quick, smooth, spring, tap } from '../lib/motion';
 import type { SessionMember } from '../lib/session';
 import { useMemberStore } from '../state/MemberStore';
 import type { Fulfillment, Screen } from '../types';
+import ProductCard from './ProductCard';
 import type { PromoTab } from './PromoScreen';
 import StaggeredProductGrid from './StaggeredProductGrid';
 
@@ -59,6 +63,12 @@ const OFFICIAL_CATEGORIES: OfficialCategory[] = PRODUCT_CATEGORIES.map(({ code, 
   spotlight: label === 'Sembako' || label === 'Buah Segar',
 }));
 
+function clamp01(value: number): number {
+  if (value <= 0) return 0;
+  if (value >= 1) return 1;
+  return value;
+}
+
 interface HomeScreenProps {
   branch: Branch;
   fulfillment: Fulfillment;
@@ -68,12 +78,20 @@ interface HomeScreenProps {
   onRetry?: () => void;
   cart: Record<string, number>;
   availability: Record<string, boolean>;
+  savedIds: ReadonlySet<string>;
+  savedCount: number;
+  unreadNoticeCount: number;
+  searchQuery?: string;
   member: SessionMember | null;
   onAdd: (id: string) => void;
   onDec: (id: string) => void;
+  onToggleSave: (product: Product) => void;
   onSelectProduct?: (product: Product) => void;
   onOpenBranch?: () => void;
   onOpenSearch?: () => void;
+  onOpenScan?: () => void;
+  onOpenFavorites?: () => void;
+  onOpenNotices?: () => void;
   onOpenMember: () => void;
   onOpenMembership?: () => void;
   onOpenMissions?: () => void;
@@ -93,11 +111,19 @@ export default function HomeScreen({
   onRetry,
   cart,
   availability,
+  savedIds,
+  savedCount,
+  unreadNoticeCount,
+  searchQuery = '',
   onAdd,
   onDec,
+  onToggleSave,
   onSelectProduct,
   onOpenBranch,
   onOpenSearch,
+  onOpenScan,
+  onOpenFavorites,
+  onOpenNotices,
   onOpenMember,
   onOpenMembership,
   onOpenMissions,
@@ -110,10 +136,14 @@ export default function HomeScreen({
   const store = useMemberStore();
   const [activeStage, setActiveStage] = useState<HomeStageId>('untukmu');
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
-  const [searchSticky, setSearchSticky] = useState(false);
+  const [stickyProgress, setStickyProgress] = useState(0);
+
+  const topSearchRowRef = useRef<HTMLDivElement | null>(null);
+  const initialSearchBottomRef = useRef<number>(132);
 
   const theme = HOME_STAGE_THEMES[activeStage];
   const branchStatus = getBranchOperationalStatus(branch);
+  const isRedStage = activeStage === 'harga-super';
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -124,19 +154,54 @@ export default function HomeScreen({
 
   useEffect(() => {
     let raf = 0;
-    const handleScroll = () => {
-      if (raf) return;
-      raf = window.requestAnimationFrame(() => {
-        raf = 0;
-        const next = window.scrollY > 12;
-        setSearchSticky((current) => (current === next ? current : next));
-      });
+
+    const getScrollY = () =>
+      window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+
+    const measureAnchor = () => {
+      const row = topSearchRowRef.current;
+      if (!row) return;
+      const bottom = row.getBoundingClientRect().bottom + getScrollY();
+      if (bottom > 24) {
+        initialSearchBottomRef.current = bottom;
+      }
     };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    const syncProgress = () => {
+      raf = 0;
+      const scrollY = getScrollY();
+      const row = topSearchRowRef.current;
+      if (scrollY <= 0 || !row) {
+        setStickyProgress((current) => (current === 0 ? current : 0));
+        return;
+      }
+
+      const rect = row.getBoundingClientRect();
+      const initialBottom = Math.max(1, initialSearchBottomRef.current);
+      const next = rect.bottom <= 0 ? 1 : clamp01(scrollY / initialBottom);
+      const rounded = Math.round(next * 1000) / 1000;
+      setStickyProgress((current) => (Math.abs(current - rounded) < 0.002 ? current : rounded));
+    };
+
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(syncProgress);
+    };
+
+    const onResize = () => {
+      measureAnchor();
+      onScroll();
+    };
+
+    measureAnchor();
+    syncProgress();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 
@@ -197,7 +262,7 @@ export default function HomeScreen({
   };
 
   const superPriceProducts = useMemo(
-    () => products.filter((item) => item.price < item.base).slice(0, 6),
+    () => products.filter((item) => item.price < item.base).slice(0, 8),
     [products],
   );
   const stapleProducts = useMemo(() => {
@@ -216,6 +281,10 @@ export default function HomeScreen({
   const spotlightCats = OFFICIAL_CATEGORIES.filter((cat) => cat.spotlight);
   const compactCats = OFFICIAL_CATEGORIES.filter((cat) => !cat.spotlight);
   const activePlaceholder = SEARCH_PLACEHOLDERS[placeholderIndex] ?? SEARCH_PLACEHOLDERS[0] ?? '';
+  const trimmedSearchQuery = searchQuery.trim();
+  const stickyInteractive = stickyProgress > 0.08;
+  const headerBadgeTone = isRedStage ? 'fstage-icon-badge--gold' : 'fstage-icon-badge--promo';
+  const headerBtnClass = `fstage-icon-btn${theme.isLightStage ? ' fstage-icon-btn--on-light' : ''}`;
 
   const openPromoSection = (tab: PromoTab) => {
     if (onOpenPromoTab) {
@@ -225,10 +294,10 @@ export default function HomeScreen({
     onNavigate('promo');
   };
 
-  const renderSearchBar = (ariaLabel: string) => (
+  const renderSearchBar = (ariaLabel: string, variant: 'top' | 'sticky') => (
     <motion.button
       type="button"
-      className="fstage-search-oval"
+      className={`fstage-search-oval${variant === 'sticky' ? ' fstage-search-oval--sticky' : ''}`}
       onClick={onOpenSearch ?? (() => onNavigate('search'))}
       aria-label={ariaLabel}
       whileTap={tap}
@@ -236,34 +305,68 @@ export default function HomeScreen({
     >
       <Search className="fstage-search-ico" size={16} strokeWidth={1.75} aria-hidden="true" />
       <span className="fstage-search-ticker">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={activePlaceholder}
-            className="fstage-search-placeholder"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={smooth}
-          >
-            {activePlaceholder}
-          </motion.span>
-        </AnimatePresence>
+        {trimmedSearchQuery ? (
+          <span className="fstage-search-value">{trimmedSearchQuery}</span>
+        ) : (
+          <AnimatePresence initial={false}>
+            <motion.span
+              key={activePlaceholder}
+              className="fstage-search-placeholder"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={smooth}
+            >
+              {activePlaceholder}
+            </motion.span>
+          </AnimatePresence>
+        )}
       </span>
     </motion.button>
   );
 
   return (
     <main className="app-main">
-      {searchSticky ? (
-        <div className={`fstage-search-sticky ${theme.stickyClass}`}>
-          <div className="app-container">
-            {renderSearchBar('Cari produk cepat di cabang aktif')}
-          </div>
+      {/* Progressive 1px Sticky White Search Bar (Home Only) */}
+      <div
+        className="fstage-sticky-bar"
+        style={{
+          opacity: stickyProgress,
+          pointerEvents: stickyInteractive ? 'auto' : 'none',
+          boxShadow:
+            stickyProgress > 0
+              ? `0 4px 16px rgba(28, 25, 23, ${(0.08 * stickyProgress).toFixed(4)})`
+              : 'none',
+        }}
+        aria-hidden={!stickyInteractive}
+        inert={!stickyInteractive}
+      >
+        <div className="fstage-sticky-inner">
+          {renderSearchBar('Cari produk cepat di cabang aktif', 'sticky')}
+          <motion.button
+            type="button"
+            className="fstage-sticky-bell"
+            onClick={onOpenNotices}
+            aria-label={
+              unreadNoticeCount > 0
+                ? `Buka notifikasi, ${unreadNoticeCount} belum dibaca`
+                : 'Buka notifikasi'
+            }
+            whileTap={tap}
+            transition={quick}
+          >
+            <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
+            {unreadNoticeCount > 0 ? (
+              <span className="fstage-icon-badge fstage-icon-badge--promo tabular-num">
+                {unreadNoticeCount > 9 ? '9+' : unreadNoticeCount}
+              </span>
+            ) : null}
+          </motion.button>
         </div>
-      ) : null}
+      </div>
 
       <section className="fstage" aria-label="Panggung utama Fresh Swalayan">
-        {/* Band 1: Clean Sky / Gradient Area (Location + Search + Glass Wallet + 4 Sub-Tabs) */}
+        {/* Band 1: Clean Sky / Gradient Area (Location + Bell, Search + Scan + Saved, Glass Wallet, 4 Sub-Tabs) */}
         <div className="fstage-top-band">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -287,7 +390,7 @@ export default function HomeScreen({
                 aria-label={`Ganti cabang aktif ${branch.name}, ${branchStatus.label} ${branchStatus.hoursLabel}`}
               >
                 <span className="fstage-loc-pin" aria-hidden="true">
-                  <MapPin size={14} strokeWidth={1.75} />
+                  <MapPin size={18} strokeWidth={1.75} />
                 </span>
                 <span className="fstage-loc-copy">
                   <span className="fstage-loc-name">
@@ -313,10 +416,65 @@ export default function HomeScreen({
                   </button>
                 ))}
               </nav>
+
+              <motion.button
+                type="button"
+                className={headerBtnClass}
+                onClick={onOpenNotices}
+                aria-label={
+                  unreadNoticeCount > 0
+                    ? `Buka notifikasi, ${unreadNoticeCount} belum dibaca`
+                    : 'Buka notifikasi'
+                }
+                whileTap={tap}
+                transition={quick}
+              >
+                <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
+                {unreadNoticeCount > 0 ? (
+                  <span className={`fstage-icon-badge ${headerBadgeTone} tabular-num`}>
+                    {unreadNoticeCount > 9 ? '9+' : unreadNoticeCount}
+                  </span>
+                ) : null}
+              </motion.button>
             </header>
 
-            <div className="fstage-search-wrap">
-              {renderSearchBar('Cari produk di cabang aktif')}
+            <div className="fstage-search-row" ref={topSearchRowRef}>
+              <div className="fstage-search-slot">
+                {renderSearchBar('Cari produk di cabang aktif', 'top')}
+              </div>
+
+              <motion.button
+                type="button"
+                className={headerBtnClass}
+                onClick={onOpenScan}
+                aria-label="Pindai barcode produk"
+                title="Pindai produk"
+                whileTap={tap}
+                transition={quick}
+              >
+                <ScanBarcode size={20} strokeWidth={1.75} aria-hidden="true" />
+              </motion.button>
+
+              <motion.button
+                type="button"
+                className={headerBtnClass}
+                onClick={onOpenFavorites}
+                aria-label={
+                  savedCount > 0
+                    ? `Buka produk disimpan, ${savedCount} produk`
+                    : 'Buka produk disimpan'
+                }
+                title="Produk disimpan"
+                whileTap={tap}
+                transition={quick}
+              >
+                <Heart size={20} strokeWidth={1.75} aria-hidden="true" />
+                {savedCount > 0 ? (
+                  <span className={`fstage-icon-badge ${headerBadgeTone} tabular-num`}>
+                    {savedCount > 9 ? '9+' : savedCount}
+                  </span>
+                ) : null}
+              </motion.button>
             </div>
 
             <section className="fwallet-card" aria-label="Ringkasan member dan pintasan cepat">
@@ -393,7 +551,7 @@ export default function HomeScreen({
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    className={`fstage-tab items-start justify-start pt-2${theme.isLightStage ? ' fstage-tab--on-light' : ''}${isActive ? ' is-active' : ''}`}
+                    className={`fstage-tab${theme.isLightStage ? ' fstage-tab--on-light' : ''}${isActive ? ' is-active' : ''}`}
                     onClick={() => setActiveStage(stageId)}
                   >
                     {isActive ? (
@@ -661,17 +819,47 @@ export default function HomeScreen({
                     <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </div>
-                <StaggeredProductGrid
-                  gridKey={`${branch.id}:home-super`}
-                  products={superPriceProducts}
-                  cart={cart}
-                  availability={availability}
-                  onAdd={onAdd}
-                  onDec={onDec}
-                  onSelectProduct={onSelectProduct}
-                  skeletonCount={6}
-                  loading={loading}
-                />
+
+                {loading && superPriceProducts.length === 0 ? (
+                  <div
+                    className="p-rail no-scrollbar"
+                    role="status"
+                    aria-label="Memuat promo hari ini"
+                  >
+                    {[0, 1, 2, 3].map((idx) => (
+                      <div className="p-rail-item" key={idx} aria-hidden="true">
+                        <div className="p-card p-card-skeleton">
+                          <div className="p-card-top">
+                            <div className="p-media p-sk-media" />
+                            <span className="sk sk-line sk-w-90" />
+                            <span className="sk sk-line sk-w-60" />
+                          </div>
+                          <div className="p-card-bottom">
+                            <span className="sk sk-line sk-w-40" />
+                            <span className="sk sk-btn" />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-rail no-scrollbar">
+                    {superPriceProducts.map((product) => (
+                      <div key={product.id} className="p-rail-item">
+                        <ProductCard
+                          product={product}
+                          qty={cart[product.id] ?? 0}
+                          soldOut={availability[product.id] === false}
+                          isSaved={savedIds.has(product.id)}
+                          onAdd={onAdd}
+                          onDec={onDec}
+                          onSelect={onSelectProduct}
+                          onToggleSave={onToggleSave}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             ) : null}
 
@@ -689,9 +877,11 @@ export default function HomeScreen({
                   products={stapleProducts}
                   cart={cart}
                   availability={availability}
+                  savedIds={savedIds}
                   onAdd={onAdd}
                   onDec={onDec}
                   onSelectProduct={onSelectProduct}
+                  onToggleSave={onToggleSave}
                   skeletonCount={6}
                   loading={loading}
                 />
@@ -716,9 +906,11 @@ export default function HomeScreen({
                   products={freshMorningProducts}
                   cart={cart}
                   availability={availability}
+                  savedIds={savedIds}
                   onAdd={onAdd}
                   onDec={onDec}
                   onSelectProduct={onSelectProduct}
+                  onToggleSave={onToggleSave}
                   skeletonCount={6}
                   loading={loading}
                 />

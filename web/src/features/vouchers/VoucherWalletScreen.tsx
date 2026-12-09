@@ -12,12 +12,14 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
+import type { Branch } from '../../data/seed';
 import { money } from '../../lib/format';
 import { quick, spring, tap } from '../../lib/motion';
 import { useMemberStore } from '../../state/MemberStore';
 import type { VoucherWalletItem } from './schema';
 
 interface VoucherWalletScreenProps {
+  branch?: Branch;
   vouchers: readonly VoucherWalletItem[];
   appliedVoucherCode: string | null;
   onApplyVoucher: (voucher: VoucherWalletItem) => void;
@@ -32,7 +34,63 @@ function formatStubAmount(voucher: VoucherWalletItem): string {
   return money(voucher.value);
 }
 
+function buildBranchStorePromos(branch?: Branch): readonly VoucherWalletItem[] {
+  const branchName = branch?.name ?? 'Fresh Swalayan';
+  const freeShipMin = branch?.freeShip ?? 100000;
+  return [
+    {
+      id: 'branch-promo-hemat10',
+      code: 'FRESHHEMAT10',
+      title: `Potongan Belanja Rp 10.000 ${branchName}`,
+      description: `Berlaku untuk belanja kebutuhan harian di ${branchName}.`,
+      minSpend: 100000,
+      validUntil: 'Akhir bulan ini',
+      kind: 'fixed',
+      value: 10000,
+      status: 'active',
+      source: 'bawaan',
+      terms: [
+        `Berlaku untuk pesanan aplikasi di cabang ${branchName}.`,
+        'Minimal belanja Rp 100.000 dalam satu transaksi.',
+      ],
+    },
+    {
+      id: 'branch-promo-ongkir',
+      code: 'ONGKIRFRESH',
+      title: `Gratis Ongkir Kurir ${branchName}`,
+      description: `Bebas ongkos kirim untuk belanja minimal ${money(freeShipMin)}.`,
+      minSpend: freeShipMin,
+      validUntil: 'Akhir bulan ini',
+      kind: 'shipping',
+      value: branch?.deliveryFee ?? 10000,
+      status: 'active',
+      source: 'bawaan',
+      terms: [
+        `Berlaku untuk pengantaran kurir lokal ${branchName}.`,
+        `Minimal belanja ${money(freeShipMin)}.`,
+      ],
+    },
+    {
+      id: 'branch-promo-kasir',
+      code: 'KASIRFRESH5',
+      title: `Potongan Kasir Toko Rp 5.000`,
+      description: `Tunjukkan kode ini bersama QR Member di kasir ${branchName}.`,
+      minSpend: 50000,
+      validUntil: 'Akhir bulan ini',
+      kind: 'fixed',
+      value: 5000,
+      status: 'active',
+      source: 'bawaan',
+      terms: [
+        `Berlaku untuk transaksi langsung di kasir gerai ${branchName}.`,
+        'Minimal belanja Rp 50.000 dengan menunjukkan QR Member.',
+      ],
+    },
+  ];
+}
+
 export default function VoucherWalletScreen({
+  branch,
   vouchers,
   appliedVoucherCode,
   onApplyVoucher,
@@ -72,6 +130,17 @@ export default function VoucherWalletScreen({
     () => activeVouchers.filter((item) => !item.code.toUpperCase().includes('KASIR')),
     [activeVouchers],
   );
+  const branchPromos = useMemo<readonly VoucherWalletItem[]>(
+    () => buildBranchStorePromos(branch),
+    [branch],
+  );
+  const tabBranchPromos = useMemo<readonly VoucherWalletItem[]>(
+    () =>
+      tab === 'app'
+        ? branchPromos.filter((item) => !item.code.toUpperCase().includes('KASIR'))
+        : branchPromos.filter((item) => item.code.toUpperCase().includes('KASIR')),
+    [branchPromos, tab],
+  );
 
   const visibleList = tab === 'app' ? appVouchers : storeVouchers;
 
@@ -92,7 +161,9 @@ export default function VoucherWalletScreen({
       setCodeMessage('Masukkan kode voucher terlebih dahulu.');
       return;
     }
-    const found = activeVouchers.find((item) => item.code.toUpperCase() === cleaned);
+    const found =
+      activeVouchers.find((item) => item.code.toUpperCase() === cleaned) ??
+      branchPromos.find((item) => item.code.toUpperCase() === cleaned);
     if (found) {
       onApplyVoucher(found);
       setCodeMessage(`Voucher ${found.code} berhasil dipasang ke keranjang.`);
@@ -145,16 +216,18 @@ export default function VoucherWalletScreen({
           />
 
           <div className="floy-container floy-hero-inner">
-            <div className="floy-hero-copy">
-              <span className="floy-hero-eyebrow">Dompet Voucher Aktif</span>
-              <strong className="floy-hero-value tabular-num">
-                {activeVouchers.length} Voucher
-              </strong>
-              <p className="floy-hero-sub">
-                Siap dipakai di checkout aplikasi maupun kasir cabang.
-              </p>
+            <div className="floy-hero-copy floy-hero-copy--wide">
+              <div className="floy-hero-copy-text">
+                <span className="floy-hero-eyebrow">Dompet Voucher Aktif</span>
+                <strong className="floy-hero-value tabular-num">
+                  {activeVouchers.length} Voucher
+                </strong>
+                <p className="floy-hero-sub">
+                  Siap dipakai di checkout aplikasi maupun kasir cabang.
+                </p>
+              </div>
 
-              <div className="floy-hero-actions">
+              <div className="floy-hero-actions floy-hero-actions--nowrap">
                 <button type="button" className="floy-glass-pill" onClick={onOpenPointsExchange}>
                   <Coins size={14} strokeWidth={1.75} aria-hidden="true" />
                   <span>Tukar Poin</span>
@@ -242,17 +315,7 @@ export default function VoucherWalletScreen({
             </button>
           </div>
 
-          {store.error ? (
-            <div className="fapi-error-card" role="alert">
-              <h3>Voucher belum dapat dimuat</h3>
-              <p>{store.error}</p>
-              {store.onRetry ? (
-                <button className="btn-primary" type="button" onClick={store.onRetry}>
-                  Muat ulang
-                </button>
-              ) : null}
-            </div>
-          ) : store.loading && activeVouchers.length === 0 ? (
+          {store.loading && activeVouchers.length === 0 ? (
             <div className="fvch-list" role="status" aria-label="Memuat voucher akun">
               {[0, 1].map((row) => (
                 <div key={row} className="order-card order-skeleton" aria-hidden="true">
@@ -263,31 +326,143 @@ export default function VoucherWalletScreen({
               ))}
             </div>
           ) : visibleList.length === 0 ? (
-            <div className="fbrand-empty" role="status">
-              <img
-                className="fbrand-empty-img"
-                src="/assets/empty/staff-fresh-empty.webp"
-                alt="Petugas Fresh Swalayan"
-                width={148}
-                height={148}
-                loading="eager"
-              />
-              <h3>
-                {tab === 'app'
-                  ? 'Belum ada voucher aplikasi aktif'
-                  : 'Belum ada voucher kasir toko aktif'}
-              </h3>
-              <p>Tukarkan Fresh Poin Anda untuk mendapatkan voucher belanja dan gratis ongkir.</p>
-              <motion.button
-                type="button"
-                className="btn-primary"
-                onClick={onOpenPointsExchange}
-                whileTap={tap}
-                transition={quick}
-              >
-                Tukar Fresh Poin
-              </motion.button>
-            </div>
+            <>
+              <div className="fbrand-empty" role="status">
+                <img
+                  className="fbrand-empty-img"
+                  src="/assets/empty/staff-fresh-empty.webp"
+                  alt="Petugas Fresh Swalayan"
+                  width={148}
+                  height={148}
+                  loading="eager"
+                />
+                <h3>
+                  {tab === 'app'
+                    ? 'Belum ada voucher aplikasi tersimpan'
+                    : 'Belum ada voucher kasir toko tersimpan'}
+                </h3>
+                <p>
+                  {tab === 'app'
+                    ? 'Tukarkan Fresh Poin Anda atau gunakan kode promo gerai aktif di bawah ini saat checkout.'
+                    : 'Tunjukkan kode promo gerai di bawah ini ke kasir saat berbelanja di toko'}
+                </p>
+                <motion.button
+                  type="button"
+                  className="btn-primary"
+                  onClick={onOpenPointsExchange}
+                  whileTap={tap}
+                  transition={quick}
+                >
+                  Tukar Fresh Poin
+                </motion.button>
+              </div>
+
+              {tabBranchPromos.length > 0 ? (
+                <section className="fvch-store-promos" aria-label="Kode promo aktif gerai">
+                  <div className="fvch-store-promos-head">
+                    <h4>Kode promo aktif gerai</h4>
+                    <span>{branch?.name ?? 'Semua cabang'}</span>
+                  </div>
+                  <div className="fvch-list">
+                    {tabBranchPromos.map((voucher) => {
+                      const isApplied = appliedVoucherCode === voucher.code;
+                      const isCopied = copiedCode === voucher.code;
+                      return (
+                        <article
+                          key={voucher.id}
+                          className={`fvch-ticket voucher-ticket-edge${isApplied ? ' is-applied' : ''}`}
+                        >
+                          <div
+                            className={`fvch-stub ${
+                              tab === 'app' ? 'fvch-stub--app' : 'fvch-stub--store'
+                            }`}
+                          >
+                            <span className="fvch-stub-kicker">
+                              {voucher.kind === 'shipping' ? 'Ongkir' : 'Potongan'}
+                            </span>
+                            <strong className="fvch-stub-val tabular-num">
+                              {formatStubAmount(voucher)}
+                            </strong>
+                          </div>
+
+                          <div className="fvch-ticket-body">
+                            <div className="fvch-ticket-top">
+                              <div className="fvch-ticket-badges">
+                                <span className="fvch-code-chip mono">{voucher.code}</span>
+                              </div>
+                              <h3>{voucher.title}</h3>
+                              <span className="fvch-ticket-meta tabular-num">
+                                {voucher.minSpend > 0
+                                  ? `Min. belanja ${money(voucher.minSpend)}`
+                                  : 'Tanpa minimal belanja'}
+                              </span>
+                            </div>
+
+                            <div className="fvch-ticket-foot">
+                              <span className="fvch-ticket-exp">{voucher.validUntil}</span>
+                              <div className="fvch-ticket-actions">
+                                {tab === 'app' ? (
+                                  <button
+                                    type="button"
+                                    className="fvch-btn-ghost"
+                                    onClick={() => handleCopyCode(voucher.code)}
+                                    aria-label={`Salin kode ${voucher.code}`}
+                                  >
+                                    {isCopied ? (
+                                      <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                                    ) : (
+                                      <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
+                                    )}
+                                  </button>
+                                ) : null}
+                                {tab === 'app' ? (
+                                  <motion.button
+                                    type="button"
+                                    className={`fvch-btn-use${isApplied ? ' fvch-btn-use--applied' : ''}`}
+                                    onClick={() => onApplyVoucher(voucher)}
+                                    whileTap={tap}
+                                    transition={quick}
+                                  >
+                                    {isApplied ? (
+                                      <>
+                                        <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                                        <span>Dipakai</span>
+                                      </>
+                                    ) : (
+                                      <span>Pakai</span>
+                                    )}
+                                  </motion.button>
+                                ) : (
+                                  <motion.button
+                                    type="button"
+                                    className={`fvch-btn-use${isCopied ? ' fvch-btn-use--applied' : ''}`}
+                                    onClick={() => handleCopyCode(voucher.code)}
+                                    whileTap={tap}
+                                    transition={quick}
+                                  >
+                                    {isCopied ? (
+                                      <>
+                                        <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                                        <span>Disalin</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
+                                        <span>Salin Kode</span>
+                                      </>
+                                    )}
+                                  </motion.button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              ) : null}
+            </>
           ) : (
             <div className="fvch-list">
               {visibleList.map((voucher) => {

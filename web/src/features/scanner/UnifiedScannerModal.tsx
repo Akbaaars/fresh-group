@@ -59,8 +59,18 @@ export default function UnifiedScannerModal({
 
   const tierCode = normalizeMemberTier(member?.tier);
   const syncedMemberName = memberStore.user.fullName;
-  const syncedMemberCode = memberStore.user.memberCode;
-  const syncedTierLabel = memberStore.user.tierLabel.toUpperCase();
+  const syncedMemberCode =
+    memberStore.user.memberCode && memberStore.user.memberCode !== '-'
+      ? memberStore.user.memberCode
+      : member?.memberCode?.trim() && member.memberCode.trim() !== '-'
+        ? member.memberCode.trim()
+        : member?.id
+          ? `FG-${member.id
+              .replace(/[^A-Za-z0-9]/g, '')
+              .slice(0, 8)
+              .toUpperCase()}`
+          : '';
+  const syncedTierLabel = memberStore.user.tierLabel;
   const syncedPoints = memberStore.pointsBalance;
   const syncedVoucherCount = memberStore.voucherCount;
 
@@ -320,35 +330,48 @@ export default function UnifiedScannerModal({
               <div className="kasir-body">
                 <p className="kasir-name">{syncedMemberName}</p>
                 <div className="feature-member-code-row">
-                  <span className="kasir-code mono">{syncedMemberCode}</span>
-                  <button type="button" className="feature-copy-code-btn" onClick={copyMemberCode}>
-                    {copiedMemberCode ? (
-                      <>
-                        <Check size={13} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Disalin</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Salin kode</span>
-                      </>
-                    )}
-                  </button>
+                  {syncedMemberCode ? (
+                    <span className="kasir-code mono">{syncedMemberCode}</span>
+                  ) : null}
+                  {syncedMemberCode ? (
+                    <button
+                      type="button"
+                      className="feature-copy-code-btn"
+                      onClick={copyMemberCode}
+                    >
+                      {copiedMemberCode ? (
+                        <>
+                          <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                          <span>Disalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
+                          <span>Salin kode</span>
+                        </>
+                      )}
+                    </button>
+                  ) : null}
                 </div>
                 <div className="kasir-scan">
-                  <div className="kasir-qr">
-                    <QRCodeSVG
-                      value={syncedMemberCode}
-                      size={148}
-                      level="M"
-                      marginSize={0}
-                      bgColor="var(--surface)"
-                      fgColor="var(--text)"
-                      role="img"
-                      aria-label={`QR member ${syncedMemberCode}`}
-                    />
-                  </div>
-                  <Barcode value={syncedMemberCode} />
+                  {syncedMemberCode ? (
+                    <>
+                      <div className="kasir-qr">
+                        <QRCodeSVG
+                          value={syncedMemberCode}
+                          size={148}
+                          level="M"
+                          marginSize={0}
+                          bgColor="var(--surface)"
+                          fgColor="var(--text)"
+                          role="img"
+                          aria-label={`QR member ${syncedMemberCode}`}
+                        />
+                      </div>
+                      <Barcode value={syncedMemberCode} />
+                      <span className="kasir-barcode-code mono">{syncedMemberCode}</span>
+                    </>
+                  ) : null}
                 </div>
                 <p className="kasir-scan-hint">
                   Tingkatkan kecerahan layar perangkat Anda saat kartu dipindai di kasir toko fisik.

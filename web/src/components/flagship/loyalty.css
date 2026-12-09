@@ -57,14 +57,21 @@
 .floy-back-btn {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  border: 0;
   color: #ffffff;
   flex: none;
-  transition: transform 150ms var(--ease-standard);
+  transition:
+    transform 150ms var(--ease-standard),
+    background-color 150ms var(--ease-standard);
+}
+
+.floy-back-btn:hover,
+.floy-back-btn:active {
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .floy-back-btn:active {
@@ -85,11 +92,13 @@
 .floy-glass-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-btn);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #ffffff;
@@ -102,7 +111,7 @@
 }
 
 .floy-glass-pill:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(0, 0, 0, 0.34);
 }
 
 .floy-glass-pill:active {
@@ -113,26 +122,20 @@
 .floy-hero {
   position: relative;
   overflow: hidden;
-  padding: 16px 0 44px;
+  padding: 14px 0 42px;
   background: linear-gradient(
     180deg,
     var(--fresh-600) 0%,
-    var(--fresh-700) 52%,
-    var(--fresh-50) 88%,
+    var(--fresh-700) 70%,
+    var(--fresh-50) 94%,
     var(--bg-canvas) 100%
   );
   color: #ffffff;
 }
 
 .floy-hero--deep {
-  padding-bottom: 52px;
-  background: linear-gradient(
-    180deg,
-    var(--fresh-600) 0%,
-    var(--fresh-700) 64%,
-    var(--fresh-50) 92%,
-    var(--bg-canvas) 100%
-  );
+  padding: 14px 0 38px;
+  background: linear-gradient(180deg, var(--fresh-600) 0%, var(--fresh-700) 100%);
 }
 
 .floy-hero-texture {
@@ -169,7 +172,15 @@
 }
 
 .floy-hero-copy {
-  max-width: 62%;
+  max-width: 66%;
+}
+
+.floy-hero-copy--wide {
+  max-width: 100%;
+}
+
+.floy-hero-copy-text {
+  max-width: 64%;
 }
 
 .floy-hero-eyebrow {
@@ -201,14 +212,24 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 10px;
+}
+
+.floy-hero-actions--nowrap {
+  flex-wrap: nowrap;
 }
 
 /* Overlapping Content Card */
 .floy-overlap {
   position: relative;
   z-index: var(--z-overlap);
-  margin-top: -26px;
+  margin-top: -18px;
+}
+
+.floy-body-flow {
+  position: relative;
+  z-index: var(--z-overlap);
+  padding-top: 12px;
 }
 
 /* ---------- 1. Membership Detail Page (§5.2) ---------- */
@@ -238,10 +259,10 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 11px;
-  border-radius: var(--radius-pill);
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 5px 10px;
+  border-radius: var(--radius-micro);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   color: #ffffff;
   font-size: 12px;
   font-weight: 700;
@@ -264,9 +285,9 @@
   gap: 6px;
   min-height: 108px;
   padding: 12px 6px 10px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.48);
-  background: rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #ffffff;
@@ -285,7 +306,7 @@
   background: var(--bg-canvas);
   border-color: var(--bg-canvas);
   color: var(--text-primary);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
 }
 
 .fmem-grade-pill {
@@ -294,7 +315,7 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 2px 7px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-micro);
   background: var(--text-primary);
   color: #ffffff;
   font-size: 9.5px;
@@ -324,7 +345,7 @@
 /* Animated Speech-Bubble Pointer + Benefit Panel */
 .fmem-panel-wrap {
   position: relative;
-  margin-top: -20px;
+  margin-top: -18px;
   z-index: var(--z-overlap);
 }
 
@@ -338,7 +359,7 @@
   top: 5px;
   width: 14px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--bg-canvas);
   border-left: 1px solid var(--border-hairline);
   border-top: 1px solid var(--border-hairline);
@@ -349,11 +370,11 @@
 .fmem-benefit-panel {
   position: relative;
   z-index: 1;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border-hairline);
   background: var(--bg-canvas);
-  padding: 18px 16px;
-  box-shadow: 0 6px 20px rgba(28, 25, 23, 0.05);
+  padding: 16px;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.05);
 }
 
 .fmem-panel-head {
@@ -379,8 +400,8 @@
 }
 
 .fmem-status-chip {
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
+  padding: 4px 9px;
+  border-radius: var(--radius-micro);
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
@@ -388,8 +409,8 @@
 
 .fmem-status-chip--active {
   background: var(--fresh-50);
-  color: var(--fresh-700);
-  border: 1px solid var(--fresh-200);
+  color: var(--fresh-800);
+  border: 1px solid var(--fresh-100);
 }
 
 .fmem-status-chip--locked {
@@ -400,25 +421,28 @@
 
 .fmem-benefit-list {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 4px 0 14px;
   padding: 0;
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
 }
 
 .fmem-benefit-item {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-canvas);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--stone-100);
+  background: transparent;
+}
+
+.fmem-benefit-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
 }
 
 .fmem-benefit-item.is-locked {
-  background: var(--bg-subtle);
-  opacity: 0.72;
+  opacity: 0.68;
 }
 
 .fmem-benefit-ico {
@@ -426,7 +450,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--radius-btn);
   flex: none;
   margin-top: 1px;
 }
@@ -472,12 +496,7 @@
 }
 
 /* ---------- 2. Fresh Poin Page (§5.3) ---------- */
-.fpts-carousel-card {
-  border-radius: 16px;
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-canvas);
-  padding: 14px;
-  box-shadow: 0 6px 20px rgba(28, 25, 23, 0.06);
+.fpts-carousel-sec {
   margin-bottom: 16px;
 }
 
@@ -487,6 +506,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
+  color: var(--fresh-700);
 }
 
 .fpts-carousel-head h3 {
@@ -500,23 +520,31 @@
   display: flex;
   gap: 10px;
   overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 2px;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  margin: 0 -16px;
+  padding: 2px 16px 6px;
 }
 
 .fpts-promo-slide {
-  flex: 0 0 240px;
+  flex: 0 0 248px;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--fresh-100);
-  background: linear-gradient(135deg, var(--fresh-50) 0%, var(--bg-canvas) 100%);
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
   text-align: left;
-  transition: transform 150ms var(--ease-standard);
+  transition:
+    transform 150ms var(--ease-standard),
+    border-color 150ms var(--ease-standard);
+}
+
+.fpts-promo-slide:hover {
+  border-color: var(--border-strong);
 }
 
 .fpts-promo-slide:active {
@@ -525,7 +553,7 @@
 
 .fpts-promo-slide--warm {
   border-color: var(--loyalty-200);
-  background: linear-gradient(135deg, var(--loyalty-50) 0%, var(--bg-canvas) 100%);
+  background: var(--bg-canvas);
 }
 
 .fpts-promo-tag {
@@ -534,15 +562,18 @@
   gap: 4px;
   width: fit-content;
   padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--fresh-600);
-  color: #ffffff;
-  font-size: 10px;
+  border-radius: var(--radius-micro);
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-100);
+  color: var(--fresh-800);
+  font-size: 10.5px;
   font-weight: 700;
 }
 
 .fpts-promo-slide--warm .fpts-promo-tag {
-  background: var(--loyalty-700);
+  background: var(--loyalty-50);
+  border-color: var(--loyalty-200);
+  color: var(--loyalty-700);
 }
 
 .fpts-promo-slide strong {
@@ -552,7 +583,7 @@
   line-height: 1.3;
 }
 
-.fpts-promo-slide span {
+.fpts-promo-slide span:last-child {
   font-size: 11.5px;
   color: var(--text-secondary);
 }
@@ -898,6 +929,32 @@
   text-transform: uppercase;
 }
 
+.fvch-store-promos {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fvch-store-promos-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fvch-store-promos-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fvch-store-promos-head span {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
 /* ---------- 4. Account Page (Anti Double-Boxed §5.5) ---------- */
 .facc-main {
   padding-top: 0;
@@ -944,7 +1001,7 @@
 .facc-profile-card {
   position: relative;
   z-index: var(--z-overlap);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border-hairline);
   background: var(--bg-canvas);
   overflow: hidden;
@@ -1159,7 +1216,7 @@
 
 .facc-mission-banner {
   position: relative;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   border: 1px solid var(--border-hairline);
   background-image: url('/assets/banners/mission-banner-bg.webp');
@@ -1516,13 +1573,13 @@
 .fmis-dark-back {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-pill);
-  background: rgba(0, 0, 0, 0.36);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-btn);
+  background: rgba(0, 0, 0, 0.28);
+  border: 0;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: #ffffff;
 }
 
@@ -1545,7 +1602,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-gutter);
   margin: -14px 0 16px;
@@ -1555,7 +1612,7 @@
 .fmis-tab-btn {
   position: relative;
   height: 36px;
-  border-radius: 9px;
+  border-radius: 8px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -1568,7 +1625,7 @@
 }
 
 .fmis-card {
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border-hairline);
   background: var(--bg-canvas);
   padding: 16px;
@@ -1632,15 +1689,16 @@
   align-items: center;
   text-align: center;
   padding: 28px 18px;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border-hairline);
-  background: var(--bg-subtle);
+  background: var(--bg-canvas);
 }
 
 .fbrand-empty-img {
   width: 148px;
   height: 148px;
   object-fit: contain;
+  mix-blend-mode: multiply;
   margin-bottom: 12px;
 }
 
@@ -1662,26 +1720,20 @@
 /* ---------- 7. Tahap 3: Branch Lock, Checkout 6-Block, Orders Stepper & QR Card ---------- */
 .fbranch-lock-banner {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 13px;
-  margin-bottom: 12px;
-  border-radius: 12px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
   border: 1px solid var(--loyalty-200);
   background: var(--loyalty-50);
-}
-
-.fbranch-lock-top {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  flex-shrink: 0;
 }
 
 .fbranch-lock-ico {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--bg-canvas);
   border: 1px solid var(--loyalty-200);
   color: var(--loyalty-700);
@@ -1690,42 +1742,34 @@
   justify-content: center;
 }
 
-.fbranch-lock-copy strong {
-  display: block;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-primary);
+.fbranch-lock-copy {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
   line-height: 1.35;
 }
 
-.fbranch-lock-copy p {
-  margin: 2px 0 0;
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  line-height: 1.4;
+.fbranch-lock-copy strong {
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
-.fbranch-lock-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--radius-btn);
-  border: 1px solid var(--loyalty-200);
-  background: var(--bg-canvas);
+.fbranch-lock-link {
+  flex-shrink: 0;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
   color: var(--promo-600);
   font-size: 12px;
   font-weight: 700;
-  align-self: flex-start;
-  transition:
-    transform 150ms var(--ease-standard),
-    background 150ms var(--ease-standard);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.fbranch-lock-btn:active {
-  transform: scale(0.97);
+.fbranch-lock-link:hover {
+  text-decoration: underline;
 }
 
 .feature-branch-card.is-locked-other {
@@ -1963,7 +2007,7 @@
   padding: 24px 18px;
   margin: 12px 0;
   text-align: center;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--border-hairline);
   background: var(--bg-canvas);
 }
