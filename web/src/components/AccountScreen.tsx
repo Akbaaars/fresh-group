@@ -10,6 +10,7 @@ import {
   MapPin,
   QrCode,
   ReceiptText,
+  Settings,
   ShieldCheck,
   Store,
   UserRound,
@@ -26,6 +27,7 @@ interface AccountScreenProps {
   activeBranchName?: string;
   primaryAddress?: string;
   onOpenAddress: () => void;
+  onOpenSettings?: () => void;
   onOpenBranch?: () => void;
   onOpenProfile?: () => void;
   onOpenMembership?: () => void;
@@ -57,6 +59,7 @@ export default function AccountScreen({
   member,
   activeBranchName,
   onOpenAddress,
+  onOpenSettings,
   onOpenBranch,
   onOpenProfile,
   onOpenMembership,
@@ -279,10 +282,26 @@ export default function AccountScreen({
                 <MapPin size={18} strokeWidth={1.75} aria-hidden="true" />
               </span>
               <span className="facc-menu-text">
-                <strong>Alamat Pengiriman</strong>
+                <strong>Daftar Alamat</strong>
               </span>
               <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
             </button>
+
+            {onOpenSettings ? (
+              <button
+                type="button"
+                className="facc-menu-row"
+                onClick={member ? onOpenSettings : onLogin}
+              >
+                <span className="facc-menu-ico">
+                  <Settings size={18} strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <span className="facc-menu-text">
+                  <strong>Pengaturan Akun</strong>
+                </span>
+                <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            ) : null}
 
             <button type="button" className="facc-menu-row" onClick={onOpenBranch ?? onOpenShop}>
               <span className="facc-menu-ico">

@@ -5,6 +5,7 @@ import type { Branch, Product, RoutineCadence, RoutineDraft, RoutineList } from 
 import { ROUTINE_CADENCES } from '../data/seed';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { money } from '../lib/format';
+import { useCaptureFlyOrigin } from '../lib/flyToCart';
 import { quick, spring, tap } from '../lib/motion';
 import RoutineListCard from './RoutineListCard';
 import RoutineSheet from './RoutineSheet';
@@ -79,6 +80,7 @@ export default function BelanjaScreen({
   onLogin,
   onToast,
 }: BelanjaScreenProps) {
+  const captureFlyOrigin = useCaptureFlyOrigin();
   const [tab, setTab] = useState<ShopTab>(() => {
     if (!signedIn) return 'catalog';
     return query || category !== 'Semua' || entryCatalog ? 'catalog' : 'routine';
@@ -295,7 +297,10 @@ export default function BelanjaScreen({
                                 <span className="tabular">{qty}</span>
                                 <button
                                   type="button"
-                                  onClick={() => onAdd(product.id)}
+                                  onClick={(event) => {
+                                    captureFlyOrigin(product.id, event.currentTarget, product.img);
+                                    onAdd(product.id);
+                                  }}
                                   aria-label={`Tambah ${product.name}`}
                                 >
                                   <Plus size={13} aria-hidden="true" />
@@ -305,7 +310,10 @@ export default function BelanjaScreen({
                               <motion.button
                                 className="btn-add"
                                 type="button"
-                                onClick={() => onAdd(product.id)}
+                                onClick={(event) => {
+                                  captureFlyOrigin(product.id, event.currentTarget, product.img);
+                                  onAdd(product.id);
+                                }}
                                 aria-label={`Tambah ${product.name} ke keranjang`}
                                 whileTap={tap}
                                 transition={quick}

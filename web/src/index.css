@@ -48,7 +48,12 @@
   --badge-gold: #f5b80b;
 
   /* Complementary Stage & Ticker */
-  --ticker-dark: #1c1917;
+  --fresh-950: #143a10;
+  --ticker-dark: var(--fresh-950);
+  --ticker-gold: #fde68a;
+  --map-bg: #eef5ec;
+  --map-road: #ffffff;
+  --map-river: #cbe5f5;
   --stage-vip-dark: #0d3b2a;
   --stage-vip-mid: #14532d;
   --stage-sky-top: #4ba3e3;
@@ -164,6 +169,21 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+html,
+body,
+button,
+a,
+input,
+textarea,
+select,
+summary,
+label,
+[role='button'],
+[role='tab'],
+[role='switch'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
 @media (min-width: 900px) {
   html {
     scrollbar-gutter: stable;
@@ -195,6 +215,17 @@ button {
   background: none;
 }
 
+button,
+a,
+nav,
+[role='button'],
+[role='tab'],
+[role='switch'] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 a[href],
 button,
 summary,
@@ -212,13 +243,12 @@ select:disabled,
   cursor: not-allowed;
 }
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-summary:focus-visible,
-[tabindex]:focus-visible {
+:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+:focus-visible {
   outline: 2px solid var(--fresh-600);
   outline-offset: 2px;
 }
@@ -241,9 +271,15 @@ s {
   font-variant-numeric: tabular-nums;
 }
 
-:focus-visible {
-  outline: 2px solid var(--fresh-700);
-  outline-offset: 2px;
+input,
+textarea,
+.mono,
+.kasir-code,
+.kasir-barcode-code,
+.fvch-code-chip,
+.feature-ticket-code {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .app {
@@ -270,7 +306,7 @@ s {
   flex: 1;
   position: relative;
   z-index: var(--z-content);
-  padding-bottom: calc(160px + env(safe-area-inset-bottom));
+  padding-bottom: calc(176px + env(safe-area-inset-bottom));
 }
 
 /* Header */
@@ -2822,7 +2858,7 @@ s {
   z-index: 2;
   margin-top: 0;
   padding-top: 6px;
-  padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--nav-h) + 84px + env(safe-area-inset-bottom));
   background: linear-gradient(
       180deg,
       var(--fresh-600) 0px,
@@ -6259,7 +6295,7 @@ button.menu-row:hover {
   }
 
   .app-main {
-    padding-bottom: 132px;
+    padding-bottom: 148px;
   }
 
   .home-main {

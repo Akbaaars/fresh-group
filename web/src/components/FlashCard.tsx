@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Minus, Plus } from 'lucide-react';
 import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
+import { useCaptureFlyOrigin } from '../lib/flyToCart';
 import { quick, spring, tap } from '../lib/motion';
 import AnimatedNumber from './AnimatedNumber';
 
@@ -22,6 +23,7 @@ export default function FlashCard({
   onDec,
   onSelect,
 }: FlashCardProps) {
+  const captureFlyOrigin = useCaptureFlyOrigin();
   return (
     <article className="f-card">
       {onSelect ? (
@@ -93,7 +95,10 @@ export default function FlashCard({
                 </motion.span>
                 <motion.button
                   type="button"
-                  onClick={() => onAdd(product.id)}
+                  onClick={(event) => {
+                    captureFlyOrigin(product.id, event.currentTarget, product.img);
+                    onAdd(product.id);
+                  }}
                   aria-label={`Tambah ${product.name}`}
                   whileTap={tap}
                   transition={quick}
@@ -107,7 +112,10 @@ export default function FlashCard({
                 layout="position"
                 className="f-add"
                 type="button"
-                onClick={() => onAdd(product.id)}
+                onClick={(event) => {
+                  captureFlyOrigin(product.id, event.currentTarget, product.img);
+                  onAdd(product.id);
+                }}
                 aria-label={`Tambah ${product.name} ke keranjang`}
                 initial={{ opacity: 0.7, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}

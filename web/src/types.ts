@@ -16,6 +16,7 @@ export type Sheet =
   | 'favorites'
   | 'notices'
   | 'profile'
+  | 'settings'
   | 'vouchers'
   | 'points'
   | 'membership'

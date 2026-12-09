@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Heart, Lock, Minus, Plus } from 'lucide-react';
 import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
+import { useCaptureFlyOrigin } from '../lib/flyToCart';
 import { quick, spring, tap } from '../lib/motion';
 
 interface ProductCardProps {
@@ -32,6 +33,7 @@ export default function ProductCard({
   locked = false,
   onLockedClick,
 }: ProductCardProps) {
+  const captureFlyOrigin = useCaptureFlyOrigin();
   const isPromo = product.price < product.base;
   const pct = discountPercent(product);
 
@@ -147,7 +149,14 @@ export default function ProductCard({
                 </motion.span>
                 <motion.button
                   type="button"
-                  onClick={() => (locked ? onLockedClick?.(product) : onAdd(product.id))}
+                  onClick={(event) => {
+                    if (locked) {
+                      onLockedClick?.(product);
+                      return;
+                    }
+                    captureFlyOrigin(product.id, event.currentTarget, product.img);
+                    onAdd(product.id);
+                  }}
                   aria-label={`Tambah ${product.name}`}
                   whileTap={tap}
                   transition={quick}
@@ -161,7 +170,10 @@ export default function ProductCard({
                 layout="position"
                 className="btn-add"
                 type="button"
-                onClick={() => onAdd(product.id)}
+                onClick={(event) => {
+                  captureFlyOrigin(product.id, event.currentTarget, product.img);
+                  onAdd(product.id);
+                }}
                 aria-label={`Tambah ${product.name} ke keranjang`}
                 initial={{ opacity: 0.7, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}

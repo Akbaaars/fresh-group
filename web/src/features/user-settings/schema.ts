@@ -24,6 +24,7 @@ export const userProfileSchema = z.object({
     .refine((value) => value === '' || /^\d{4}-\d{2}-\d{2}$/.test(value), {
       message: 'Pilih tanggal lahir yang valid.',
     }),
+  gender: z.enum(['', 'Laki-laki', 'Perempuan']).optional().default(''),
 });
 
 export type UserProfileData = z.infer<typeof userProfileSchema>;
@@ -66,6 +67,7 @@ export function profileFromSessionMember(member: SessionMember): UserProfileData
     whatsapp: member.phoneNumber?.trim() || '',
     email: member.email?.trim() || '',
     birthDate: member.birthDate?.trim() || '',
+    gender: '',
   };
 }
 

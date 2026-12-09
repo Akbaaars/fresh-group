@@ -28,6 +28,7 @@ import { discountPercent, money } from '../lib/format';
 import { quick, smooth, spring, tap } from '../lib/motion';
 import type { SessionMember } from '../lib/session';
 import { useMemberStore } from '../state/MemberStore';
+import type { SavedAddress } from '../features/user-settings/schema';
 import type { Fulfillment, Screen } from '../types';
 import ProductCard from './ProductCard';
 import type { PromoTab } from './PromoScreen';
@@ -75,6 +76,8 @@ function getStickyOpacityStep(scrollY: number): StickyOpacityStep {
 interface HomeScreenProps {
   branch: Branch;
   fulfillment: Fulfillment;
+  shoppingMethodConfirmed?: boolean;
+  primaryAddress?: SavedAddress | null;
   products?: readonly Product[];
   loading?: boolean;
   error?: string | null;
@@ -108,6 +111,9 @@ interface HomeScreenProps {
 
 export default function HomeScreen({
   branch,
+  fulfillment,
+  shoppingMethodConfirmed = false,
+  primaryAddress = null,
   products = [],
   loading = false,
   error = null,
@@ -384,18 +390,31 @@ export default function HomeScreen({
                 type="button"
                 className="fstage-loc-btn"
                 onClick={onOpenBranch}
-                aria-label={`Ganti cabang aktif ${branch.name}, ${branchStatus.label} ${branchStatus.hoursLabel}`}
+                aria-label={`Ubah cara belanja dan lokasi, ${branch.name}, ${branchStatus.label} ${branchStatus.hoursLabel}`}
               >
                 <span className="fstage-loc-pin" aria-hidden="true">
                   <MapPin size={18} strokeWidth={1.75} />
                 </span>
                 <span className="fstage-loc-copy">
+                  <span className="fstage-loc-eyebrow">
+                    {!shoppingMethodConfirmed
+                      ? 'Belanja dari gerai:'
+                      : fulfillment === 'delivery'
+                        ? 'Pesan antar ke:'
+                        : 'Ambil di toko:'}
+                  </span>
                   <span className="fstage-loc-name">
-                    <span>{branch.name}</span>
+                    <span>
+                      {shoppingMethodConfirmed && fulfillment === 'delivery' && primaryAddress
+                        ? primaryAddress.label
+                        : branch.name}
+                    </span>
                     <ChevronDown size={15} strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                  <span className="fstage-loc-hours tabular-num">
-                    {branchStatus.friendlyStatus}
+                  <span className="fstage-loc-address">
+                    {shoppingMethodConfirmed && fulfillment === 'delivery' && primaryAddress
+                      ? `${primaryAddress.streetDetail}, ${primaryAddress.city}`
+                      : branch.address}
                   </span>
                 </span>
               </button>

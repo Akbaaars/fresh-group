@@ -18,6 +18,7 @@ import {
 import type { Branch, Product } from '../data/seed';
 import { ApiError, apiErrorMessage, fetchProductBySlug } from '../lib/api';
 import { discountPercent, money } from '../lib/format';
+import { useCaptureFlyOrigin } from '../lib/flyToCart';
 import { branchApiId, productFromApi } from '../lib/mapping';
 import { quick, tap } from '../lib/motion';
 import { BentoGrid, BentoTile } from './bento/BentoPrimitives';
@@ -63,6 +64,7 @@ export default function ProductDetailScreen({
   onOpenCart,
   onBrowseCatalog,
 }: ProductDetailScreenProps) {
+  const captureFlyOrigin = useCaptureFlyOrigin();
   const [draftQty, setDraftQty] = useState(1);
   const [remote, setRemote] = useState<RemoteEnrichment | null>(null);
   const [loading, setLoading] = useState(!product && Boolean(token && slug));
@@ -195,8 +197,9 @@ export default function ProductDetailScreen({
       ? `Tersedia di ${branch.name} (${remote.stockQty} unit)`
       : `Tersedia di ${branch.name}`;
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (triggerEl: HTMLElement | null) => {
     if (effectiveSoldOut || effectiveIsTebus) return;
+    captureFlyOrigin(activeProduct.id, triggerEl, activeProduct.img);
     onAddQty(activeProduct.id, draftQty);
     setDraftQty(1);
   };
@@ -442,7 +445,7 @@ export default function ProductDetailScreen({
                 type="button"
                 className="btn-primary pd-add-btn"
                 disabled={effectiveSoldOut}
-                onClick={handleAddToCart}
+                onClick={(event) => handleAddToCart(event.currentTarget)}
                 whileTap={tap}
                 transition={quick}
               >

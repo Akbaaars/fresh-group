@@ -1567,6 +1567,91 @@
   color: var(--text-secondary);
 }
 
+.fprof-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 28px;
+}
+
+.fprof-card {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  padding: 14px 16px 4px;
+}
+
+.fprof-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.fprof-card-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fprof-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.fprof-row:last-child {
+  border-bottom: 0;
+}
+
+.fprof-label-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fprof-subnote {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.fprof-muted {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.fprof-gender-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fprof-gender-btn {
+  height: 40px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fprof-gender-btn.is-selected {
+  border-color: var(--fresh-600);
+  background: var(--fresh-50);
+  color: var(--fresh-700);
+  font-weight: 700;
+}
+
 .fprof-split-card {
   border-radius: 14px;
   border: 1px solid var(--border-hairline);
@@ -1613,10 +1698,14 @@
 }
 
 .fprof-edit-link {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
   font-size: 12.5px;
   font-weight: 700;
   color: var(--fresh-700);
   white-space: nowrap;
+  cursor: pointer;
 }
 
 /* ---------- 6. Mission Detail Page (§5.5) ---------- */

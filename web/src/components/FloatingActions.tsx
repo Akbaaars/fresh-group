@@ -1,84 +1,102 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, ShoppingBag } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Percent, ShoppingBag } from 'lucide-react';
 import { money } from '../lib/format';
-import { quick, spring, tap } from '../lib/motion';
+import { useFlyToCart } from '../lib/flyToCart';
+import { quick, tap } from '../lib/motion';
 
 interface FloatingActionsProps {
   cartCount: number;
-  cartSubtotal?: number;
-  freeShip?: number;
-  tebusMin?: number;
-  showPromoTicker?: boolean;
+  freeShip: number;
+  tebusMin: number;
+  showPromoTicker: boolean;
   onCheckout: () => void;
-  onOpenPromo?: () => void;
+  onOpenPromo: () => void;
 }
 
 export default function FloatingActions({
   cartCount,
-  cartSubtotal = 0,
-  freeShip = 75000,
-  showPromoTicker = false,
+  freeShip,
+  tebusMin,
+  showPromoTicker,
   onCheckout,
   onOpenPromo,
 }: FloatingActionsProps) {
-  if (cartCount <= 0 && !showPromoTicker) {
-    return null;
-  }
+  const { registerCartTarget, landingPulseTick } = useFlyToCart();
+  const [bouncing, setBouncing] = useState(false);
+
+  useEffect(() => {
+    if (landingPulseTick === 0) return;
+    const rafId = window.requestAnimationFrame(() => {
+      setBouncing(true);
+    });
+    const timer = window.setTimeout(() => {
+      setBouncing(false);
+    }, 200);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+    };
+  }, [landingPulseTick]);
 
   return (
-    <div
-      className={`floating-bottom-dock${cartCount <= 0 ? ' floating-bottom-dock--ticker' : ''}`}
-      aria-live="polite"
-    >
-      <div className="floating-bottom-inner">
-        <AnimatePresence mode="wait" initial={false}>
-          {cartCount > 0 ? (
-            <motion.button
-              key="floating-cart-bar"
-              className="floating-cart-bar"
-              type="button"
-              onClick={onCheckout}
-              aria-label={`Buka keranjang, ${cartCount} barang, total ${money(cartSubtotal)}`}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={spring}
-              whileTap={tap}
-            >
-              <span className="floating-cart-left">
-                <span className="floating-cart-badge tabular-num">{cartCount}</span>
-                <span className="floating-cart-meta">
-                  <span className="tabular-num">{cartCount} barang di keranjang</span>
-                  <strong className="tabular-num">{money(cartSubtotal)}</strong>
+    <>
+      <motion.button
+        ref={registerCartTarget}
+        type="button"
+        className={`floating-cart-fab${showPromoTicker ? ' is-above-ticker' : ''}`}
+        onClick={onCheckout}
+        aria-label={
+          cartCount > 0 ? `Buka keranjang belanja, ${cartCount} barang` : 'Buka keranjang belanja'
+        }
+        animate={bouncing ? { scale: [1, 1.16, 1] } : { scale: 1 }}
+        transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+        whileTap={tap}
+      >
+        <ShoppingBag size={22} strokeWidth={1.9} aria-hidden="true" />
+        {cartCount > 0 ? (
+          <motion.span
+            key={cartCount}
+            className="floating-cart-fab-badge tabular-num"
+            initial={{ scale: 0.72 }}
+            animate={{ scale: 1 }}
+            transition={quick}
+          >
+            {cartCount > 99 ? '99+' : cartCount}
+          </motion.span>
+        ) : null}
+      </motion.button>
+
+      {showPromoTicker ? (
+        <div className="floating-bottom-dock floating-bottom-dock--ticker" aria-live="polite">
+          <div className="floating-bottom-inner">
+            <div className="sticky-promo-ticker" role="region" aria-label="Info promo gerai">
+              <div className="sticky-promo-ticker-inner">
+                <span className="sticky-promo-ticker-icon" aria-hidden="true">
+                  <Percent size={18} strokeWidth={1.9} />
                 </span>
-              </span>
-              <span className="floating-cart-cta">
-                <ShoppingBag size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Lihat Keranjang</span>
-                <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-            </motion.button>
-          ) : (
-            <motion.button
-              key="sticky-promo-ticker"
-              className="sticky-promo-ticker"
-              type="button"
-              onClick={onOpenPromo ?? onCheckout}
-              aria-label={`Gratis ongkir minimal ${money(freeShip)}, lihat promo`}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 6 }}
-              transition={quick}
-              whileTap={tap}
-            >
-              <span className="sticky-promo-ticker-text">
-                Gratis ongkir min. <span className="tabular-num">{money(freeShip)}</span>
-              </span>
-              <span className="sticky-promo-ticker-cta">Lihat</span>
-            </motion.button>
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
+                <div className="sticky-promo-ticker-copy">
+                  <strong className="sticky-promo-ticker-title">
+                    Gratis Ongkir &amp; Harga Super
+                  </strong>
+                  <span className="sticky-promo-ticker-sub tabular-num">
+                    Min. belanja {money(freeShip)} · Tebus Murah mulai {money(tebusMin)}
+                  </span>
+                </div>
+                <motion.button
+                  type="button"
+                  className="sticky-promo-ticker-cta"
+                  onClick={onOpenPromo}
+                  whileTap={tap}
+                  transition={quick}
+                >
+                  Lihat
+                </motion.button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
