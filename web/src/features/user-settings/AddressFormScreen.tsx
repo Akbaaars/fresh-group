@@ -1,10 +1,15 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Crosshair, Info, MapPin } from 'lucide-react';
+import { ArrowLeft, Info, MapPin } from 'lucide-react';
 import type { Branch } from '../../data/seed';
 import { OFFICIAL_CITIES } from '../../core/branch-logic';
 import { apiErrorMessage } from '../../lib/api';
-import { detectCurrentCoordinates, geoErrorMessage, nearestBranch } from '../../lib/geo';
+import {
+  detectCurrentCoordinates,
+  geoErrorMessage,
+  nearestBranch,
+  type Coordinates,
+} from '../../lib/geo';
 import { quick, tap } from '../../lib/motion';
 import { addressInputSchema, type AddressInput, type SavedAddress } from './schema';
 
@@ -69,8 +74,9 @@ export default function AddressFormScreen({
     mode === 'edit' ? Boolean(initialAddress?.isPrimary) : isFirstAddress,
   );
 
-  const [pinPickerOpen, setPinPickerOpen] = useState(false);
+  const [detectedCoords, setDetectedCoords] = useState<Coordinates | null>(null);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
+  const [gpsError, setGpsError] = useState<string | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
 
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -131,26 +137,30 @@ export default function AddressFormScreen({
   const handleDetectPin = () => {
     setGpsLoading(true);
     setGpsStatus(null);
+    setGpsError(null);
     detectCurrentCoordinates()
       .then((coords) => {
+        setDetectedCoords(coords);
         if (branches.length > 0) {
           const nearest = nearestBranch(branches, coords);
           setCity(nearest.branch.city);
-          setGpsStatus(`Titik lokasi disesuaikan ke area ${nearest.branch.city}.`);
+          setGpsStatus(
+            `Area disesuaikan ke ${nearest.branch.city} (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`,
+          );
         } else {
-          setGpsStatus('Titik lokasi terdeteksi.');
+          setGpsStatus(`Koordinat terdeteksi (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`);
         }
       })
       .catch((error: unknown) => {
         if (error instanceof Error && error.message === 'UNSUPPORTED') {
-          setGpsStatus('Perangkat belum mendukung deteksi lokasi otomatis.');
+          setGpsError('Perangkat belum mendukung deteksi GPS. Pilih kota secara manual di bawah.');
           return;
         }
         const code =
           typeof error === 'object' && error !== null && 'code' in error
             ? Number((error as { code?: unknown }).code)
             : 2;
-        setGpsStatus(geoErrorMessage(code));
+        setGpsError(geoErrorMessage(code));
       })
       .finally(() => {
         setGpsLoading(false);
@@ -225,81 +235,78 @@ export default function AddressFormScreen({
               </p>
             </div>
 
-            <section className="af-pin-card" aria-label="Titik lokasi alamat">
-              <div className="af-pin-top">
-                <div className="af-pin-preview" aria-hidden="true">
-                  <svg viewBox="0 0 112 76" className="af-pin-svg">
-                    <rect x="0" y="0" width="112" height="76" className="cb-map-land" />
-                    <path d="M 0 58 Q 48 44, 112 52" className="cb-map-river" />
-                    <path d="M 10 14 L 106 24" className="cb-map-road" />
-                    <path d="M 32 76 L 58 2" className="cb-map-road" />
-                    <circle cx="56" cy="36" r="13" className="cb-map-pin-ring" />
-                    <circle cx="56" cy="36" r="7" className="cb-map-pin-circle is-selected" />
-                    <circle cx="56" cy="36" r="2.5" className="cb-map-pin-core" />
-                  </svg>
-                </div>
-                <div className="af-pin-copy">
-                  <span className="af-pin-eyebrow">Alamat lengkap (berdasarkan titik lokasi)</span>
-                  <strong>{city || 'Jambi'}</strong>
-                  <p>{resolvedAreaText}</p>
-                </div>
-              </div>
-
-              {pinPickerOpen ? (
-                <div className="af-pin-picker">
-                  <button
-                    type="button"
-                    className="af-pin-gps-btn"
-                    disabled={gpsLoading}
-                    onClick={handleDetectPin}
-                  >
-                    <Crosshair size={15} strokeWidth={1.75} aria-hidden="true" />
-                    <span>{gpsLoading ? 'Mendeteksi lokasi…' : 'Gunakan titik lokasi GPS'}</span>
-                  </button>
-                  <div className="af-pin-cities" role="group" aria-label="Pilih area gerai Fresh">
-                    {OFFICIAL_CITIES.map((officialCity) => (
-                      <button
-                        key={officialCity}
-                        type="button"
-                        className={`cb-city-chip${city === officialCity ? ' is-active' : ''}`}
-                        onClick={() => {
-                          setCity(officialCity);
-                          setGpsStatus(null);
-                        }}
-                      >
-                        {officialCity}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="af-pin-custom">
-                    <MapPin size={14} strokeWidth={1.75} aria-hidden="true" />
-                    <input
-                      type="text"
-                      value={city}
-                      maxLength={60}
-                      onChange={(event) => setCity(event.target.value)}
-                      placeholder="Atau ketik nama kota atau kecamatan"
-                      aria-label="Kota atau kecamatan"
-                    />
-                  </div>
-                  {gpsStatus ? (
-                    <p className="af-pin-status" role="status">
+            <section className="af-gps-card" aria-label="Deteksi lokasi GPS">
+              <div className="af-gps-row">
+                <span className="af-gps-ico" aria-hidden="true">
+                  <MapPin size={18} strokeWidth={1.75} />
+                </span>
+                <div className="af-gps-copy">
+                  <strong className="tabular-num">
+                    {detectedCoords
+                      ? `${city} (${detectedCoords.lat.toFixed(4)}, ${detectedCoords.lng.toFixed(4)})`
+                      : 'Gunakan lokasi perangkat saat ini'}
+                  </strong>
+                  {gpsError ? (
+                    <span className="af-gps-status is-error" role="status">
+                      {gpsError}
+                    </span>
+                  ) : gpsStatus ? (
+                    <span className="af-gps-status is-ok tabular-num" role="status">
                       {gpsStatus}
-                    </p>
-                  ) : null}
+                    </span>
+                  ) : (
+                    <span className="af-gps-sub">{resolvedAreaText}</span>
+                  )}
                 </div>
-              ) : null}
-
-              <div className="af-pin-foot">
                 <button
                   type="button"
-                  className="af-pin-toggle-btn"
-                  onClick={() => setPinPickerOpen((open) => !open)}
+                  className="af-gps-btn"
+                  disabled={gpsLoading || busy}
+                  onClick={handleDetectPin}
                 >
-                  {pinPickerOpen ? 'Tutup Pemilih Lokasi' : 'Ubah Titik Lokasi'}
+                  {gpsLoading ? 'Mendeteksi...' : 'Deteksi GPS'}
                 </button>
               </div>
             </section>
+
+            <div className="af-field">
+              <div className="af-field-head">
+                <label htmlFor="af-city">Kota atau area pengantaran*</label>
+              </div>
+              <div className="af-area-chips" role="group" aria-label="Pilih area gerai Fresh">
+                {OFFICIAL_CITIES.map((officialCity) => (
+                  <button
+                    key={officialCity}
+                    type="button"
+                    className={`cb-city-chip${city === officialCity ? ' is-active' : ''}`}
+                    disabled={busy}
+                    onClick={() => {
+                      setCity(officialCity);
+                      setGpsError(null);
+                    }}
+                  >
+                    {officialCity}
+                  </button>
+                ))}
+              </div>
+              <input
+                id="af-city"
+                type="text"
+                maxLength={60}
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                onBlur={() => setTouched((prev) => ({ ...prev, city: true }))}
+                placeholder="Atau ketik nama kota atau kecamatan"
+                className={`af-input${showErr('city') ? ' is-invalid' : ''}`}
+                aria-invalid={Boolean(showErr('city'))}
+                disabled={busy}
+              />
+              {showErr('city') ? (
+                <p className="af-err" role="alert">
+                  {showErr('city')}
+                </p>
+              ) : null}
+            </div>
 
             {serverError ? (
               <p className="form-error" role="alert">
@@ -450,7 +457,7 @@ export default function AddressFormScreen({
               whileTap={isFormValid && !busy ? tap : undefined}
               transition={quick}
             >
-              {busy ? 'Menyimpan…' : 'Simpan'}
+              {busy ? 'Menyimpan...' : 'Simpan Alamat'}
             </motion.button>
           </div>
         </footer>

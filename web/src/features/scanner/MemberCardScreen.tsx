@@ -141,18 +141,15 @@ export default function MemberCardScreen({ onToast, onClose }: MemberCardScreenP
   }, [copied]);
 
   const handleToggleBrightness = () => {
-    const next = !highBrightness;
-    setHighBrightness(next);
-    onToast(next ? 'Mode layar cerah kasir diaktifkan.' : 'Mode layar cerah kasir dimatikan.');
+    setHighBrightness((current) => !current);
   };
 
   const handleToggleGuard = () => {
-    const next = !pointGuard;
-    setPointGuard(next);
-    writePointGuard(next);
-    onToast(
-      next ? 'Pengaman redeem poin kasir diaktifkan.' : 'Pengaman redeem poin kasir dinonaktifkan.',
-    );
+    setPointGuard((current) => {
+      const next = !current;
+      writePointGuard(next);
+      return next;
+    });
   };
 
   return (

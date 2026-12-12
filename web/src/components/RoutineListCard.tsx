@@ -8,15 +8,10 @@ interface RoutineListCardProps {
   list: RoutineList;
   products: readonly Product[];
   onAddMany: (items: Array<{ id: string; qty: number }>) => void;
-  onToast: (message: string) => void;
+  onToast?: (message: string) => void;
 }
 
-export default function RoutineListCard({
-  list,
-  products,
-  onAddMany,
-  onToast,
-}: RoutineListCardProps) {
+export default function RoutineListCard({ list, products, onAddMany }: RoutineListCardProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Record<string, boolean>>(() =>
     list.items.reduce<Record<string, boolean>>((state, item) => {
@@ -87,7 +82,6 @@ export default function RoutineListCard({
   const addAll = () => {
     if (entries.length === 0) return;
     onAddMany(entries.map((entry) => ({ id: entry.product.id, qty: entry.qty })));
-    onToast(`${list.name}: ${totalQty} item ditambahkan.`);
   };
 
   const addSelected = () => {
@@ -98,7 +92,6 @@ export default function RoutineListCard({
         qty: quantities[entry.productId] ?? entry.qty,
       })),
     );
-    onToast(`${list.name}: ${selectedQty} item ditambahkan.`);
     setOpen(false);
   };
 

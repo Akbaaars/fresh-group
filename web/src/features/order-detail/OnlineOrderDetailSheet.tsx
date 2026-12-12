@@ -220,7 +220,6 @@ export default function OnlineOrderDetailSheet({
       onToast(msg);
     } else {
       setReorderNotice(null);
-      onToast(`${itemsToAdd.length} jenis barang dimasukkan kembali ke keranjang.`);
     }
   };
 

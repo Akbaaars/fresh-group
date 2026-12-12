@@ -16501,63 +16501,6 @@ body:has(.checkout-bar) .fresh-toaster {
 }
 
 /* ====================================================================
-   7. PETA GERAI TERDEKAT (NearbyStoresScreen.tsx) & INPUT KOTA (AddressFormScreen.tsx)
-   ==================================================================== */
-.nst-map-stage,
-.nst-screen .nst-map-stage,
-.cb-screen.nst-screen .nst-map-stage {
-  position: relative;
-  height: 280px;
-  min-height: 260px;
-  max-height: 300px;
-  width: 100%;
-  overflow: hidden;
-  background: var(--map-surface);
-  border-bottom: 1px solid var(--border-hairline);
-  flex: none;
-}
-
-.nst-map-stage .cb-map-svg,
-.cb-screen.nst-screen .nst-map-stage .cb-map-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.af-pin-custom,
-.af-screen .af-pin-custom,
-.af-pin-picker .af-pin-custom {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--bg-canvas);
-}
-
-.af-pin-custom svg,
-.af-screen .af-pin-custom svg {
-  flex: none;
-  color: var(--fresh-700);
-}
-
-.af-pin-custom input,
-.af-screen .af-pin-custom input,
-.af-pin-picker .af-pin-custom input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: 13.5px;
-  color: var(--text-primary);
-  height: 100%;
-  padding: 0;
-}
-
-/* ====================================================================
    8. DETAIL PRODUK (.pd-disc-badge) & CHECKOUT TAHAP 2 & TAHAP 4
    ==================================================================== */
 .pd-disc-badge,
@@ -21805,4 +21748,315 @@ textarea:focus-visible {
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
+}
+
+/* ====================================================================
+   18. PEMILIHAN GERAI & ALAMAT TANPA PETA PALSU (CaraBelanja, Gerai Terdekat, Form Alamat)
+   ==================================================================== */
+
+.cb-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.cb-list-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cb-open-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cb-branch-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 2px;
+}
+
+.cb-maps-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fresh-700);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cb-maps-link:hover {
+  color: var(--fresh-900);
+  text-decoration: underline;
+}
+
+.nst-panel.nst-panel-flat {
+  margin-top: 0;
+  border-radius: 0;
+  background: var(--bg-subtle);
+  padding: 14px 16px calc(28px + env(safe-area-inset-bottom));
+}
+
+.nst-facilities {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.nst-pick-btn.is-active {
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-600);
+  color: var(--fresh-700);
+}
+
+.nst-pick-btn.is-active:hover {
+  background: var(--fresh-100);
+}
+
+.af-gps-card {
+  background: var(--fresh-50);
+  border: 1px solid #d4e9ce;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.af-gps-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.af-gps-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--bg-canvas);
+  border: 1px solid #d4e9ce;
+  color: var(--fresh-600);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.af-gps-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.af-gps-copy strong {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.af-gps-sub {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+.af-gps-status {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.38;
+}
+
+.af-gps-status.is-ok {
+  color: var(--fresh-700);
+}
+
+.af-gps-status.is-error {
+  color: var(--promo-600);
+}
+
+.af-gps-btn {
+  flex: none;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--fresh-600);
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-standard),
+    border-color 140ms var(--ease-standard);
+}
+
+.af-gps-btn:hover:not(:disabled) {
+  background: var(--fresh-100);
+}
+
+.af-gps-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.af-area-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+/* ====================================================================
+   19. TOAST GLOBAL PIL RAMPING MELAYANG DI ATAS (Hapus Balok Hitam Bawah)
+   ==================================================================== */
+
+@keyframes fresh-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fresh-toaster,
+[data-sonner-toaster].fresh-toaster,
+body:has(.checkout-bar) .fresh-toaster,
+body:has(.checkout-bar) [data-sonner-toaster].fresh-toaster,
+.toast,
+.app:has(.checkout-bar) .toast {
+  position: fixed !important;
+  top: calc(12px + env(safe-area-inset-top)) !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 90 !important;
+  width: max-content !important;
+  max-width: calc(100vw - 32px) !important;
+  --width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+  pointer-events: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+}
+
+.fresh-toast,
+[data-sonner-toast].fresh-toast {
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  width: max-content !important;
+  max-width: calc(100vw - 32px) !important;
+  margin: 0 !important;
+  padding: 8px 14px !important;
+  border-radius: 9999px !important;
+  background: var(--bg-canvas, #ffffff) !important;
+  color: var(--text-primary, #1c1917) !important;
+  border: 1px solid var(--border-hairline, #e7e5e4) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  box-shadow: 0 6px 20px rgba(28, 25, 23, 0.12) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  pointer-events: none !important;
+  transform: translateY(0) !important;
+  animation: fresh-toast-in 160ms ease-out both;
+}
+
+[data-sonner-toast][data-removed='true'].fresh-toast {
+  opacity: 0 !important;
+  transform: translateY(-6px) !important;
+  transition:
+    opacity 140ms ease-out,
+    transform 140ms ease-out !important;
+}
+
+.fresh-toast.fresh-toast-error,
+[data-sonner-toast].fresh-toast.fresh-toast-error,
+[data-sonner-toast][data-type='error'].fresh-toast,
+[data-sonner-toast][data-type='warning'].fresh-toast {
+  background: #fef2f2 !important;
+  color: #991b1b !important;
+  border: 1px solid #fecdd3 !important;
+}
+
+.fresh-toast-icon,
+[data-sonner-toast].fresh-toast [data-icon] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: none !important;
+  width: 15px !important;
+  height: 15px !important;
+  margin: 0 !important;
+}
+
+.fresh-toast-ico.is-success {
+  color: var(--fresh-600, #2e7d1e);
+}
+
+.fresh-toast-ico.is-error {
+  color: var(--promo-600, #d7192d);
+}
+
+.fresh-toast-title,
+[data-sonner-toast].fresh-toast [data-title],
+[data-sonner-toast].fresh-toast [data-content] {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  color: inherit !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+}
+
+@media (min-width: 1024px) {
+  .fresh-toaster,
+  [data-sonner-toaster].fresh-toaster,
+  body:has(.checkout-bar) .fresh-toaster,
+  body:has(.checkout-bar) [data-sonner-toaster].fresh-toaster {
+    top: calc(12px + env(safe-area-inset-top)) !important;
+    bottom: auto !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh-toast,
+  [data-sonner-toast].fresh-toast {
+    animation: none !important;
+  }
+
+  [data-sonner-toast][data-removed='true'].fresh-toast {
+    transform: none !important;
+    transition: opacity 120ms ease !important;
+  }
 }

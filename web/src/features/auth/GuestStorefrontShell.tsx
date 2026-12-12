@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
+import { showToast } from '../../lib/toast';
 import AccountScreen from '../../components/AccountScreen';
 import AppHeader from '../../components/AppHeader';
 import BelanjaScreen from '../../components/BelanjaScreen';
@@ -142,12 +142,8 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
   const products = catalogState?.branchId === activeBranchId ? catalogState.products : [];
   const availability = catalogState?.branchId === activeBranchId ? catalogState.availability : {};
 
-  const showToast = (msg: string) => {
-    toast(msg, { duration: 2400 });
-  };
-
   const promptLogin = (reason: string) => {
-    toast(reason, { duration: 2400 });
+    showToast(reason);
     onRequestAuth();
   };
 
@@ -377,7 +373,6 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
                 onSelectBranch={(picked) => {
                   setBranchId(picked.id);
                   setOverlay(null);
-                  toast(`Gerai aktif diubah ke ${picked.name}.`, { duration: 2200 });
                 }}
                 onClose={() => setOverlay(null)}
               />

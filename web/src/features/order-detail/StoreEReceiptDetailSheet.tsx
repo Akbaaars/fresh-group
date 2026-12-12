@@ -177,7 +177,6 @@ export default function StoreEReceiptDetailSheet({
       return;
     }
     onReorderItems(itemsToAdd);
-    onToast(`${itemsToAdd.length} jenis barang dari struk dimasukkan ke keranjang.`);
   };
 
   return (

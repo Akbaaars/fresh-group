@@ -227,7 +227,6 @@ export default function ProductScannerSheet({
         advanced: [{ torch: nextTorch } as MediaTrackConstraintSet],
       });
       setTorchOn(nextTorch);
-      onToast(nextTorch ? 'Lampu flash dinyalakan.' : 'Lampu flash dimatikan.');
     } catch {
       onToast('Lampu flash tidak didukung pada perangkat atau peramban ini.');
     }

@@ -52,7 +52,6 @@ export default function FavoriteSheet({
       return;
     }
     onAddMany(availableSavedProducts.map((item) => ({ id: item.id, qty: 1 })));
-    onToast(`${availableSavedProducts.length} produk disimpan ditambahkan ke keranjang.`);
   };
 
   return (

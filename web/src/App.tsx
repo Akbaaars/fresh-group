@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { Toaster, toast } from 'sonner';
+import { AlertCircle, Check } from 'lucide-react';
+import { Toaster } from 'sonner';
 import AppHeader from './components/AppHeader';
 import AuthGuard from './components/AuthGuard';
 import BottomNav from './components/BottomNav';
@@ -16,6 +17,7 @@ import {
 } from './core/branch-logic';
 import type { Branch, Product, RoutineList } from './data/seed';
 import { LOGO_IMAGE } from './data/seed';
+import { showErrorToast, showSuccessToast, showToast } from './lib/toast';
 import type { ApiOrder, ApiTebusMurahItem, CreateOrderResult } from './lib/api';
 import {
   ApiError,
@@ -384,9 +386,6 @@ function CustomerApp({
     }
   }, [selectedBranch]);
 
-  const showToast = (text: string) => {
-    toast(text, { duration: 2800 });
-  };
   const primaryAddress = useMemo(() => primaryAddressOf(addresses), [addresses]);
   const activeVoucherCount = useMemo(
     () => walletVouchers.filter((voucher) => voucher.status === 'active').length,
@@ -627,7 +626,7 @@ function CustomerApp({
     enabled: role === 'customer',
     branchId: selectedBranch ? activeBranchApiId : null,
     onServerBranch: handleServerCartBranch,
-    onSaveFailed: showToast,
+    onSaveFailed: showErrorToast,
     onExpired: () => onLogout('expired'),
   });
 
@@ -726,14 +725,10 @@ function CustomerApp({
             }
           }
           if (availableQueued.length < queued.length) {
-            toast('Sebagian produk ditambahkan. Beberapa stok habis di gerai terpilih.', {
-              duration: 2800,
-            });
-          } else {
-            toast('Produk ditambahkan ke keranjang.', { duration: 2400 });
+            showErrorToast('Sebagian produk ditambahkan. Beberapa stok habis di gerai terpilih.');
           }
         } else {
-          toast('Stok produk tersebut sedang habis di gerai yang dipilih.', { duration: 2800 });
+          showErrorToast('Stok produk tersebut sedang habis di gerai yang dipilih.');
         }
       }
     });
@@ -763,20 +758,12 @@ function CustomerApp({
 
   const toggleSavedProduct = useCallback(
     (product: Product) => {
-      let added = false;
       setSavedProductIds((current) => {
         const exists = current.includes(product.id);
-        added = !exists;
         const next = exists ? current.filter((id) => id !== product.id) : [product.id, ...current];
         saveSavedProductIds(accountStorageKey, next);
         return next;
       });
-      toast(
-        added
-          ? `${product.name} disimpan ke Produk Favorit.`
-          : `${product.name} dihapus dari Produk Favorit.`,
-        { duration: 2200 },
-      );
     },
     [accountStorageKey],
   );
@@ -818,7 +805,6 @@ function CustomerApp({
       saveReadNotificationIds(accountStorageKey, merged);
       return merged;
     });
-    toast('Semua notifikasi ditandai sudah dibaca.', { duration: 2200 });
   }, [accountStorageKey, liveNotifications]);
 
   const cartCount = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
@@ -845,7 +831,6 @@ function CustomerApp({
     if (isFirstOfProduct && screen !== 'checkout') {
       launchFly(id, matched?.img);
     }
-    if (!cart[id]) showToast('Produk ditambahkan ke keranjang.');
     setUncheckedIds((current) => {
       if (!current[id]) return current;
       const next = { ...current };
@@ -936,7 +921,6 @@ function CustomerApp({
       delete next[id];
       return next;
     });
-    showToast('Produk dihapus dari keranjang.');
   };
 
   const addRoutineList = (list: RoutineList) => {
@@ -1004,7 +988,6 @@ function CustomerApp({
       ...current,
       [id]: Math.min(99, (current[id] ?? 0) + qty),
     }));
-    showToast(`${qty} item ditambahkan ke keranjang.`);
   };
 
   const activeProductMatch = useMemo(
@@ -1349,8 +1332,7 @@ function CustomerApp({
     setPendingBranchSwitch(null);
     setSheet(null);
     triggerStorefrontRefresh();
-    const modeLabel = nextFulfillment === 'delivery' ? 'Pesan Antar' : 'Ambil di Toko';
-    showToast(toastMsg ?? `Belanja dari ${next.name} · ${modeLabel}`);
+    if (toastMsg) showToast(toastMsg);
   };
 
   const confirmCaraBelanja = (next: Branch, nextFulfillment: Fulfillment, toastMsg?: string) => {
@@ -1386,11 +1368,7 @@ function CustomerApp({
     if (!address.isPrimary) {
       void handleSetPrimaryAddress(address.id, true);
     }
-    confirmCaraBelanja(
-      targetBranch,
-      'delivery',
-      `Pesan antar ke ${address.label} · ${targetBranch.name}`,
-    );
+    confirmCaraBelanja(targetBranch, 'delivery');
   };
 
   const confirmPendingBranchSwitch = () => {
@@ -2226,6 +2204,7 @@ export default function App() {
     if (reason === 'manual') {
       setRedirectAfterLogin(HOME_PATH);
       setNotice(null);
+      showSuccessToast('Keluar dari akun.');
     } else {
       setNotice('Sesi Anda berakhir. Masuk kembali untuk melanjutkan.');
     }
@@ -2288,9 +2267,49 @@ export default function App() {
         </AuthGuard>
       )}
       <Toaster
-        position="bottom-center"
+        position="top-center"
+        visibleToasts={1}
+        gap={0}
+        offset={12}
+        mobileOffset={12}
         className="fresh-toaster"
-        toastOptions={{ className: 'fresh-toast' }}
+        icons={{
+          success: (
+            <Check
+              size={15}
+              strokeWidth={2.2}
+              className="fresh-toast-ico is-success"
+              aria-hidden="true"
+            />
+          ),
+          error: (
+            <AlertCircle
+              size={15}
+              strokeWidth={2}
+              className="fresh-toast-ico is-error"
+              aria-hidden="true"
+            />
+          ),
+          warning: (
+            <AlertCircle
+              size={15}
+              strokeWidth={2}
+              className="fresh-toast-ico is-error"
+              aria-hidden="true"
+            />
+          ),
+        }}
+        toastOptions={{
+          unstyled: true,
+          classNames: {
+            toast: 'fresh-toast',
+            success: 'fresh-toast-success',
+            error: 'fresh-toast-error',
+            warning: 'fresh-toast-error',
+            title: 'fresh-toast-title',
+            icon: 'fresh-toast-icon',
+          },
+        }}
       />
     </MotionConfig>
   );
