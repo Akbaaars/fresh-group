@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
@@ -96,6 +96,151 @@ const HOME_PROMO_BANNERS: readonly HomeBannerSlide[] = [
   },
 ];
 
+interface FolderTabCurveOverlayProps {
+  containerRef: RefObject<HTMLDivElement | null>;
+  activeButtonRef: RefObject<HTMLButtonElement | null>;
+  activeKey: string;
+  variant: HomeStageId | 'sticky';
+}
+
+interface MeasuredTabBounds {
+  w: number;
+  h: number;
+  x1: number;
+  x2: number;
+}
+
+function FolderTabCurveOverlay({
+  containerRef,
+  activeButtonRef,
+  activeKey,
+  variant,
+}: FolderTabCurveOverlayProps) {
+  const [bounds, setBounds] = useState<MeasuredTabBounds | null>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const activeBtn = activeButtonRef.current;
+    if (!container || !activeBtn) return;
+
+    const measure = () => {
+      const cRect = container.getBoundingClientRect();
+      const bRect = activeBtn.getBoundingClientRect();
+      const w = Math.round(cRect.width * 10) / 10;
+      const h = Math.round(cRect.height * 10) / 10;
+      if (w <= 0 || h <= 0) return;
+      const x1 = Math.max(0, Math.round((bRect.left - cRect.left) * 10) / 10);
+      const x2 = Math.min(w, Math.round((bRect.right - cRect.left) * 10) / 10);
+      setBounds((prev) =>
+        prev && prev.w === w && prev.h === h && prev.x1 === x1 && prev.x2 === x2
+          ? prev
+          : { w, h, x1, x2 },
+      );
+    };
+
+    const rafId = window.requestAnimationFrame(measure);
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            measure();
+          })
+        : null;
+
+    observer?.observe(container);
+    observer?.observe(activeBtn);
+    window.addEventListener('resize', measure, { passive: true });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [containerRef, activeButtonRef, activeKey]);
+
+  if (!bounds) return null;
+
+  const { w, h, x1, x2 } = bounds;
+  const yBottom = h - 0.75;
+  const yTop = 1;
+  const rt = Math.min(12, Math.max(0, (x2 - x1) / 2));
+  const rbL = Math.min(9, Math.max(0, x1));
+  const rbR = Math.min(9, Math.max(0, w - x2));
+
+  const strokePath = [
+    `M 0 ${yBottom}`,
+    `L ${x1 - rbL} ${yBottom}`,
+    `Q ${x1} ${yBottom} ${x1} ${yBottom - rbL}`,
+    `L ${x1} ${yTop + rt}`,
+    `Q ${x1} ${yTop} ${x1 + rt} ${yTop}`,
+    `L ${x2 - rt} ${yTop}`,
+    `Q ${x2} ${yTop} ${x2} ${yTop + rt}`,
+    `L ${x2} ${yBottom - rbR}`,
+    `Q ${x2} ${yBottom} ${x2 + rbR} ${yBottom}`,
+    `L ${w} ${yBottom}`,
+  ].join(' ');
+
+  const fillPath = [
+    `M ${x1 - rbL} ${h}`,
+    `L ${x1 - rbL} ${yBottom}`,
+    `Q ${x1} ${yBottom} ${x1} ${yBottom - rbL}`,
+    `L ${x1} ${yTop + rt}`,
+    `Q ${x1} ${yTop} ${x1 + rt} ${yTop}`,
+    `L ${x2 - rt} ${yTop}`,
+    `Q ${x2} ${yTop} ${x2} ${yTop + rt}`,
+    `L ${x2} ${yBottom - rbR}`,
+    `Q ${x2} ${yBottom} ${x2 + rbR} ${yBottom}`,
+    `L ${x2 + rbR} ${h}`,
+    'Z',
+  ].join(' ');
+
+  const isDarkStage = variant === 'harga-super' || variant === 'brand-pilihan';
+  const isLightSkyStage = variant === 'segar-hari-ini';
+  const strokeColor = isDarkStage
+    ? 'rgba(255, 255, 255, 0.78)'
+    : isLightSkyStage
+      ? 'rgba(255, 255, 255, 0.92)'
+      : 'var(--border-strong)';
+  const gradId = `fstage-tab-fill-${variant}`;
+
+  return (
+    <svg aria-hidden="true" className="fstage-tab-curve-svg" viewBox={`0 0 ${w} ${h}`}>
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          {isDarkStage ? (
+            <>
+              <stop offset="0%" stopColor="var(--bg-canvas)" stopOpacity="0.22" />
+              <stop offset="75%" stopColor="var(--bg-canvas)" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="var(--bg-canvas)" stopOpacity="0" />
+            </>
+          ) : isLightSkyStage ? (
+            <>
+              <stop offset="0%" stopColor="var(--bg-canvas)" stopOpacity="0.65" />
+              <stop offset="80%" stopColor="var(--bg-canvas)" stopOpacity="0.46" />
+              <stop offset="100%" stopColor="var(--bg-canvas)" stopOpacity="0.26" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="var(--fresh-50)" stopOpacity="0.92" />
+              <stop offset="72%" stopColor="var(--bg-canvas)" stopOpacity="0.96" />
+              <stop offset="100%" stopColor="var(--bg-canvas)" stopOpacity="1" />
+            </>
+          )}
+        </linearGradient>
+      </defs>
+      <path d={fillPath} fill={`url(#${gradId})`} stroke="none" />
+      <path
+        d={strokePath}
+        fill="none"
+        stroke={strokeColor}
+        strokeWidth={1.25}
+        strokeLinecap="square"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
 interface HomeScreenProps {
   branch: Branch;
   fulfillment: Fulfillment;
@@ -185,8 +330,10 @@ export default function HomeScreen({
   const mainRef = useRef<HTMLElement | null>(null);
   const searchRowRef = useRef<HTMLDivElement | null>(null);
   const tabsRowRef = useRef<HTMLDivElement | null>(null);
+  const activeStageBtnRef = useRef<HTMLButtonElement | null>(null);
   const stickySearchWrapRef = useRef<HTMLDivElement | null>(null);
   const stickyTabsWrapRef = useRef<HTMLDivElement | null>(null);
+  const activeStickyBtnRef = useRef<HTMLButtonElement | null>(null);
   const bannerTrackRef = useRef<HTMLDivElement | null>(null);
   const bannerAutoStopRef = useRef(false);
 
@@ -477,14 +624,14 @@ export default function HomeScreen({
         ) : prefersReducedMotion ? (
           <span className="fstage-search-placeholder">{activePlaceholder}</span>
         ) : (
-          <AnimatePresence initial={false}>
+          <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={activePlaceholder}
               className="fstage-search-placeholder"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.5, ease: [0.2, 0, 0, 1] }}
+              initial={{ opacity: 0, y: '100%' }}
+              animate={{ opacity: 1, y: '0%' }}
+              exit={{ opacity: 0, y: '-100%' }}
+              transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
             >
               {activePlaceholder}
             </motion.span>
@@ -537,6 +684,12 @@ export default function HomeScreen({
             aria-hidden={!stickyTabsActive}
             inert={!stickyTabsActive}
           >
+            <FolderTabCurveOverlay
+              containerRef={stickyTabsWrapRef}
+              activeButtonRef={activeStickyBtnRef}
+              activeKey={activeStage}
+              variant="sticky"
+            />
             <div className="fstage-sticky-folder-grid">
               {HOME_STAGE_ORDER.map((stageId) => {
                 const stageItem = HOME_STAGE_THEMES[stageId];
@@ -544,6 +697,7 @@ export default function HomeScreen({
                 return (
                   <button
                     key={`sticky-${stageId}`}
+                    ref={isActive ? activeStickyBtnRef : undefined}
                     type="button"
                     role="tab"
                     aria-selected={isActive}
@@ -819,20 +973,29 @@ export default function HomeScreen({
               </button>
             </div>
           </section>
+        </div>
 
-          {/* 4 Folder Sub-Tab Bergaris Tipis 1px Terbuka di Bawah */}
-          <div
-            ref={tabsRowRef}
-            className={`fstage-folder-tabs fstage-folder-tabs--${activeStage}`}
-            role="tablist"
-            aria-label="Tema promo beranda"
-          >
+        {/* 4 Folder Sub-Tab Tipis 1.25px, Simetris & Penuh Ujung-ke-Ujung */}
+        <div
+          ref={tabsRowRef}
+          className={`fstage-tabs fstage-folder-tabs fstage-folder-tabs--${activeStage}`}
+          role="tablist"
+          aria-label="Tema promo beranda"
+        >
+          <FolderTabCurveOverlay
+            containerRef={tabsRowRef}
+            activeButtonRef={activeStageBtnRef}
+            activeKey={activeStage}
+            variant={activeStage}
+          />
+          <div className="fstage-folder-tabs-grid">
             {HOME_STAGE_ORDER.map((stageId) => {
               const stageItem = HOME_STAGE_THEMES[stageId];
               const isActive = activeStage === stageId;
               return (
                 <button
                   key={stageId}
+                  ref={isActive ? activeStageBtnRef : undefined}
                   type="button"
                   role="tab"
                   aria-selected={isActive}

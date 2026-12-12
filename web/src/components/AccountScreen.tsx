@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Check,
+  ArrowRight,
   ChevronDown,
   ChevronRight,
   CircleHelp,
   FileText,
-  Gift,
   ListChecks,
   MapPin,
   ReceiptText,
@@ -14,7 +13,7 @@ import {
   ShieldCheck,
   Store,
 } from 'lucide-react';
-import { quick, smooth, tap } from '../lib/motion';
+import { smooth } from '../lib/motion';
 import { type SessionMember } from '../lib/session';
 import { useMemberStore } from '../state/MemberStore';
 import type { Screen } from '../types';
@@ -93,6 +92,7 @@ export default function AccountScreen({
 
   const rawPhone = store.user.phone.trim();
   const phoneDisplay = rawPhone && rawPhone !== '-' && rawPhone !== '.' ? rawPhone : '';
+  const profileSubtitle = phoneDisplay || store.user.memberCode;
   const rawJoined = store.user.joinedAt.trim();
   const joinedLabel =
     rawJoined && rawJoined !== '-' && rawJoined !== '.'
@@ -100,8 +100,8 @@ export default function AccountScreen({
       : `${store.user.xp.toLocaleString('id-ID')} XP`;
   const stampTarget = store.missions.totalStamps;
   const stampCount = member ? store.missions.completedStamps : 0;
+  const remainingStamps = Math.max(0, stampTarget - stampCount);
   const canClaimMission = member && stampCount >= stampTarget && !store.missions.rewardClaimed;
-  const stampSlots = Array.from({ length: stampTarget }, (_, index) => index + 1);
 
   const toggleInfo = (key: Exclude<InfoPanelKey, null>) => {
     setOpenInfo((current) => (current === key ? null : key));
@@ -131,15 +131,13 @@ export default function AccountScreen({
         </div>
       </header>
 
-      {/* Ekor latar gradasi hijau 280px memudar ke #FAFAF9 tanpa double-box */}
+      {/* Ekor latar gradasi hijau mulus 220px tanpa garis vertikal */}
       <section className="facc-stage" aria-label="Profil member dan ringkasan loyalitas">
-        <div className="facc-stage-tail" aria-hidden="true">
-          <div className="floy-hero-texture stage-wave-texture" />
-        </div>
+        <div className="facc-stage-tail" aria-hidden="true" />
 
         <div className="floy-container facc-stage-inner">
           <div className="facc-profile-card">
-            {/* Baris Profil: Avatar 56x56px, nama 1x, HP tanpa tanda yatim, chevron 20px #26661A */}
+            {/* Baris Profil 2 Baris Seimbang: Avatar 56x56px + Nama + Nomor WhatsApp */}
             <button
               type="button"
               className="facc-identity-btn"
@@ -160,11 +158,9 @@ export default function AccountScreen({
                 </span>
                 <span className="facc-identity-copy">
                   <strong>{member ? store.user.fullName : 'Masuk ke akun member'}</strong>
-                  {member && phoneDisplay ? (
-                    <span className="tabular-num">{phoneDisplay}</span>
-                  ) : !member ? (
-                    <span>Kumpulkan Fresh Poin dan simpan voucher belanja</span>
-                  ) : null}
+                  <span className={member ? 'tabular-num' : undefined}>
+                    {member ? profileSubtitle : 'Kumpulkan Fresh Poin dan simpan voucher belanja'}
+                  </span>
                 </span>
               </span>
               <ChevronRight
@@ -175,17 +171,30 @@ export default function AccountScreen({
               />
             </button>
 
-            {/* Kartu Tier di dalam kartu profil: maskot 48x48px, 2 baris lega, tombol panah bulat putih 28x28px */}
+            {/* Kartu Tier: gelombang halus + maskot 48x48px + tombol bulat putih ArrowRight */}
             <button
               type="button"
               className="facc-tier-card"
               onClick={member ? (onOpenMembership ?? onOpenMember) : onLogin}
               aria-label={`Lihat keuntungan ${store.user.tierLabel}`}
             >
-              <span
-                className="floy-hero-texture stage-wave-texture facc-tier-wave"
+              <svg
+                className="facc-tier-wave-svg"
                 aria-hidden="true"
-              />
+                viewBox="0 0 360 88"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M 0 64 Q 90 30 185 52 T 360 36 L 360 88 L 0 88 Z"
+                  fill="var(--bg-canvas)"
+                  fillOpacity="0.65"
+                />
+                <path
+                  d="M 0 42 Q 110 74 220 40 T 360 58 L 360 88 L 0 88 Z"
+                  fill="var(--bg-canvas)"
+                  fillOpacity="0.45"
+                />
+              </svg>
               <span className="facc-tier-inner">
                 <span className="facc-tier-left">
                   <img
@@ -195,6 +204,7 @@ export default function AccountScreen({
                     width={48}
                     height={48}
                     loading="eager"
+                    decoding="async"
                   />
                   <span className="facc-tier-meta">
                     <span className="facc-tier-label">{store.user.tierLabel}</span>
@@ -203,14 +213,14 @@ export default function AccountScreen({
                 </span>
 
                 <span className="facc-tier-arrow" aria-hidden="true">
-                  <ChevronRight size={16} strokeWidth={2} />
+                  <ArrowRight size={15} strokeWidth={2} />
                 </span>
               </span>
             </button>
 
-            {/* Strip 4 Metrik sinkron 100% dengan Beranda: ikon 3D 26x26px + nilai ringkas */}
+            {/* Strip 4 Metrik Bersih: Ikon 3D 30x30px + Label 1 Baris Tanpa Pembatas Vertikal */}
             <div
-              className="facc-metrics facc-metrics--icons facc-metrics--valued"
+              className="facc-metrics facc-metrics--clean"
               aria-label="Pintasan metrik loyalitas"
             >
               <button
@@ -222,14 +232,11 @@ export default function AccountScreen({
                 <img
                   src="/assets/headers/coins-fresh-poin.webp"
                   alt=""
-                  width={26}
-                  height={26}
+                  width={30}
+                  height={30}
                   decoding="async"
                   className="facc-metric-ico"
                 />
-                <strong className="facc-metric-val tabular-num">
-                  {member ? store.pointsBalance.toLocaleString('id-ID') : '0'}
-                </strong>
                 <span className="facc-metric-lbl">Fresh Poin</span>
               </button>
 
@@ -242,12 +249,11 @@ export default function AccountScreen({
                 <img
                   src="/assets/headers/tickets-voucher.webp"
                   alt=""
-                  width={26}
-                  height={26}
+                  width={30}
+                  height={30}
                   decoding="async"
                   className="facc-metric-ico"
                 />
-                <strong className="facc-metric-val tabular-num">{store.voucherCount}</strong>
                 <span className="facc-metric-lbl">Voucher</span>
               </button>
 
@@ -260,14 +266,11 @@ export default function AccountScreen({
                 <img
                   src="/assets/icon-misi-stamp.webp"
                   alt=""
-                  width={26}
-                  height={26}
+                  width={30}
+                  height={30}
                   decoding="async"
                   className="facc-metric-ico"
                 />
-                <strong className="facc-metric-val tabular-num">
-                  {stampCount}/{stampTarget}
-                </strong>
                 <span className="facc-metric-lbl">Misi</span>
               </button>
 
@@ -280,12 +283,11 @@ export default function AccountScreen({
                 <img
                   src="/assets/icon-qr-member.webp"
                   alt=""
-                  width={26}
-                  height={26}
+                  width={30}
+                  height={30}
                   decoding="async"
                   className="facc-metric-ico"
                 />
-                <strong className="facc-metric-val">Pindai</strong>
                 <span className="facc-metric-lbl">QR Member</span>
               </button>
             </div>
@@ -293,56 +295,59 @@ export default function AccountScreen({
         </div>
       </section>
 
-      {/* Blok Misi Belanja: mission-banner-bg.webp + scrim kiri + stempel angka putus-putus */}
+      {/* Kartu Misi Belanja dengan 3 Kartu Mini Putih Sejajar */}
       <section className="floy-container facc-mission-wrap" aria-label="Misi Belanja">
-        <div className="facc-mission-banner">
+        <div className="facc-mission-banner facc-mission-banner--cards">
           <div className="facc-mission-scrim" aria-hidden="true" />
-          <div className="facc-mission-content">
-            <div className="facc-mission-copy">
-              <span className="facc-mission-kicker">Misi Belanja</span>
-              <h2>
-                {canClaimMission
-                  ? 'Hadiah stempel siap diklaim'
-                  : store.missions.rewardClaimed
-                    ? 'Hadiah periode ini sudah diklaim'
-                    : 'Kumpulkan stempel belanja bulanan'}
-              </h2>
-              <p className="tabular-num">
-                {stampCount}/{stampTarget} stempel · Bonus{' '}
-                {store.missions.rewardPointsBonus.toLocaleString('id-ID')} Poin
-              </p>
-
-              <div className="facc-stamps-row" aria-hidden="true">
-                {stampSlots.map((slotNum) => {
-                  const achieved = slotNum <= stampCount;
-                  return (
-                    <span
-                      key={slotNum}
-                      className={`facc-stamp-circle${achieved ? ' is-achieved' : ' is-pending'}`}
-                    >
-                      {achieved ? (
-                        <Check size={13} strokeWidth={2.4} />
-                      ) : (
-                        <span className="tabular-num">{slotNum}</span>
-                      )}
-                    </span>
-                  );
-                })}
-              </div>
+          <div className="facc-mission-body">
+            <div className="facc-mission-head">
+              <h2>Misi Belanja</h2>
+              <p>Selesaikan misi &amp; dapatkan hadiahnya</p>
             </div>
 
-            <motion.button
-              type="button"
-              className={`facc-mission-cta${canClaimMission ? ' is-claimable' : ' facc-mission-cta--done'}`}
-              onClick={
-                member ? () => onOpenMissions?.(canClaimMission ? 'claim' : 'active') : onLogin
-              }
-              whileTap={tap}
-              transition={quick}
-            >
-              <Gift size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>{canClaimMission ? 'Klaim Hadiah' : 'Lihat Misi'}</span>
-            </motion.button>
+            <div className="facc-mission-grid">
+              <button
+                type="button"
+                className="facc-mission-mini"
+                onClick={
+                  member ? () => onOpenMissions?.(canClaimMission ? 'claim' : 'active') : onLogin
+                }
+              >
+                <span className="facc-mission-mini-title">Bulanan</span>
+                <strong className="facc-mission-mini-val tabular-num">
+                  {stampCount}/{stampTarget} Misi
+                </strong>
+                <span className="facc-mission-mini-sub facc-mission-mini-sub--loyalty">
+                  {remainingStamps > 0 ? `${remainingStamps} lagi bonus` : 'Siap diklaim'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="facc-mission-mini"
+                onClick={member ? () => onOpenMissions?.('active') : onLogin}
+              >
+                <span className="facc-mission-mini-title">Bonus Poin</span>
+                <strong className="facc-mission-mini-val tabular-num">
+                  {store.missions.rewardPointsBonus.toLocaleString('id-ID')} Poin
+                </strong>
+                <span className="facc-mission-mini-sub facc-mission-mini-sub--fresh">
+                  Aktif bulan ini
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="facc-mission-mini"
+                onClick={member ? () => onOpenMissions?.('history') : onLogin}
+              >
+                <span className="facc-mission-mini-title">Eksklusif</span>
+                <strong className="facc-mission-mini-val">Program</strong>
+                <span className="facc-mission-mini-sub facc-mission-mini-sub--muted">
+                  Segera hadir
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -359,7 +364,7 @@ export default function AccountScreen({
               onClick={member ? onOpenAddress : onLogin}
             >
               <span className="facc-menu-ico">
-                <MapPin size={22} strokeWidth={1.75} aria-hidden="true" />
+                <MapPin size={22} strokeWidth={1.6} aria-hidden="true" />
               </span>
               <span className="facc-menu-text">
                 <strong>Daftar alamat</strong>
@@ -379,7 +384,7 @@ export default function AccountScreen({
                 onClick={member ? onOpenSettings : onLogin}
               >
                 <span className="facc-menu-ico">
-                  <Settings size={22} strokeWidth={1.75} aria-hidden="true" />
+                  <Settings size={22} strokeWidth={1.6} aria-hidden="true" />
                 </span>
                 <span className="facc-menu-text">
                   <strong>Pengaturan akun</strong>
@@ -399,7 +404,7 @@ export default function AccountScreen({
               onClick={onOpenNearbyStores ?? onOpenBranch ?? onOpenShop}
             >
               <span className="facc-menu-ico">
-                <Store size={22} strokeWidth={1.75} aria-hidden="true" />
+                <Store size={22} strokeWidth={1.6} aria-hidden="true" />
               </span>
               <span className="facc-menu-text">
                 <strong>Gerai terdekat</strong>
@@ -419,7 +424,7 @@ export default function AccountScreen({
               onClick={member ? (onOpenStoreReceipts ?? onOpenOrders) : onLogin}
             >
               <span className="facc-menu-ico">
-                <ReceiptText size={22} strokeWidth={1.75} aria-hidden="true" />
+                <ReceiptText size={22} strokeWidth={1.6} aria-hidden="true" />
               </span>
               <span className="facc-menu-text">
                 <strong>Struk belanja toko</strong>
@@ -435,7 +440,7 @@ export default function AccountScreen({
 
             <button type="button" className="facc-menu-row" onClick={member ? onOpenShop : onLogin}>
               <span className="facc-menu-ico">
-                <ListChecks size={22} strokeWidth={1.75} aria-hidden="true" />
+                <ListChecks size={22} strokeWidth={1.6} aria-hidden="true" />
               </span>
               <span className="facc-menu-text">
                 <strong>Belanja rutin</strong>
@@ -465,7 +470,7 @@ export default function AccountScreen({
               onClick={() => (onOpenHelp ? onOpenHelp() : toggleInfo('help'))}
             >
               <span className="facc-menu-ico">
-                <CircleHelp size={22} strokeWidth={1.75} aria-hidden="true" />
+                <CircleHelp size={22} strokeWidth={1.6} aria-hidden="true" />
               </span>
               <span className="facc-menu-text">
                 <strong>Pusat bantuan</strong>
@@ -494,7 +499,7 @@ export default function AccountScreen({
               onClick={() => toggleInfo('terms')}
             >
               <span className="facc-menu-ico">
-                <FileText size={22} strokeWidth={1.75} aria-hidden="true" />
+                <FileText size={22} strokeWidth={1.6} aria-hidden="true" />
               </span>
               <span className="facc-menu-text">
                 <strong>Syarat &amp; ketentuan</strong>
@@ -523,7 +528,7 @@ export default function AccountScreen({
               onClick={() => toggleInfo('privacy')}
             >
               <span className="facc-menu-ico">
-                <ShieldCheck size={22} strokeWidth={1.75} aria-hidden="true" />
+                <ShieldCheck size={22} strokeWidth={1.6} aria-hidden="true" />
               </span>
               <span className="facc-menu-text">
                 <strong>Kebijakan privasi</strong>

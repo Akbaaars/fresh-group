@@ -10,6 +10,12 @@ import type { Database, DatabaseResult, Queryable } from '../database/database.t
 import { applySeed, SEED_IDS, SEED_POINTS_BETA } from '../database/seed-data.js';
 import { createOrderSchema, type CreateOrderInput } from './orders.schema.js';
 import { OrdersService } from './orders.service.js';
+import { isWeekendWib, WEEKEND_BONUS_MIN_SPEND } from './pricing.js';
+
+function expectedPointsEarned(grandTotal: number): number {
+  const base = Math.floor(grandTotal / 1000);
+  return isWeekendWib() && grandTotal >= WEEKEND_BONUS_MIN_SPEND ? base * 2 : base;
+}
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../db/migrations', import.meta.url));
 
@@ -146,15 +152,18 @@ test('delivery menghitung harga server, ongkir, stok, dan ledger poin', async ()
     }),
   );
 
+  const expectedEarned = expectedPointsEarned(137900);
+  const expectedBalance = SEED_POINTS_BETA + expectedEarned;
+
   assert.match(response.order.order_number, /^INV-FGJMB01-\d{8}-\d{4,}$/);
   assert.equal(response.order.subtotal, 137900);
   assert.equal(response.order.discount_amount, 0);
   assert.equal(response.order.shipping_fee, 0);
   assert.equal(response.order.grand_total, 137900);
-  assert.equal(response.order.points_earned, 137);
+  assert.equal(response.order.points_earned, expectedEarned);
   assert.equal(response.order.order_status, 'pending');
   assert.equal(response.order.payment_method, 'COD');
-  assert.equal(response.member.points_balance, 12637);
+  assert.equal(response.member.points_balance, expectedBalance);
   assert.equal(response.idempotent_replay, undefined);
   assert.deepEqual(
     response.order.items.map((item) => [item.name, item.qty, item.unit_price]),
@@ -166,7 +175,7 @@ test('delivery menghitung harga server, ongkir, stok, dan ledger poin', async ()
 
   assert.equal(await stockOf(SEED_IDS.products.beras), 23);
   assert.equal(await stockOf(SEED_IDS.products.apel), 16);
-  assert.equal(await pointsBalance(), 12637);
+  assert.equal(await pointsBalance(), expectedBalance);
 
   const ledger = await db.query<{ delta_points: number; balance_after: number }>(
     `SELECT delta_points, balance_after FROM point_ledgers
@@ -174,7 +183,10 @@ test('delivery menghitung harga server, ongkir, stok, dan ledger poin', async ()
     ['11111111-aaaa-4bbb-8ccc-111111111111'],
   );
   assert.equal(ledger.rows.length, 1);
-  assert.deepEqual(ledger.rows[0], { delta_points: 137, balance_after: 12637 });
+  assert.deepEqual(ledger.rows[0], {
+    delta_points: expectedEarned,
+    balance_after: expectedBalance,
+  });
 });
 
 test('pickup memakai voucher dan poin dengan ledger berurutan', async () => {
@@ -226,7 +238,7 @@ test('idempotency replay mengembalikan pesanan sama tanpa memotong stok dua kali
   assert.equal(second.order.id, first.order.id);
   assert.equal(second.order.order_number, first.order.order_number);
   assert.equal(await stockOf(SEED_IDS.products.beras), 23);
-  assert.equal(await pointsBalance(), 12567);
+  assert.equal(await pointsBalance(), SEED_POINTS_BETA + expectedPointsEarned(67900));
 
   const count = await db.query<{ count: string | number }>('SELECT count(*) AS count FROM orders');
   assert.equal(Number(count.rows[0]?.count), 1);

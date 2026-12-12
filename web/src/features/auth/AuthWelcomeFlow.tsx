@@ -5,8 +5,8 @@ import {
   Eye,
   EyeOff,
   MessageCircle,
-  RotateCcw,
-  ScanBarcode,
+  ShieldCheck,
+  Smartphone,
   Store,
   Tag,
   X,
@@ -45,6 +45,21 @@ interface SavedLastMember {
   identifier: string;
 }
 
+function normalizeIndonesianPhone(raw: string): string | null {
+  const digits = raw.replace(/\D/g, '');
+  const local = digits.startsWith('62') ? `0${digits.slice(2)}` : digits;
+  if (/^08\d{8,11}$/.test(local)) return local;
+  return null;
+}
+
+function maskPhoneDisplay(raw: string): string {
+  const normalizedPhone = normalizeIndonesianPhone(raw);
+  if (normalizedPhone) {
+    return `${normalizedPhone.slice(0, 4)}••••${normalizedPhone.slice(-4)}`;
+  }
+  return raw.trim().replace(/-?\*{4}-?/g, '••••');
+}
+
 function readSavedLastMember(): SavedLastMember | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -54,15 +69,15 @@ function readSavedLastMember(): SavedLastMember | null {
     if (
       typeof parsed.firstName === 'string' &&
       parsed.firstName.trim().length > 0 &&
-      typeof parsed.maskedIdentifier === 'string' &&
-      parsed.maskedIdentifier.trim().length > 0 &&
       typeof parsed.identifier === 'string' &&
       parsed.identifier.trim().length > 0
     ) {
+      const normalized = normalizeIndonesianPhone(parsed.identifier);
+      if (!normalized) return null;
       return {
         firstName: parsed.firstName.trim(),
-        maskedIdentifier: parsed.maskedIdentifier.trim(),
-        identifier: parsed.identifier.trim(),
+        maskedIdentifier: maskPhoneDisplay(normalized),
+        identifier: normalized,
       };
     }
     return null;
@@ -113,46 +128,26 @@ const ONBOARDING_SLIDES = [
   },
 ] as const;
 
-const MEMBER_CODE_PATTERN = /^FG[A-Z0-9-]{4,18}$/i;
-
-function normalizeIndonesianPhone(raw: string): string | null {
-  const digits = raw.replace(/\D/g, '');
-  const local = digits.startsWith('62') ? `0${digits.slice(2)}` : digits;
-  if (/^08\d{8,11}$/.test(local)) return local;
-  return null;
-}
-
-function isValidIdentifier(raw: string): boolean {
-  const trimmed = raw.trim();
-  if (!trimmed) return false;
-  return Boolean(normalizeIndonesianPhone(trimmed)) || MEMBER_CODE_PATTERN.test(trimmed);
-}
-
-function maskIdentifierDisplay(raw: string): string {
-  const trimmed = raw.trim();
-  const normalizedPhone = normalizeIndonesianPhone(trimmed);
-  if (normalizedPhone) {
-    return `${normalizedPhone.slice(0, 4)}-****-${normalizedPhone.slice(-4)}`;
-  }
-  return trimmed.toUpperCase();
+function isValidPhoneNumber(raw: string): boolean {
+  return Boolean(normalizeIndonesianPhone(raw.trim()));
 }
 
 const registerSchema = z.object({
   fullName: z
     .string()
     .trim()
-    .min(2, 'Nama lengkap minimal 2 karakter.')
-    .max(80, 'Nama lengkap maksimal 80 karakter.'),
+    .min(2, 'Nama lengkap minimal 2 karakter')
+    .max(80, 'Nama lengkap maksimal 80 karakter'),
   phoneNumber: z
     .string()
     .trim()
     .refine((value) => Boolean(normalizeIndonesianPhone(value)), {
-      message: 'Masukkan nomor WhatsApp Indonesia yang valid.',
+      message: 'Masukkan nomor WhatsApp yang valid',
     }),
   password: z
     .string()
-    .min(6, 'Kata sandi minimal 6 karakter.')
-    .max(128, 'Kata sandi maksimal 128 karakter.'),
+    .min(6, 'Kata sandi minimal 6 karakter')
+    .max(128, 'Kata sandi maksimal 128 karakter'),
 });
 
 export default function AuthWelcomeFlow({
@@ -189,11 +184,9 @@ export default function AuthWelcomeFlow({
   const [authChoiceOpen, setAuthChoiceOpen] = useState(false);
   const [authChoiceMessage, setAuthChoiceMessage] = useState<string | null>(null);
 
-  // Support WhatsApp sheet & card scanner sheet
+  // Support WhatsApp sheet
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportReason, setSupportReason] = useState<'general' | 'forgot'>('general');
-  const [scanCardOpen, setScanCardOpen] = useState(false);
-  const [scanCardDraft, setScanCardDraft] = useState('');
 
   // Login stage state (used by both Returning User mode and Step 2 login)
   const [loginPassword, setLoginPassword] = useState('');
@@ -236,18 +229,13 @@ export default function AuthWelcomeFlow({
       }
       if (supportOpen) {
         setSupportOpen(false);
-        return;
-      }
-      if (scanCardOpen) {
-        setScanCardOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [resetConfirmOpen, unregisteredOpen, authChoiceOpen, supportOpen, scanCardOpen]);
+  }, [resetConfirmOpen, unregisteredOpen, authChoiceOpen, supportOpen]);
 
   const normalizedPhone = normalizeIndonesianPhone(identifier);
-  const identifierReady = isValidIdentifier(identifier);
 
   const handleCarouselPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     setAutoPaused(true);
@@ -267,11 +255,15 @@ export default function AuthWelcomeFlow({
     }
   };
 
-  const openLoginStep = (maskedId?: string, verified = true) => {
+  const openLoginStep = (maskedPhone?: string, verified = true) => {
     setAuthChoiceOpen(false);
     setUnregisteredOpen(false);
     setCheckedAccountVerified(verified);
-    setCheckedMaskedId(maskedId ?? maskIdentifierDisplay(identifier));
+    setCheckedMaskedId(
+      normalizedPhone
+        ? maskPhoneDisplay(normalizedPhone)
+        : maskPhoneDisplay(maskedPhone ?? identifier),
+    );
     setLoginPassword('');
     setLoginError(null);
     setLoginPasswordError(null);
@@ -281,35 +273,31 @@ export default function AuthWelcomeFlow({
   const handleContinueIdentifier = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = identifier.trim();
-    if (!trimmed) {
-      setIdentifierError('Masukkan nomor WhatsApp atau nomor member Anda.');
-      return;
-    }
-    if (!isValidIdentifier(trimmed)) {
-      setIdentifierError('Gunakan nomor WhatsApp (08...) atau nomor member (FG-...).');
+    const cleanPhone = normalizeIndonesianPhone(trimmed);
+    if (!trimmed || !cleanPhone || !isValidPhoneNumber(trimmed)) {
+      setIdentifierError('Masukkan nomor WhatsApp yang valid');
       return;
     }
 
     setIdentifierError(null);
     setCheckingIdentifier(true);
-    const checkTarget = normalizedPhone ?? trimmed.toUpperCase();
-    const checkResult = await checkAuthAccount(checkTarget);
+    const checkResult = await checkAuthAccount(cleanPhone);
     setCheckingIdentifier(false);
 
     if (checkResult.status === 'unregistered') {
-      setCheckedMaskedId(checkResult.maskedIdentifier);
+      setCheckedMaskedId(maskPhoneDisplay(cleanPhone));
       setUnregisteredOpen(true);
       return;
     }
 
     if (checkResult.status === 'unavailable') {
-      setCheckedMaskedId(maskIdentifierDisplay(trimmed));
+      setCheckedMaskedId(maskPhoneDisplay(cleanPhone));
       setAuthChoiceMessage(checkResult.message ?? null);
       setAuthChoiceOpen(true);
       return;
     }
 
-    openLoginStep(checkResult.maskedIdentifier, true);
+    openLoginStep(maskPhoneDisplay(cleanPhone), true);
   };
 
   const openRegisterWithPhone = () => {
@@ -325,27 +313,25 @@ export default function AuthWelcomeFlow({
 
   const persistReturningMemberAndFinish = (
     result: Awaited<ReturnType<typeof loginWithPassword>>,
-    usedIdentifier: string,
+    usedPhone: string,
     isFirstAuth: boolean,
   ) => {
     const member = memberFromProfile(result.member);
     const firstName =
       displayMemberName(member.name).split(' ')[0]?.trim() || displayMemberName(member.name);
-    const cleanId =
-      normalizeIndonesianPhone(usedIdentifier) ??
-      (member.phoneNumber ? normalizeIndonesianPhone(member.phoneNumber) : null) ??
-      member.memberCode ??
-      usedIdentifier.trim().toUpperCase();
-    const masked =
-      member.phoneMasked?.trim() || maskIdentifierDisplay(cleanId) || member.memberCode || cleanId;
+    const cleanPhone =
+      normalizeIndonesianPhone(usedPhone) ??
+      (member.phoneNumber ? normalizeIndonesianPhone(member.phoneNumber) : null);
 
-    const saved: SavedLastMember = {
-      firstName,
-      maskedIdentifier: masked,
-      identifier: cleanId,
-    };
-    writeSavedLastMember(saved);
-    setSavedMember(saved);
+    if (cleanPhone) {
+      const saved: SavedLastMember = {
+        firstName,
+        maskedIdentifier: maskPhoneDisplay(cleanPhone),
+        identifier: cleanPhone,
+      };
+      writeSavedLastMember(saved);
+      setSavedMember(saved);
+    }
 
     onSuccess(
       {
@@ -362,23 +348,23 @@ export default function AuthWelcomeFlow({
     setLoginError(null);
     setLoginPasswordError(null);
 
-    const rawIdentifier = returningTarget
-      ? returningTarget.identifier
-      : (normalizedPhone ?? identifier.trim().toUpperCase());
+    const cleanPhone = returningTarget
+      ? normalizeIndonesianPhone(returningTarget.identifier)
+      : normalizedPhone;
 
-    if (!rawIdentifier) {
-      setLoginError('Masukkan nomor WhatsApp atau kode member Anda.');
+    if (!cleanPhone) {
+      setLoginError('Masukkan nomor WhatsApp yang valid');
       return;
     }
     if (!loginPassword) {
-      setLoginPasswordError('Kata sandi wajib diisi.');
+      setLoginPasswordError('Kata sandi wajib diisi');
       return;
     }
 
     setLoginBusy(true);
     try {
-      const result = await loginWithPassword(rawIdentifier, loginPassword);
-      persistReturningMemberAndFinish(result, rawIdentifier, !returningTarget);
+      const result = await loginWithPassword(cleanPhone, loginPassword);
+      persistReturningMemberAndFinish(result, cleanPhone, !returningTarget);
     } catch (cause) {
       setLoginError(apiErrorMessage(cause));
       setLoginBusy(false);
@@ -547,19 +533,14 @@ export default function AuthWelcomeFlow({
             <div className="authw-sheet-inner">
               {savedMember ? (
                 <>
-                  <div className="authw-sheet-head">
-                    <div>
+                  <div className="authw-sheet-head authw-sheet-head--compact">
+                    <div className="authw-sheet-head-copy">
                       <h2>Hai, {savedMember.firstName}</h2>
-                      <p>Selamat datang kembali, langsung masuk ke Fresh Swalayan</p>
+                      <p>Masukkan kata sandi untuk lanjut belanja</p>
                     </div>
-                    <img
-                      src={AUTH_ASSETS.iconPadlock}
-                      alt=""
-                      width={48}
-                      height={48}
-                      decoding="async"
-                      className="authw-micro-icon"
-                    />
+                    <span className="authw-shield-badge" aria-hidden="true">
+                      <ShieldCheck size={20} strokeWidth={1.75} />
+                    </span>
                   </div>
 
                   {notice ? (
@@ -568,13 +549,24 @@ export default function AuthWelcomeFlow({
                     </p>
                   ) : null}
 
-                  <div className="authw-saved-id-box" aria-label="Akun tersimpan">
-                    <span className="authw-saved-id-lbl">ID Member / WhatsApp</span>
-                    <strong className="mono tabular-num">{savedMember.maskedIdentifier}</strong>
+                  <div className="authw-phone-chip" aria-label="Nomor WhatsApp tersimpan">
+                    <span className="authw-phone-chip-left">
+                      <Smartphone size={15} strokeWidth={1.75} aria-hidden="true" />
+                      <strong className="authw-phone-chip-num tabular-num">
+                        {savedMember.maskedIdentifier}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      className="authw-phone-chip-switch"
+                      onClick={() => setResetConfirmOpen(true)}
+                    >
+                      Ganti nomor
+                    </button>
                   </div>
 
                   <form
-                    className="authw-form"
+                    className="authw-form authw-form--compact"
                     onSubmit={(event) => void handleLoginSubmit(event, savedMember)}
                     noValidate
                   >
@@ -592,10 +584,12 @@ export default function AuthWelcomeFlow({
                           Lupa kata sandi?
                         </button>
                       </div>
-                      <div className="password-field">
+                      <div
+                        className={`password-field authw-password-box${loginPasswordError ? ' is-invalid' : ''}`}
+                      >
                         <input
                           id="auth-returning-password"
-                          className={`af-input password-input${loginPasswordError ? ' is-invalid' : ''}`}
+                          className="af-input password-input"
                           type={showLoginPassword ? 'text' : 'password'}
                           autoComplete="current-password"
                           placeholder="Masukkan kata sandi"
@@ -639,7 +633,7 @@ export default function AuthWelcomeFlow({
 
                     <motion.button
                       type="submit"
-                      className={`authw-primary-btn${loginPassword.length > 0 && !loginBusy ? ' is-ready' : ''}`}
+                      className="authw-primary-btn is-ready"
                       disabled={loginBusy}
                       whileTap={loginBusy ? undefined : tap}
                       transition={quick}
@@ -649,26 +643,16 @@ export default function AuthWelcomeFlow({
                   </form>
 
                   <div className="authw-foot-links">
-                    <div className="authw-returning-foot">
-                      <p className="authw-help-line">
-                        Ada kendala?{' '}
-                        <button
-                          type="button"
-                          className="authw-link-btn"
-                          onClick={() => setGuestOverlay('help')}
-                        >
-                          Layanan Fresh
-                        </button>
-                      </p>
+                    <p className="authw-help-line">
+                      Ada kendala?{' '}
                       <button
                         type="button"
-                        className="authw-reset-btn"
-                        onClick={() => setResetConfirmOpen(true)}
+                        className="authw-link-btn"
+                        onClick={() => setGuestOverlay('help')}
                       >
-                        <RotateCcw size={13} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Reset Login</span>
+                        Hubungi Layanan Fresh
                       </button>
-                    </div>
+                    </p>
 
                     {onSkipGuest ? (
                       <button type="button" className="authw-skip-btn" onClick={onSkipGuest}>
@@ -679,19 +663,14 @@ export default function AuthWelcomeFlow({
                 </>
               ) : (
                 <>
-                  <div className="authw-sheet-head">
-                    <div>
+                  <div className="authw-sheet-head authw-sheet-head--compact">
+                    <div className="authw-sheet-head-copy">
                       <h2>Masuk atau Daftar</h2>
-                      <p>Masukkan nomor WhatsApp atau nomor member Anda</p>
+                      <p>Masukkan nomor WhatsApp untuk lanjut belanja</p>
                     </div>
-                    <img
-                      src={AUTH_ASSETS.iconUserLock}
-                      alt=""
-                      width={48}
-                      height={48}
-                      decoding="async"
-                      className="authw-micro-icon"
-                    />
+                    <span className="authw-shield-badge" aria-hidden="true">
+                      <ShieldCheck size={20} strokeWidth={1.75} />
+                    </span>
                   </div>
 
                   {notice ? (
@@ -701,56 +680,54 @@ export default function AuthWelcomeFlow({
                   ) : null}
 
                   <form
-                    className="authw-form"
+                    className="authw-form authw-form--compact"
                     onSubmit={(event) => void handleContinueIdentifier(event)}
                     noValidate
                   >
-                    <div className="authw-input-wrap">
-                      <label className="sr-only" htmlFor="auth-unified-identifier">
-                        Nomor WhatsApp atau Nomor Member
-                      </label>
-                      <input
-                        id="auth-unified-identifier"
-                        className={`authw-input tabular-num${identifierError ? ' is-invalid' : ''}`}
-                        type="text"
-                        inputMode="text"
-                        autoComplete="tel"
-                        placeholder="Nomor WhatsApp atau Nomor Member"
-                        value={identifier}
-                        onChange={(event) => {
-                          setIdentifier(event.target.value);
-                          if (identifierError) setIdentifierError(null);
-                        }}
-                        aria-invalid={Boolean(identifierError)}
-                        disabled={checkingIdentifier}
-                      />
-                      <button
-                        type="button"
-                        className="authw-scan-btn"
-                        onClick={() => {
-                          setScanCardDraft(identifier);
-                          setScanCardOpen(true);
-                        }}
-                        aria-label="Pindai kartu member"
+                    <div className="af-field">
+                      <div className="af-field-head">
+                        <label htmlFor="auth-whatsapp-number">Nomor Handphone / WhatsApp</label>
+                      </div>
+                      <div
+                        className={`authw-input-wrap authw-phone-input-box${identifierError ? ' is-invalid' : ''}`}
                       >
-                        <ScanBarcode size={19} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
+                        <Smartphone
+                          size={16}
+                          strokeWidth={1.75}
+                          className="authw-input-lead-ico"
+                          aria-hidden="true"
+                        />
+                        <input
+                          id="auth-whatsapp-number"
+                          className="authw-input tabular-num"
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          placeholder="Contoh: 081234567890"
+                          value={identifier}
+                          onChange={(event) => {
+                            setIdentifier(event.target.value);
+                            if (identifierError) setIdentifierError(null);
+                          }}
+                          aria-invalid={Boolean(identifierError)}
+                          disabled={checkingIdentifier}
+                        />
+                      </div>
+                      {identifierError ? (
+                        <p className="af-err" role="alert">
+                          {identifierError}
+                        </p>
+                      ) : null}
                     </div>
-
-                    {identifierError ? (
-                      <p className="af-err" role="alert">
-                        {identifierError}
-                      </p>
-                    ) : null}
 
                     <motion.button
                       type="submit"
-                      className={`authw-primary-btn${identifierReady && !checkingIdentifier ? ' is-ready' : ''}`}
-                      disabled={!identifierReady || checkingIdentifier}
-                      whileTap={identifierReady && !checkingIdentifier ? tap : undefined}
+                      className="authw-primary-btn is-ready"
+                      disabled={checkingIdentifier}
+                      whileTap={checkingIdentifier ? undefined : tap}
                       transition={quick}
                     >
-                      {checkingIdentifier ? 'Memeriksa akun...' : 'Lanjutkan'}
+                      {checkingIdentifier ? 'Memeriksa nomor...' : 'Lanjutkan'}
                     </motion.button>
                   </form>
 
@@ -813,25 +790,34 @@ export default function AuthWelcomeFlow({
             <div className="authw-sheet-inner">
               {step === 'login' ? (
                 <>
-                  <div className="authw-sheet-head">
-                    <div>
+                  <div className="authw-sheet-head authw-sheet-head--compact">
+                    <div className="authw-sheet-head-copy">
                       <h2>Masuk</h2>
-                      <p className="authw-masked-id mono">
-                        {checkedMaskedId ?? maskIdentifierDisplay(identifier)}
-                      </p>
+                      <p>Masukkan kata sandi untuk lanjut belanja</p>
                     </div>
-                    <img
-                      src={AUTH_ASSETS.iconPadlock}
-                      alt=""
-                      width={48}
-                      height={48}
-                      decoding="async"
-                      className="authw-micro-icon"
-                    />
+                    <span className="authw-shield-badge" aria-hidden="true">
+                      <ShieldCheck size={20} strokeWidth={1.75} />
+                    </span>
+                  </div>
+
+                  <div className="authw-phone-chip" aria-label="Nomor WhatsApp aktif">
+                    <span className="authw-phone-chip-left">
+                      <Smartphone size={15} strokeWidth={1.75} aria-hidden="true" />
+                      <strong className="authw-phone-chip-num tabular-num">
+                        {checkedMaskedId ?? maskPhoneDisplay(identifier)}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      className="authw-phone-chip-switch"
+                      onClick={() => setStep('welcome')}
+                    >
+                      Ganti nomor
+                    </button>
                   </div>
 
                   <form
-                    className="authw-form"
+                    className="authw-form authw-form--compact"
                     onSubmit={(event) => void handleLoginSubmit(event)}
                     noValidate
                   >
@@ -849,10 +835,12 @@ export default function AuthWelcomeFlow({
                           Lupa kata sandi?
                         </button>
                       </div>
-                      <div className="password-field">
+                      <div
+                        className={`password-field authw-password-box${loginPasswordError ? ' is-invalid' : ''}`}
+                      >
                         <input
                           id="auth-login-password"
-                          className={`af-input password-input${loginPasswordError ? ' is-invalid' : ''}`}
+                          className="af-input password-input"
                           type={showLoginPassword ? 'text' : 'password'}
                           autoComplete="current-password"
                           placeholder="Masukkan kata sandi"
@@ -906,7 +894,7 @@ export default function AuthWelcomeFlow({
 
                     <motion.button
                       type="submit"
-                      className={`authw-primary-btn${loginPassword.length > 0 && !loginBusy ? ' is-ready' : ''}`}
+                      className="authw-primary-btn is-ready"
                       disabled={loginBusy}
                       whileTap={loginBusy ? undefined : tap}
                       transition={quick}
@@ -917,34 +905,37 @@ export default function AuthWelcomeFlow({
 
                   <div className="authw-foot-links">
                     <p className="authw-help-line">
-                      Ingin menggunakan nomor atau akun lain?{' '}
+                      Ada kendala?{' '}
                       <button
                         type="button"
                         className="authw-link-btn"
-                        onClick={() => setStep('welcome')}
+                        onClick={() => setGuestOverlay('help')}
                       >
-                        Ganti nomor
+                        Hubungi Layanan Fresh
                       </button>
                     </p>
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="authw-sheet-head">
-                    <div>
+                  <div className="authw-sheet-head authw-sheet-head--compact">
+                    <div className="authw-sheet-head-copy">
                       <h2>Lengkapi data member</h2>
-                      <p>Kode member Fresh langsung aktif setelah pendaftaran selesai</p>
+                      <p>Akun Fresh Swalayan langsung aktif setelah pendaftaran selesai</p>
                     </div>
+                    <span className="authw-shield-badge" aria-hidden="true">
+                      <ShieldCheck size={20} strokeWidth={1.75} />
+                    </span>
                   </div>
 
                   <form
-                    className="authw-form"
+                    className="authw-form authw-form--compact"
                     onSubmit={(event) => void handleRegisterSubmit(event)}
                     noValidate
                   >
                     <div className="af-field">
                       <div className="af-field-head">
-                        <label htmlFor="auth-reg-phone">Nomor WhatsApp</label>
+                        <label htmlFor="auth-reg-phone">Nomor Handphone / WhatsApp</label>
                       </div>
                       <input
                         id="auth-reg-phone"
@@ -952,7 +943,7 @@ export default function AuthWelcomeFlow({
                         type="tel"
                         inputMode="tel"
                         autoComplete="tel"
-                        placeholder="08xxxxxxxxxx"
+                        placeholder="Contoh: 081234567890"
                         value={regPhone}
                         onChange={(event) => {
                           setRegPhone(event.target.value);
@@ -1000,10 +991,12 @@ export default function AuthWelcomeFlow({
                       <div className="af-field-head">
                         <label htmlFor="auth-reg-password">Buat kata sandi</label>
                       </div>
-                      <div className="password-field">
+                      <div
+                        className={`password-field authw-password-box${regErrors.password ? ' is-invalid' : ''}`}
+                      >
                         <input
                           id="auth-reg-password"
-                          className={`af-input password-input${regErrors.password ? ' is-invalid' : ''}`}
+                          className="af-input password-input"
                           type={showRegPassword ? 'text' : 'password'}
                           autoComplete="new-password"
                           placeholder="Minimal 6 karakter"
@@ -1047,7 +1040,7 @@ export default function AuthWelcomeFlow({
 
                     <motion.button
                       type="submit"
-                      className={`authw-primary-btn${regFullName.trim().length >= 2 && regPassword.length >= 6 && !regBusy ? ' is-ready' : ''}`}
+                      className="authw-primary-btn is-ready"
                       disabled={regBusy}
                       whileTap={regBusy ? undefined : tap}
                       transition={quick}
@@ -1106,7 +1099,7 @@ export default function AuthWelcomeFlow({
               <span className="authw-sheet-handle" aria-hidden="true" />
               <div className="authw-support-head">
                 <h2 id="reset-login-title" className="authw-modal-title">
-                  Konfirmasi Reset Login
+                  Ganti nomor WhatsApp
                 </h2>
                 <button
                   type="button"
@@ -1118,8 +1111,8 @@ export default function AuthWelcomeFlow({
                 </button>
               </div>
               <p className="authw-modal-copy">
-                ID Member atau nomor WhatsApp tersimpan ({savedMember?.maskedIdentifier}) akan
-                dihapus dari perangkat ini agar Anda dapat masuk dengan akun atau nomor lain.
+                Nomor WhatsApp tersimpan ({savedMember?.maskedIdentifier}) akan dihapus dari
+                perangkat ini agar Anda dapat masuk menggunakan nomor WhatsApp lain.
               </p>
               <div className="authw-modal-actions">
                 <motion.button
@@ -1129,7 +1122,7 @@ export default function AuthWelcomeFlow({
                   whileTap={tap}
                   transition={quick}
                 >
-                  Ya, Ganti Akun
+                  Ya, Ganti Nomor
                 </motion.button>
                 <button
                   type="button"
@@ -1246,7 +1239,7 @@ export default function AuthWelcomeFlow({
               </div>
               <p className="authw-modal-copy">
                 {authChoiceMessage ??
-                  `Pengecekan otomatis untuk ${checkedMaskedId ?? maskIdentifierDisplay(identifier)} sedang tidak tersedia. Silakan pilih apakah nomor Anda sudah terdaftar atau ingin mendaftar sebagai member baru.`}
+                  `Pengecekan otomatis untuk ${checkedMaskedId ?? maskPhoneDisplay(identifier)} sedang tidak tersedia. Silakan pilih apakah nomor WhatsApp Anda sudah terdaftar atau ingin mendaftar sebagai member baru.`}
               </p>
               <div className="authw-modal-actions">
                 <motion.button
@@ -1331,80 +1324,6 @@ export default function AuthWelcomeFlow({
                   onClick={() => setSupportOpen(false)}
                 >
                   Tutup
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        ) : null}
-      </AnimatePresence>
-
-      {/* Bottom-Sheet: Pindai / Masukkan Kode Kartu Member */}
-      <AnimatePresence>
-        {scanCardOpen ? (
-          <div
-            className="authw-modal-layer"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="scan-member-title"
-          >
-            <button
-              type="button"
-              className="authw-modal-scrim"
-              onClick={() => setScanCardOpen(false)}
-              aria-label="Tutup pindai kartu member"
-            />
-            <motion.div
-              className="authw-bottom-sheet"
-              initial={{ y: 36, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 32, opacity: 0 }}
-              transition={spring}
-            >
-              <span className="authw-sheet-handle" aria-hidden="true" />
-              <div className="authw-support-head">
-                <h2 id="scan-member-title" className="authw-modal-title">
-                  Pindai Kartu Member
-                </h2>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  onClick={() => setScanCardOpen(false)}
-                  aria-label="Tutup"
-                >
-                  <X size={18} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </div>
-              <p className="authw-modal-copy">
-                Ketik kode di bawah barcode kartu member Fresh Anda (contoh: FGJ-2026-8841) untuk
-                mengisi kolom masuk secara otomatis.
-              </p>
-              <input
-                type="text"
-                className="af-input mono"
-                placeholder="FGJ-2026-8841"
-                value={scanCardDraft}
-                onChange={(event) => setScanCardDraft(event.target.value.toUpperCase())}
-                autoFocus
-              />
-              <div className="authw-modal-actions">
-                <button
-                  type="button"
-                  className={`authw-primary-btn${scanCardDraft.trim().length >= 5 ? ' is-ready' : ''}`}
-                  disabled={scanCardDraft.trim().length < 5}
-                  onClick={() => {
-                    setIdentifier(scanCardDraft.trim());
-                    setIdentifierError(null);
-                    setScanCardOpen(false);
-                  }}
-                >
-                  Gunakan Nomor Kartu
-                </button>
-                <button
-                  type="button"
-                  className="authw-secondary-btn"
-                  onClick={() => setScanCardOpen(false)}
-                >
-                  Batal
                 </button>
               </div>
             </motion.div>

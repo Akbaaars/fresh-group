@@ -267,16 +267,18 @@ export default function ProductScannerSheet({
         {/* Full Camera Viewfinder (min-h-[54dvh]) with Floating Circular Buttons */}
         <section className="fscan-camera-stage" aria-label="Kamera pemindai barcode produk">
           <div className="fscan-floating-bar">
-            <button
-              type="button"
-              className="fscan-float-btn"
-              onClick={handleClose}
-              aria-label="Kembali"
-            >
-              <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
-            </button>
+            <div className="fscan-header-left">
+              <button
+                type="button"
+                className="fscan-float-btn"
+                onClick={handleClose}
+                aria-label="Kembali"
+              >
+                <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+              </button>
 
-            <span className="fscan-branch-badge">Cek Harga · {branch.name}</span>
+              <span className="fscan-branch-badge">Cek Harga · {branch.name}</span>
+            </div>
 
             <button
               type="button"
