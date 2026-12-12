@@ -8,9 +8,13 @@ UPDATE users
 SET role = 'hq_admin', assigned_branch_id = NULL
 WHERE role = 'owner';
 
+UPDATE users
+SET assigned_branch_id = NULL
+WHERE role IN ('customer', 'hq_admin') AND assigned_branch_id IS NOT NULL;
+
 ALTER TABLE users
   ADD CONSTRAINT users_role_check
-    CHECK (role IN ('customer', 'branch_admin', 'hq_admin', 'courier'));
+    CHECK (role IN ('customer', 'branch_admin', 'hq_admin', 'courier')) NOT VALID;
 
 ALTER TABLE users
   DROP CONSTRAINT IF EXISTS users_branch_staff_requires_branch;
@@ -20,11 +24,11 @@ ALTER TABLE users
 
 ALTER TABLE users
   ADD CONSTRAINT users_branch_staff_requires_branch
-    CHECK (role NOT IN ('branch_admin', 'courier') OR assigned_branch_id IS NOT NULL);
+    CHECK (role NOT IN ('branch_admin', 'courier') OR assigned_branch_id IS NOT NULL) NOT VALID;
 
 ALTER TABLE users
   ADD CONSTRAINT users_non_branch_staff_null_branch
-    CHECK (role NOT IN ('customer', 'hq_admin') OR assigned_branch_id IS NULL);
+    CHECK (role NOT IN ('customer', 'hq_admin') OR assigned_branch_id IS NULL) NOT VALID;
 
 CREATE TABLE IF NOT EXISTS user_routine_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

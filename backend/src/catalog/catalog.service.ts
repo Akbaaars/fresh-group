@@ -206,49 +206,78 @@ function toBranch(row: BranchRow): BranchResponse {
   };
 }
 
+function isPgMissingSchemaError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return false;
+  const code = (error as { code?: unknown }).code;
+  return code === '42703' || code === '42P01';
+}
+
 @Injectable()
 export class CatalogService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   async listBranches(): Promise<{ branches: BranchResponse[] }> {
-    const result = await this.db.query<BranchRow>(
-      `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
-              b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
-              b.is_online_open, r.name AS city, r.province
-       FROM branches b
-       JOIN regions r ON r.id = b.region_id
-       WHERE b.is_active = TRUE
-       ORDER BY r.name, b.branch_code`,
-    );
-    return { branches: result.rows.map(toBranch) };
+    try {
+      const result = await this.db.query<BranchRow>(
+        `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
+                b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
+                b.is_online_open, r.name AS city, r.province
+         FROM branches b
+         JOIN regions r ON r.id = b.region_id
+         WHERE b.is_active = TRUE
+         ORDER BY r.name, b.branch_code`,
+      );
+      return { branches: result.rows.map(toBranch) };
+    } catch (error) {
+      if (!isPgMissingSchemaError(error)) throw error;
+      const fallback = await this.db.query<Omit<BranchRow, 'is_online_open'>>(
+        `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
+                b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
+                r.name AS city, r.province
+         FROM branches b
+         JOIN regions r ON r.id = b.region_id
+         WHERE b.is_active = TRUE
+         ORDER BY r.name, b.branch_code`,
+      );
+      return {
+        branches: fallback.rows.map((row) => toBranch({ ...row, is_online_open: true })),
+      };
+    }
   }
 
   async listBanners(): Promise<{ banners: PublicBannerItem[] }> {
-    const result = await this.db.query<{
-      id: string;
-      title: string;
-      subtitle: string;
-      badge: string;
-      image_url: string;
-      target_path: string;
-      starts_at: Date | string;
-      ends_at: Date | string;
-      sort_order: number;
-      is_active: boolean;
-    }>(
-      `SELECT id, title, subtitle, badge, image_url, target_path,
-              starts_at, ends_at, sort_order, is_active
-       FROM hero_banners
-       WHERE is_active = TRUE AND ends_at > NOW()
-       ORDER BY sort_order ASC, created_at DESC`,
-    );
-    return {
-      banners: result.rows.map((row) => ({
-        ...row,
-        starts_at: toIso(row.starts_at),
-        ends_at: toIso(row.ends_at),
-      })),
-    };
+    try {
+      const result = await this.db.query<{
+        id: string;
+        title: string;
+        subtitle: string;
+        badge: string;
+        image_url: string;
+        target_path: string;
+        starts_at: Date | string;
+        ends_at: Date | string;
+        sort_order: number;
+        is_active: boolean;
+      }>(
+        `SELECT id, title, subtitle, badge, image_url, target_path,
+                starts_at, ends_at, sort_order, is_active
+         FROM hero_banners
+         WHERE is_active = TRUE AND ends_at > NOW()
+         ORDER BY sort_order ASC, created_at DESC`,
+      );
+      return {
+        banners: result.rows.map((row) => ({
+          ...row,
+          starts_at: toIso(row.starts_at),
+          ends_at: toIso(row.ends_at),
+        })),
+      };
+    } catch (error) {
+      if (isPgMissingSchemaError(error)) {
+        return { banners: [] };
+      }
+      throw error;
+    }
   }
 
   async getStorefrontSettings(): Promise<StorefrontSettingsResponse> {
@@ -263,16 +292,31 @@ export class CatalogService {
   }
 
   async catalog(branchId: string): Promise<CatalogResponse> {
-    const branchResult = await this.db.query<BranchRow>(
-      `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
-              b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
-              b.is_online_open, r.name AS city, r.province
-       FROM branches b
-       JOIN regions r ON r.id = b.region_id
-       WHERE b.id = $1 AND b.is_active = TRUE`,
-      [branchId],
-    );
-    const branch = branchResult.rows[0];
+    let branch: BranchRow | undefined;
+    try {
+      const branchResult = await this.db.query<BranchRow>(
+        `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
+                b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
+                b.is_online_open, r.name AS city, r.province
+         FROM branches b
+         JOIN regions r ON r.id = b.region_id
+         WHERE b.id = $1 AND b.is_active = TRUE`,
+        [branchId],
+      );
+      branch = branchResult.rows[0];
+    } catch (error) {
+      if (!isPgMissingSchemaError(error)) throw error;
+      const fallback = await this.db.query<Omit<BranchRow, 'is_online_open'>>(
+        `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
+                b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
+                r.name AS city, r.province
+         FROM branches b
+         JOIN regions r ON r.id = b.region_id
+         WHERE b.id = $1 AND b.is_active = TRUE`,
+        [branchId],
+      );
+      branch = fallback.rows[0] ? { ...fallback.rows[0], is_online_open: true } : undefined;
+    }
     if (!branch) {
       throw new NotFoundException({
         error: 'BRANCH_NOT_FOUND',
