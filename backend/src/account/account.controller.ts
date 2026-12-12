@@ -17,6 +17,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
   addressIdParamSchema,
   changePasswordSchema,
+  claimMissionSchema,
   createRoutineItemSchema,
   redeemPointsSchema,
   routineItemIdParamSchema,
@@ -25,6 +26,7 @@ import {
   updateRoutineItemSchema,
   upsertAddressSchema,
   type ChangePasswordInput,
+  type ClaimMissionInput,
   type CreateRoutineItemInput,
   type RedeemPointsInput,
   type RoutineItemsQuery,
@@ -37,6 +39,7 @@ import {
   type MemberAddress,
   type MemberProfile,
   type MemberVoucher,
+  type MissionClaimResponse,
   type PointMutationItem,
   type RoutineItem,
   type StoreReceipt,
@@ -128,6 +131,14 @@ export class AccountController {
     mutation: PointMutationItem;
   }> {
     return this.account.redeemPoints(user.userId, body);
+  }
+
+  @Post('me/missions/claim')
+  claimMission(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(claimMissionSchema)) body: ClaimMissionInput,
+  ): Promise<MissionClaimResponse> {
+    return this.account.claimMission(user.userId, body);
   }
 
   @Get('receipts')

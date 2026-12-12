@@ -94,7 +94,7 @@ function formatMemberSince(raw?: string): string {
 }
 
 function resolveTier(
-  pointsBalance: number,
+  xpOrPoints: number,
   apiTier?: string,
   ordersCount = 0,
 ): {
@@ -102,21 +102,21 @@ function resolveTier(
   tierLabel: string;
   tierMascotSrc: string;
 } {
-  if (pointsBalance >= 10500 || apiTier?.toUpperCase().includes('GOLD')) {
+  if (xpOrPoints >= 10500 || apiTier?.toUpperCase().includes('GOLD')) {
     return {
       tierId: 'priority-gold',
       tierLabel: 'Priority Gold',
       tierMascotSrc: '/assets/tiers/tier-gold.webp',
     };
   }
-  if (pointsBalance >= 3500 || ordersCount >= 6) {
+  if (xpOrPoints >= 7500 || ordersCount >= 6 || apiTier?.toUpperCase().includes('SILVER')) {
     return {
       tierId: 'fresh-silver',
       tierLabel: 'Fresh Silver',
       tierMascotSrc: '/assets/tiers/tier-silver.webp',
     };
   }
-  if (pointsBalance >= 1000 || ordersCount >= 2) {
+  if (xpOrPoints >= 3000 || ordersCount >= 2 || apiTier?.toUpperCase().includes('REGULAR')) {
     return {
       tierId: 'fresh-regular',
       tierLabel: 'Fresh Regular',
@@ -138,6 +138,7 @@ interface MemberStoreProviderProps {
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  onClaimMissionApi?: () => Promise<void> | void;
   children: ReactNode;
 }
 
@@ -149,22 +150,24 @@ export function MemberStoreProvider({
   loading = false,
   error = null,
   onRetry,
+  onClaimMissionApi,
   children,
 }: MemberStoreProviderProps) {
   const [rewardClaimed, setRewardClaimed] = useState(false);
 
   const claimMissionReward = useCallback(() => {
     setRewardClaimed(true);
-  }, []);
+    void onClaimMissionApi?.();
+  }, [onClaimMissionApi]);
 
   const value = useMemo<MemberStoreValue>(() => {
     const pointsBalance = Math.max(0, member?.points ?? 0);
-    const tier = resolveTier(pointsBalance, member?.tier, ordersCount);
     const completedStamps = Math.min(4, Math.max(0, member?.stamp ?? 0, ordersCount));
     const derivedXp =
       typeof member?.freshStar === 'number' && member.freshStar > 0
         ? member.freshStar * 100
         : pointsBalance + ordersCount * 100;
+    const tier = resolveTier(Math.max(pointsBalance, derivedXp), member?.tier, ordersCount);
 
     return {
       isAuthenticated: Boolean(member),

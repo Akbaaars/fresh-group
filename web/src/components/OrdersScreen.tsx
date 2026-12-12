@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronRight, MessageCircle, QrCode, ReceiptText, Store } from 'lucide-react';
+import { ChevronRight, QrCode, ReceiptText, Store } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
 import type { OrderCancellationRecord, OrderReviewRecord } from '../features/order-detail/schema';
@@ -24,40 +24,31 @@ import { quick, spring, tap } from '../lib/motion';
 import type { Session } from '../lib/session';
 
 type OrderTab = 'app' | 'store';
+type OrderStatusFilter = 'all' | 'active' | 'completed' | 'cancelled';
+
+const STATUS_FILTER_OPTIONS: ReadonlyArray<{ id: OrderStatusFilter; label: string }> = [
+  { id: 'all', label: 'Semua' },
+  { id: 'active', label: 'Berlangsung' },
+  { id: 'completed', label: 'Selesai' },
+  { id: 'cancelled', label: 'Dibatalkan' },
+];
 
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Pesanan Diterima',
   confirmed: 'Pesanan Diterima',
   preparing: 'Sedang Disiapkan',
   delivering: 'Dalam Pengantaran',
-  ready_pickup: 'Siap Diambil di Toko',
-  completed: 'Pesanan Selesai',
-  cancelled: 'Pesanan Dibatalkan',
+  ready_pickup: 'Siap Diambil',
+  completed: 'Selesai',
+  cancelled: 'Dibatalkan',
 };
 
 const PAYMENT_LABELS: Record<string, string> = {
   QRIS: 'QRIS',
   VA: 'Virtual Account',
   COD: 'Bayar di Tempat (COD)',
-  KASIR: 'Bayar di kasir',
+  KASIR: 'Bayar di Kasir',
 };
-
-function getOrderStageIndex(status: string): number {
-  switch (status) {
-    case 'pending':
-    case 'confirmed':
-      return 0;
-    case 'preparing':
-      return 1;
-    case 'delivering':
-    case 'ready_pickup':
-      return 2;
-    case 'completed':
-      return 3;
-    default:
-      return -1;
-  }
-}
 
 function itemCount(order: ApiOrder): number {
   return order.items.reduce((sum, item) => sum + item.qty, 0);
@@ -103,6 +94,7 @@ export default function OrdersScreen({
   initialTab = 'app',
 }: OrdersScreenProps) {
   const [tab, setTab] = useState<OrderTab>(initialTab);
+  const [statusFilter, setStatusFilter] = useState<OrderStatusFilter>('all');
   const [orders, setOrders] = useState<ApiOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,8 +157,32 @@ export default function OrdersScreen({
     };
   }, [session, tab, receiptsReloadKey]);
 
+  const enrichedOrders = useMemo(() => {
+    return orders.map((order) => {
+      const override = statusOverrides[order.id];
+      const effectiveOrder: ApiOrder = override
+        ? {
+            ...order,
+            order_status: override.status,
+            payment_status: override.paymentStatus ?? order.payment_status,
+          }
+        : order;
+      const effectiveStatus = cancellations[order.id] ? 'cancelled' : effectiveOrder.order_status;
+      return { order, effectiveOrder, effectiveStatus };
+    });
+  }, [orders, statusOverrides, cancellations]);
+
+  const filteredOrders = useMemo(() => {
+    if (statusFilter === 'all') return enrichedOrders;
+    return enrichedOrders.filter(({ effectiveStatus }) => {
+      if (statusFilter === 'completed') return effectiveStatus === 'completed';
+      if (statusFilter === 'cancelled') return effectiveStatus === 'cancelled';
+      return effectiveStatus !== 'completed' && effectiveStatus !== 'cancelled';
+    });
+  }, [enrichedOrders, statusFilter]);
+
   return (
-    <main className="app-main">
+    <main className="app-main ford-screen-canvas">
       <div className="app-container">
         <div className="shop-tabs" role="tablist" aria-label="Jenis transaksi">
           <motion.button
@@ -211,6 +227,26 @@ export default function OrdersScreen({
           aria-labelledby="orders-tab-app"
           hidden={tab !== 'app'}
         >
+          {session && !loading && !error && orders.length > 0 ? (
+            <div
+              className="ford-filter-bar no-scrollbar"
+              role="group"
+              aria-label="Filter status pesanan"
+            >
+              {STATUS_FILTER_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`ford-filter-pill${statusFilter === opt.id ? ' is-active' : ''}`}
+                  aria-pressed={statusFilter === opt.id}
+                  onClick={() => setStatusFilter(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           {!session ? (
             <div className="fbrand-empty">
               <img
@@ -239,7 +275,6 @@ export default function OrdersScreen({
                     <span className="sk sk-pill" />
                   </div>
                   <span className="sk sk-line sk-w-70" />
-                  <span className="sk sk-line sk-w-90" />
                   <div className="sk-row">
                     <span className="sk sk-line sk-w-25" />
                     <span className="sk sk-line sk-w-20" />
@@ -279,120 +314,80 @@ export default function OrdersScreen({
                 Mulai belanja
               </button>
             </div>
+          ) : filteredOrders.length === 0 ? (
+            <div className="fbrand-empty">
+              <h3>Tidak ada pesanan pada filter ini</h3>
+              <p>Pilih kategori status lain untuk melihat riwayat transaksi Anda.</p>
+              <button className="btn-primary" type="button" onClick={() => setStatusFilter('all')}>
+                Tampilkan Semua Pesanan
+              </button>
+            </div>
           ) : (
-            <div className="order-list">
-              {orders.map((order) => {
-                const override = statusOverrides[order.id];
-                const effectiveOrder: ApiOrder = override
-                  ? {
-                      ...order,
-                      order_status: override.status,
-                      payment_status: override.paymentStatus ?? order.payment_status,
-                    }
-                  : order;
-                const effectiveStatus = cancellations[order.id]
-                  ? 'cancelled'
-                  : effectiveOrder.order_status;
+            <div className="order-list ford-compact-list">
+              {filteredOrders.map(({ order, effectiveOrder, effectiveStatus }) => {
                 const isActiveStatus =
                   effectiveStatus !== 'completed' && effectiveStatus !== 'cancelled';
-                const stageIndex = getOrderStageIndex(effectiveStatus);
-                const stageLabels =
-                  order.fulfillment_type === 'pickup'
-                    ? (['Diterima', 'Disiapkan', 'Siap Diambil', 'Selesai'] as const)
-                    : (['Diterima', 'Disiapkan', 'Diantar', 'Selesai'] as const);
-                const scheduleText =
-                  order.delivery_schedule_type === 'custom' && order.delivery_custom_time
-                    ? order.delivery_custom_time
-                    : order.delivery_slot;
                 return (
                   <motion.article
-                    className="order-card order-card--interactive"
+                    className="order-card order-card--interactive ford-compact-card"
                     key={order.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Lihat rincian pesanan ${order.order_number}`}
                     onClick={() => setSelectedOrder(effectiveOrder)}
-                    whileTap={{ scale: 0.985 }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setSelectedOrder(effectiveOrder);
+                      }
+                    }}
+                    whileTap={{ scale: 0.99 }}
                     transition={quick}
                   >
-                    <header className="order-card-head">
-                      <div>
-                        <strong className="tabular-num">{order.order_number}</strong>
-                        <span>{longDateLabel(order.created_at)}</span>
+                    {/* Baris Atas: Nomor Pesanan + Tanggal/Jam singkat di kiri, Badge Status ringkas di kanan */}
+                    <header className="ford-compact-top">
+                      <div className="ford-compact-id">
+                        <strong className="ford-compact-num tabular-num">
+                          {order.order_number}
+                        </strong>
+                        <span className="ford-compact-date">{longDateLabel(order.created_at)}</span>
                       </div>
-                      <span className={`order-status is-${effectiveStatus}`}>
+                      <span className={`order-status ford-status-badge is-${effectiveStatus}`}>
                         {isActiveStatus ? (
                           <span className="order-status-pulse" aria-hidden="true" />
                         ) : null}
-                        <span>{STATUS_LABELS[effectiveStatus] ?? 'Status pesanan diperbarui'}</span>
+                        <span>{STATUS_LABELS[effectiveStatus] ?? 'Diproses'}</span>
                       </span>
                     </header>
-                    <p className="order-meta">
-                      {order.branch_name ?? 'Cabang Fresh'} ·{' '}
-                      {order.fulfillment_type === 'pickup' ? 'Ambil di toko' : 'Antar ke alamat'} ·{' '}
-                      {PAYMENT_LABELS[order.payment_method] ?? 'Metode pembayaran'}
-                    </p>
-                    {stageIndex >= 0 ? (
-                      <>
-                        <div className="ford-stepper" aria-label="Tahap pelacakan pesanan">
-                          {stageLabels.map((label, idx) => {
-                            const done = idx < stageIndex;
-                            const current = idx === stageIndex;
-                            return (
-                              <div
-                                key={label}
-                                className={`ford-step${done ? ' is-done' : current ? ' is-current' : ''}`}
-                              >
-                                <span className="ford-step-dot" aria-hidden="true">
-                                  {done || current ? (
-                                    <Check size={10} strokeWidth={2.25} />
-                                  ) : (
-                                    idx + 1
-                                  )}
-                                </span>
-                                <span className="ford-step-label">{label}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                        {isActiveStatus ? (
-                          <p className="ford-wa-note">
-                            <MessageCircle size={12} strokeWidth={1.75} aria-hidden="true" />
-                            <span>Pembaruan status otomatis dikirim ke WhatsApp Anda</span>
-                          </p>
-                        ) : null}
-                      </>
-                    ) : null}
-                    <ul className="order-items">
-                      {order.items.map((item) => (
-                        <li key={item.product_id}>
-                          <span>{item.name}</span>
-                          <span className="tabular">
-                            {item.qty}× · {money(item.unit_price * item.qty)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <footer className="order-foot">
-                      <span>
-                        {itemCount(order)} item · {scheduleText}
-                        {order.delivery_schedule_type === 'custom' ? (
-                          <span className="courier-custom-badge order-custom-inline">
-                            Waktu Custom
-                          </span>
-                        ) : null}
+
+                    {/* Baris Tengah: Nama Cabang + Metode (Pesan Antar / Ambil di Toko · Metode Bayar) */}
+                    <p className="ford-compact-mid">
+                      <span>{order.branch_name ?? 'Cabang Fresh'}</span>
+                      <span className="ford-compact-dot" aria-hidden="true">
+                        ·
                       </span>
-                      <div className="feature-order-card-right">
-                        <strong className="tabular">{money(order.grand_total)}</strong>
-                        <button
-                          type="button"
-                          className="feature-card-detail-btn"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setSelectedOrder(effectiveOrder);
-                          }}
-                          aria-label={`Lihat detail pesanan ${order.order_number}`}
-                        >
-                          <span>Detail</span>
-                          <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
+                      <span>
+                        {order.fulfillment_type === 'pickup' ? 'Ambil di Toko' : 'Pesan Antar'}
+                      </span>
+                      <span className="ford-compact-dot" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>{PAYMENT_LABELS[order.payment_method] ?? order.payment_method}</span>
+                    </p>
+
+                    {/* Baris Bawah: Jumlah item (X item) di kiri, Total harga + panah > di kanan */}
+                    <footer className="ford-compact-bot">
+                      <span className="ford-compact-qty tabular-num">{itemCount(order)} item</span>
+                      <div className="ford-compact-total-wrap">
+                        <strong className="ford-compact-total tabular-num">
+                          {money(order.grand_total)}
+                        </strong>
+                        <ChevronRight
+                          size={16}
+                          strokeWidth={1.75}
+                          className="ford-compact-chev"
+                          aria-hidden="true"
+                        />
                       </div>
                     </footer>
                   </motion.article>
@@ -476,51 +471,60 @@ export default function OrdersScreen({
               </div>
             </div>
           ) : (
-            <div className="order-list">
+            <div className="order-list ford-compact-list">
               {receipts.map((receipt) => (
                 <motion.article
-                  className="order-card order-card--interactive"
+                  className="order-card order-card--interactive ford-compact-card"
                   key={receipt.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Lihat struk toko ${receipt.receipt_number}`}
                   onClick={() => setSelectedReceipt(receipt)}
-                  whileTap={{ scale: 0.985 }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setSelectedReceipt(receipt);
+                    }
+                  }}
+                  whileTap={{ scale: 0.99 }}
                   transition={quick}
                 >
-                  <header className="order-card-head">
-                    <div>
-                      <strong className="tabular-num">{receipt.receipt_number}</strong>
-                      <span>{longDateLabel(receipt.purchased_at)}</span>
+                  <header className="ford-compact-top">
+                    <div className="ford-compact-id">
+                      <strong className="ford-compact-num tabular-num">
+                        {receipt.receipt_number}
+                      </strong>
+                      <span className="ford-compact-date">
+                        {longDateLabel(receipt.purchased_at)}
+                      </span>
                     </div>
-                    <span className="order-status is-completed">
-                      {receipt.points_earned.toLocaleString('id-ID')} poin
+                    <span className="order-status ford-status-badge is-completed">
+                      +{receipt.points_earned.toLocaleString('id-ID')} poin
                     </span>
                   </header>
-                  <p className="order-meta">{receipt.branch_name} · Struk belanja toko</p>
-                  <ul className="order-items">
-                    {receipt.items.map((item) => (
-                      <li key={item.product_id}>
-                        <span>{item.name}</span>
-                        <span className="tabular">
-                          {item.qty}× · {money(item.unit_price * item.qty)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <footer className="order-foot">
-                    <span>{receipt.items.reduce((sum, item) => sum + item.qty, 0)} item</span>
-                    <div className="feature-order-card-right">
-                      <strong className="tabular">{money(receipt.total_amount)}</strong>
-                      <button
-                        type="button"
-                        className="feature-card-detail-btn"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setSelectedReceipt(receipt);
-                        }}
-                        aria-label={`Lihat struk toko ${receipt.receipt_number}`}
-                      >
-                        <span>Struk</span>
-                        <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
+
+                  <p className="ford-compact-mid">
+                    <span>{receipt.branch_name}</span>
+                    <span className="ford-compact-dot" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>Transaksi di Toko</span>
+                  </p>
+
+                  <footer className="ford-compact-bot">
+                    <span className="ford-compact-qty tabular-num">
+                      {receipt.items.reduce((sum, item) => sum + item.qty, 0)} item
+                    </span>
+                    <div className="ford-compact-total-wrap">
+                      <strong className="ford-compact-total tabular-num">
+                        {money(receipt.total_amount)}
+                      </strong>
+                      <ChevronRight
+                        size={16}
+                        strokeWidth={1.75}
+                        className="ford-compact-chev"
+                        aria-hidden="true"
+                      />
                     </div>
                   </footer>
                 </motion.article>

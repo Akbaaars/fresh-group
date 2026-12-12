@@ -1,17 +1,27 @@
 export type HomeStageId = 'untukmu' | 'harga-super' | 'brand-pilihan' | 'segar-hari-ini';
 
+export interface StageMiniCardItem {
+  id: string;
+  title: string;
+  imageSrc: string;
+  ribbon: string;
+  targetCategory?: string;
+  targetPromoTab?: 'special' | 'voucher';
+}
+
 export interface HomeStageTheme {
   id: HomeStageId;
   label: string;
   iconSrc: string;
   stageClass: string;
   stickyClass: string;
-  stageBgImage?: string;
+  fullBgImage?: string;
+  wordmarkSrc?: string;
+  wordmarkAlt?: string;
+  wordmarkHeight?: number;
   isLightStage: boolean;
-  ribbonClass: string;
-  headline: string;
-  subheadline: string;
-  miniCardRibbons: readonly [string, string, string, string];
+  miniCardVariant?: 'super' | 'brand' | 'segar';
+  miniCards?: readonly [StageMiniCardItem, StageMiniCardItem, StageMiniCardItem, StageMiniCardItem];
 }
 
 export const HOME_STAGE_ORDER: readonly HomeStageId[] = [
@@ -29,10 +39,6 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     stageClass: 'fstage--untukmu',
     stickyClass: 'fstage-sticky--untukmu',
     isLightStage: false,
-    ribbonClass: 'fstage-ribbon--fresh',
-    headline: 'Pilihan hemat hari ini',
-    subheadline: 'Stok segar langsung dari gerai terdekat',
-    miniCardRibbons: ['Diskon 8%', 'Diskon 9%', 'Hemat 12%', 'Segar Pagi'],
   },
   'harga-super': {
     id: 'harga-super',
@@ -40,11 +46,42 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     iconSrc: '/assets/subtabs/tab-harga-super.webp',
     stageClass: 'fstage--harga-super',
     stickyClass: 'fstage-sticky--harga-super',
+    fullBgImage: '/assets/bg-stage-super.webp',
+    wordmarkSrc: '/assets/title-harga-super.webp',
+    wordmarkAlt: 'Harga Super Fresh Swalayan',
+    wordmarkHeight: 54,
     isLightStage: false,
-    ribbonClass: 'fstage-ribbon--promo',
-    headline: 'Harga super minggu ini',
-    subheadline: 'Hemat hingga 35% kebutuhan pokok pilihan',
-    miniCardRibbons: ['Diskon 8%', 'Diskon 9%', 'Hemat 12%', 'Harga Super'],
+    miniCardVariant: 'super',
+    miniCards: [
+      {
+        id: 'super-sembako',
+        title: 'Sembako Hemat',
+        imageSrc: '/assets/mini/mini-sembako.webp',
+        ribbon: 'Diskon 25%',
+        targetCategory: 'Sembako',
+      },
+      {
+        id: 'super-dapur',
+        title: 'Dapur & Mi',
+        imageSrc: '/assets/mini/mini-dapur-instan.webp',
+        ribbon: 'Harga Super',
+        targetCategory: 'Makanan',
+      },
+      {
+        id: 'super-minuman',
+        title: 'Minuman & Snack',
+        imageSrc: '/assets/mini/mini-minuman-snack.webp',
+        ribbon: 'Diskon 30%',
+        targetCategory: 'Susu & Minum',
+      },
+      {
+        id: 'super-rumah',
+        title: 'Rumah Tangga',
+        imageSrc: '/assets/mini/mini-kebersihan.webp',
+        ribbon: 'Hemat 35%',
+        targetCategory: 'Rumah Tangga',
+      },
+    ],
   },
   'brand-pilihan': {
     id: 'brand-pilihan',
@@ -52,12 +89,42 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     iconSrc: '/assets/subtabs/tab-brand-pilihan.webp',
     stageClass: 'fstage--brand-pilihan',
     stickyClass: 'fstage-sticky--brand-pilihan',
-    stageBgImage: '/assets/stages/stage-brand-pilihan.webp',
+    fullBgImage: '/assets/bg-stage-brand.webp',
+    wordmarkSrc: '/assets/title-brand-pilihan.webp',
+    wordmarkAlt: 'Brand Pilihan Fresh Swalayan',
+    wordmarkHeight: 46,
     isLightStage: false,
-    ribbonClass: 'fstage-ribbon--vip',
-    headline: 'Brand pilihan eksklusif',
-    subheadline: 'Bonus poin & promo khusus merek favorit',
-    miniCardRibbons: ['Bonus Poin', 'Diskon 8%', 'Hemat 12%', 'Brand Resmi'],
+    miniCardVariant: 'brand',
+    miniCards: [
+      {
+        id: 'brand-perawatan',
+        title: 'Perawatan Tubuh',
+        imageSrc: '/assets/mini/mini-perawatan.webp',
+        ribbon: 'Diskon 25%',
+        targetCategory: 'Perawatan Diri',
+      },
+      {
+        id: 'brand-susu',
+        title: 'Susu & Snack',
+        imageSrc: '/assets/mini/mini-minuman-snack.webp',
+        ribbon: 'Diskon 20%',
+        targetCategory: 'Susu & Minum',
+      },
+      {
+        id: 'brand-homecare',
+        title: 'Home Care',
+        imageSrc: '/assets/mini/mini-kebersihan.webp',
+        ribbon: 'Hemat 30%',
+        targetCategory: 'Rumah Tangga',
+      },
+      {
+        id: 'brand-dapur',
+        title: 'Dapur Pilihan',
+        imageSrc: '/assets/mini/mini-dapur-instan.webp',
+        ribbon: 'Bonus Poin',
+        targetPromoTab: 'special',
+      },
+    ],
   },
   'segar-hari-ini': {
     id: 'segar-hari-ini',
@@ -65,12 +132,42 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     iconSrc: '/assets/subtabs/tab-segar.webp',
     stageClass: 'fstage--segar-hari-ini',
     stickyClass: 'fstage-sticky--segar-hari-ini',
-    stageBgImage: '/assets/stages/stage-segar-hari-ini.webp',
+    fullBgImage: '/assets/bg-stage-segar.webp',
+    wordmarkSrc: '/assets/title-segar-hari-ini.webp',
+    wordmarkAlt: 'Segar Hari Ini Fresh Swalayan',
+    wordmarkHeight: 46,
     isLightStage: true,
-    ribbonClass: 'fstage-ribbon--fresh',
-    headline: 'Panen segar pagi ini',
-    subheadline: 'Buah & sayur dipilih segar tiap pagi',
-    miniCardRibbons: ['Segar Pagi', 'Panen Pagi', 'Segar Harian', 'Stok Baru'],
+    miniCardVariant: 'segar',
+    miniCards: [
+      {
+        id: 'segar-buah',
+        title: 'Buah Segar',
+        imageSrc: '/assets/mini/mini-buah-segar.webp',
+        ribbon: 'Panen Pagi',
+        targetCategory: 'Buah Segar',
+      },
+      {
+        id: 'segar-sayur',
+        title: 'Sayur Pagi',
+        imageSrc: '/assets/mini/mini-sayur-pagi.webp',
+        ribbon: 'Diskon 15%',
+        targetCategory: 'Sayuran',
+      },
+      {
+        id: 'segar-telur',
+        title: 'Telur & Susu',
+        imageSrc: '/assets/mini/mini-telur-susu.webp',
+        ribbon: 'Stok Segar',
+        targetCategory: 'Susu & Minum',
+      },
+      {
+        id: 'segar-bumbu',
+        title: 'Bumbu Dapur',
+        imageSrc: '/assets/mini/mini-bumbu-dapur.webp',
+        ribbon: 'Hemat 20%',
+        targetCategory: 'Sembako',
+      },
+    ],
   },
 };
 

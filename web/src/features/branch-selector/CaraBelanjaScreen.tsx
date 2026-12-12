@@ -461,6 +461,9 @@ export default function CaraBelanjaScreen({
                         key={item.id}
                         className={`cb-saved-addr-card${isActiveAddr ? ' is-selected' : ''}`}
                       >
+                        {isActiveAddr ? (
+                          <span className="cb-addr-selected-ribbon">Alamat Terpilih</span>
+                        ) : null}
                         <div className="cb-saved-addr-main">
                           <div className="cb-saved-addr-body">
                             <div className="cb-saved-addr-head">
@@ -484,7 +487,7 @@ export default function CaraBelanjaScreen({
                             whileTap={tap}
                             transition={quick}
                           >
-                            Pilih
+                            {isActiveAddr ? 'Aktif' : 'Pilih'}
                           </motion.button>
                         </div>
 
@@ -739,11 +742,9 @@ export default function CaraBelanjaScreen({
                       const selected = item.id === selectedDraftBranch.id;
                       const isCurrentActive = item.id === activeBranch.id;
                       return (
-                        <button
+                        <article
                           key={item.id}
-                          type="button"
                           className={`cb-branch-card${selected ? ' is-selected' : ''}`}
-                          aria-pressed={selected}
                           onClick={() => setDraftBranchId(item.id)}
                         >
                           <span className="cb-branch-ico" aria-hidden="true">
@@ -782,13 +783,26 @@ export default function CaraBelanjaScreen({
                               <span className="tabular-num">{money(item.freeShip)}</span>
                             </span>
                           </span>
-                          <span
-                            className={`cb-branch-check${selected ? ' is-selected' : ''}`}
-                            aria-hidden="true"
+                          <button
+                            type="button"
+                            className={`cb-branch-quick-btn${selected ? ' is-selected' : ''}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setDraftBranchId(item.id);
+                              onConfirmPickupBranch(item);
+                            }}
+                            aria-label={`Pilih langsung gerai ${item.name}`}
                           >
-                            {selected ? <Check size={14} strokeWidth={2.2} /> : null}
-                          </span>
-                        </button>
+                            {selected ? (
+                              <>
+                                <Check size={13} strokeWidth={2.1} aria-hidden="true" />
+                                <span>Pilih</span>
+                              </>
+                            ) : (
+                              <span>Pilih</span>
+                            )}
+                          </button>
+                        </article>
                       );
                     })}
                   </div>
@@ -813,7 +827,7 @@ export default function CaraBelanjaScreen({
               whileTap={tap}
               transition={quick}
             >
-              Konfirmasi Gerai
+              Ambil di {selectedDraftBranch.name}
             </motion.button>
           </div>
         </footer>

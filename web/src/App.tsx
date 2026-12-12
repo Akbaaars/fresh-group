@@ -20,8 +20,11 @@ import type { ApiOrder, ApiTebusMurahItem, CreateOrderResult } from './lib/api';
 import {
   ApiError,
   apiErrorMessage,
+  cancelOrder,
   changePassword,
+  claimMission,
   createAddress,
+  createRoutineItem,
   deleteAddress,
   fetchAddresses,
   fetchBranchCatalog,
@@ -34,6 +37,7 @@ import {
   fetchRoutineItems,
   fetchVouchers,
   redeemPoints,
+  reviewOrder,
   setPrimaryAddress,
   setUnauthorizedHandler,
   updateAddress,
@@ -103,7 +107,6 @@ const CheckoutScreen = lazy(() => import('./components/CheckoutScreen'));
 const CourierScreen = lazy(() => import('./components/CourierScreen'));
 const DemoHeader = lazy(() => import('./components/DemoHeader'));
 const HomeScreen = lazy(() => import('./components/HomeScreen'));
-const LocationGate = lazy(() => import('./components/LocationGate'));
 const LoginGate = lazy(() => import('./components/LoginGate'));
 const LoginSheet = lazy(() => import('./components/LoginSheet'));
 const OrdersScreen = lazy(() => import('./components/OrdersScreen'));
@@ -128,7 +131,8 @@ const MissionPage = lazy(() => import('./features/loyalty-points/MissionPage'));
 const OnlineOrderDetailSheet = lazy(() => import('./features/order-detail/OnlineOrderDetailSheet'));
 const NoticeSheet = lazy(() => import('./components/sheets/NoticeSheet'));
 const ProductScannerSheet = lazy(() => import('./features/scanner/ProductScannerSheet'));
-const UnifiedScannerModal = lazy(() => import('./features/scanner/UnifiedScannerModal'));
+const MemberCardScreen = lazy(() => import('./features/scanner/MemberCardScreen'));
+const CustomerServiceScreen = lazy(() => import('./features/help/CustomerServiceScreen'));
 const UserProfileScreen = lazy(() => import('./features/user-settings/UserProfileScreen'));
 const VoucherWalletScreen = lazy(() => import('./features/vouchers/VoucherWalletScreen'));
 const WelcomeGuideSheet = lazy(() => import('./features/onboarding/WelcomeGuideSheet'));
@@ -166,6 +170,7 @@ const FOCUS_SHEETS: ReadonlySet<Sheet> = new Set<Sheet>([
   'settings',
   'member',
   'orderDetail',
+  'help',
 ]);
 
 function ScreenFallback() {
@@ -426,13 +431,13 @@ function CustomerApp({
         }
         setBranchesState({ key: branchesKey, branches: mapped, error: null });
         setBranchId((current) => {
-          if (!current) return null;
-          const matched = resolveBranchById(mapped, current);
-          if (!matched) {
+          if (current) {
+            const matched = resolveBranchById(mapped, current);
+            if (matched) return matched.id;
             clearBranchPref();
-            return null;
           }
-          return matched.id;
+          const fallbackBranch = mapped[0];
+          return fallbackBranch?.id ?? null;
         });
         setAdminBranchId((current) => {
           if (current) {
@@ -622,6 +627,7 @@ function CustomerApp({
     enabled: role === 'customer',
     branchId: selectedBranch ? activeBranchApiId : null,
     onServerBranch: handleServerCartBranch,
+    onSaveFailed: showToast,
     onExpired: () => onLogout('expired'),
   });
 
@@ -835,8 +841,8 @@ function CustomerApp({
       setSheet('branch');
       return;
     }
-    const isFirstItem = cartCount === 0;
-    if (isFirstItem && screen !== 'checkout') {
+    const isFirstOfProduct = (cart[id] ?? 0) === 0;
+    if (isFirstOfProduct && screen !== 'checkout') {
       launchFly(id, matched?.img);
     }
     if (!cart[id]) showToast('Produk ditambahkan ke keranjang.');
@@ -881,7 +887,8 @@ function CustomerApp({
       setSheet('branch');
       return;
     }
-    const isFirstItem = cartCount === 0;
+    const first = validItems[0];
+    const isFirstOfProduct = first ? (cart[first.id] ?? 0) === 0 : false;
     setUncheckedIds((current) => {
       const next = { ...current };
       let changed = false;
@@ -900,12 +907,9 @@ function CustomerApp({
       }
       return next;
     });
-    if (isFirstItem && screen !== 'checkout') {
-      const first = validItems[0];
-      if (first) {
-        const matched = allBranchProducts.find((item) => item.id === first.id);
-        launchFly(first.id, matched?.img);
-      }
+    if (isFirstOfProduct && first && screen !== 'checkout') {
+      const matched = allBranchProducts.find((item) => item.id === first.id);
+      launchFly(first.id, matched?.img);
     }
   };
 
@@ -935,7 +939,17 @@ function CustomerApp({
     showToast('Produk dihapus dari keranjang.');
   };
 
-  const addRoutineList = (list: RoutineList) => setRoutineLists((current) => [list, ...current]);
+  const addRoutineList = (list: RoutineList) => {
+    setRoutineLists((current) => [list, ...current]);
+    for (const entry of list.items) {
+      void createRoutineItem(session.token, {
+        product_id: entry.productId,
+        default_qty: entry.qty,
+        notes: `${list.name} (${list.cadence})`,
+        is_favorite: false,
+      }).catch(() => undefined);
+    }
+  };
 
   const navigate = (next: Screen) => {
     if (next === 'belanja') {
@@ -976,8 +990,8 @@ function CustomerApp({
       setSheet('branch');
       return;
     }
-    const isFirstItem = cartCount === 0;
-    if (isFirstItem && screen !== 'checkout') {
+    const isFirstOfProduct = (cart[id] ?? 0) === 0;
+    if (isFirstOfProduct && screen !== 'checkout') {
       launchFly(id, matched?.img);
     }
     setUncheckedIds((current) => {
@@ -1095,6 +1109,18 @@ function CustomerApp({
       cancelledAt: formatIndoDate(new Date()),
     };
     setOrderCancellations((current) => ({ ...current, [orderId]: record }));
+    void cancelOrder(session.token, orderId, { reason, note })
+      .then((res) => {
+        onSession({
+          ...sessionRef.current,
+          member: {
+            ...sessionRef.current.member,
+            points: res.points_balance,
+          },
+        });
+        setAccountSyncTick((tick) => tick + 1);
+      })
+      .catch(() => undefined);
   };
 
   const handleSubmitOrderReview = (orderId: string, rating: number, comment: string) => {
@@ -1105,7 +1131,29 @@ function CustomerApp({
       submittedAt: formatIndoDate(new Date()),
     };
     setOrderReviews((current) => ({ ...current, [orderId]: record }));
+    void reviewOrder(session.token, orderId, { rating, comment })
+      .then(() => {
+        setAccountSyncTick((tick) => tick + 1);
+      })
+      .catch(() => undefined);
   };
+
+  const handleClaimMissionApi = useCallback(async () => {
+    try {
+      const res = await claimMission(session.token, { mission_id: 'stamp-4-bonus-500' });
+      const createdMutation = pointMutationFromApi(res.mutation);
+      setPointMutations((current) => [createdMutation, ...current]);
+      onSession({
+        ...sessionRef.current,
+        member: {
+          ...sessionRef.current.member,
+          points: res.points_balance,
+        },
+      });
+    } catch {
+      // Handled gracefully if already claimed
+    }
+  }, [session.token, onSession]);
 
   const handleApplyVoucher = (voucher: VoucherWalletItem) => {
     setAppliedVoucherCode(voucher.code);
@@ -1369,12 +1417,6 @@ function CustomerApp({
     setPendingBranchSwitch(null);
   };
 
-  const clearCartForBranchChange = () => {
-    setCart({});
-    setUncheckedIds({});
-    showToast('Keranjang dikosongkan.');
-  };
-
   const selectAdminBranch = (next: Branch) => {
     setAdminBranchId(next.id);
     setSheet(null);
@@ -1446,31 +1488,6 @@ function CustomerApp({
     );
   }
 
-  if (role === 'customer' && !selectedBranch) {
-    return (
-      <div className="app">
-        <Suspense fallback={<ScreenFallback />}>
-          <LocationGate
-            branches={branches}
-            fulfillment={fulfillment}
-            cartCount={cartCount}
-            onConfirm={(next, method) => {
-              saveShoppingMethodConfirmed();
-              setShoppingMethodConfirmed(true);
-              setBranchId(next.id);
-              setFulfillment(method);
-              saveBranchPref({ branchId: next.id, fulfillment: method });
-              showToast(
-                `Belanja dari ${next.name} · ${method === 'delivery' ? 'Pesan Antar' : 'Ambil di Toko'}`,
-              );
-            }}
-            onClearCart={clearCartForBranchChange}
-          />
-        </Suspense>
-      </div>
-    );
-  }
-
   const branch = selectedBranch ?? branches[0];
   const activeAdminBranch = adminBranch ?? branches[0];
   if (!branch || !activeAdminBranch) {
@@ -1485,6 +1502,7 @@ function CustomerApp({
       loading={accountLoading}
       error={accountError}
       onRetry={retryAccountSync}
+      onClaimMissionApi={handleClaimMissionApi}
       vouchers={walletVouchers
         .filter((voucher) => voucher.status === 'active')
         .map((voucher) => ({
@@ -1505,12 +1523,12 @@ function CustomerApp({
             {screen !== 'home' &&
             screen !== 'account' &&
             screen !== 'search' &&
-            screen !== 'product' ? (
+            screen !== 'product' &&
+            screen !== 'checkout' ? (
               <AppHeader
                 branch={branch}
                 userCoords={userCoords}
                 screen={screen}
-                onBack={screen === 'checkout' ? () => navigate(returnTo) : undefined}
                 onOpenSearch={openSearch}
                 onOpenBranch={openBranchPicker}
                 onOpenNotices={() => setSheet('notices')}
@@ -1653,6 +1671,7 @@ function CustomerApp({
                   onSelectProduct={openProduct}
                   onAddMany={addMany}
                   onCreateList={addRoutineList}
+                  onOpenCart={openCheckout}
                   onLogin={() => setSheet('login')}
                   onToast={showToast}
                 />
@@ -1768,6 +1787,7 @@ function CustomerApp({
                     navigate('orders');
                   }}
                   onOpenStoreReceipts={openStoreReceipts}
+                  onOpenHelp={() => setSheet('help')}
                   onNavigate={navigate}
                   onLogin={() => setSheet('login')}
                   onLogout={() => onLogout('manual')}
@@ -1778,16 +1798,59 @@ function CustomerApp({
             {screen !== 'checkout' &&
             screen !== 'product' &&
             screen !== 'search' &&
-            !FOCUS_SHEETS.has(sheet) ? (
-              <FloatingActions
-                cartCount={cartCount}
-                freeShip={branch.freeShip}
-                tebusMin={promoTickerTebusPrice}
-                showPromoTicker={screen === 'home'}
-                onCheckout={openCheckout}
-                onOpenPromo={() => openPromoTab('special')}
-              />
-            ) : null}
+            !FOCUS_SHEETS.has(sheet)
+              ? (() => {
+                  const runningOrder = recentOrders.find((order) => {
+                    const st = order.order_status.toLowerCase();
+                    return (
+                      st !== 'completed' &&
+                      st !== 'delivered' &&
+                      st !== 'cancelled' &&
+                      st !== 'canceled'
+                    );
+                  });
+                  const activeOrderBar = runningOrder
+                    ? {
+                        orderNumber: runningOrder.order_number,
+                        statusLabel:
+                          runningOrder.order_status === 'delivering' ||
+                          runningOrder.order_status === 'out_for_delivery'
+                            ? 'Sedang diantar kurir'
+                            : runningOrder.order_status === 'ready_pickup' ||
+                                runningOrder.order_status === 'ready_for_pickup'
+                              ? 'Siap diambil di gerai'
+                              : runningOrder.order_status === 'packing' ||
+                                  runningOrder.order_status === 'preparing'
+                                ? 'Pesanan sedang disiapkan'
+                                : 'Pesanan aktif diproses',
+                        etaLabel:
+                          runningOrder.fulfillment_type === 'pickup'
+                            ? `Ambil di ${runningOrder.branch_name ?? branch.name}`
+                            : `Pengantaran ${runningOrder.delivery_slot}`,
+                      }
+                    : null;
+
+                  const showCartFab =
+                    screen === 'home' || screen === 'belanja' || screen === 'promo';
+
+                  return showCartFab ? (
+                    <FloatingActions
+                      cartCount={cartCount}
+                      freeShip={branch.freeShip}
+                      tebusMin={promoTickerTebusPrice}
+                      showCartFab={showCartFab}
+                      showPromoTicker={screen === 'home'}
+                      activeOrder={activeOrderBar}
+                      onCheckout={openCheckout}
+                      onOpenPromo={() => openPromoTab('special')}
+                      onOpenOrders={() => {
+                        setOrdersEntryTab('app');
+                        navigate('orders');
+                      }}
+                    />
+                  ) : null;
+                })()
+              : null}
 
             {screen !== 'product' &&
             screen !== 'search' &&
@@ -1941,16 +2004,17 @@ function CustomerApp({
               />
             ) : null}
             {role === 'customer' && sheet === 'member' ? (
-              <UnifiedScannerModal
-                key="scanner-member"
-                initialTab="member"
-                branch={branch}
-                products={branchProducts}
-                availability={availability}
+              <MemberCardScreen
+                key="member-card"
                 member={effectiveMember}
-                onAdd={add}
-                onLogin={() => setSheet('login')}
                 onToast={showToast}
+                onClose={() => setSheet(null)}
+              />
+            ) : null}
+            {role === 'customer' && sheet === 'help' ? (
+              <CustomerServiceScreen
+                key="help"
+                branchName={branch.name}
                 onClose={() => setSheet(null)}
               />
             ) : null}

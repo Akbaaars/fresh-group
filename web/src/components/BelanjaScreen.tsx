@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutGrid, ListChecks, Minus, Plus, Search, UserRound, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  Info,
+  LayoutGrid,
+  ListChecks,
+  Minus,
+  Plus,
+  Search,
+  ShoppingCart,
+  UserRound,
+  X,
+} from 'lucide-react';
 import type { Branch, Product, RoutineCadence, RoutineDraft, RoutineList } from '../data/seed';
 import { ROUTINE_CADENCES } from '../data/seed';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
@@ -51,6 +62,7 @@ interface BelanjaScreenProps {
   onSelectProduct?: (product: Product) => void;
   onAddMany: (items: Array<{ id: string; qty: number }>) => void;
   onCreateList: (list: RoutineList) => void;
+  onOpenCart?: () => void;
   onLogin: () => void;
   onToast: (message: string) => void;
 }
@@ -77,6 +89,7 @@ export default function BelanjaScreen({
   onSelectProduct,
   onAddMany,
   onCreateList,
+  onOpenCart,
   onLogin,
   onToast,
 }: BelanjaScreenProps) {
@@ -86,6 +99,8 @@ export default function BelanjaScreen({
     return query || category !== 'Semua' || entryCatalog ? 'catalog' : 'routine';
   });
   const [listSheetOpen, setListSheetOpen] = useState(false);
+  const [routineInfoDismissed, setRoutineInfoDismissed] = useState(false);
+  const [cartReminderCount, setCartReminderCount] = useState<number | null>(null);
 
   const frequentList = lists
     .flatMap((list) => list.items)
@@ -124,6 +139,24 @@ export default function BelanjaScreen({
     onCreateList(list);
     setListSheetOpen(false);
     onToast(`Daftar ${list.name} dibuat.`);
+  };
+
+  const handleBulkAddWithReminder = (items: Array<{ id: string; qty: number }>) => {
+    const availableItems = items.filter((item) => availability[item.id] !== false && item.qty > 0);
+    if (availableItems.length === 0) {
+      onToast('Produk pada daftar sedang habis di gerai aktif.');
+      return;
+    }
+    onAddMany(availableItems);
+    const totalUnits = availableItems.reduce((sum, entry) => sum + entry.qty, 0);
+    setCartReminderCount(totalUnits);
+  };
+
+  const handleAddAllRoutineProducts = () => {
+    const entries = frequentList
+      .filter(({ product }) => availability[product.id] !== false)
+      .map(({ product, defaultQty }) => ({ id: product.id, qty: Math.max(1, defaultQty) }));
+    handleBulkAddWithReminder(entries);
   };
 
   const clearFilters = () => {
@@ -180,13 +213,50 @@ export default function BelanjaScreen({
         >
           {signedIn ? (
             <>
+              {!routineInfoDismissed ? (
+                <div className="routine-info-banner" role="region" aria-label="Tips Belanja Rutin">
+                  <span className="routine-info-ico" aria-hidden="true">
+                    <Info size={16} strokeWidth={1.75} />
+                  </span>
+                  <div className="routine-info-copy">
+                    <strong>Belanja kebutuhan bulanan sekali ketuk</strong>
+                    <p>
+                      Simpan paket beras, minyak, atau susu rutin Anda, lalu masukkan seluruh produk
+                      ke keranjang tanpa mencari ulang satu per satu.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="routine-info-close"
+                    onClick={() => setRoutineInfoDismissed(true)}
+                    aria-label="Tutup informasi belanja rutin"
+                  >
+                    <X size={15} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
+
               <div className="routine-block">
                 <div className="routine-head">
                   <div>
                     <h2>Produk rutin Anda</h2>
                     <p>Produk favorit dan belanja rutin tersimpan dari akun Anda.</p>
                   </div>
-                  <span className="routine-count">{frequentList.length} produk</span>
+                  <div className="routine-head-actions">
+                    <span className="routine-count">{frequentList.length} produk</span>
+                    {frequentList.length > 0 ? (
+                      <motion.button
+                        type="button"
+                        className="btn-add-all-routine"
+                        onClick={handleAddAllRoutineProducts}
+                        whileTap={tap}
+                        transition={quick}
+                      >
+                        <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Tambah Semua</span>
+                      </motion.button>
+                    ) : null}
+                  </div>
                 </div>
 
                 {frequentList.length === 0 ? (
@@ -358,7 +428,7 @@ export default function BelanjaScreen({
                       key={list.id}
                       list={list}
                       products={products}
-                      onAddMany={onAddMany}
+                      onAddMany={handleBulkAddWithReminder}
                       onToast={onToast}
                     />
                   ))}
@@ -498,6 +568,63 @@ export default function BelanjaScreen({
             onClose={() => setListSheetOpen(false)}
             onCreate={createList}
           />
+        ) : null}
+
+        {cartReminderCount !== null ? (
+          <div
+            key="cart-reminder-sheet"
+            className="sheet-layer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cart-reminder-title"
+          >
+            <button
+              type="button"
+              className="sheet-scrim"
+              aria-label="Tutup pengingat keranjang"
+              onClick={() => setCartReminderCount(null)}
+            />
+            <motion.div
+              className="sheet-panel routine-reminder-sheet"
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 24 }}
+              transition={spring}
+            >
+              <span className="sheet-grab" aria-hidden="true" />
+              <div className="routine-reminder-head">
+                <span className="routine-reminder-ico" aria-hidden="true">
+                  <CheckCircle2 size={22} strokeWidth={1.75} />
+                </span>
+                <div>
+                  <h2 id="cart-reminder-title">Berhasil menambahkan ke keranjang</h2>
+                  <p className="tabular-num">
+                    {cartReminderCount} unit produk rutin telah masuk ke keranjang {branch.name}.
+                  </p>
+                </div>
+              </div>
+              <div className="routine-reminder-actions">
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => setCartReminderCount(null)}
+                >
+                  Lanjut Belanja
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    setCartReminderCount(null);
+                    onOpenCart?.();
+                  }}
+                >
+                  <ShoppingCart size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Lihat Keranjang</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
         ) : null}
       </AnimatePresence>
     </main>

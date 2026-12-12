@@ -51,13 +51,23 @@ export default function RoutineListCard({
   );
 
   const dueDate = new Date(`${list.nextDate}T00:00:00`);
-  const dueLabel = dueDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+  const isValidDate = !Number.isNaN(dueDate.getTime());
+  const dueLabel = isValidDate
+    ? dueDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+    : list.nextDate;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const diffDays = Math.round((dueDate.getTime() - today.getTime()) / 86400000);
-  const dueState = diffDays < 0 ? 'late' : diffDays <= 3 ? 'soon' : 'planned';
-  const dueText =
-    diffDays < 0
+  const diffDays = isValidDate ? Math.round((dueDate.getTime() - today.getTime()) / 86400000) : 99;
+  const dueState = !isValidDate
+    ? 'planned'
+    : diffDays < 0
+      ? 'late'
+      : diffDays <= 3
+        ? 'soon'
+        : 'planned';
+  const dueText = !isValidDate
+    ? list.nextDate
+    : diffDays < 0
       ? 'Jatuh tempo'
       : diffDays === 0
         ? 'Jadwal hari ini'

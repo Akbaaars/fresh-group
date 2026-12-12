@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Banknote,
   CalendarClock,
@@ -8,8 +10,10 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Clock3,
   Coins,
+  Copy,
   CreditCard,
   Gift,
   Info,
@@ -20,6 +24,7 @@ import {
   Plus,
   QrCode,
   ShieldCheck,
+  Sparkles,
   Store,
   Ticket,
   Trash2,
@@ -33,6 +38,7 @@ import type { VoucherWalletItem } from '../features/vouchers/schema';
 import {
   apiErrorMessage,
   createOrder,
+  simulateOrderPay,
   type ApiOrder,
   type ApiPaymentMethod,
   type CreateOrderPayload,
@@ -41,10 +47,10 @@ import {
 } from '../lib/api';
 import { firstOf } from '../lib/collections';
 import { triggerCelebration } from '../lib/confetti';
-import { money } from '../lib/format';
-import type { Coordinates } from '../lib/geo';
+import { discountPercent, money } from '../lib/format';
+import { distanceKm, type Coordinates } from '../lib/geo';
 import { branchApiId, productApiId } from '../lib/mapping';
-import { quick, smooth, spring, tap } from '../lib/motion';
+import { quick, spring, tap } from '../lib/motion';
 import { useDialogInteractions } from '../lib/useDialogInteractions';
 import type { Session } from '../lib/session';
 import { useMemberStore } from '../state/MemberStore';
@@ -52,6 +58,9 @@ import type { Fulfillment } from '../types';
 import AnimatedNumber from './AnimatedNumber';
 
 type Payment = 'qris' | 'va' | 'cod' | 'store';
+type FunnelStage = 'cart' | 'offers' | 'summary' | 'payment' | 'waiting_payment';
+
+const LAST_PAYMENT_KEY = 'fresh-group.last-payment.v1';
 
 const PAYMENT_TO_API: Record<Payment, ApiPaymentMethod> = {
   qris: 'QRIS',
@@ -59,47 +68,92 @@ const PAYMENT_TO_API: Record<Payment, ApiPaymentMethod> = {
   cod: 'COD',
   store: 'KASIR',
 };
+
 const PAYMENT_LABELS: Record<string, string> = {
   QRIS: 'QRIS (Semua E-Wallet & Mobile Banking)',
-  VA: 'Transfer Virtual Account',
+  VA: 'Virtual Account (BCA / Mandiri)',
   COD: 'Bayar di Tempat (COD)',
   KASIR: 'Bayar di Kasir Toko',
 };
 
-function paymentCopy(method: string): string {
-  if (method === 'QRIS' || method === 'VA') {
-    return 'Pembayaran ini belum tersedia. Pesanan Anda menunggu konfirmasi pembayaran.';
+const PAYMENT_STEPS: Record<Payment, readonly string[]> = {
+  qris: [
+    'Pindai kode QRIS di atas melalui aplikasi m-banking atau e-wallet Anda.',
+    'Buka aplikasi mobile banking atau e-wallet (GoPay, OVO, Dana, ShopeePay, BCA, Mandiri).',
+    'Konfirmasi nominal transaksi sesuai Total Tagihan untuk menyelesaikan pembayaran.',
+  ],
+  va: [
+    'Pilih tombol BAYAR untuk mendapatkan nomor Virtual Account BCA / Mandiri.',
+    'Salin nomor Virtual Account dan buka menu Transfer Virtual Account di m-banking Anda.',
+    'Pembayaran terverifikasi otomatis begitu transfer selesai dilakukan.',
+  ],
+  cod: [
+    'Siapkan uang tunai sesuai Total Pembayaran saat kurir gerai tiba di alamat Anda.',
+    'Periksa kelengkapan barang bersama kurir sebelum menyelesaikan pembayaran.',
+  ],
+  store: [
+    'Datang ke meja Layanan Pickup di gerai Fresh Swalayan pilihan Anda.',
+    'Tunjukkan nomor pesanan atau Kartu Member, lalu bayar langsung di kasir toko.',
+  ],
+};
+
+function readLastPayment(): Payment | null {
+  try {
+    const raw = window.localStorage.getItem(LAST_PAYMENT_KEY);
+    if (raw === 'qris' || raw === 'va' || raw === 'cod' || raw === 'store') {
+      return raw;
+    }
+    return null;
+  } catch {
+    return null;
   }
-  if (method === 'COD') return 'Siapkan pembayaran tunai saat pesanan tiba.';
-  return 'Lakukan pembayaran di kasir saat mengambil pesanan.';
+}
+
+function writeLastPayment(method: Payment): void {
+  try {
+    window.localStorage.setItem(LAST_PAYMENT_KEY, method);
+  } catch {
+    // Ignore storage error
+  }
+}
+
+function isWeekendWibNow(now: Date = new Date()): boolean {
+  const wibMs = now.getTime() + 7 * 60 * 60 * 1000;
+  const wibDay = new Date(wibMs).getUTCDay();
+  return wibDay === 0 || wibDay === 5 || wibDay === 6;
 }
 
 const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof QrCode }> = [
   {
     id: 'qris',
     label: 'QRIS (Semua E-Wallet & Mobile Banking)',
-    hint: 'Belum tersedia untuk pembayaran saat ini',
+    hint: 'Konfirmasi instan lewat pindai QRIS resmi',
     Icon: QrCode,
   },
   {
     id: 'va',
-    label: 'Transfer Virtual Account',
-    hint: 'Belum tersedia untuk pembayaran saat ini',
+    label: 'Virtual Account (BCA / Mandiri)',
+    hint: 'Transfer nomor VA dengan verifikasi otomatis',
     Icon: CreditCard,
   },
   {
     id: 'cod',
     label: 'Bayar di Tempat (COD)',
-    hint: 'Bayar tunai saat pesanan tiba',
+    hint: 'Bayar tunai ke kurir toko saat pesanan tiba',
     Icon: Banknote,
   },
-  { id: 'store', label: 'Bayar di Kasir Toko', hint: 'Bayar saat mengambil pesanan', Icon: Store },
+  {
+    id: 'store',
+    label: 'Bayar di Kasir Toko',
+    hint: 'Bayar langsung di kasir saat mengambil pesanan',
+    Icon: Store,
+  },
 ];
 
 const DELIVERY_SLOTS = [
-  { id: 'morning', label: '09.00 – 11.00 WIB', hint: 'Pagi', cutoffHour: 11 },
-  { id: 'afternoon', label: '13.00 – 15.00 WIB', hint: 'Siang', cutoffHour: 15 },
-  { id: 'evening', label: '16.00 – 18.00 WIB', hint: 'Sore', cutoffHour: 18 },
+  { id: 'morning', label: '09.00 – 11.00 WIB', hint: 'Slot 2 Jam Pagi', cutoffHour: 11 },
+  { id: 'afternoon', label: '13.00 – 15.00 WIB', hint: 'Slot 2 Jam Siang', cutoffHour: 15 },
+  { id: 'evening', label: '16.00 – 18.00 WIB', hint: 'Slot 2 Jam Sore', cutoffHour: 18 },
 ] as const;
 
 type ScheduleDay = 'Hari Ini' | 'Besok';
@@ -151,6 +205,43 @@ function defaultCustomTime(): string {
   return `${String(nextHour).padStart(2, '0')}:00`;
 }
 
+function buildQrisMatrix(seedText: string): boolean[][] {
+  const size = 21;
+  const grid: boolean[][] = Array.from({ length: size }, () =>
+    Array.from({ length: size }, () => false),
+  );
+  const drawFinder = (r0: number, c0: number) => {
+    for (let r = 0; r < 7; r += 1) {
+      for (let c = 0; c < 7; c += 1) {
+        const border = r === 0 || r === 6 || c === 0 || c === 6;
+        const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+        const row = grid[r0 + r];
+        if (row) row[c0 + c] = border || inner;
+      }
+    }
+  };
+  drawFinder(0, 0);
+  drawFinder(0, size - 7);
+  drawFinder(size - 7, 0);
+
+  let hash = 2166136261;
+  for (let i = 0; i < seedText.length; i += 1) {
+    hash ^= seedText.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      const inFinder = (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
+      if (inFinder) continue;
+      hash ^= (r * 31 + c * 17) & 0xff;
+      hash = Math.imul(hash, 16777619);
+      const row = grid[r];
+      if (row) row[c] = Math.abs(hash) % 10 < 5;
+    }
+  }
+  return grid;
+}
+
 interface CheckoutScreenProps {
   branch: Branch;
   products?: readonly Product[];
@@ -199,6 +290,7 @@ export default function CheckoutScreen({
   catalogError = null,
   onRetryCatalog,
   availability = {},
+  userCoords = null,
   fulfillment,
   cart,
   uncheckedIds = {},
@@ -216,6 +308,7 @@ export default function CheckoutScreen({
   onOpenVoucherWallet,
   onFulfillment,
   onLogin,
+  onBack,
   onShop,
   onOrders,
   onOpenOrderDetail,
@@ -225,8 +318,10 @@ export default function CheckoutScreen({
   const pickup = fulfillment === 'pickup';
   const upcomingDates = useMemo(() => buildUpcomingDates(), []);
   const currentHour = useMemo(() => new Date().getHours(), []);
+
+  const [stage, setStage] = useState<FunnelStage>('cart');
   const [scheduleType, setScheduleType] = useState<DeliveryScheduleType>('instant');
-  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleSheetOpen, setScheduleSheetOpen] = useState(false);
   const [slotDateIndex, setSlotDateIndex] = useState<number>(() => (currentHour >= 18 ? 1 : 0));
   const [slotId, setSlotId] = useState<string>(() => {
     if (currentHour >= 18) return firstOf(DELIVERY_SLOTS).id;
@@ -238,9 +333,22 @@ export default function CheckoutScreen({
   const [customTimeNote, setCustomTimeNote] = useState('');
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
-  const [payment, setPayment] = useState<Payment>(() => (pickup ? 'store' : 'cod'));
-  const [paymentSheetOpen, setPaymentSheetOpen] = useState(false);
+
+  const [lastUsedPayment, setLastUsedPayment] = useState<Payment | null>(() => readLastPayment());
+  const [payment, setPayment] = useState<Payment>(() => {
+    const saved = readLastPayment();
+    if (saved) {
+      if (pickup && saved === 'cod') return 'store';
+      if (!pickup && saved === 'store') return 'qris';
+      return saved;
+    }
+    return 'qris';
+  });
+
   const [voucherSheetOpen, setVoucherSheetOpen] = useState(false);
+  const [rewardSheetOpen, setRewardSheetOpen] = useState(false);
+  const [manualVoucherInput, setManualVoucherInput] = useState('');
+  const [voucherFeedback, setVoucherFeedback] = useState<string | null>(null);
   const [localVoucherCode, setLocalVoucherCode] = useState<string | null>(null);
   const voucherCode = appliedVoucherCode !== undefined ? appliedVoucherCode : localVoucherCode;
   const setVoucherCode = (next: string | null) => {
@@ -250,17 +358,21 @@ export default function CheckoutScreen({
       setLocalVoucherCode(next);
     }
   };
+
   const [usePoints, setUsePoints] = useState(false);
   const [note, setNote] = useState('');
   const [orderNoteOpen, setOrderNoteOpen] = useState(false);
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
   const [openNoteIds, setOpenNoteIds] = useState<Record<string, boolean>>({});
-  const [tebusLockNotice, setTebusLockNotice] = useState<string | null>(null);
-  const [review, setReview] = useState(false);
+  const [itemsExpanded, setItemsExpanded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [simulatingPay, setSimulatingPay] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<ApiOrder | null>(null);
-  const idempotencyKey = useMemo(() => crypto.randomUUID(), []);
+  const [pendingPaymentOrder, setPendingPaymentOrder] = useState<ApiOrder | null>(null);
+  const [countdownSec, setCountdownSec] = useState(15 * 60);
+  const [vaCopied, setVaCopied] = useState(false);
+  const [howToPayOpen, setHowToPayOpen] = useState(true);
 
   const tebusMinSpend = branch.tebusMin || 50000;
   const tebusIds = useMemo(
@@ -286,6 +398,24 @@ export default function CheckoutScreen({
     () => cartEntries.filter((entry) => entry.isChecked && entry.isAvailableItem),
     [cartEntries],
   );
+
+  const availableEntries = useMemo(
+    () => cartEntries.filter((entry) => entry.isAvailableItem),
+    [cartEntries],
+  );
+  const allAvailableChecked =
+    availableEntries.length > 0 && availableEntries.every((entry) => entry.isChecked);
+
+  const handleToggleAllItems = () => {
+    if (!onToggleItem) return;
+    for (const entry of availableEntries) {
+      if (allAvailableChecked && entry.isChecked) {
+        onToggleItem(entry.product.id);
+      } else if (!allAvailableChecked && !entry.isChecked) {
+        onToggleItem(entry.product.id);
+      }
+    }
+  };
 
   const totalQty = items.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
@@ -316,9 +446,12 @@ export default function CheckoutScreen({
     }
     return memberStore.vouchers.map((voucher) => ({ ...voucher, source: 'bawaan' as const }));
   }, [walletVouchers, memberStore.vouchers]);
+
   const selectedVoucher = availableVouchers.find((voucher) => voucher.code === voucherCode) ?? null;
   const voucherEligible = (voucher: Voucher) =>
-    voucher.kind === 'fixed' ? subtotal >= voucher.minSpend : !pickup;
+    voucher.kind === 'fixed'
+      ? subtotal >= voucher.minSpend
+      : !pickup && subtotal >= voucher.minSpend;
   const voucherDiscount =
     selectedVoucher && voucherEligible(selectedVoucher) && selectedVoucher.kind === 'fixed'
       ? selectedVoucher.value
@@ -335,11 +468,22 @@ export default function CheckoutScreen({
   );
   const pointsDiscount = usePoints ? pointsRedeemable : 0;
   const total = Math.max(0, subtotal - voucherDiscount - pointsDiscount + effectiveShipping);
-  const estimatedPointsEarned = items.reduce(
-    (sum, item) => sum + item.qty * item.product.points,
-    0,
+
+  const basePointsEarned = Math.floor(total / 100);
+  const weekendBonusPoints = total >= 50000 && isWeekendWibNow() ? basePointsEarned : 0;
+  const totalPointsEarned = basePointsEarned + weekendBonusPoints;
+
+  const activePayment: Payment =
+    pickup && payment === 'cod' ? 'store' : !pickup && payment === 'store' ? 'cod' : payment;
+
+  // Regenerate Idempotency-Key whenever cart items, payment method, voucher, points, or fulfillment changes
+  const cartFingerprint = items.map((entry) => `${entry.product.id}:${entry.qty}`).join(',');
+  const idempotencyKey = useMemo(
+    () => crypto.randomUUID(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cartFingerprint, activePayment, voucherCode, usePoints, fulfillment, branch.id, note],
   );
-  const shippingFree = effectiveShipping === 0;
+
   const thresholdFreeShip = !pickup && items.length > 0 && subtotal >= branch.freeShip;
   const freeShipTrackRef = useRef<{ contextKey: string; reached: boolean }>({
     contextKey: `${branch.id}:${fulfillment}`,
@@ -359,11 +503,15 @@ export default function CheckoutScreen({
     freeShipTrackRef.current = { contextKey, reached: thresholdFreeShip };
   }, [branch.id, fulfillment, thresholdFreeShip]);
 
-  const shipPct = shippingFree
-    ? 100
-    : Math.min(100, Math.round((subtotal / branch.freeShip) * 100));
-  const effectiveAddress = primaryAddress ?? null;
+  useEffect(() => {
+    if (stage !== 'waiting_payment') return;
+    const timer = window.setInterval(() => {
+      setCountdownSec((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [stage]);
 
+  const effectiveAddress = primaryAddress ?? null;
   const activeDateOption = upcomingDates[slotDateIndex] ?? firstOf(upcomingDates);
   const isSlotFull = (dateIndex: number, cutoffHour: number) =>
     dateIndex === 0 && currentHour >= cutoffHour;
@@ -383,25 +531,76 @@ export default function CheckoutScreen({
     () => PAYMENTS.filter((method) => (pickup ? method.id !== 'cod' : method.id !== 'store')),
     [pickup],
   );
-  const activePayment: Payment =
-    pickup && payment === 'cod' ? 'store' : !pickup && payment === 'store' ? 'cod' : payment;
-  const activePaymentObj =
-    PAYMENTS.find((method) => method.id === activePayment) ?? firstOf(PAYMENTS);
-  const ActivePaymentIcon = activePaymentObj.Icon;
-  const paymentLabel = activePaymentObj.label;
+
+  const branchDistanceKm = useMemo(
+    () => (userCoords ? distanceKm(userCoords, branch) : null),
+    [userCoords, branch],
+  );
+  const isAddressCityDifferent =
+    !pickup &&
+    Boolean(effectiveAddress) &&
+    effectiveAddress!.city.trim().toLowerCase() !== branch.city.trim().toLowerCase();
+  const isFarFromBranch =
+    (branchDistanceKm !== null && branchDistanceKm > 10) || isAddressCityDifferent;
+
+  const branchPromoOffers = useMemo(
+    () =>
+      products.filter((p) => p.price < p.base && (availability[p.id] ?? !p.soldOut)).slice(0, 6),
+    [products, availability],
+  );
 
   const voucherSummary = selectedVoucher
     ? selectedVoucher.kind === 'fixed'
       ? `${selectedVoucher.code} · −${money(voucherDiscount)}`
       : `${selectedVoucher.code} · Gratis ongkir`
-    : 'Tanpa voucher';
+    : 'Pilih atau masukkan kode voucher';
+
+  const handleApplyRecommendedVoucher = () => {
+    let bestVoucher: Voucher | null = null;
+    let bestSaving = -1;
+    for (const candidate of availableVouchers) {
+      if (!voucherEligible(candidate)) continue;
+      const savingVal = candidate.kind === 'fixed' ? candidate.value : shipping;
+      if (savingVal > bestSaving) {
+        bestSaving = savingVal;
+        bestVoucher = candidate;
+      }
+    }
+    if (bestVoucher) {
+      setVoucherCode(bestVoucher.code);
+      setVoucherFeedback(
+        `Rekomendasi terbaik diterapkan: ${bestVoucher.code} (hemat ${money(Math.max(0, bestSaving))}).`,
+      );
+      setVoucherSheetOpen(false);
+    } else {
+      setVoucherFeedback('Belum ada voucher yang memenuhi syarat minimal belanja saat ini.');
+    }
+  };
+
+  const handleApplyManualCode = () => {
+    const clean = manualVoucherInput.trim().toUpperCase();
+    if (!clean) return;
+    const match = availableVouchers.find((v) => v.code.toUpperCase() === clean);
+    if (!match) {
+      setVoucherFeedback(`Kode voucher ${clean} tidak ditemukan di gerai ini.`);
+      return;
+    }
+    if (!voucherEligible(match)) {
+      setVoucherFeedback(`Kode ${clean} membutuhkan minimal belanja ${money(match.minSpend)}.`);
+      return;
+    }
+    setVoucherCode(match.code);
+    setManualVoucherInput('');
+    setVoucherFeedback(`Voucher ${match.code} berhasil dipasang.`);
+    setVoucherSheetOpen(false);
+  };
 
   const changeFulfillment = (next: Fulfillment) => {
     onFulfillment(next);
     setScheduleError(null);
     setAddressError(null);
     if (next === 'pickup') {
-      setScheduleOpen(false);
+      setScheduleSheetOpen(false);
       if (selectedVoucher?.kind === 'shipping') setVoucherCode(null);
       if (payment === 'cod') setPayment('store');
     } else if (payment === 'store') {
@@ -409,14 +608,53 @@ export default function CheckoutScreen({
     }
   };
 
-  const anySheetOpen = review || paymentSheetOpen || voucherSheetOpen;
+  const anySheetOpen = scheduleSheetOpen || voucherSheetOpen || rewardSheetOpen;
   useDialogInteractions(anySheetOpen, () => {
-    if (review) setReview(false);
-    else if (paymentSheetOpen) setPaymentSheetOpen(false);
+    if (scheduleSheetOpen) setScheduleSheetOpen(false);
     else if (voucherSheetOpen) setVoucherSheetOpen(false);
+    else if (rewardSheetOpen) setRewardSheetOpen(false);
   });
 
-  const requestReview = () => {
+  const handleStageBack = () => {
+    if (stage === 'waiting_payment') {
+      onOrders();
+      return;
+    }
+    if (stage === 'payment') {
+      setStage('summary');
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (stage === 'summary') {
+      setStage('offers');
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (stage === 'offers') {
+      setStage('cart');
+      window.scrollTo(0, 0);
+      return;
+    }
+    onBack();
+  };
+
+  const proceedFromCartToOffers = () => {
+    if (items.length === 0) return;
+    setStage('offers');
+    window.scrollTo(0, 0);
+  };
+
+  const proceedFromOffersToSummary = () => {
+    if (items.length === 0) return;
+    if (!session) {
+      onLogin();
+      return;
+    }
+    setStage('summary');
+    window.scrollTo(0, 0);
+  };
+
+  const proceedFromSummaryToPayment = () => {
     if (items.length === 0) return;
     if (!session) {
       onLogin();
@@ -428,14 +666,15 @@ export default function CheckoutScreen({
       return;
     }
     if (!pickup && scheduleType === 'custom' && !customTime.trim()) {
-      setScheduleOpen(true);
+      setScheduleSheetOpen(true);
       setScheduleError('Pilih jam pengantaran custom terlebih dahulu.');
       return;
     }
     setAddressError(null);
     setScheduleError(null);
     setSubmitError(null);
-    setReview(true);
+    setStage('payment');
+    window.scrollTo(0, 0);
   };
 
   const submitOrder = async () => {
@@ -450,14 +689,11 @@ export default function CheckoutScreen({
       setSubmitError('Tambahkan alamat pengantaran terlebih dahulu.');
       return;
     }
-    if (!pickup && scheduleType === 'custom' && !formattedCustomTime) {
-      setSubmitError('Pilih jam pengantaran custom terlebih dahulu.');
-      return;
-    }
 
     setSubmitting(true);
     setSubmitError(null);
     try {
+      const cleanOrderNote = note.trim();
       const payload: CreateOrderPayload = {
         branch_id: branchApiId(branch.id),
         fulfillment_type: fulfillment,
@@ -472,33 +708,69 @@ export default function CheckoutScreen({
         payment_method: PAYMENT_TO_API[activePayment],
         voucher_code: selectedVoucher ? selectedVoucher.code : undefined,
         use_points: usePoints && pointsBalance > 0,
-        items: items.map(({ product, qty }, index) => {
+        ...(cleanOrderNote ? { note: cleanOrderNote } : {}),
+        items: items.map(({ product, qty }) => {
           const perItemNote = (itemNotes[product.id] ?? '').trim();
-          const combinedNote =
-            perItemNote || (index === 0 && note.trim() ? note.trim() : undefined);
           return {
             product_id: productApiId(product.id),
             qty,
-            notes: combinedNote,
+            notes: perItemNote || undefined,
           };
         }),
       };
+
       const result = await createOrder(session.token, payload, idempotencyKey);
-      setCreatedOrder(result.order);
-      triggerCelebration('checkout');
+      writeLastPayment(activePayment);
+      setLastUsedPayment(activePayment);
+
       onOrderCreated(result, {
         usedVoucherCode: selectedVoucher?.code ?? null,
         pointsUsed: pointsDiscount,
         submittedProductIds: items.map(({ product }) => product.id),
       });
-      setReview(false);
-      window.scrollTo(0, 0);
+
+      if (activePayment === 'qris' || activePayment === 'va') {
+        setPendingPaymentOrder(result.order);
+        setCountdownSec(15 * 60);
+        setStage('waiting_payment');
+        window.scrollTo(0, 0);
+      } else {
+        setCreatedOrder(result.order);
+        triggerCelebration('checkout');
+        window.scrollTo(0, 0);
+      }
     } catch (cause) {
       setSubmitError(apiErrorMessage(cause));
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleSimulateSandboxPayment = async () => {
+    if (!session || !pendingPaymentOrder || simulatingPay) return;
+    setSimulatingPay(true);
+    setSubmitError(null);
+    try {
+      const res = await simulateOrderPay(session.token, pendingPaymentOrder.id);
+      setCreatedOrder({
+        ...pendingPaymentOrder,
+        payment_status: res.payment_status,
+        order_status: res.order_status,
+      });
+      setPendingPaymentOrder(null);
+      triggerCelebration('checkout');
+      window.scrollTo(0, 0);
+    } catch (cause) {
+      setSubmitError(apiErrorMessage(cause));
+    } finally {
+      setSimulatingPay(false);
+    }
+  };
+
+  const qrisGrid = useMemo(
+    () => buildQrisMatrix(pendingPaymentOrder?.order_number ?? 'FRESH-QRIS'),
+    [pendingPaymentOrder?.order_number],
+  );
 
   if (createdOrder) {
     return (
@@ -508,7 +780,11 @@ export default function CheckoutScreen({
             <span className="cs-ico">
               <CheckCircle2 size={26} aria-hidden="true" />
             </span>
-            <span className="eyebrow">Pesanan berhasil dibuat</span>
+            <span className="eyebrow">
+              {createdOrder.payment_status === 'paid'
+                ? 'Pembayaran diterima & pesanan diproses'
+                : 'Pesanan berhasil dibuat'}
+            </span>
             <h1 className="tabular-num" id="success-title">
               {createdOrder.order_number}
             </h1>
@@ -568,13 +844,6 @@ export default function CheckoutScreen({
                 <dd className="tabular">{money(createdOrder.grand_total)}</dd>
               </div>
             </dl>
-            <p className="review-note">
-              <Info size={14} aria-hidden="true" />
-              <span>
-                {paymentCopy(createdOrder.payment_method)} Pesanan ini juga tampil di halaman
-                Pesanan.
-              </span>
-            </p>
             <div className="checkout-success-actions">
               <button className="btn-primary" type="button" onClick={onOrders}>
                 Lihat pesanan
@@ -599,9 +868,190 @@ export default function CheckoutScreen({
     );
   }
 
+  const stageTitle =
+    stage === 'cart'
+      ? 'Keranjang'
+      : stage === 'offers'
+        ? 'Penawaran Terbatas!'
+        : stage === 'summary'
+          ? 'Ringkasan Pesanan'
+          : stage === 'payment'
+            ? 'Pembayaran'
+            : 'Menunggu Pembayaran';
+
+  const stageStepNumber =
+    stage === 'cart' ? 1 : stage === 'offers' ? 2 : stage === 'summary' ? 3 : 4;
+
+  const countdownMins = String(Math.floor(countdownSec / 60)).padStart(2, '0');
+  const countdownRemSecs = String(countdownSec % 60).padStart(2, '0');
+  const vaAccountNumber = '8808 0852 8368 5588';
+
   return (
     <main className="app-main checkout-main fco-page">
-      {hasRawCartItems && catalogError && cartEntries.length === 0 ? (
+      <header className="fco-stage-header">
+        <div className="app-container fco-stage-header-inner">
+          <button
+            type="button"
+            className="fco-stage-back"
+            onClick={handleStageBack}
+            aria-label="Kembali"
+          >
+            <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <div className="fco-stage-title-wrap">
+            <h1 className="fco-stage-title">{stageTitle}</h1>
+            {cartEntries.length > 0 && stage !== 'waiting_payment' ? (
+              <span className="fco-stage-step-pill tabular-num">Tahap {stageStepNumber}/4</span>
+            ) : null}
+          </div>
+        </div>
+      </header>
+
+      {stage === 'waiting_payment' && pendingPaymentOrder ? (
+        <div className="fco-sections">
+          <section className="fco-sec fco-sandbox-card" aria-labelledby="waiting-pay-heading">
+            <div className="fco-sandbox-top">
+              <div>
+                <span className="fco-sandbox-eyebrow">Selesaikan Pembayaran</span>
+                <h2 id="waiting-pay-heading" className="tabular-num">
+                  {pendingPaymentOrder.order_number}
+                </h2>
+              </div>
+              <span className="fco-sandbox-timer tabular-num" aria-label="Sisa waktu pembayaran">
+                <Clock3 size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {countdownMins}:{countdownRemSecs}
+                </span>
+              </span>
+            </div>
+
+            <div className="fco-sandbox-amount">
+              <span>Total Tagihan</span>
+              <strong className="tabular-num">{money(pendingPaymentOrder.grand_total)}</strong>
+            </div>
+
+            {pendingPaymentOrder.payment_method === 'QRIS' ? (
+              <div className="fco-qris-box">
+                <div className="fco-qris-head">
+                  <strong className="fco-qris-merchant">
+                    QRIS Nasional ·{' '}
+                    {branch.name.startsWith('Fresh ') ? branch.name : `Fresh ${branch.name}`}
+                  </strong>
+                  <span className="fco-qris-nmid mono tabular-num">NMID: ID20260852836855</span>
+                </div>
+                <div className="fco-qris-frame" role="img" aria-label="Kode QRIS Pembayaran">
+                  <svg viewBox="0 0 21 21" className="fco-qris-svg">
+                    {qrisGrid.map((row, rIdx) =>
+                      row.map((cell, cIdx) =>
+                        cell ? (
+                          <rect
+                            key={`${rIdx}-${cIdx}`}
+                            x={cIdx}
+                            y={rIdx}
+                            width={1}
+                            height={1}
+                            fill="currentColor"
+                          />
+                        ) : null,
+                      ),
+                    )}
+                  </svg>
+                </div>
+                <p className="fco-qris-hint">
+                  Menerima semua aplikasi m-banking &amp; e-wallet berstandar QRIS
+                </p>
+              </div>
+            ) : (
+              <div className="fco-va-box">
+                <span className="fco-va-bank">Virtual Account BCA / Mandiri</span>
+                <div className="fco-va-number-row">
+                  <strong className="mono tabular-num">{vaAccountNumber}</strong>
+                  <button
+                    type="button"
+                    className="fco-va-copy-btn"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(vaAccountNumber.replace(/\s+/g, ''));
+                      } catch {
+                        // Ignore clipboard restriction
+                      }
+                      setVaCopied(true);
+                      window.setTimeout(() => setVaCopied(false), 2000);
+                    }}
+                  >
+                    {vaCopied ? (
+                      <>
+                        <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Tersalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <span>Salin</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <p className="fco-qris-hint">
+                  Atas nama PT Fresh Swalayan Indonesia · Cabang {branch.name}
+                </p>
+              </div>
+            )}
+
+            <div className="fco-howto-accordion">
+              <button
+                type="button"
+                className="fco-howto-trigger"
+                aria-expanded={howToPayOpen}
+                onClick={() => setHowToPayOpen((open) => !open)}
+              >
+                <span>Petunjuk Cara Pembayaran</span>
+                {howToPayOpen ? (
+                  <ChevronUp size={16} strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
+                )}
+              </button>
+              {howToPayOpen ? (
+                <ol className="fco-howto-list">
+                  {(
+                    PAYMENT_STEPS[pendingPaymentOrder.payment_method === 'QRIS' ? 'qris' : 'va'] ??
+                    []
+                  ).map((step, idx) => (
+                    <li key={step}>
+                      {idx + 1}. {step}
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+            </div>
+
+            {submitError ? (
+              <p className="form-error" role="alert">
+                {submitError}
+              </p>
+            ) : null}
+
+            <div className="fco-sandbox-actions">
+              <motion.button
+                type="button"
+                className="btn-primary btn-block"
+                disabled={simulatingPay}
+                onClick={() => void handleSimulateSandboxPayment()}
+                whileTap={tap}
+                transition={quick}
+              >
+                {simulatingPay
+                  ? 'Memverifikasi pembayaran…'
+                  : 'Simulasi Pembayaran Berhasil (Mode Demo)'}
+              </motion.button>
+              <button type="button" className="feature-btn-secondary btn-block" onClick={onOrders}>
+                Cek Status di Halaman Pesanan
+              </button>
+            </div>
+          </section>
+        </div>
+      ) : hasRawCartItems && catalogError && cartEntries.length === 0 ? (
         <div className="app-container">
           <section className="fapi-error-card" role="alert">
             <h3>Data produk cabang {branch.name} belum dapat dimuat</h3>
@@ -645,54 +1095,54 @@ export default function CheckoutScreen({
             </button>
           </section>
         </div>
-      ) : (
-        <div className="fco-sections">
-          {/* SEKSI 1 — Layanan & Tujuan */}
-          <section className="fco-sec" aria-label="Layanan dan tujuan pengantaran">
-            <div className="fco-seg" role="radiogroup" aria-label="Metode layanan pesanan">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!pickup}
-                className={`fco-seg-btn${!pickup ? ' is-active' : ''}`}
-                onClick={() => changeFulfillment('delivery')}
-              >
-                <Truck size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Pesan Antar</span>
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={pickup}
-                className={`fco-seg-btn${pickup ? ' is-active' : ''}`}
-                onClick={() => changeFulfillment('pickup')}
-              >
-                <Store size={14} strokeWidth={1.75} aria-hidden="true" />
-                <span>Ambil di Toko</span>
-              </button>
-            </div>
+      ) : stage === 'cart' ? (
+        /* ==================== STAGE 1: KERANJANG ==================== */
+        <>
+          <div className="fco-sections">
+            <section className="fco-sec" aria-label="Layanan dan tujuan pengantaran">
+              <div className="fco-seg" role="radiogroup" aria-label="Metode layanan pesanan">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!pickup}
+                  className={`fco-seg-btn${!pickup ? ' is-active' : ''}`}
+                  onClick={() => changeFulfillment('delivery')}
+                >
+                  <Truck size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Pesan Antar</span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={pickup}
+                  className={`fco-seg-btn${pickup ? ' is-active' : ''}`}
+                  onClick={() => changeFulfillment('pickup')}
+                >
+                  <Store size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Ambil di Toko</span>
+                </button>
+              </div>
 
-            <div className="fco-divider">
-              {pickup ? (
-                <div className="fco-addr-row">
-                  <span className="fco-addr-ico" aria-hidden="true">
-                    <Store size={16} strokeWidth={1.75} />
-                  </span>
-                  <div className="fco-addr-copy">
-                    <div className="fco-addr-title-line">
-                      <strong>{branch.name}</strong>
-                      <span className="fco-free-badge">Gratis Ongkir</span>
+              <div className="fco-divider">
+                {pickup ? (
+                  <div className="fco-addr-row">
+                    <span className="fco-addr-ico" aria-hidden="true">
+                      <Store size={16} strokeWidth={1.75} />
+                    </span>
+                    <div className="fco-addr-copy">
+                      <div className="fco-addr-title-line">
+                        <strong>{branch.name}</strong>
+                        <span className="fco-free-badge">Gratis Ongkir</span>
+                      </div>
+                      <p className="fco-addr-sub">{branch.address}</p>
                     </div>
-                    <p className="fco-addr-sub">{branch.address}</p>
+                    {onOpenBranch ? (
+                      <button type="button" className="fco-inline-link" onClick={onOpenBranch}>
+                        Ganti
+                      </button>
+                    ) : null}
                   </div>
-                  {onOpenBranch ? (
-                    <button type="button" className="fco-inline-link" onClick={onOpenBranch}>
-                      Ganti
-                    </button>
-                  ) : null}
-                </div>
-              ) : (
-                <>
+                ) : (
                   <div className="fco-addr-row">
                     <span className="fco-addr-ico" aria-hidden="true">
                       <MapPin size={16} strokeWidth={1.75} />
@@ -719,745 +1169,950 @@ export default function CheckoutScreen({
                       )}
                     </div>
                     {onEditAddress ? (
-                      <button
-                        type="button"
-                        className="fco-inline-link"
-                        onClick={() => {
-                          setAddressError(null);
-                          onEditAddress();
-                        }}
-                      >
-                        {effectiveAddress ? 'Ubah' : 'Tambah'}
+                      <button type="button" className="fco-inline-link" onClick={onEditAddress}>
+                        {effectiveAddress ? 'Ganti' : 'Tambah'}
                       </button>
                     ) : null}
                   </div>
-                  {addressError && !effectiveAddress ? (
-                    <p className="form-error fco-inline-error" role="alert">
-                      {addressError}
+                )}
+              </div>
+            </section>
+
+            {tebusProducts.length > 0 ? (
+              <div className="fco-tebus-banner" role="region" aria-label="Penawaran Tebus Murah">
+                <div className="fco-tebus-banner-left">
+                  <span className="fco-tebus-banner-ico" aria-hidden="true">
+                    <Gift size={17} strokeWidth={1.75} />
+                  </span>
+                  <div>
+                    <strong>Tebus Murah!</strong>
+                    <p className="tabular-num">
+                      {tebusUnlocked
+                        ? `Kamu berhak tebus produk spesial mulai Rp 5.000`
+                        : `Tambah ${money(tebusRemaining)} lagi untuk buka Tebus Murah`}
                     </p>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </section>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="fco-tebus-banner-cta"
+                  onClick={proceedFromCartToOffers}
+                >
+                  Ambil
+                </button>
+              </div>
+            ) : null}
 
-          {/* SEKSI 2 — Daftar Barang Belanjaan (Diperbesar & Di Atas) */}
-          <section className="fco-sec" aria-labelledby="fco-items-heading">
-            <div className="fco-sec-head">
-              <h2 id="fco-items-heading">
-                Pesanan · {branch.name} (<span className="tabular-num">{totalQty}</span> barang)
-              </h2>
-              <button type="button" className="fco-inline-link" onClick={onShop}>
-                + Tambah
-              </button>
-            </div>
+            <section className="fco-sec" aria-labelledby="fco-items-heading">
+              <div className="fco-select-all-bar">
+                <label className="fco-select-all-label">
+                  <input
+                    type="checkbox"
+                    className="sum-item-check fco-item-check"
+                    checked={allAvailableChecked}
+                    onChange={handleToggleAllItems}
+                  />
+                  <span>
+                    Pilih Semua (<span className="tabular-num">{totalQty}</span> barang)
+                  </span>
+                </label>
+                <button type="button" className="fco-inline-link" onClick={onShop}>
+                  + Tambah Produk
+                </button>
+              </div>
 
-            <div className="fco-item-list">
-              {cartEntries.map(({ product, qty, isAvailableItem, isChecked }) => {
-                const noteValue = itemNotes[product.id] ?? '';
-                const showItemNoteInput = Boolean(openNoteIds[product.id] || noteValue);
-                return (
-                  <div
-                    className={`fco-item-row${!isAvailableItem ? ' is-unavailable' : !isChecked ? ' is-unchecked' : ''}`}
-                    key={product.id}
-                  >
-                    <input
-                      type="checkbox"
-                      className="sum-item-check fco-item-check"
-                      checked={isChecked}
-                      disabled={!isAvailableItem}
-                      onChange={() => onToggleItem?.(product.id)}
-                      aria-label={
-                        isAvailableItem
-                          ? `Pilih ${product.name} untuk checkout`
-                          : `${product.name} stok habis di cabang ini`
-                      }
-                    />
-                    <img
-                      src={product.img}
-                      alt={product.name}
-                      className="fco-item-img"
-                      width={64}
-                      height={64}
-                      decoding="async"
-                    />
-                    <div className="fco-item-body">
-                      <div className="fco-item-top">
-                        <strong className="fco-item-name">{product.name}</strong>
-                        {onRemoveItem ? (
-                          <button
-                            type="button"
-                            className="fco-item-trash"
-                            onClick={() => onRemoveItem(product.id)}
-                            aria-label={`Hapus ${product.name} dari keranjang`}
-                            title="Hapus"
-                          >
-                            <Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />
-                          </button>
-                        ) : null}
-                      </div>
+              <div className="fco-item-list">
+                {cartEntries.map(({ product, qty, isAvailableItem, isChecked }) => {
+                  const isDiscounted = product.price < product.base;
+                  const noteValue = itemNotes[product.id] ?? '';
+                  const showItemNoteInput = Boolean(openNoteIds[product.id] || noteValue);
+                  const needForFreeShip = Math.max(0, branch.freeShip - subtotal);
 
-                      {!isAvailableItem ? (
-                        <span className="sum-item-oos-badge">Stok Habis di Cabang Ini</span>
-                      ) : null}
-
-                      <div className="fco-item-bottom">
-                        <div className="fco-item-price-col">
-                          <strong className="fco-item-price tabular-num">
-                            {money(product.price * qty)}
-                          </strong>
-                          {qty > 1 ? (
-                            <span className="fco-item-unit tabular-num">
-                              {money(product.price)} / item
-                            </span>
+                  return (
+                    <div
+                      className={`fco-item-row${!isAvailableItem ? ' is-unavailable' : !isChecked ? ' is-unchecked' : ''}`}
+                      key={product.id}
+                    >
+                      <input
+                        type="checkbox"
+                        className="sum-item-check fco-item-check"
+                        checked={isChecked}
+                        disabled={!isAvailableItem}
+                        onChange={() => onToggleItem?.(product.id)}
+                        aria-label={
+                          isAvailableItem
+                            ? `Pilih ${product.name} untuk checkout`
+                            : `${product.name} stok habis di cabang ini`
+                        }
+                      />
+                      <img
+                        src={product.img}
+                        alt={product.name}
+                        className="fco-item-img"
+                        width={64}
+                        height={64}
+                        decoding="async"
+                      />
+                      <div className="fco-item-body">
+                        <div className="fco-item-top">
+                          <strong className="fco-item-name">{product.name}</strong>
+                          {onRemoveItem ? (
+                            <button
+                              type="button"
+                              className="fco-item-trash"
+                              onClick={() => onRemoveItem(product.id)}
+                              aria-label={`Hapus ${product.name} dari keranjang`}
+                              title="Hapus"
+                            >
+                              <Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                            </button>
                           ) : null}
                         </div>
 
-                        {isAvailableItem && onAdd && onDec ? (
-                          <div
-                            className="fco-stepper"
-                            role="group"
-                            aria-label={`Jumlah ${product.name}`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => onDec(product.id)}
-                              aria-label={`Kurangi ${product.name}`}
-                            >
-                              <Minus size={13} strokeWidth={1.75} aria-hidden="true" />
-                            </button>
-                            <span className="tabular-num">{qty}</span>
-                            <button
-                              type="button"
-                              onClick={() => onAdd(product.id)}
-                              aria-label={`Tambah ${product.name}`}
-                            >
-                              <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
-                            </button>
+                        {isDiscounted ? (
+                          <div className="fco-price-changed-warn" role="status">
+                            <span>Harga produk telah berubah ke harga promo gerai</span>
                           </div>
-                        ) : (
-                          <span className="fco-item-qty-static tabular-num">{qty}×</span>
-                        )}
-                      </div>
+                        ) : null}
 
-                      {isAvailableItem ? (
-                        <div className="fco-item-note-wrap">
-                          {showItemNoteInput ? (
-                            <input
-                              type="text"
-                              className="fco-note-input"
-                              maxLength={80}
-                              value={noteValue}
-                              onChange={(event) =>
-                                setItemNotes((prev) => ({
-                                  ...prev,
-                                  [product.id]: event.target.value,
-                                }))
-                              }
-                              placeholder="Catatan untuk petugas toko (misal: pilih yang matang)"
-                              aria-label={`Catatan untuk ${product.name}`}
-                            />
-                          ) : (
-                            <button
-                              type="button"
-                              className="fco-note-trigger"
-                              onClick={() =>
-                                setOpenNoteIds((prev) => ({ ...prev, [product.id]: true }))
-                              }
+                        {!isAvailableItem ? (
+                          <span className="sum-item-oos-badge">Stok Habis di Cabang Ini</span>
+                        ) : null}
+
+                        <div className="fco-item-bottom">
+                          <div className="fco-item-price-col">
+                            <strong className="fco-item-price tabular-num">
+                              {money(product.price * qty)}
+                            </strong>
+                            {isDiscounted ? (
+                              <s className="fco-item-base tabular-num">
+                                {money(product.base * qty)}
+                              </s>
+                            ) : null}
+                          </div>
+
+                          {isAvailableItem && onAdd && onDec ? (
+                            <div
+                              className="fco-stepper"
+                              role="group"
+                              aria-label={`Jumlah ${product.name}`}
                             >
-                              <Pencil size={11} strokeWidth={1.75} aria-hidden="true" />
-                              <span>+ Catatan</span>
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() => onDec(product.id)}
+                                aria-label={`Kurangi ${product.name}`}
+                              >
+                                <Minus size={13} strokeWidth={1.75} aria-hidden="true" />
+                              </button>
+                              <span className="tabular-num">{qty}</span>
+                              <button
+                                type="button"
+                                onClick={() => onAdd(product.id)}
+                                aria-label={`Tambah ${product.name}`}
+                              >
+                                <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="fco-item-qty-static tabular-num">{qty}×</span>
                           )}
                         </div>
-                      ) : null}
+
+                        {isAvailableItem && (!tebusUnlocked || (!pickup && needForFreeShip > 0)) ? (
+                          <button
+                            type="button"
+                            className="fco-savings-nudge-pill"
+                            onClick={proceedFromCartToOffers}
+                          >
+                            <span className="tabular-num">
+                              {!tebusUnlocked
+                                ? `Tambah ${money(tebusRemaining)} lagi buka Tebus Murah`
+                                : `Tambah ${money(needForFreeShip)} lagi gratis ongkir`}
+                            </span>
+                            <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        ) : null}
+
+                        {isAvailableItem ? (
+                          <div className="fco-item-note-wrap">
+                            {showItemNoteInput ? (
+                              <input
+                                type="text"
+                                className="fco-note-input"
+                                maxLength={80}
+                                value={noteValue}
+                                onChange={(event) =>
+                                  setItemNotes((prev) => ({
+                                    ...prev,
+                                    [product.id]: event.target.value,
+                                  }))
+                                }
+                                placeholder="Catatan untuk petugas toko (misal: pilih yang matang)"
+                                aria-label={`Catatan untuk ${product.name}`}
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                className="fco-note-trigger"
+                                onClick={() =>
+                                  setOpenNoteIds((prev) => ({ ...prev, [product.id]: true }))
+                                }
+                              >
+                                <Pencil size={11} strokeWidth={1.75} aria-hidden="true" />
+                                <span>+ Catatan</span>
+                              </button>
+                            )}
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+
+          <div className="checkout-bar">
+            <div className="checkout-bar-inner">
+              <div className="checkout-bar-total">
+                <span>Subtotal ({totalQty} barang)</span>
+                <strong className="tabular-num">
+                  <AnimatedNumber value={subtotal} variant="currency" />
+                </strong>
+              </div>
+              <motion.button
+                className="btn-primary"
+                type="button"
+                onClick={proceedFromCartToOffers}
+                disabled={items.length === 0}
+                whileTap={tap}
+                transition={quick}
+              >
+                Selanjutnya
+              </motion.button>
+            </div>
+          </div>
+        </>
+      ) : stage === 'offers' ? (
+        /* ==================== STAGE 2: PENAWARAN TERBATAS! ==================== */
+        <>
+          <div className="fco-sections">
+            <section className="fco-sec fco-offers-tebus" aria-label="Tebus Murah">
+              <div className="fco-offers-tebus-head">
+                <div className="fco-offers-tebus-title">
+                  <Gift size={17} strokeWidth={1.75} aria-hidden="true" />
+                  <div>
+                    <h2>Tebus Murah Spesial</h2>
+                    <p className="tabular-num">
+                      {tebusUnlocked
+                        ? 'Syarat belanja terpenuhi · Pilih produk tebus murah di bawah'
+                        : `Tambah belanja reguler ${money(tebusRemaining)} lagi untuk membuka Tebus Murah`}
+                    </p>
                   </div>
-                );
-              })}
-            </div>
-
-            {items.length === 0 ? (
-              <p className="feature-co-selection-alert" role="status">
-                Pilih minimal satu produk yang tersedia di cabang ini untuk melanjutkan.
-              </p>
-            ) : null}
-
-            {/* Catatan Pesanan Ringkas 1 Baris */}
-            <div className="fco-order-note-bar">
-              {orderNoteOpen || note.trim() ? (
-                <div className="fco-order-note-input-wrap">
-                  <Pencil size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <input
-                    type="text"
-                    className="fco-note-input fco-note-input--order"
-                    maxLength={160}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    placeholder="Tulis catatan pesanan untuk gerai atau kurir…"
-                    aria-label="Catatan pesanan"
-                    autoFocus={orderNoteOpen && !note}
-                  />
-                  {note ? (
-                    <button
-                      type="button"
-                      className="fco-note-clear"
-                      onClick={() => {
-                        setNote('');
-                        setOrderNoteOpen(false);
-                      }}
-                      aria-label="Hapus catatan pesanan"
-                    >
-                      <X size={13} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  ) : null}
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  className="fco-order-note-trigger"
-                  onClick={() => setOrderNoteOpen(true)}
-                >
-                  <Pencil size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>+ Tambah catatan pesanan</span>
-                </button>
-              )}
-            </div>
-
-            {/* Strip Progres Gratis Ongkir Ringkas (Khusus Pesan Antar) */}
-            {!pickup ? (
-              <div className="fco-freeship-strip" role="status">
-                <div className="fco-freeship-left">
-                  <Truck size={14} strokeWidth={1.75} aria-hidden="true" />
-                  <span>
-                    {selectedVoucher?.kind === 'shipping' && shippingFree ? (
-                      <>
-                        Ongkir gratis aktif via{' '}
-                        <strong className="mono">{selectedVoucher.code}</strong>
-                      </>
-                    ) : shippingFree ? (
-                      <strong>Selamat, Anda mendapat gratis ongkir</strong>
-                    ) : (
-                      <>
-                        Tambah{' '}
-                        <strong className="tabular-num">{money(branch.freeShip - subtotal)}</strong>{' '}
-                        lagi untuk gratis ongkir
-                      </>
-                    )}
-                  </span>
-                </div>
-                <span className="fco-freeship-pill tabular-num">
-                  {shippingFree ? 'Gratis' : `${shipPct}%`}
+                <span className="fco-tebus-pill tabular-num">
+                  {tebusUnlocked ? 'Terbuka' : 'Terkunci'}
                 </span>
               </div>
-            ) : null}
 
-            {/* Strip Horizontal Tebus Murah */}
-            {tebusProducts.length > 0 && onAdd && onDec ? (
-              <div className="fco-tebus-box">
-                <div className="fco-tebus-head">
-                  <span className="fco-tebus-title">
-                    <Gift size={14} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Tebus murah</span>
-                  </span>
-                  <span className="fco-tebus-pill tabular-num">
-                    {tebusUnlocked ? 'Terbuka' : `Kurang ${money(tebusRemaining)}`}
-                  </span>
-                </div>
-
-                {!tebusUnlocked && tebusLockNotice ? (
-                  <p className="fco-tebus-notice" role="status">
-                    {tebusLockNotice}
-                  </p>
-                ) : null}
-
-                <div
-                  className="fco-tebus-rail no-scrollbar"
-                  role="list"
-                  aria-label="Produk Tebus Murah"
-                >
-                  {tebusProducts.map((tebusItem) => {
-                    const tebusQty = cart[tebusItem.id] ?? 0;
-                    return (
-                      <div className="fco-tebus-card" key={tebusItem.id} role="listitem">
+              <div className="fco-offers-grid3">
+                {tebusProducts.slice(0, 3).map((tebusItem) => {
+                  const qty = cart[tebusItem.id] ?? 0;
+                  const pct = discountPercent(tebusItem);
+                  return (
+                    <article key={tebusItem.id} className="fco-offer-mini-card">
+                      <div className="fco-offer-mini-media">
                         <img
-                          className="fco-tebus-img"
                           src={tebusItem.img}
                           alt={tebusItem.name}
-                          width={48}
-                          height={48}
+                          width={84}
+                          height={84}
                           decoding="async"
                         />
-                        <div className="fco-tebus-info">
-                          <span className="fco-tebus-name">{tebusItem.name}</span>
-                          <div className="fco-tebus-prices">
-                            <s className="tabular-num">{money(tebusItem.base)}</s>
-                            <strong className="tabular-num">{money(tebusItem.price)}</strong>
-                          </div>
-                        </div>
-                        {tebusQty > 0 ? (
-                          <div
-                            className="fco-tebus-stepper"
-                            role="group"
-                            aria-label={`Jumlah tebus ${tebusItem.name}`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => onDec(tebusItem.id)}
-                              aria-label={`Kurangi ${tebusItem.name}`}
-                            >
-                              <Minus size={11} strokeWidth={1.75} aria-hidden="true" />
-                            </button>
-                            <span className="tabular-num">{tebusQty}</span>
-                            <button
-                              type="button"
-                              onClick={() => onAdd(tebusItem.id)}
-                              aria-label={`Tambah ${tebusItem.name}`}
-                            >
-                              <Plus size={11} strokeWidth={1.75} aria-hidden="true" />
-                            </button>
-                          </div>
-                        ) : tebusUnlocked ? (
-                          <button
-                            type="button"
-                            className="fco-tebus-cta"
-                            onClick={() => onAdd(tebusItem.id)}
-                          >
-                            + Tebus
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="fco-tebus-cta is-locked"
-                            onClick={() =>
-                              setTebusLockNotice(
-                                `Tambah belanja reguler ${money(tebusRemaining)} lagi untuk membuka Tebus Murah.`,
-                              )
-                            }
-                            aria-label={`${tebusItem.name} terkunci`}
-                          >
-                            <Lock size={11} strokeWidth={1.75} aria-hidden="true" />
-                            <span>Terkunci</span>
-                          </button>
-                        )}
+                        {pct > 0 ? (
+                          <span className="fco-offer-disc-pill tabular-num">-{pct}%</span>
+                        ) : null}
                       </div>
-                    );
-                  })}
-                </div>
+                      <strong className="fco-offer-mini-name">{tebusItem.name}</strong>
+                      <div className="fco-offer-mini-prices">
+                        <strong className="tabular-num">{money(tebusItem.price)}</strong>
+                        <s className="tabular-num">{money(tebusItem.base)}</s>
+                      </div>
+                      {qty > 0 && onAdd && onDec ? (
+                        <div className="fco-tebus-stepper">
+                          <button
+                            type="button"
+                            onClick={() => onDec(tebusItem.id)}
+                            aria-label={`Kurangi ${tebusItem.name}`}
+                          >
+                            <Minus size={11} strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                          <span className="tabular-num">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => onAdd(tebusItem.id)}
+                            aria-label={`Tambah ${tebusItem.name}`}
+                          >
+                            <Plus size={11} strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : tebusUnlocked && onAdd ? (
+                        <button
+                          type="button"
+                          className="fco-offer-add-btn"
+                          onClick={() => onAdd(tebusItem.id)}
+                        >
+                          <Plus size={12} strokeWidth={2.2} aria-hidden="true" />
+                          <span>Tebus</span>
+                        </button>
+                      ) : (
+                        <button type="button" className="fco-offer-add-btn is-locked" disabled>
+                          <Lock size={11} strokeWidth={1.75} aria-hidden="true" />
+                          <span>Min. {money(tebusMinSpend)}</span>
+                        </button>
+                      )}
+                    </article>
+                  );
+                })}
               </div>
-            ) : null}
-          </section>
+            </section>
 
-          {/* SEKSI 3 — Pengiriman & Jadwal (Khusus Pesan Antar · 1 Baris Ringkas Expandable) */}
-          {!pickup ? (
-            <section className="fco-sec" aria-label="Pengiriman dan jadwal pengantaran">
+            <section className="fco-sec" aria-label="Rekomendasi Promo Cabang">
+              <div className="fco-sec-head">
+                <h2>Lengkapi Belanja dengan Promo {branch.name}</h2>
+              </div>
+              <div className="fco-offers-grid3">
+                {branchPromoOffers.map((promoItem) => {
+                  const qty = cart[promoItem.id] ?? 0;
+                  const pct = discountPercent(promoItem);
+                  return (
+                    <article key={promoItem.id} className="fco-offer-mini-card">
+                      <div className="fco-offer-mini-media">
+                        <img
+                          src={promoItem.img}
+                          alt={promoItem.name}
+                          width={84}
+                          height={84}
+                          decoding="async"
+                        />
+                        {pct > 0 ? (
+                          <span className="fco-offer-disc-pill tabular-num">-{pct}%</span>
+                        ) : null}
+                      </div>
+                      <strong className="fco-offer-mini-name">{promoItem.name}</strong>
+                      <div className="fco-offer-mini-prices">
+                        <strong className="tabular-num">{money(promoItem.price)}</strong>
+                        <s className="tabular-num">{money(promoItem.base)}</s>
+                      </div>
+                      {qty > 0 && onAdd && onDec ? (
+                        <div className="fco-tebus-stepper">
+                          <button
+                            type="button"
+                            onClick={() => onDec(promoItem.id)}
+                            aria-label={`Kurangi ${promoItem.name}`}
+                          >
+                            <Minus size={11} strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                          <span className="tabular-num">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => onAdd(promoItem.id)}
+                            aria-label={`Tambah ${promoItem.name}`}
+                          >
+                            <Plus size={11} strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="fco-offer-add-btn"
+                          onClick={() => onAdd?.(promoItem.id)}
+                        >
+                          <Plus size={12} strokeWidth={2.2} aria-hidden="true" />
+                          <span>Keranjang</span>
+                        </button>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+
+          <div className="checkout-bar">
+            <div className="checkout-bar-inner">
+              <div className="checkout-bar-total">
+                <span>Total Belanja ({totalQty} barang)</span>
+                <strong className="tabular-num">
+                  <AnimatedNumber value={subtotal} variant="currency" />
+                </strong>
+              </div>
+              <motion.button
+                className="btn-primary"
+                type="button"
+                onClick={proceedFromOffersToSummary}
+                whileTap={tap}
+                transition={quick}
+              >
+                Checkout
+              </motion.button>
+            </div>
+          </div>
+        </>
+      ) : stage === 'summary' ? (
+        /* ==================== STAGE 3: RINGKASAN PESANAN ==================== */
+        <>
+          <div className="fco-sections">
+            <section className="fco-sec" aria-label="Jadwal pengiriman atau pengambilan">
               <button
                 type="button"
                 className="fco-ship-trigger"
-                aria-expanded={scheduleOpen}
-                onClick={() => setScheduleOpen((prev) => !prev)}
+                onClick={() => setScheduleSheetOpen(true)}
               >
                 <span className="fco-row-ico" aria-hidden="true">
-                  <Truck size={16} strokeWidth={1.75} />
+                  <CalendarClock size={16} strokeWidth={1.75} />
                 </span>
                 <span className="fco-ship-copy">
-                  <strong className="tabular-num">
-                    Kurir Toko · {shippingFree ? 'Gratis' : money(effectiveShipping)}
+                  <strong>
+                    {pickup ? 'Atur jam pengambilan di toko' : 'Atur jam pengiriman kurir'}
                   </strong>
-                  <small className="tabular-num">{deliverySlotLabel}</small>
+                  <small className="tabular-num">
+                    {pickup ? `Siap diambil hari ini · ${branch.hours}` : deliverySlotLabel}
+                  </small>
                 </span>
                 <span className="fco-ship-toggle">
                   <span>Ubah</span>
-                  <ChevronDown
-                    size={15}
-                    strokeWidth={1.75}
-                    className={scheduleOpen ? 'is-rotated' : ''}
-                    aria-hidden="true"
-                  />
+                  <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
                 </span>
               </button>
-
-              <AnimatePresence initial={false}>
-                {scheduleOpen ? (
-                  <motion.div
-                    key="schedule-accordion"
-                    className="fco-ship-accordion"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={smooth}
-                  >
-                    <div
-                      className="co-schedule-list"
-                      role="radiogroup"
-                      aria-label="Opsi waktu pengantaran"
-                    >
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={scheduleType === 'instant'}
-                        className={`slot${scheduleType === 'instant' ? ' is-active' : ''}`}
-                        onClick={() => {
-                          setScheduleType('instant');
-                          setScheduleError(null);
-                        }}
-                      >
-                        <span className="slot-dot" aria-hidden="true" />
-                        <span className="slot-txt">
-                          <strong>
-                            <Zap size={13} strokeWidth={1.75} aria-hidden="true" /> Secepatnya
-                            (30–60 Menit)
-                          </strong>
-                          <small>Kurir toko mengantar segera setelah pesanan dikemas</small>
-                        </span>
-                        <span className="slot-note">Utama</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={scheduleType === 'slot'}
-                        className={`slot${scheduleType === 'slot' ? ' is-active' : ''}`}
-                        onClick={() => {
-                          setScheduleType('slot');
-                          setScheduleError(null);
-                        }}
-                      >
-                        <span className="slot-dot" aria-hidden="true" />
-                        <span className="slot-txt">
-                          <strong>
-                            <Clock3 size={13} strokeWidth={1.75} aria-hidden="true" /> Pilih Slot
-                            Jadwal
-                          </strong>
-                          <small>Tentukan rentang jam pengantaran yang nyaman</small>
-                        </span>
-                      </button>
-
-                      {scheduleType === 'slot' ? (
-                        <div className="co-schedule-panel">
-                          <div
-                            className="fco-date-strip"
-                            role="radiogroup"
-                            aria-label="Pilih tanggal pengantaran"
-                          >
-                            {upcomingDates.map((option) => {
-                              const isSelectedDate = slotDateIndex === option.index;
-                              return (
-                                <button
-                                  key={option.index}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={isSelectedDate}
-                                  className={`fco-date-card${isSelectedDate ? ' is-active' : ''}`}
-                                  onClick={() => {
-                                    setSlotDateIndex(option.index);
-                                    const currentSlotObj = DELIVERY_SLOTS.find(
-                                      (s) => s.id === slotId,
-                                    );
-                                    if (
-                                      currentSlotObj &&
-                                      isSlotFull(option.index, currentSlotObj.cutoffHour)
-                                    ) {
-                                      const nextOpen = DELIVERY_SLOTS.find(
-                                        (s) => !isSlotFull(option.index, s.cutoffHour),
-                                      );
-                                      if (nextOpen) setSlotId(nextOpen.id);
-                                    }
-                                  }}
-                                >
-                                  <span className="fco-date-day">{option.dayLabel}</span>
-                                  <strong className="fco-date-num tabular-num">
-                                    {option.dateNum}
-                                  </strong>
-                                  <span className="fco-date-month">{option.monthShort}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <div
-                            className="co-slot-grid"
-                            role="radiogroup"
-                            aria-label="Rentang waktu"
-                          >
-                            {DELIVERY_SLOTS.map((slot) => {
-                              const full = isSlotFull(slotDateIndex, slot.cutoffHour);
-                              const active = !full && slot.id === activeSlot.id;
-                              return (
-                                <button
-                                  key={slot.id}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={active}
-                                  disabled={full}
-                                  className={`co-slot-btn${active ? ' is-active' : ''}${full ? ' is-full' : ''}`}
-                                  onClick={() => {
-                                    if (!full) setSlotId(slot.id);
-                                  }}
-                                >
-                                  <strong className="tabular-num">{slot.label}</strong>
-                                  {full ? (
-                                    <span className="fco-slot-full-tag">Jadwal Penuh</span>
-                                  ) : (
-                                    <small>{slot.hint}</small>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ) : null}
-
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={scheduleType === 'custom'}
-                        className={`slot${scheduleType === 'custom' ? ' is-active' : ''}`}
-                        onClick={() => {
-                          setScheduleType('custom');
-                          setScheduleError(null);
-                        }}
-                      >
-                        <span className="slot-dot" aria-hidden="true" />
-                        <span className="slot-txt">
-                          <strong>
-                            <CalendarClock size={13} strokeWidth={1.75} aria-hidden="true" /> Waktu
-                            Custom
-                          </strong>
-                          <small>Atur hari, jam, dan catatan waktu pengantaran khusus</small>
-                        </span>
-                      </button>
-
-                      {scheduleType === 'custom' ? (
-                        <div className="co-schedule-panel co-custom-panel">
-                          <div className="co-day-chips" role="group" aria-label="Pilih hari custom">
-                            {(['Hari Ini', 'Besok'] as const).map((day) => (
-                              <button
-                                key={day}
-                                type="button"
-                                className={`co-day-chip${customDay === day ? ' is-active' : ''}`}
-                                aria-pressed={customDay === day}
-                                onClick={() => setCustomDay(day)}
-                              >
-                                {day}
-                              </button>
-                            ))}
-                          </div>
-                          <div className="co-custom-fields">
-                            <label className="co-custom-field" htmlFor="co-custom-time-input">
-                              <span>Jam Pengantaran (WIB)</span>
-                              <input
-                                id="co-custom-time-input"
-                                type="time"
-                                className="co-time-input tabular"
-                                value={customTime}
-                                onChange={(event) => {
-                                  setCustomTime(event.target.value);
-                                  setScheduleError(null);
-                                }}
-                                required
-                              />
-                            </label>
-                            <label className="co-custom-field" htmlFor="co-custom-note-input">
-                              <span>Catatan waktu singkat (opsional)</span>
-                              <input
-                                id="co-custom-note-input"
-                                type="text"
-                                className="co-text-input"
-                                maxLength={60}
-                                value={customTimeNote}
-                                onChange={(event) => setCustomTimeNote(event.target.value)}
-                                placeholder="Misal: hubungi sebelum tiba"
-                              />
-                            </label>
-                          </div>
-                          {formattedCustomTime ? (
-                            <p className="co-custom-preview tabular">
-                              Jadwal dipilih: <strong>{formattedCustomTime}</strong>
-                            </p>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-
               {scheduleError ? (
                 <p className="form-error fco-inline-error" role="alert">
                   {scheduleError}
                 </p>
               ) : null}
             </section>
-          ) : null}
 
-          {/* SEKSI 4 — Pembayaran, Voucher & Fresh Poin (3 Baris Dalam 1 Seksi) */}
-          <section className="fco-sec fco-sec--flush" aria-label="Pembayaran, voucher, dan poin">
-            <button
-              type="button"
-              className="fco-action-row"
-              onClick={() => setPaymentSheetOpen(true)}
-            >
-              <span className="fco-row-ico" aria-hidden="true">
-                <ActivePaymentIcon size={16} strokeWidth={1.75} />
-              </span>
-              <span className="fco-row-copy">
-                <strong>Pembayaran</strong>
-                <small>{paymentLabel}</small>
-              </span>
-              <span className="fco-row-cta">
-                <span>Ganti</span>
-                <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-            </button>
+            <section className="fco-sec fbox-elevated" aria-label="Alamat dan catatan pesanan">
+              <div className="fco-addr-header">
+                <div className="fco-addr-header-left">
+                  <strong>{pickup ? 'Ambil di Gerai' : 'Kirim ke Alamat'}</strong>
+                  {!pickup && effectiveAddress?.isPrimary ? (
+                    <span className="fco-addr-primary-badge">Utama</span>
+                  ) : null}
+                </div>
 
-            <button
-              type="button"
-              className="fco-action-row"
-              onClick={() => setVoucherSheetOpen(true)}
-            >
-              <span className="fco-row-ico" aria-hidden="true">
-                <Ticket size={16} strokeWidth={1.75} />
-              </span>
-              <span className="fco-row-copy">
-                <strong>Voucher</strong>
-                <small className={selectedVoucher ? 'is-applied' : ''}>{voucherSummary}</small>
-              </span>
-              <span className="fco-row-cta">
-                <span>{selectedVoucher ? 'Ubah' : 'Pilih'}</span>
-                <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-            </button>
+                <div className="fco-addr-header-right">
+                  {!pickup ? (
+                    <span className="fco-courier-lane" aria-hidden="true">
+                      <img
+                        src="/assets/auth/auth-hero-delivery.webp"
+                        alt=""
+                        width={36}
+                        height={20}
+                        decoding="async"
+                        className="fco-courier-scooter"
+                      />
+                    </span>
+                  ) : null}
+                  {pickup && onOpenBranch ? (
+                    <button type="button" className="fco-inline-link" onClick={onOpenBranch}>
+                      Ganti Gerai
+                    </button>
+                  ) : !pickup && onEditAddress ? (
+                    <button type="button" className="fco-inline-link" onClick={onEditAddress}>
+                      {effectiveAddress ? 'Ganti Alamat' : 'Tambah Alamat'}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
 
-            <button
-              type="button"
-              className={`fco-action-row fco-points-row${usePoints ? ' is-on' : ''}`}
-              aria-pressed={usePoints}
-              disabled={pointsRedeemable === 0}
-              onClick={() => setUsePoints((current) => !current)}
-            >
-              <span className="fco-row-ico fco-row-ico--loyalty" aria-hidden="true">
-                <Coins size={16} strokeWidth={1.75} />
-              </span>
-              <span className="fco-row-copy">
-                <strong>Fresh Poin</strong>
-                <small className="tabular-num">
-                  {pointsRedeemable > 0
-                    ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} poin (hemat ${money(pointsRedeemable)})`
-                    : session
-                      ? 'Saldo poin belum cukup untuk ditukar'
-                      : 'Masuk untuk menggunakan Fresh Poin'}
-                </small>
-              </span>
-              <span className="fco-points-right">
-                {pointsDiscount > 0 ? (
-                  <span className="fco-points-deduct tabular-num">−{money(pointsDiscount)}</span>
+              <div className="fco-addr-row fbox-recessed">
+                <span className="fco-addr-ico" aria-hidden="true">
+                  {pickup ? (
+                    <Store size={16} strokeWidth={1.75} />
+                  ) : (
+                    <MapPin size={16} strokeWidth={1.75} />
+                  )}
+                </span>
+                <div className="fco-addr-copy">
+                  {pickup ? (
+                    <>
+                      <div className="fco-addr-title-line">
+                        <strong>{branch.name}</strong>
+                      </div>
+                      <p className="fco-addr-sub">{branch.address}</p>
+                    </>
+                  ) : effectiveAddress ? (
+                    <>
+                      <div className="fco-addr-title-line">
+                        <strong>
+                          {effectiveAddress.label} · {effectiveAddress.recipientName}
+                        </strong>
+                      </div>
+                      <p className="fco-addr-sub">
+                        {effectiveAddress.streetDetail}, {effectiveAddress.city}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="fco-addr-title-line">
+                        <strong>Belum ada alamat pengantaran</strong>
+                      </div>
+                      <p className="fco-addr-sub">Pilih alamat tujuan terlebih dahulu.</p>
+                    </>
+                  )}
+                </div>
+                {pickup && onOpenBranch ? (
+                  <button
+                    type="button"
+                    className="fco-addr-detail-btn"
+                    onClick={onOpenBranch}
+                    aria-label="Ubah gerai pengambilan"
+                  >
+                    Ubah
+                  </button>
+                ) : !pickup && onEditAddress ? (
+                  <button
+                    type="button"
+                    className="fco-addr-detail-btn"
+                    onClick={onEditAddress}
+                    aria-label={
+                      effectiveAddress ? 'Lihat detail atau ubah alamat' : 'Tambah alamat'
+                    }
+                  >
+                    {effectiveAddress ? 'Detail' : 'Tambah'}
+                  </button>
                 ) : null}
-                <span className={`switch${usePoints ? ' is-on' : ''}`} aria-hidden="true" />
-              </span>
-            </button>
-          </section>
+              </div>
 
-          {/* SEKSI 5 — Rincian Pembayaran */}
-          <section className="fco-sec" aria-labelledby="fco-breakdown-heading">
-            <h2 id="fco-breakdown-heading" className="fco-breakdown-title">
-              Rincian Pembayaran
-            </h2>
-            <div className="sum-totals">
-              <div className="sum-row">
-                <span>Total Harga Barang</span>
-                <span className="tabular-num">{money(subtotal)}</span>
+              {addressError ? (
+                <p className="form-error fco-inline-error" role="alert">
+                  {addressError}
+                </p>
+              ) : null}
+
+              <div className="fco-order-note-bar">
+                {orderNoteOpen || note.trim() ? (
+                  <div className="fco-order-note-input-wrap fbox-recessed">
+                    <Pencil size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <input
+                      type="text"
+                      className="fco-note-input fco-note-input--order"
+                      maxLength={160}
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                      placeholder="Tulis catatan pesanan untuk gerai atau kurir…"
+                      aria-label="Catatan pesanan"
+                    />
+                    <button
+                      type="button"
+                      className="fco-note-clear"
+                      onClick={() => {
+                        if (note) {
+                          setNote('');
+                        }
+                        setOrderNoteOpen(false);
+                      }}
+                      aria-label="Tutup catatan pesanan"
+                    >
+                      <X size={13} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="fco-order-note-trigger"
+                    onClick={() => setOrderNoteOpen(true)}
+                  >
+                    <Pencil size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Tambah Catatan</span>
+                  </button>
+                )}
               </div>
-              <div className="sum-row">
-                <span>Ongkos Kirim</span>
-                <span className={`tabular-num${effectiveShipping === 0 ? ' is-free' : ''}`}>
-                  {pickup ? 'Rp 0' : effectiveShipping === 0 ? 'Gratis' : money(effectiveShipping)}
+
+              {!pickup ? (
+                <div className="fco-area-info-box" role="note">
+                  <Info size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    Pengiriman kurir cabang menjangkau area layanan {branch.name} ({branch.city})
+                    agar kesegaran produk tetap terjaga.
+                  </span>
+                </div>
+              ) : null}
+            </section>
+
+            <section className="fco-sec" aria-label="Daftar produk dipesan">
+              <div className="fco-sec-head">
+                <h2>
+                  Daftar Pesanan (<span className="tabular-num">{totalQty}</span> barang)
+                </h2>
+              </div>
+              <div className="fco-summary-items">
+                {(itemsExpanded ? items : items.slice(0, 3)).map(({ product, qty }) => (
+                  <div key={product.id} className="fco-summary-item-row">
+                    <img
+                      src={product.img}
+                      alt={product.name}
+                      width={44}
+                      height={44}
+                      className="fco-summary-item-img"
+                      decoding="async"
+                    />
+                    <div className="fco-summary-item-copy">
+                      <strong>{product.name}</strong>
+                      <span className="tabular-num">
+                        {qty} × {money(product.price)}
+                      </span>
+                    </div>
+                    <strong className="tabular-num">{money(product.price * qty)}</strong>
+                  </div>
+                ))}
+              </div>
+              {items.length > 3 ? (
+                <button
+                  type="button"
+                  className="fco-collapse-toggle"
+                  onClick={() => setItemsExpanded((prev) => !prev)}
+                >
+                  <span>
+                    {itemsExpanded
+                      ? 'Sembunyikan sebagian'
+                      : `Lihat Semua (${items.length} produk)`}
+                  </span>
+                  {itemsExpanded ? (
+                    <ChevronUp size={15} strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={15} strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                </button>
+              ) : null}
+            </section>
+
+            <section className="fco-sec fco-sec--flush" aria-label="Reward, voucher, dan poin">
+              <button
+                type="button"
+                className="fco-action-row"
+                onClick={() => setRewardSheetOpen(true)}
+              >
+                <span className="fco-row-ico fco-row-ico--loyalty" aria-hidden="true">
+                  <Sparkles size={16} strokeWidth={1.75} />
+                </span>
+                <span className="fco-row-copy">
+                  <strong>Reward dari transaksi ini</strong>
+                  <small className="tabular-num">
+                    +{totalPointsEarned.toLocaleString('id-ID')} Fresh Poin
+                    {weekendBonusPoints > 0 ? ' (termasuk Bonus 2x Akhir Pekan)' : ''}
+                  </small>
+                </span>
+                <span className="fco-row-cta">
+                  <span>Rincian</span>
+                  <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="fco-action-row"
+                onClick={() => {
+                  setVoucherFeedback(null);
+                  setVoucherSheetOpen(true);
+                }}
+              >
+                <span className="fco-row-ico" aria-hidden="true">
+                  <Ticket size={16} strokeWidth={1.75} />
+                </span>
+                <span className="fco-row-copy">
+                  <strong>Voucher</strong>
+                  <small className={selectedVoucher ? 'is-applied' : ''}>{voucherSummary}</small>
+                </span>
+                <span className="fco-row-cta">
+                  <span>{selectedVoucher ? 'Ubah' : 'Pilih'}</span>
+                  <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`fco-action-row fco-points-row${usePoints ? ' is-on' : ''}`}
+                aria-pressed={usePoints}
+                disabled={pointsRedeemable === 0}
+                onClick={() => setUsePoints((current) => !current)}
+              >
+                <span className="fco-row-ico fco-row-ico--loyalty" aria-hidden="true">
+                  <Coins size={16} strokeWidth={1.75} />
+                </span>
+                <span className="fco-row-copy">
+                  <strong>Tukar Fresh Poin</strong>
+                  <small className="tabular-num">
+                    {pointsRedeemable > 0
+                      ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} poin (hemat ${money(pointsRedeemable)})`
+                      : 'Saldo poin belum cukup untuk ditukar'}
+                  </small>
+                </span>
+                <span className="fco-points-right">
+                  {pointsDiscount > 0 ? (
+                    <span className="fco-points-deduct tabular-num">−{money(pointsDiscount)}</span>
+                  ) : null}
+                  <span className={`switch${usePoints ? ' is-on' : ''}`} aria-hidden="true" />
+                </span>
+              </button>
+            </section>
+
+            <section className="fco-sec" aria-labelledby="fco-breakdown-heading">
+              <h2 id="fco-breakdown-heading" className="fco-breakdown-title">
+                Rincian Pembayaran
+              </h2>
+              <div className="sum-totals">
+                <div className="sum-row">
+                  <span>Total Harga Barang</span>
+                  <span className="tabular-num">{money(subtotal)}</span>
+                </div>
+                <div className="sum-row">
+                  <span>Ongkos Kirim</span>
+                  <span className={`tabular-num${effectiveShipping === 0 ? ' is-free' : ''}`}>
+                    {pickup
+                      ? 'Rp 0'
+                      : effectiveShipping === 0
+                        ? 'Gratis'
+                        : money(effectiveShipping)}
+                  </span>
+                </div>
+                <div className="sum-row">
+                  <span>Diskon Voucher</span>
+                  <span className={`tabular-num${voucherDiscount > 0 ? ' is-free' : ''}`}>
+                    {voucherDiscount > 0
+                      ? `−${money(voucherDiscount)}`
+                      : selectedVoucher?.kind === 'shipping' && shippingDiscount > 0
+                        ? 'Gratis ongkir'
+                        : '-'}
+                  </span>
+                </div>
+                <div className="sum-row">
+                  <span>Potongan Fresh Poin</span>
+                  <span className={`tabular-num${pointsDiscount > 0 ? ' is-free' : ''}`}>
+                    {pointsDiscount > 0 ? `−${money(pointsDiscount)}` : 'Tidak dipakai'}
+                  </span>
+                </div>
+                <div className="sum-row is-total">
+                  <span>Estimasi Total Pembayaran</span>
+                  <strong className="tabular-num">
+                    <AnimatedNumber value={total} variant="currency" />
+                  </strong>
+                </div>
+              </div>
+            </section>
+
+            {isFarFromBranch ? (
+              <div className="fco-far-gps-warning" role="alert">
+                <AlertTriangle size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {branchDistanceKm !== null && branchDistanceKm > 10 ? (
+                    <>
+                      Lokasi Anda berjarak{' '}
+                      <strong className="tabular-num">{branchDistanceKm.toFixed(1)} km</strong> dari{' '}
+                      {branch.name}. Pastikan gerai atau alamat tujuan sudah sesuai sebelum
+                      melanjutkan.
+                    </>
+                  ) : (
+                    <>
+                      Kota alamat pengiriman ({effectiveAddress?.city}) berada di luar wilayah{' '}
+                      {branch.name} ({branch.city}). Pastikan alamat atau pilihan gerai sudah
+                      sesuai.
+                    </>
+                  )}
                 </span>
               </div>
-              <div className="sum-row">
-                <span>Diskon Voucher</span>
-                <span className={`tabular-num${voucherDiscount > 0 ? ' is-free' : ''}`}>
-                  {voucherDiscount > 0
-                    ? `−${money(voucherDiscount)}`
-                    : selectedVoucher?.kind === 'shipping' && shippingDiscount > 0
-                      ? 'Gratis ongkir'
-                      : '-'}
+            ) : null}
+          </div>
+
+          <div className="checkout-bar">
+            {isFarFromBranch ? (
+              <div className="fco-cta-distance-warning" role="alert">
+                <AlertTriangle size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {branchDistanceKm !== null && branchDistanceKm > 10
+                    ? `Lokasi berjarak ${branchDistanceKm.toFixed(1)} km dari ${branch.name}`
+                    : `Alamat (${effectiveAddress?.city}) berada di luar kota ${branch.name}`}
                 </span>
               </div>
-              <div className="sum-row">
-                <span>Potongan Fresh Poin</span>
-                <span className={`tabular-num${pointsDiscount > 0 ? ' is-free' : ''}`}>
-                  {pointsDiscount > 0 ? `−${money(pointsDiscount)}` : 'Tidak dipakai'}
-                </span>
-              </div>
-              <div className="sum-row is-total">
+            ) : null}
+            <div className="checkout-bar-inner">
+              <div className="checkout-bar-total">
                 <span>Total Pembayaran</span>
                 <strong className="tabular-num">
                   <AnimatedNumber value={total} variant="currency" />
                 </strong>
               </div>
-              {estimatedPointsEarned > 0 ? (
-                <div className="fco-points-earn-row">
-                  <span>
-                    <Coins size={13} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Estimasi Fresh Poin diperoleh</span>
+              <motion.button
+                className="btn-primary"
+                type="button"
+                onClick={proceedFromSummaryToPayment}
+                whileTap={tap}
+                transition={quick}
+              >
+                Pilih Metode Pembayaran
+              </motion.button>
+            </div>
+          </div>
+        </>
+      ) : (
+        /* ==================== STAGE 4: PEMBAYARAN ==================== */
+        <>
+          <div className="fco-sections">
+            <section className="fco-sec" aria-label="Pilih metode pembayaran">
+              <div className="fco-sec-head">
+                <h2>Metode Pembayaran</h2>
+              </div>
+              <div className="pay-list" role="radiogroup" aria-label="Metode pembayaran">
+                {visiblePayments.map(({ id, label, hint, Icon }) => {
+                  const active = activePayment === id;
+                  const isLastUsed = lastUsedPayment === id;
+                  const steps = PAYMENT_STEPS[id];
+                  return (
+                    <div key={id} className={`fco-pay-card${active ? ' is-active' : ''}`}>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className={`pay-row${active ? ' is-active' : ''}`}
+                        onClick={() => setPayment(id)}
+                      >
+                        <span className="pay-ico">
+                          <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                        </span>
+                        <span className="pay-txt">
+                          <span className="fco-pay-title-row">
+                            <strong>{label}</strong>
+                            {isLastUsed ? (
+                              <span className="fco-last-used-badge">Terakhir Digunakan</span>
+                            ) : null}
+                          </span>
+                          <small>{hint}</small>
+                        </span>
+                        <span className="pay-check" aria-hidden="true">
+                          {active ? <Check size={13} strokeWidth={1.75} /> : null}
+                        </span>
+                      </button>
+
+                      {active ? (
+                        <div className="fco-pay-instructions">
+                          <strong>Cara Pembayaran</strong>
+                          <ol>
+                            {steps.map((line) => (
+                              <li key={line}>{line}</li>
+                            ))}
+                          </ol>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="fco-sec" aria-label="Ringkasan akhir pembayaran">
+              <h2 className="fco-breakdown-title">Ringkasan</h2>
+              <div className="sum-totals">
+                <div className="sum-row">
+                  <span>Layanan · {branch.name}</span>
+                  <span>{pickup ? 'Ambil di Toko' : 'Pesan Antar'}</span>
+                </div>
+                <div className="sum-row">
+                  <span>Total Harga Barang ({totalQty} item)</span>
+                  <span className="tabular-num">{money(subtotal)}</span>
+                </div>
+                <div className="sum-row">
+                  <span>Ongkos Kirim</span>
+                  <span className={`tabular-num${effectiveShipping === 0 ? ' is-free' : ''}`}>
+                    {pickup
+                      ? 'Rp 0'
+                      : effectiveShipping === 0
+                        ? 'Gratis'
+                        : money(effectiveShipping)}
                   </span>
+                </div>
+                {voucherDiscount > 0 || shippingDiscount > 0 ? (
+                  <div className="sum-row">
+                    <span>Voucher ({selectedVoucher?.code})</span>
+                    <span className="tabular-num is-free">
+                      {voucherDiscount > 0 ? `−${money(voucherDiscount)}` : 'Gratis ongkir'}
+                    </span>
+                  </div>
+                ) : null}
+                {pointsDiscount > 0 ? (
+                  <div className="sum-row">
+                    <span>Tukar Fresh Poin</span>
+                    <span className="tabular-num is-free">−{money(pointsDiscount)}</span>
+                  </div>
+                ) : null}
+                <div className="sum-row is-total">
+                  <span>Total Tagihan</span>
                   <strong className="tabular-num">
-                    +{estimatedPointsEarned.toLocaleString('id-ID')} Poin
+                    <AnimatedNumber value={total} variant="currency" />
                   </strong>
                 </div>
+              </div>
+
+              {tebusBlocked ? (
+                <p className="form-error" role="alert">
+                  Tambahkan produk belanja biasa senilai minimal {money(tebusMinSpend)} untuk
+                  menggunakan Tebus Murah.
+                </p>
               ) : null}
+              {submitError ? (
+                <p className="form-error" role="alert">
+                  {submitError}
+                </p>
+              ) : null}
+
+              <p className="trust-line">
+                <ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />
+                Transaksi dilindungi sistem kasir terpadu Fresh Swalayan.
+              </p>
+            </section>
+          </div>
+
+          <div className="checkout-bar">
+            <div className="checkout-bar-inner">
+              <div className="checkout-bar-total">
+                <span>Total Bayar</span>
+                <strong className="tabular-num">
+                  <AnimatedNumber value={total} variant="currency" />
+                </strong>
+              </div>
+              <motion.button
+                className="btn-primary"
+                type="button"
+                onClick={() => void submitOrder()}
+                disabled={submitting || tebusBlocked}
+                whileTap={tap}
+                transition={quick}
+              >
+                {submitting ? 'Memproses…' : 'BAYAR'}
+              </motion.button>
             </div>
-            <p className="trust-line">
-              <ShieldCheck size={12} strokeWidth={1.75} aria-hidden="true" />
-              Total akhir diverifikasi ulang saat pesanan diproses oleh gerai aktif.
-            </p>
-          </section>
-        </div>
+          </div>
+        </>
       )}
 
-      {/* STICKY FOOTER TUNGGAL MENEMPEL RATA BAWAH */}
-      {cartEntries.length > 0 ? (
-        <div className="checkout-bar">
-          <div className="checkout-bar-inner">
-            <div className="checkout-bar-total">
-              <span>Total Pembayaran</span>
-              <strong className="tabular-num">
-                <AnimatedNumber value={total} variant="currency" />
-              </strong>
-            </div>
-            <motion.button
-              className="btn-primary"
-              type="button"
-              onClick={requestReview}
-              disabled={items.length === 0}
-              whileTap={tap}
-              transition={quick}
-            >
-              Buat Pesanan Sekarang
-            </motion.button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* BOTTOM SHEETS: Pembayaran, Voucher, & Konfirmasi Pesanan */}
+      {/* MODALS / SHEETS FOR SCHEDULE, REWARD BREAKDOWN, AND VOUCHER PICKER */}
       <AnimatePresence>
-        {paymentSheetOpen ? (
-          <div className="sheet-layer" key="payment-picker-sheet">
+        {scheduleSheetOpen ? (
+          <div className="sheet-layer" key="schedule-picker-sheet">
             <motion.button
               className="sheet-scrim"
               type="button"
-              onClick={() => setPaymentSheetOpen(false)}
+              onClick={() => setScheduleSheetOpen(false)}
               aria-label="Tutup"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
             />
             <motion.div
               className="sheet-panel fco-picker-sheet"
               role="dialog"
               aria-modal="true"
-              aria-labelledby="payment-sheet-title"
+              aria-labelledby="schedule-sheet-title"
               initial={{ y: 36, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 28, opacity: 0 }}
@@ -1466,48 +2121,279 @@ export default function CheckoutScreen({
               <div className="sheet-grab" aria-hidden="true" />
               <div className="sheet-head">
                 <div>
-                  <h2 id="payment-sheet-title">Pilih Metode Pembayaran</h2>
-                  <p>Pilih cara pembayaran untuk pesanan Anda di {branch.name}.</p>
+                  <h2 id="schedule-sheet-title">
+                    {pickup ? 'Waktu Pengambilan' : 'Atur Jam Pengiriman'}
+                  </h2>
+                  <p>Pilih waktu yang paling nyaman untuk Anda di {branch.name}.</p>
                 </div>
                 <button
                   className="icon-btn"
                   type="button"
-                  onClick={() => setPaymentSheetOpen(false)}
+                  onClick={() => setScheduleSheetOpen(false)}
+                  aria-label="Tutup"
+                >
+                  <X size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="sheet-body">
+                <div
+                  className="co-schedule-list"
+                  role="radiogroup"
+                  aria-label="Opsi waktu pengantaran"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={scheduleType === 'instant'}
+                    className={`slot${scheduleType === 'instant' ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setScheduleType('instant');
+                      setScheduleError(null);
+                    }}
+                  >
+                    <span className="slot-dot" aria-hidden="true" />
+                    <span className="slot-txt">
+                      <strong>
+                        <Zap size={13} strokeWidth={1.75} aria-hidden="true" /> Secepatnya (30–60
+                        Menit)
+                      </strong>
+                      <small>Pesanan langsung disiapkan dan dikirim oleh kurir gerai</small>
+                    </span>
+                    <span className="slot-note">Utama</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={scheduleType === 'slot'}
+                    className={`slot${scheduleType === 'slot' ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setScheduleType('slot');
+                      setScheduleError(null);
+                    }}
+                  >
+                    <span className="slot-dot" aria-hidden="true" />
+                    <span className="slot-txt">
+                      <strong>
+                        <Clock3 size={13} strokeWidth={1.75} aria-hidden="true" /> Slot 2 Jam (4
+                        Hari ke Depan)
+                      </strong>
+                      <small>Pilih tanggal dan rentang jam pengantaran terjadwal</small>
+                    </span>
+                  </button>
+
+                  {scheduleType === 'slot' ? (
+                    <div className="co-schedule-panel">
+                      <div
+                        className="fco-date-strip"
+                        role="radiogroup"
+                        aria-label="Pilih tanggal pengantaran"
+                      >
+                        {upcomingDates.map((option) => {
+                          const isSelectedDate = slotDateIndex === option.index;
+                          return (
+                            <button
+                              key={option.index}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelectedDate}
+                              className={`fco-date-card${isSelectedDate ? ' is-active' : ''}`}
+                              onClick={() => {
+                                setSlotDateIndex(option.index);
+                                const currentSlotObj = DELIVERY_SLOTS.find((s) => s.id === slotId);
+                                if (
+                                  currentSlotObj &&
+                                  isSlotFull(option.index, currentSlotObj.cutoffHour)
+                                ) {
+                                  const nextOpen = DELIVERY_SLOTS.find(
+                                    (s) => !isSlotFull(option.index, s.cutoffHour),
+                                  );
+                                  if (nextOpen) setSlotId(nextOpen.id);
+                                }
+                              }}
+                            >
+                              <span className="fco-date-day">{option.dayLabel}</span>
+                              <strong className="fco-date-num tabular-num">{option.dateNum}</strong>
+                              <span className="fco-date-month">{option.monthShort}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="co-slot-grid" role="radiogroup" aria-label="Rentang waktu">
+                        {DELIVERY_SLOTS.map((slot) => {
+                          const full = isSlotFull(slotDateIndex, slot.cutoffHour);
+                          const active = !full && slot.id === activeSlot.id;
+                          return (
+                            <button
+                              key={slot.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              disabled={full}
+                              className={`co-slot-btn${active ? ' is-active' : ''}${full ? ' is-full' : ''}`}
+                              onClick={() => {
+                                if (!full) setSlotId(slot.id);
+                              }}
+                            >
+                              <strong className="tabular-num">{slot.label}</strong>
+                              {full ? (
+                                <span className="fco-slot-full-tag">Jadwal Penuh</span>
+                              ) : (
+                                <small>{slot.hint}</small>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={scheduleType === 'custom'}
+                    className={`slot${scheduleType === 'custom' ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setScheduleType('custom');
+                      setScheduleError(null);
+                    }}
+                  >
+                    <span className="slot-dot" aria-hidden="true" />
+                    <span className="slot-txt">
+                      <strong>
+                        <CalendarClock size={13} strokeWidth={1.75} aria-hidden="true" /> Waktu
+                        Custom
+                      </strong>
+                      <small>Atur hari, jam spesifik, dan catatan waktu pengantaran</small>
+                    </span>
+                  </button>
+
+                  {scheduleType === 'custom' ? (
+                    <div className="co-schedule-panel co-custom-panel">
+                      <div className="co-day-chips" role="group" aria-label="Pilih hari custom">
+                        {(['Hari Ini', 'Besok'] as const).map((day) => (
+                          <button
+                            key={day}
+                            type="button"
+                            className={`co-day-chip${customDay === day ? ' is-active' : ''}`}
+                            aria-pressed={customDay === day}
+                            onClick={() => setCustomDay(day)}
+                          >
+                            {day}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="co-custom-fields">
+                        <label className="co-custom-field" htmlFor="co-custom-time-input">
+                          <span>Jam Pengantaran (WIB)</span>
+                          <input
+                            id="co-custom-time-input"
+                            type="time"
+                            className="co-time-input tabular"
+                            value={customTime}
+                            onChange={(event) => {
+                              setCustomTime(event.target.value);
+                              setScheduleError(null);
+                            }}
+                            required
+                          />
+                        </label>
+                        <label className="co-custom-field" htmlFor="co-custom-note-input">
+                          <span>Catatan waktu singkat (opsional)</span>
+                          <input
+                            id="co-custom-note-input"
+                            type="text"
+                            className="co-text-input"
+                            maxLength={60}
+                            value={customTimeNote}
+                            onChange={(event) => setCustomTimeNote(event.target.value)}
+                            placeholder="Misal: hubungi sebelum tiba"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-primary btn-block"
+                  onClick={() => setScheduleSheetOpen(false)}
+                >
+                  Simpan Jadwal
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        ) : null}
+
+        {rewardSheetOpen ? (
+          <div className="sheet-layer" key="reward-breakdown-sheet">
+            <motion.button
+              className="sheet-scrim"
+              type="button"
+              onClick={() => setRewardSheetOpen(false)}
+              aria-label="Tutup"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            />
+            <motion.div
+              className="sheet-panel fco-picker-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="reward-sheet-title"
+              initial={{ y: 36, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 28, opacity: 0 }}
+              transition={spring}
+            >
+              <div className="sheet-grab" aria-hidden="true" />
+              <div className="sheet-head">
+                <div>
+                  <h2 id="reward-sheet-title">Rincian Perolehan Fresh Poin</h2>
+                  <p>Poin otomatis ditambahkan setelah pesanan Anda selesai.</p>
+                </div>
+                <button
+                  className="icon-btn"
+                  type="button"
+                  onClick={() => setRewardSheetOpen(false)}
                   aria-label="Tutup"
                 >
                   <X size={18} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </div>
               <div className="sheet-body">
-                <div className="pay-list" role="radiogroup" aria-label="Metode pembayaran">
-                  {visiblePayments.map(({ id, label, hint, Icon }) => {
-                    const active = activePayment === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        className={`pay-row${active ? ' is-active' : ''}`}
-                        onClick={() => {
-                          setPayment(id);
-                          setPaymentSheetOpen(false);
-                        }}
-                      >
-                        <span className="pay-ico">
-                          <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
-                        </span>
-                        <span className="pay-txt">
-                          <strong>{label}</strong>
-                          <small>{hint}</small>
-                        </span>
-                        <span className="pay-check" aria-hidden="true">
-                          {active ? <Check size={13} strokeWidth={1.75} /> : null}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <dl className="review-list">
+                  <div>
+                    <dt>Poin Dasar Belanja (1 poin / Rp 100)</dt>
+                    <dd className="tabular-num">
+                      +{basePointsEarned.toLocaleString('id-ID')} Fresh Poin
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Bonus 2x Akhir Pekan (Jum–Min, min. Rp 50.000)</dt>
+                    <dd className="tabular-num">
+                      {weekendBonusPoints > 0
+                        ? `+${weekendBonusPoints.toLocaleString('id-ID')} Fresh Poin`
+                        : 'Rp 0 (belum aktif)'}
+                    </dd>
+                  </div>
+                  <div className="is-total">
+                    <dt>Total Estimasi Reward</dt>
+                    <dd className="tabular-num">
+                      +{totalPointsEarned.toLocaleString('id-ID')} Fresh Poin
+                    </dd>
+                  </div>
+                </dl>
+                <button
+                  type="button"
+                  className="btn-primary btn-block"
+                  onClick={() => setRewardSheetOpen(false)}
+                >
+                  Mengerti
+                </button>
               </div>
             </motion.div>
           </div>
@@ -1523,7 +2409,6 @@ export default function CheckoutScreen({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
             />
             <motion.div
               className="sheet-panel fco-picker-sheet"
@@ -1538,8 +2423,8 @@ export default function CheckoutScreen({
               <div className="sheet-grab" aria-hidden="true" />
               <div className="sheet-head">
                 <div>
-                  <h2 id="voucher-sheet-title">Pilih Voucher</h2>
-                  <p>Gunakan voucher aktif untuk menghemat belanja Anda.</p>
+                  <h2 id="voucher-sheet-title">Pilih Voucher Hemat</h2>
+                  <p>Masukkan kode atau gunakan rekomendasi otomatis paling hemat.</p>
                 </div>
                 <button
                   className="icon-btn"
@@ -1551,6 +2436,35 @@ export default function CheckoutScreen({
                 </button>
               </div>
               <div className="sheet-body">
+                <div className="fco-voucher-input-row">
+                  <input
+                    type="text"
+                    className="fco-voucher-code-input mono"
+                    value={manualVoucherInput}
+                    onChange={(event) => setManualVoucherInput(event.target.value.toUpperCase())}
+                    placeholder="Masukkan kode (misal: FRESHHEMAT10)"
+                    aria-label="Kode voucher"
+                  />
+                  <button type="button" className="btn-secondary" onClick={handleApplyManualCode}>
+                    Pakai
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className="fco-voucher-recommend-btn"
+                  onClick={handleApplyRecommendedVoucher}
+                >
+                  <Sparkles size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Gunakan rekomendasi voucher (Coba)</span>
+                </button>
+
+                {voucherFeedback ? (
+                  <p className="fco-voucher-feedback" role="status">
+                    {voucherFeedback}
+                  </p>
+                ) : null}
+
                 <div className="vpick-list" role="radiogroup" aria-label="Daftar voucher">
                   <button
                     type="button"
@@ -1564,7 +2478,7 @@ export default function CheckoutScreen({
                   >
                     <span className="vpick-main">
                       <strong>Tanpa voucher</strong>
-                      <small>Harga normal</small>
+                      <small>Gunakan harga reguler atau promo produk</small>
                     </span>
                   </button>
                   {availableVouchers.map((voucher) => {
@@ -1599,7 +2513,7 @@ export default function CheckoutScreen({
                                 : 'Tanpa min. belanja'
                               : pickup
                                 ? 'Khusus pesanan antar'
-                                : 'Subsidi ongkir kurir'}
+                                : `Min. belanja ${money(voucher.minSpend)}`}
                           </small>
                         </span>
                       </button>
@@ -1619,141 +2533,6 @@ export default function CheckoutScreen({
                     <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 ) : null}
-              </div>
-            </motion.div>
-          </div>
-        ) : null}
-
-        {review ? (
-          <div className="sheet-layer" key="order-review-sheet">
-            <motion.button
-              className="sheet-scrim"
-              type="button"
-              onClick={() => setReview(false)}
-              aria-label="Tutup"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-            />
-            <motion.div
-              className="sheet-panel"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="review-title"
-              initial={{ y: 36, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 28, opacity: 0 }}
-              transition={spring}
-            >
-              <div className="sheet-grab" aria-hidden="true" />
-              <div className="sheet-head">
-                <div>
-                  <h2 id="review-title">Periksa pesanan</h2>
-                  <p>Pastikan metode, jadwal, dan pembayaran sudah benar.</p>
-                </div>
-                <button
-                  className="icon-btn"
-                  type="button"
-                  onClick={() => setReview(false)}
-                  aria-label="Tutup"
-                >
-                  <X size={18} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </div>
-              <div className="sheet-body">
-                <dl className="review-list">
-                  <div>
-                    <dt>Layanan</dt>
-                    <dd>
-                      {pickup ? 'Ambil di Toko' : 'Pesan Antar'} · {branch.name}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{pickup ? 'Lokasi Gerai' : 'Alamat'}</dt>
-                    <dd>
-                      {pickup
-                        ? `${branch.address} (${branch.hours})`
-                        : effectiveAddress
-                          ? `${effectiveAddress.recipientName} · ${effectiveAddress.streetDetail}`
-                          : 'Belum ada alamat'}
-                    </dd>
-                  </div>
-                  {pickup ? null : (
-                    <div>
-                      <dt>Waktu Pengantaran</dt>
-                      <dd className="tabular">
-                        {deliverySlotLabel}
-                        {scheduleType === 'custom' ? (
-                          <span className="courier-custom-badge order-custom-inline">
-                            Waktu Custom
-                          </span>
-                        ) : null}
-                      </dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt>Pembayaran</dt>
-                    <dd>{paymentLabel}</dd>
-                  </div>
-                  <div>
-                    <dt>Voucher</dt>
-                    <dd>{voucherSummary}</dd>
-                  </div>
-                  <div>
-                    <dt>Fresh Poin</dt>
-                    <dd>
-                      {pointsDiscount > 0
-                        ? `Tukar ${pointsRedeemable.toLocaleString('id-ID')} Fresh Poin · −${money(pointsDiscount)}`
-                        : 'Tidak dipakai'}
-                    </dd>
-                  </div>
-                  {note.trim() ? (
-                    <div>
-                      <dt>Catatan</dt>
-                      <dd>{note.trim()}</dd>
-                    </div>
-                  ) : null}
-                  <div className="is-total">
-                    <dt>Total</dt>
-                    <dd className="tabular">
-                      <AnimatedNumber value={total} variant="currency" />
-                    </dd>
-                  </div>
-                </dl>
-                {tebusBlocked ? (
-                  <p className="form-error" role="alert">
-                    Tambahkan produk belanja biasa senilai minimal {money(tebusMinSpend)} untuk
-                    menggunakan Tebus Murah.
-                  </p>
-                ) : null}
-                {submitError ? (
-                  <p className="form-error" role="alert">
-                    {submitError}
-                  </p>
-                ) : null}
-                <p className="review-note">
-                  <Info size={14} aria-hidden="true" />
-                  <span>Total akhir akan dihitung kembali sebelum pesanan Anda dibuat.</span>
-                </p>
-                <motion.button
-                  className="btn-primary btn-block"
-                  type="button"
-                  onClick={() => void submitOrder()}
-                  disabled={submitting || tebusBlocked}
-                  whileTap={tap}
-                  transition={quick}
-                >
-                  {submitting ? 'Membuat pesanan…' : 'Buat Pesanan Sekarang'}
-                </motion.button>
-                <button
-                  className="text-link review-cancel"
-                  type="button"
-                  onClick={() => setReview(false)}
-                  disabled={submitting}
-                >
-                  Kembali ubah pesanan
-                </button>
               </div>
             </motion.div>
           </div>

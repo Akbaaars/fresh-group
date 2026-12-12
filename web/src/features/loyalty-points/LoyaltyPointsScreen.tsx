@@ -78,6 +78,7 @@ export default function LoyaltyPointsScreen({
   const [redeemError, setRedeemError] = useState<string | null>(null);
   const [redeemedVoucherCode, setRedeemedVoucherCode] = useState<string | null>(null);
   const [redeeming, setRedeeming] = useState(false);
+  const [compactSticky, setCompactSticky] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -138,9 +139,13 @@ export default function LoyaltyPointsScreen({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 14 }}
       transition={spring}
+      onScroll={(event) => {
+        const scrolled = event.currentTarget.scrollTop > 110;
+        if (scrolled !== compactSticky) setCompactSticky(scrolled);
+      }}
     >
       <div className="floy-page">
-        <header className="floy-sticky-bar">
+        <header className={`floy-sticky-bar${compactSticky ? ' is-compact' : ''}`}>
           <div className="floy-container floy-sticky-inner">
             <div className="floy-sticky-left">
               <button
@@ -151,8 +156,10 @@ export default function LoyaltyPointsScreen({
               >
                 <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
-              <h1 id="loyalty-points-title" className="floy-bar-title">
-                Fresh Poin
+              <h1 id="loyalty-points-title" className="floy-bar-title tabular-num">
+                {compactSticky
+                  ? `${effectivePoints.toLocaleString('id-ID')} Fresh Poin`
+                  : 'Fresh Poin'}
               </h1>
             </div>
 
@@ -184,19 +191,6 @@ export default function LoyaltyPointsScreen({
               <p className="floy-hero-sub tabular-num">
                 Setara <AnimatedNumber value={effectivePoints} variant="currency" />
               </p>
-
-              <div className="floy-hero-actions">
-                <button
-                  type="button"
-                  className="floy-glass-pill"
-                  onClick={() =>
-                    setTab((current) => (current === 'history' ? 'catalog' : 'history'))
-                  }
-                >
-                  <History size={14} strokeWidth={1.75} aria-hidden="true" />
-                  <span>{tab === 'history' ? 'Katalog Tukar Poin' : 'Riwayat poin'}</span>
-                </button>
-              </div>
             </div>
           </div>
         </section>

@@ -180,6 +180,30 @@ export async function ensureDemoSeedIfIncomplete(
       if (imgUpdated > 0) {
         log(`+ Foto ${imgUpdated} produk diperbarui ke format .webp`);
       }
+      await client.query(
+        `INSERT INTO vouchers (
+           id, code, title, description, discount_type, discount_value, min_purchase,
+           quota, valid_until, is_active
+         )
+         VALUES ($1, 'KASIRFRESH5', 'Potongan Kasir Toko Rp 5.000',
+           'Potongan khusus pembayaran langsung di kasir gerai Fresh Swalayan.',
+           'fixed', 5000, 50000, 1000, '2026-12-31T23:59:59+07:00', TRUE)
+         ON CONFLICT (code) DO UPDATE SET
+           title = EXCLUDED.title,
+           description = EXCLUDED.description,
+           discount_type = EXCLUDED.discount_type,
+           discount_value = EXCLUDED.discount_value,
+           min_purchase = EXCLUDED.min_purchase,
+           valid_until = EXCLUDED.valid_until,
+           is_active = EXCLUDED.is_active`,
+        [SEED_IDS.vouchers.kasirfresh5],
+      );
+      await client.query(
+        `INSERT INTO user_vouchers (user_id, voucher_id, status)
+         SELECT $1, id, 'available' FROM vouchers WHERE code = 'KASIRFRESH5'
+         ON CONFLICT (user_id, voucher_id) DO NOTHING`,
+        [SEED_IDS.member],
+      );
       log(`= Seed cabang sudah lengkap (${total} cabang aktif)`);
       return;
     }

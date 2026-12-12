@@ -46,7 +46,7 @@ function formatEndOfCurrentMonth(): string {
 
 function buildBranchStorePromos(branch?: Branch): readonly VoucherWalletItem[] {
   const branchName = branch?.name ?? 'Fresh Swalayan';
-  const freeShipMin = branch?.freeShip ?? 100000;
+  const freeShipMin = branch?.freeShip ?? 150000;
   const validUntil = formatEndOfCurrentMonth();
   return [
     {
@@ -67,13 +67,13 @@ function buildBranchStorePromos(branch?: Branch): readonly VoucherWalletItem[] {
     },
     {
       id: 'branch-promo-ongkir',
-      code: 'ONGKIRFRESH',
+      code: 'ONGKIRGRATIS',
       title: 'Gratis Ongkir Kurir Toko',
       description: `Bebas ongkos kirim untuk belanja minimal ${money(freeShipMin)}`,
       minSpend: freeShipMin,
       validUntil,
       kind: 'shipping',
-      value: branch?.deliveryFee ?? 10000,
+      value: branch?.deliveryFee ?? 12000,
       status: 'active',
       source: 'bawaan',
       terms: [

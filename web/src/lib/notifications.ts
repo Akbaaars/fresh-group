@@ -28,13 +28,25 @@ const ORDER_STATUS_COPY: Record<string, { title: string; detail: string }> = {
     title: 'Pesanan dikonfirmasi',
     detail: 'Tim toko mulai menyiapkan belanjaan Anda.',
   },
+  preparing: {
+    title: 'Pesanan sedang disiapkan',
+    detail: 'Produk pilihan Anda sedang diperiksa kesegarannya oleh staf cabang.',
+  },
   packing: {
     title: 'Pesanan sedang dikemas',
     detail: 'Produk pilihan Anda sedang diperiksa kesegarannya sebelum dikirim.',
   },
+  ready_pickup: {
+    title: 'Pesanan siap diambil di gerai',
+    detail: 'Tunjukkan nomor pesanan atau QR Member Anda di loket pengambilan gerai.',
+  },
   ready_for_pickup: {
     title: 'Pesanan siap diambil',
     detail: 'Tunjukkan nomor pesanan Anda di loket pengambilan gerai.',
+  },
+  delivering: {
+    title: 'Kurir sedang menuju lokasi Anda',
+    detail: 'Pantau pengiriman pesanan Anda di halaman Pesanan.',
   },
   out_for_delivery: {
     title: 'Kurir sedang menuju lokasi Anda',

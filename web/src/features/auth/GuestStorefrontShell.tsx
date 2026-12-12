@@ -2,8 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import AccountScreen from '../../components/AccountScreen';
+import AppHeader from '../../components/AppHeader';
+import BelanjaScreen from '../../components/BelanjaScreen';
 import BottomNav from '../../components/BottomNav';
 import HomeScreen from '../../components/HomeScreen';
+import ProductDetailScreen from '../../components/ProductDetailScreen';
+import SearchScreen from '../../components/SearchScreen';
 import { OFFICIAL_BRANCHES } from '../../core/branch-logic';
 import type { Branch, Product } from '../../data/seed';
 import { fetchPublicBranchCatalog, fetchPublicBranches } from '../../lib/api';
@@ -14,11 +18,14 @@ import { branchApiId, branchFromApi, productFromApi } from '../../lib/mapping';
 import { MemberStoreProvider } from '../../state/MemberStore';
 import type { Screen } from '../../types';
 import NearbyStoresScreen from '../branch-selector/NearbyStoresScreen';
+import CustomerServiceScreen from '../help/CustomerServiceScreen';
 import GuestPromoScreen from './GuestPromoScreen';
 
 interface GuestStorefrontShellProps {
   onRequestAuth: () => void;
 }
+
+type GuestScreen = 'home' | 'belanja' | 'search' | 'product' | 'account';
 
 function buildOfficialFallbackBranches(): Branch[] {
   return OFFICIAL_BRANCHES.map((spec) => ({
@@ -40,8 +47,14 @@ function buildOfficialFallbackBranches(): Branch[] {
 }
 
 export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontShellProps) {
-  const [screen, setScreen] = useState<'home' | 'account'>('home');
-  const [overlay, setOverlay] = useState<'promo' | 'stores' | null>(null);
+  const [screen, setScreen] = useState<GuestScreen>('home');
+  const [returnTo, setReturnTo] = useState<GuestScreen>('home');
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [catalogCategory, setCatalogCategory] = useState('Semua');
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [overlay, setOverlay] = useState<'promo' | 'stores' | 'help' | null>(null);
   const [branches, setBranches] = useState<Branch[]>(() => buildOfficialFallbackBranches());
   const [branchId, setBranchId] = useState<string>(() => OFFICIAL_BRANCHES[0]?.id ?? 'jbi-sentot');
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
@@ -66,7 +79,7 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
         }
       })
       .catch(() => {
-        // Gunakan daftar gerai resmi saat endpoint membutuhkan autentikasi
+        // Gunakan daftar gerai resmi saat jaringan terputus
       });
     return () => {
       active = false;
@@ -129,21 +142,37 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
   const products = catalogState?.branchId === activeBranchId ? catalogState.products : [];
   const availability = catalogState?.branchId === activeBranchId ? catalogState.availability : {};
 
+  const showToast = (msg: string) => {
+    toast(msg, { duration: 2400 });
+  };
+
   const promptLogin = (reason: string) => {
     toast(reason, { duration: 2400 });
     onRequestAuth();
   };
 
-  const handleNavigate = (next: Screen) => {
-    if (next === 'home') {
-      setOverlay(null);
-      setScreen('home');
-      window.scrollTo(0, 0);
-      return;
+  const openProductDetail = (product: Product) => {
+    if (screen !== 'product') {
+      setReturnTo(screen);
     }
-    if (next === 'account') {
+    setSelectedProduct(product);
+    setScreen('product');
+    window.scrollTo(0, 0);
+  };
+
+  const openCategory = (category: string) => {
+    setCatalogCategory(category);
+    setCatalogQuery('');
+    setReturnTo('home');
+    setScreen('belanja');
+    window.scrollTo(0, 0);
+  };
+
+  const handleNavigate = (next: Screen) => {
+    if (next === 'home' || next === 'belanja' || next === 'account' || next === 'search') {
       setOverlay(null);
-      setScreen('account');
+      if (next !== 'search') setReturnTo(next);
+      setScreen(next);
       window.scrollTo(0, 0);
       return;
     }
@@ -151,7 +180,7 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
       setOverlay('promo');
       return;
     }
-    promptLogin('Masuk atau daftar member untuk mengakses katalog lengkap dan pesanan Anda.');
+    promptLogin('Masuk atau daftar member untuk mengelola keranjang dan riwayat pesanan Anda.');
   };
 
   const emptySavedIds = useMemo(() => new Set<string>(), []);
@@ -160,6 +189,20 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
     <FlyToCartProvider>
       <MemberStoreProvider member={null}>
         <div className={`app app--${screen}`}>
+          {screen === 'belanja' ? (
+            <AppHeader
+              branch={activeBranch}
+              userCoords={userCoords}
+              screen="belanja"
+              onOpenSearch={() => setScreen('search')}
+              onOpenBranch={() => setOverlay('stores')}
+              onOpenNotices={() => promptLogin('Masuk untuk melihat notifikasi akun.')}
+              onOpenScan={() => promptLogin('Masuk untuk memindai barcode produk.')}
+              onOpenFavorites={() => promptLogin('Masuk untuk membuka Produk Disimpan.')}
+              onNavigate={handleNavigate}
+            />
+          ) : null}
+
           {screen === 'home' ? (
             <HomeScreen
               branch={activeBranch}
@@ -183,11 +226,12 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
               }
               onDec={() => undefined}
               onToggleSave={() => promptLogin('Masuk untuk menyimpan produk favorit Anda.')}
-              onSelectProduct={() =>
-                promptLogin('Masuk untuk melihat detail produk dan berbelanja.')
-              }
+              onSelectProduct={openProductDetail}
               onOpenBranch={() => setOverlay('stores')}
-              onOpenSearch={() => promptLogin('Masuk untuk mencari seluruh katalog gerai.')}
+              onOpenSearch={() => {
+                setReturnTo('home');
+                setScreen('search');
+              }}
               onOpenScan={() => promptLogin('Masuk untuk memindai barcode produk.')}
               onOpenFavorites={() => promptLogin('Masuk untuk membuka Produk Disimpan.')}
               onOpenNotices={() => promptLogin('Masuk untuk melihat notifikasi akun.')}
@@ -199,9 +243,97 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
               onLogin={onRequestAuth}
               onNavigate={handleNavigate}
               onOpenPromoTab={() => setOverlay('promo')}
-              onCategory={() =>
-                promptLogin('Masuk untuk menjelajahi produk per kategori di gerai aktif.')
+              onCategory={openCategory}
+            />
+          ) : screen === 'belanja' ? (
+            <BelanjaScreen
+              branch={activeBranch}
+              products={products}
+              cart={{}}
+              availability={availability}
+              savedIds={emptySavedIds}
+              lists={[]}
+              query={catalogQuery}
+              category={catalogCategory}
+              entryCatalog
+              signedIn={false}
+              loading={loading}
+              error={null}
+              onRetry={() => {
+                setCatalogState(null);
+                setReloadTick((tick) => tick + 1);
+              }}
+              onQueryChange={setCatalogQuery}
+              onCategoryChange={setCatalogCategory}
+              onAdd={() =>
+                promptLogin('Masuk atau daftar member untuk mulai menambahkan ke keranjang.')
               }
+              onDec={() => undefined}
+              onToggleSave={() => promptLogin('Masuk untuk menyimpan produk favorit Anda.')}
+              onSelectProduct={openProductDetail}
+              onAddMany={() =>
+                promptLogin('Masuk atau daftar member untuk menambahkan daftar ke keranjang.')
+              }
+              onCreateList={() => promptLogin('Masuk untuk membuat daftar belanja rutin.')}
+              onLogin={onRequestAuth}
+              onToast={showToast}
+            />
+          ) : screen === 'search' ? (
+            <SearchScreen
+              branch={activeBranch}
+              products={products}
+              cart={{}}
+              availability={availability}
+              savedIds={emptySavedIds}
+              query={searchQuery}
+              recent={recentSearches}
+              loading={loading}
+              error={null}
+              onRetry={() => {
+                setCatalogState(null);
+                setReloadTick((tick) => tick + 1);
+              }}
+              onQueryChange={setSearchQuery}
+              onCommit={(term) => {
+                setSearchQuery(term);
+                setRecentSearches((prev) =>
+                  [term, ...prev.filter((item) => item !== term)].slice(0, 5),
+                );
+              }}
+              onClearRecent={() => setRecentSearches([])}
+              onBack={() => setScreen(returnTo === 'search' ? 'home' : returnTo)}
+              onOpenCart={() =>
+                promptLogin('Masuk atau daftar member untuk membuka keranjang belanja.')
+              }
+              onOpenScan={() => promptLogin('Masuk untuk memindai barcode produk.')}
+              onAdd={() =>
+                promptLogin('Masuk atau daftar member untuk mulai menambahkan ke keranjang.')
+              }
+              onDec={() => undefined}
+              onToggleSave={() => promptLogin('Masuk untuk menyimpan produk favorit Anda.')}
+              onSelectProduct={openProductDetail}
+              onCategory={openCategory}
+              onToast={showToast}
+            />
+          ) : screen === 'product' ? (
+            <ProductDetailScreen
+              product={selectedProduct}
+              slug={selectedProduct?.slug ?? selectedProduct?.sku ?? ''}
+              branch={activeBranch}
+              token={null}
+              cartCount={0}
+              cartQty={0}
+              soldOut={selectedProduct ? availability[selectedProduct.id] === false : false}
+              isSaved={false}
+              onToggleSave={() => promptLogin('Masuk untuk menyimpan produk favorit Anda.')}
+              onAddQty={() =>
+                promptLogin('Masuk atau daftar member untuk mulai menambahkan ke keranjang.')
+              }
+              onBack={() => setScreen(returnTo === 'product' ? 'home' : returnTo)}
+              onOpenCart={() =>
+                promptLogin('Masuk atau daftar member untuk membuka keranjang belanja.')
+              }
+              onBrowseCatalog={() => setScreen('belanja')}
             />
           ) : (
             <AccountScreen
@@ -214,15 +346,18 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
               onOpenNearbyStores={() => setOverlay('stores')}
               onOpenMember={onRequestAuth}
               onOpenPromo={() => setOverlay('promo')}
-              onOpenShop={onRequestAuth}
+              onOpenShop={() => setScreen('belanja')}
               onOpenOrders={onRequestAuth}
+              onOpenHelp={() => setOverlay('help')}
               onNavigate={handleNavigate}
               onLogin={onRequestAuth}
               onLogout={onRequestAuth}
             />
           )}
 
-          {!overlay ? <BottomNav screen={screen} onNavigate={handleNavigate} /> : null}
+          {!overlay && screen !== 'product' && screen !== 'search' ? (
+            <BottomNav screen={screen} onNavigate={handleNavigate} />
+          ) : null}
 
           <AnimatePresence>
             {overlay === 'promo' ? (
@@ -244,6 +379,14 @@ export default function GuestStorefrontShell({ onRequestAuth }: GuestStorefrontS
                   setOverlay(null);
                   toast(`Gerai aktif diubah ke ${picked.name}.`, { duration: 2200 });
                 }}
+                onClose={() => setOverlay(null)}
+              />
+            ) : null}
+            {overlay === 'help' ? (
+              <CustomerServiceScreen
+                key="guest-shell-help"
+                branchName={activeBranch.name}
+                branchWhatsapp={activeBranch.whatsapp ?? '0852-8368-5588'}
                 onClose={() => setOverlay(null)}
               />
             ) : null}

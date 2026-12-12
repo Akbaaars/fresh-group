@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { Minus, Plus, Search, X } from 'lucide-react';
 import { z } from 'zod';
@@ -85,7 +86,7 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
     onCreate(validation.data);
   };
 
-  return (
+  const sheetMarkup = (
     <div className="sheet-layer">
       <motion.button
         className="sheet-scrim"
@@ -247,4 +248,9 @@ export default function RoutineSheet({ products, onClose, onCreate }: RoutineShe
       </motion.div>
     </div>
   );
+
+  if (typeof document === 'undefined') {
+    return sheetMarkup;
+  }
+  return createPortal(sheetMarkup, document.body);
 }

@@ -193,20 +193,57 @@ export default function MembershipPage({
               </span>
             </div>
 
+            <div
+              className="fmem-progress-dots fmem-progress-dots--aligned"
+              aria-label="Progres tingkatan XP"
+            >
+              <div className="fmem-progress-line" aria-hidden="true">
+                <span
+                  className="fmem-progress-fill"
+                  style={{
+                    width: `${Math.min(100, Math.round((userTierIndex / Math.max(1, TIERS.length - 1)) * 100))}%`,
+                  }}
+                />
+              </div>
+              {TIERS.map((tier, idx) => {
+                const reached = idx <= userTierIndex;
+                const activeDot = idx === selectedIndex;
+                const leftPct = 12.5 + idx * 25;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    className={`fmem-progress-node${reached ? ' is-reached' : ''}${activeDot ? ' is-selected' : ''}`}
+                    style={{ left: `${leftPct}%` }}
+                    onClick={() => setSelectedIndex(idx)}
+                    aria-label={`${tier.shortName} (${tier.xpLabel})`}
+                  >
+                    <span className="fmem-progress-dot" />
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="fmem-tier-grid" role="tablist" aria-label="Pilih tingkatan member">
               {TIERS.map((tier, index) => {
                 const isSelected = selectedIndex === index;
                 const isOwnGrade = index === userTierIndex;
+                const isLockedTier = index > userTierIndex;
                 return (
                   <button
                     key={tier.id}
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
-                    className={`fmem-tier-card${isSelected ? ' is-selected' : ''}`}
+                    className={`fmem-tier-card${isSelected ? ' is-selected' : ''}${isLockedTier ? ' is-locked' : ''}`}
                     onClick={() => setSelectedIndex(index)}
                   >
                     {isOwnGrade ? <span className="fmem-grade-pill">Grade Anda</span> : null}
+                    {isLockedTier ? (
+                      <span className="fmem-tier-lock-badge" aria-hidden="true">
+                        <Lock size={10} strokeWidth={2.2} />
+                      </span>
+                    ) : null}
                     <img
                       className="fmem-tier-mascot"
                       src={tier.mascotSrc}
@@ -228,7 +265,7 @@ export default function MembershipPage({
           <div className="fmem-pointer-track" aria-hidden="true">
             <motion.span
               className="fmem-pointer-arrow"
-              animate={{ left: `calc(${selectedIndex * 25}% + 12.5% - 7px)` }}
+              animate={{ left: `calc(${selectedIndex * 25}% + 12.5% - 6px)` }}
               transition={spring}
             />
           </div>

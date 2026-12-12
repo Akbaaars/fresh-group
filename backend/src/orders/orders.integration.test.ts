@@ -397,3 +397,63 @@ test('riwayat pesanan menolak sesi pengguna yang tidak ada', async () => {
     'INVALID_SESSION',
   );
 });
+
+test('simulatePay mengubah pesanan QRIS/VA dari pending menjadi paid & confirmed', async () => {
+  const created = await service.create(
+    MEMBER,
+    '12121212-aaaa-4bbb-8ccc-121212121212',
+    orderInput({ payment_method: 'QRIS' }),
+  );
+  assert.equal(created.order.payment_status, 'pending');
+  assert.equal(created.order.order_status, 'pending');
+
+  const paid = await service.simulatePay(MEMBER, created.order.id);
+  assert.equal(paid.order.payment_status, 'paid');
+  assert.equal(paid.order.order_status, 'confirmed');
+});
+
+test('cancelOrder mengembalikan stok cabang, poin terpakai, dan voucher secara atomik', async () => {
+  const created = await service.create(
+    MEMBER,
+    '13131313-aaaa-4bbb-8ccc-131313131313',
+    orderInput({
+      voucher_code: 'FRESHHEMAT10',
+      use_points: true,
+      items: [{ product_id: SEED_IDS.products.beras, qty: 2 }],
+    }),
+  );
+  assert.equal(await stockOf(SEED_IDS.products.beras), 22);
+
+  const cancelled = await service.cancelOrder(MEMBER, created.order.id, {
+    reason: 'Ingin mengubah alamat pengiriman',
+    note: 'Ganti ke kantor',
+  });
+  assert.equal(cancelled.order.order_status, 'cancelled');
+  assert.equal(cancelled.order.cancellation_reason, 'Ingin mengubah alamat pengiriman');
+  assert.equal(await stockOf(SEED_IDS.products.beras), 24);
+  assert.equal(await pointsBalance(), SEED_POINTS_BETA);
+});
+
+test('reviewOrder menyimpan rating dan ulasan hanya untuk pesanan completed', async () => {
+  const created = await service.create(
+    MEMBER,
+    '14141414-aaaa-4bbb-8ccc-141414141414',
+    orderInput(),
+  );
+
+  await expectHttpError(
+    service.reviewOrder(MEMBER, created.order.id, { rating: 5, comment: 'Cepat sekali' }),
+    409,
+    'ORDER_NOT_COMPLETED',
+  );
+
+  await db.query(`UPDATE orders SET order_status = 'completed' WHERE id = $1`, [created.order.id]);
+  const reviewed = await service.reviewOrder(MEMBER, created.order.id, {
+    rating: 5,
+    comment: 'Sayur dan beras sangat segar, pelayanan ramah',
+  });
+  assert.equal(reviewed.review.rating, 5);
+
+  const history = await service.listForCustomer(MEMBER, 10);
+  assert.equal(history.orders[0]?.review?.rating, 5);
+});

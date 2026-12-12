@@ -126,6 +126,23 @@ export interface PromotionsResponse {
   tebus_murah: TebusMurahItem[];
 }
 
+export interface PublicBannerItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  image_url: string;
+  target_path: string;
+  starts_at: string;
+  ends_at: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface StorefrontSettingsResponse {
+  ticker_text: string;
+}
+
 function toAmount(value: string | number): number {
   const amount = Number(value);
   if (!Number.isFinite(amount)) {
@@ -201,6 +218,45 @@ export class CatalogService {
        ORDER BY r.name, b.branch_code`,
     );
     return { branches: result.rows.map(toBranch) };
+  }
+
+  async listBanners(): Promise<{ banners: PublicBannerItem[] }> {
+    const result = await this.db.query<{
+      id: string;
+      title: string;
+      subtitle: string;
+      badge: string;
+      image_url: string;
+      target_path: string;
+      starts_at: Date | string;
+      ends_at: Date | string;
+      sort_order: number;
+      is_active: boolean;
+    }>(
+      `SELECT id, title, subtitle, badge, image_url, target_path,
+              starts_at, ends_at, sort_order, is_active
+       FROM hero_banners
+       WHERE is_active = TRUE AND ends_at > NOW()
+       ORDER BY sort_order ASC, created_at DESC`,
+    );
+    return {
+      banners: result.rows.map((row) => ({
+        ...row,
+        starts_at: toIso(row.starts_at),
+        ends_at: toIso(row.ends_at),
+      })),
+    };
+  }
+
+  async getStorefrontSettings(): Promise<StorefrontSettingsResponse> {
+    const result = await this.db.query<{ value: string }>(
+      `SELECT value FROM storefront_settings WHERE key = 'ticker_text' LIMIT 1`,
+    );
+    return {
+      ticker_text:
+        result.rows[0]?.value ??
+        'Gratis ongkir sesuai minimum cabang aktif · Tukar Fresh Poin langsung di kasir & aplikasi · Promo Harga Spesial diperbarui setiap hari',
+    };
   }
 
   async catalog(branchId: string): Promise<CatalogResponse> {

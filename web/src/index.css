@@ -62,17 +62,17 @@
   --stage-sky-top: #4ba3e3;
   --stage-sky-mid: #93d2f8;
   --stage-sky-soft: #e6f4fd;
-  --auth-stage-top: #1e5634;
-  --auth-stage-mid: #266640;
-  --auth-stage-bot: #266640;
+  --auth-stage-top: #1b4d2e;
+  --auth-stage-mid: #205936;
+  --auth-stage-bot: #205936;
   --cat-tint: rgba(241, 248, 238, 0.65);
 
-  /* Warm Stone Neutral Ramp */
+  /* Warm Stone Neutral Ramp (WCAG AA >= 4.5:1) */
   --stone-50: #fafaf9;
   --stone-100: #f5f5f4;
   --stone-200: #e7e5e4;
   --stone-300: #d6d3d1;
-  --stone-400: #a8a29e;
+  --stone-400: #78716c;
   --stone-500: #78716c;
   --stone-600: #57534e;
   --stone-700: #44403c;
@@ -97,6 +97,15 @@
   --promo-soft: var(--promo-50);
   --promo-border: var(--promo-200);
   --hero-bg: var(--fresh-50);
+
+  /* Hijau Aksi Sekunder / Tautan (Lihat semua, Ubah, label 4 metrik) */
+  --link-600: var(--fresh-700);
+  --link-700: var(--fresh-950);
+
+  /* 3-Tier Depth & Light Modal Scrim */
+  --elev-flat: none;
+  --elev-float: 0 4px 14px rgba(28, 25, 23, 0.08);
+  --scrim-modal: rgba(0, 0, 0, 0.32);
 
   /* Nested Radii & Motion Tokens (§6.1) */
   --radius-sheet: 20px;
@@ -1463,11 +1472,12 @@ textarea,
 .p-name,
 .p-card h3 {
   margin: 4px 0 0;
-  height: 29px;
-  min-height: 29px;
-  max-height: 29px;
-  font-size: 11px;
-  line-height: 14.5px;
+  height: auto;
+  max-height: none;
+  font-size: 13px;
+  line-height: 1.48;
+  min-height: calc(1.48em * 2);
+  padding-bottom: 2px;
   font-weight: 500;
   color: var(--text-primary);
   display: -webkit-box;
@@ -11146,9 +11156,10 @@ body:has(.checkout-bar) .fresh-toaster {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  max-height: 29px;
+  height: auto;
+  max-height: none;
   width: 100%;
-  padding: 0;
+  padding: 0 0 2px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -11284,8 +11295,8 @@ body:has(.checkout-bar) .fresh-toaster {
 
 .pd-disc-badge {
   position: absolute;
-  top: 14px;
-  left: 14px;
+  top: 64px;
+  left: 16px;
   padding: 5px 10px;
   border-radius: 8px;
   background: var(--promo);
@@ -13268,4 +13279,7838 @@ body:has(.checkout-bar) .fresh-toaster {
 .login-switch-link:disabled {
   color: var(--text-muted);
   cursor: not-allowed;
+}
+
+/* ====================================================================
+   FLAGSHIP RETAIL UPGRADE — CALM LINK TOKENS & FULL-SCREEN COMPONENTS
+   ==================================================================== */
+
+.fco-inline-link,
+.fco-row-cta,
+.fco-ship-toggle,
+.cb-saved-addr-edit,
+.text-link {
+  color: var(--link-600);
+}
+
+.fco-inline-link:hover,
+.cb-saved-addr-edit:hover,
+.text-link:hover {
+  color: var(--link-700);
+}
+
+.sum-item-check {
+  accent-color: var(--link-600);
+}
+
+/* CustomerServiceScreen (.fcs-*) */
+.fcs-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-subtle);
+  overflow-y: auto;
+}
+
+.fcs-appbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.fcs-appbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+}
+
+.fcs-back-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fcs-appbar-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fcs-body {
+  padding: 16px 0 36px;
+}
+
+.fcs-container {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.fcs-hero-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.fcs-hero-img {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+}
+
+.fcs-hero-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.fcs-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fresh-700);
+}
+
+.fcs-hero-copy h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fcs-hero-copy p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.fcs-section {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.fcs-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fcs-section-head h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fcs-faq-list {
+  display: grid;
+  gap: 8px;
+}
+
+.fcs-faq-item {
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.fcs-faq-item.is-open {
+  border-color: var(--fresh-200);
+  background: var(--bg-canvas);
+}
+
+.fcs-faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fcs-faq-chev {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform 0.18s ease;
+}
+
+.fcs-faq-chev.is-open {
+  transform: rotate(180deg);
+}
+
+.fcs-faq-answer {
+  padding: 0 14px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.fcs-contact-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.fcs-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+}
+
+.fcs-contact-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--fresh-50);
+  color: var(--fresh-700);
+}
+
+.fcs-contact-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.fcs-contact-copy strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fcs-contact-copy span {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.fcs-contact-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--fresh-600);
+  color: var(--bg-canvas);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.fcs-pktn-card {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  display: grid;
+  gap: 4px;
+}
+
+.fcs-pktn-card strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fcs-pktn-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* MemberCardScreen (.fmcard-*) */
+.fmcard-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+  overflow-y: auto;
+}
+
+.fmcard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.fmcard-close-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fmcard-bright-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--loyalty-50);
+  border: 1px solid var(--loyalty-200);
+  color: var(--brand-900);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fmcard-body {
+  flex: 1;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fmcard-profile-head {
+  text-align: center;
+  display: grid;
+  gap: 4px;
+}
+
+.fmcard-profile-head h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fmcard-profile-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.fmcard-id-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-gutter);
+  border: 1px solid var(--border-hairline);
+}
+
+.fmcard-id-col {
+  display: grid;
+  gap: 2px;
+}
+
+.fmcard-id-col small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.fmcard-id-col strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fmcard-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--link-600);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fmcard-code-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.fmcard-qr-box {
+  width: 224px;
+  height: 224px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.fmcard-barcode-box {
+  width: 100%;
+  max-width: 320px;
+  padding: 18px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.fmcard-toggle-pills {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg-gutter);
+  border: 1px solid var(--border-hairline);
+}
+
+.fmcard-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fmcard-toggle-pill.is-active {
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  box-shadow: 0 1px 2px rgba(20, 58, 16, 0.08);
+}
+
+.fmcard-security-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+}
+
+.fmcard-security-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.fmcard-security-copy strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fmcard-security-copy small {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.fmcard-footer {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+/* ProductScannerSheet (.fscan-*) */
+.fscan-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  background: var(--stone-950);
+  overflow-y: auto;
+}
+
+.fscan-viewfinder {
+  position: relative;
+  min-height: 54dvh;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  background: #141915;
+  color: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.fscan-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fscan-floating-top {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fscan-circle-btn {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(20, 25, 21, 0.72);
+  color: var(--bg-canvas);
+  cursor: pointer;
+}
+
+.fscan-circle-btn.is-active {
+  background: var(--loyalty-500);
+  color: var(--stone-950);
+}
+
+.fscan-reticle-wrap {
+  position: relative;
+  z-index: 2;
+  margin: auto;
+  width: 230px;
+  height: 170px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.34);
+  display: grid;
+  place-items: center;
+}
+
+.fscan-laser {
+  width: 88%;
+  height: 2px;
+  background: var(--fresh-500);
+}
+
+.fscan-bottom-sheet {
+  position: relative;
+  z-index: 4;
+  background: var(--bg-canvas);
+  border-radius: 20px 20px 0 0;
+  padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  gap: 14px;
+}
+
+.fscan-guide-line {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.fscan-manual-form {
+  display: flex;
+  gap: 8px;
+}
+
+.fscan-manual-input {
+  flex: 1;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  font-size: 13.5px;
+}
+
+.fscan-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fscan-shortcut-chip {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fscan-result-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--fresh-200);
+  background: var(--fresh-50);
+}
+
+.fscan-result-card img {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--bg-canvas);
+}
+
+.fscan-result-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.fscan-result-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* HomeScreen Row 2 Sticky Sub-Tabs, Merged Folder Tabs, Courier Strip, CMS Banners */
+.fstage-sticky-subtabs {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 58, 16, 0.94);
+  padding: 6px 0;
+}
+
+.fstage-sticky-subtabs-track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.fstage-sticky-subtab {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fstage-sticky-subtab.is-active {
+  background: var(--bg-canvas);
+  color: var(--fresh-950);
+  border-color: var(--bg-canvas);
+  font-weight: 700;
+}
+
+.fstage-tabs--folder .fstage-tab.is-active {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.fstage-mini-name {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.fstage-mini-base {
+  display: block;
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.fwallet-swipe-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fhome-courier-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--fresh-200);
+  background: var(--fresh-50);
+  overflow: hidden;
+}
+
+.fhome-courier-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fhome-courier-scooter {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  animation: fhome-scooter-glide 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes fhome-scooter-glide {
+  from {
+    transform: translateX(-3px);
+  }
+  to {
+    transform: translateX(5px);
+  }
+}
+
+.fhome-courier-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.fhome-courier-copy strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fresh-950);
+}
+
+.fhome-courier-copy span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fhome-cms-banners {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.fhome-cms-banner-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fhome-cms-banner-card:hover {
+  border-color: var(--fresh-600);
+}
+
+.fhome-cms-banner-img {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* ProductCard Upgrades */
+.p-cat-ribbon {
+  display: inline-block;
+  margin-bottom: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.p-price-subrow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.p-disc-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--promo-50);
+  border: 1px solid var(--promo-200);
+  color: var(--promo-600);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.p-delivery-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--fresh-700);
+}
+
+.btn-add--outline {
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  border: 1px solid var(--fresh-600);
+  font-weight: 700;
+}
+
+.btn-add--outline:hover:not(:disabled) {
+  background: var(--fresh-50);
+}
+
+/* ProductDetailScreen Floating Controls, Title Row, Promo Callout & Shipping Card */
+.pd-hero-media {
+  position: relative;
+}
+
+.pd-floating-controls {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.pd-floating-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pd-float-circle-btn {
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(20, 58, 16, 0.1);
+  cursor: pointer;
+}
+
+.pd-share-pill {
+  position: absolute;
+  top: 58px;
+  right: 12px;
+  z-index: 5;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--fresh-950);
+  color: var(--bg-canvas);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pd-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pd-title-fav {
+  flex: none;
+}
+
+.pd-promo-callout {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--loyalty-200);
+  background: var(--loyalty-50);
+  display: grid;
+  gap: 4px;
+}
+
+.pd-promo-callout-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand-900);
+  font-size: 13px;
+}
+
+.pd-promo-callout-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+.pd-shipping-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--fresh-700);
+}
+
+.pd-shipping-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.pd-shipping-copy strong {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.pd-shipping-copy p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* SearchScreen Sort Pills & 3D Category Icons */
+.search-sort-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+
+.search-sort-pill {
+  flex: none;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-sort-pill.is-active {
+  border-color: var(--fresh-600);
+  background: var(--fresh-50);
+  color: var(--fresh-700);
+  font-weight: 700;
+}
+
+.search-cat-ico--3d {
+  background: var(--bg-subtle);
+  padding: 4px;
+}
+
+.search-cat-3d-img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* BelanjaScreen Routine Info Banner, Tambah Semua & Cart Reminder Sheet */
+.routine-info-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--fresh-200);
+  background: var(--fresh-50);
+}
+
+.routine-info-ico {
+  flex: none;
+  color: var(--fresh-700);
+  margin-top: 2px;
+}
+
+.routine-info-copy {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.routine-info-copy strong {
+  font-size: 13px;
+  color: var(--fresh-950);
+}
+
+.routine-info-copy p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.routine-info-close {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 4px;
+  cursor: pointer;
+}
+
+.routine-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-add-all-routine {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fresh-600);
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.routine-reminder-sheet {
+  max-width: 440px;
+  margin-inline: auto;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+}
+
+.routine-reminder-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.routine-reminder-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--fresh-50);
+  color: var(--fresh-600);
+}
+
+.routine-reminder-head h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.routine-reminder-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.routine-reminder-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* PromoScreen Tebus Accordion & Terms Sheet */
+.promo-compact-banner--clickable {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.promo-compact-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tebus-accordion-stack {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.tebus-tier-card {
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.tebus-tier-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: var(--loyalty-50);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tebus-tier-head-left {
+  display: grid;
+  gap: 2px;
+}
+
+.tebus-tier-head-left strong {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.tebus-tier-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-800);
+}
+
+.tebus-tier-status.is-open {
+  color: var(--fresh-700);
+}
+
+.tebus-tier-thumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tebus-tier-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  object-fit: cover;
+}
+
+.tebus-tier-more {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tebus-tier-chev {
+  transition: transform 0.18s ease;
+}
+
+.tebus-tier-chev.is-open {
+  transform: rotate(180deg);
+}
+
+.tebus-tier-body {
+  padding: 12px;
+}
+
+.promo-terms-sheet {
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.promo-terms-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.promo-terms-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.promo-terms-title-row h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.promo-terms-body {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.promo-terms-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+/* CaraBelanjaScreen Active Address Corner Ribbon & Store Quick Pilih Button */
+.cb-saved-addr-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.cb-addr-selected-ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 3px 10px;
+  border-bottom-left-radius: 10px;
+  background: var(--fresh-600);
+  color: var(--bg-canvas);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.cb-branch-card {
+  cursor: pointer;
+}
+
+.cb-branch-quick-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fresh-600);
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cb-branch-quick-btn.is-selected {
+  background: var(--fresh-600);
+  color: var(--bg-canvas);
+}
+
+/* CheckoutScreen 4-Stage Funnel & Payment Sandbox */
+.fco-stage-header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.fco-stage-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+}
+
+.fco-stage-back {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fco-stage-title-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fco-stage-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fco-stage-step-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-200);
+  color: var(--fresh-700);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fco-tebus-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--loyalty-200);
+  background: var(--loyalty-50);
+}
+
+.fco-tebus-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fco-tebus-banner-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--bg-canvas);
+  color: var(--brand-900);
+}
+
+.fco-tebus-banner-left strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.fco-tebus-banner-left p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fco-tebus-banner-cta {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--brand-800);
+  background: var(--bg-canvas);
+  color: var(--brand-900);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fco-select-all-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.fco-select-all-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fco-price-changed-warn {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 3px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--loyalty-50);
+  border: 1px solid var(--loyalty-200);
+  color: var(--brand-900);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fco-item-base {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.fco-savings-nudge-pill {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--fresh-200);
+  background: var(--fresh-50);
+  color: var(--fresh-700);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fco-offers-tebus {
+  border-color: var(--loyalty-200);
+  background: var(--loyalty-50);
+}
+
+.fco-offers-tebus-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.fco-offers-tebus-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.fco-offers-tebus-title h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.fco-offers-tebus-title p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fco-offers-grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fco-offer-mini-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.fco-offer-mini-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.fco-offer-mini-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.fco-offer-disc-pill {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--promo-600);
+  color: var(--bg-canvas);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.fco-offer-mini-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 32px;
+}
+
+.fco-offer-mini-prices {
+  display: flex;
+  flex-direction: column;
+}
+
+.fco-offer-mini-prices strong {
+  font-size: 12.5px;
+  color: var(--promo-600);
+}
+
+.fco-offer-mini-prices s {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.fco-offer-add-btn {
+  margin-top: auto;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--fresh-600);
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fco-offer-add-btn.is-locked {
+  border-color: var(--border-hairline);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.fco-summary-items {
+  display: grid;
+  gap: 10px;
+}
+
+.fco-summary-item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fco-summary-item-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  object-fit: cover;
+}
+
+.fco-summary-item-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.fco-summary-item-copy strong {
+  font-size: 13px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fco-summary-item-copy span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fco-collapse-toggle {
+  margin-top: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--link-600);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.fco-far-gps-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--promo-200);
+  background: var(--promo-50);
+  color: var(--promo-700);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.fco-voucher-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.fco-voucher-code-input {
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  font-size: 13px;
+}
+
+.fco-voucher-recommend-btn {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--loyalty-200);
+  background: var(--loyalty-50);
+  color: var(--brand-900);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.fco-voucher-feedback {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--fresh-50);
+  color: var(--fresh-800);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fco-pay-card {
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.fco-pay-card.is-active {
+  border-color: var(--fresh-600);
+}
+
+.fco-pay-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.fco-last-used-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-200);
+  color: var(--fresh-700);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.fco-pay-instructions {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fco-pay-instructions strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+}
+
+.fco-pay-instructions ol {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.fco-sandbox-card {
+  display: grid;
+  gap: 16px;
+}
+
+.fco-sandbox-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fco-sandbox-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--fresh-700);
+}
+
+.fco-sandbox-top h2 {
+  margin: 2px 0 0;
+  font-size: 18px;
+}
+
+.fco-sandbox-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--promo-50);
+  border: 1px solid var(--promo-200);
+  color: var(--promo-600);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.fco-sandbox-amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.fco-sandbox-amount strong {
+  font-size: 18px;
+  color: var(--fresh-700);
+}
+
+.fco-qris-box,
+.fco-va-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  text-align: center;
+}
+
+.fco-qris-frame {
+  width: 196px;
+  height: 196px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.fco-qris-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.fco-va-number-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-gutter);
+  font-size: 16px;
+}
+
+.fco-va-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--link-600);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fco-howto-accordion {
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.fco-howto-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fco-howto-list {
+  margin: 0;
+  padding: 0 14px 12px 30px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  display: grid;
+  gap: 4px;
+}
+
+.fco-sandbox-actions {
+  display: grid;
+  gap: 8px;
+}
+
+/* LoyaltyPointsScreen Shrinking Sticky Bar, Membership 4-Dot Line, Mission Countdown, Notice Triangle */
+.floy-sticky-bar.is-compact {
+  background: var(--fresh-950);
+  box-shadow: 0 2px 10px rgba(20, 58, 16, 0.16);
+}
+
+.fmem-progress-dots {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 14px 0 10px;
+  padding: 0 4px;
+}
+
+.fmem-progress-line {
+  position: absolute;
+  top: 7px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fmem-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--loyalty-400);
+}
+
+.fmem-progress-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+}
+
+.fmem-progress-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  background: var(--fresh-950);
+}
+
+.fmem-progress-node.is-reached .fmem-progress-dot {
+  background: var(--loyalty-400);
+  border-color: var(--bg-canvas);
+}
+
+.fmem-progress-node.is-selected .fmem-progress-dot {
+  transform: scale(1.18);
+}
+
+.fmem-progress-xp {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.fmis-daily-countdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--loyalty-200);
+  background: var(--loyalty-50);
+  color: var(--brand-900);
+  font-size: 12.5px;
+}
+
+.notice-item {
+  position: relative;
+  overflow: hidden;
+}
+
+.notice-unread-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 16px 16px 0;
+  border-color: transparent var(--promo-600) transparent transparent;
+}
+
+/* StoreEReceiptDetailSheet Full-Screen Thermal Receipt (.fthermal-*) */
+.fthermal-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-gutter);
+  overflow-y: auto;
+}
+
+.fthermal-appbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.fthermal-appbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 54px;
+}
+
+.fthermal-close-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fthermal-appbar-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.fthermal-reorder-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  color: var(--link-600);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fthermal-retention-ribbon {
+  background: var(--loyalty-50);
+  border-bottom: 1px solid var(--loyalty-200);
+  color: var(--brand-900);
+  text-align: center;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fthermal-body {
+  flex: 1;
+  padding: 20px 0 32px;
+}
+
+.fthermal-paper-wrap {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.fthermal-paper {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  padding: 22px 18px;
+  color: var(--text-primary);
+  box-shadow: 0 4px 16px rgba(20, 58, 16, 0.06);
+  display: grid;
+  gap: 12px;
+  font-size: 12.5px;
+}
+
+.fthermal-store-head {
+  text-align: center;
+  display: grid;
+  gap: 3px;
+}
+
+.fthermal-store-head strong {
+  font-size: 14px;
+}
+
+.fthermal-store-head p {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.fthermal-dashed {
+  border-top: 1px dashed var(--border-strong);
+}
+
+.fthermal-meta,
+.fthermal-totals,
+.fthermal-points {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.fthermal-meta > div,
+.fthermal-totals > div,
+.fthermal-points > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fthermal-meta dt,
+.fthermal-totals dt,
+.fthermal-points dt {
+  color: var(--text-secondary);
+}
+
+.fthermal-meta dd,
+.fthermal-totals dd,
+.fthermal-points dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.fthermal-totals > div.is-grand {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.fthermal-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.fthermal-item-title {
+  font-weight: 600;
+}
+
+.fthermal-item-calc {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-secondary);
+}
+
+.fthermal-paper-foot {
+  text-align: center;
+  padding-top: 6px;
+  color: var(--text-secondary);
+}
+
+.fthermal-paper-foot p {
+  margin: 0 0 2px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fthermal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.fthermal-footer-inner {
+  max-width: 440px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fthermal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* ====================================================================
+   VISUAL & LAYOUT FIXES — AUTH WELCOME, BERANDA, PRODUCT CARD & CS
+   ==================================================================== */
+
+/* 1. Layar Pembuka (AuthWelcomeFlow.tsx) — Full-Width Scenic Stage */
+.authw-slide-media,
+.authw-root .authw-carousel .authw-slide-media {
+  width: 100%;
+  max-width: 480px;
+  height: 268px;
+  aspect-ratio: auto;
+  margin: 4px auto -22px;
+  overflow: hidden;
+  display: block;
+  position: relative;
+  border-radius: 0;
+}
+
+.authw-slide-img,
+.authw-root .authw-carousel .authw-slide-img {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+  display: block;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 100%);
+}
+
+.authw-sheet,
+.authw-root .authw-sheet {
+  position: relative;
+  z-index: 2;
+}
+
+@media (min-width: 900px) {
+  .authw-root .authw-carousel .authw-slide-media {
+    max-width: 480px;
+    height: 268px;
+    aspect-ratio: auto;
+    margin: 4px auto 0;
+  }
+
+  .authw-root .authw-carousel .authw-slide-img {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 35%;
+  }
+}
+
+/* 2. Beranda (HomeScreen.tsx) — 7 Ikon 3D Kategori & Sticky Sub-Tab Putih Bersih */
+.fcat-ico-box,
+.fcat-wrap .fcat-ico-box {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--fresh-100);
+  background: var(--cat-tint);
+  color: var(--fresh-700);
+  flex: none;
+  overflow: hidden;
+}
+
+.fcat-ico-box--spot,
+.fcat-wrap .fcat-ico-box.fcat-ico-box--spot {
+  width: 60px;
+  height: 60px;
+  padding: 6px;
+}
+
+.fcat-ico-box--compact,
+.fcat-wrap .fcat-ico-box.fcat-ico-box--compact {
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+}
+
+.fcat-ico-box > img,
+.fcat-img,
+.fcat-wrap .fcat-ico-box > .fcat-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+  visibility: visible;
+  mix-blend-mode: multiply;
+}
+
+.fstage-sticky-bar,
+.app-main .fstage-sticky-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-sticky);
+  pointer-events: none;
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 0;
+}
+
+.fstage-sticky-subtabs,
+.fstage-sticky-bar .fstage-sticky-subtabs {
+  background: var(--bg-canvas);
+  border-top: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 0;
+}
+
+.fstage-sticky-subtabs-inner,
+.fstage-sticky-bar .fstage-sticky-subtabs-inner {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  overflow-x: auto;
+}
+
+.fstage-sticky-subtab,
+.fstage-sticky-bar .fstage-sticky-subtab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fstage-sticky-subtab.is-active,
+.fstage-sticky-bar .fstage-sticky-subtab.is-active {
+  background: transparent;
+  color: var(--fresh-700);
+  border: 0;
+  border-bottom: 2px solid var(--fresh-600);
+  font-weight: 700;
+}
+
+.fstage-sticky-subtab-ico,
+.fstage-sticky-bar .fstage-sticky-subtab-ico {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex: none;
+  display: block;
+}
+
+.fstage-mini-strike,
+.fstage-mini-card .fstage-mini-strike {
+  display: block;
+  padding: 0 4px 6px;
+  margin-top: -4px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3. Kartu Produk (ProductCard.tsx) — Label Pengiriman Instan & Tombol + Keranjang Putih */
+.p-instant-tag,
+.p-card .p-instant-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 3px;
+}
+
+.p-instant-tag svg,
+.p-card .p-instant-tag svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+}
+
+.p-card .btn-add,
+.p-card .cart-morph-slot > .btn-add {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  color: var(--fresh-700);
+  min-height: 36px;
+  font-weight: 700;
+}
+
+.p-card .btn-add:not(:disabled):hover,
+.p-card .cart-morph-slot > .btn-add:not(:disabled):hover {
+  background: var(--fresh-50);
+  border-color: var(--fresh-600);
+  color: var(--fresh-700);
+}
+
+.p-card .btn-add.is-soldout-btn,
+.p-card .btn-add:disabled {
+  background: var(--bg-gutter);
+  border-color: var(--border-hairline);
+  color: var(--text-muted);
+}
+
+/* 4. Halaman Layanan Pelanggan (CustomerServiceScreen.tsx) */
+.fcs-screen,
+.cb-screen.fcs-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+}
+
+.fcs-screen .cb-header {
+  flex: none;
+  background: var(--fresh-600);
+  color: var(--bg-canvas);
+}
+
+.fcs-screen .cb-header-inner {
+  height: 56px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fcs-screen .cb-close-btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--bg-canvas);
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.fcs-screen .cb-header-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--bg-canvas);
+}
+
+.fcs-body,
+.fcs-screen .fcs-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg-canvas);
+  padding: 0;
+}
+
+.fcs-container,
+.fcs-screen .fcs-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fcs-hero-card,
+.fcs-screen .fcs-hero-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  overflow: hidden;
+  text-align: left;
+}
+
+.fcs-hero-img,
+.fcs-screen .fcs-hero-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: 170px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.fcs-hero-copy,
+.fcs-screen .fcs-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  text-align: left;
+}
+
+.fcs-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-200);
+  color: var(--fresh-700);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fcs-hero-copy h2,
+.fcs-screen .fcs-hero-copy h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.fcs-hero-copy p,
+.fcs-screen .fcs-hero-copy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+.fcs-section,
+.fcs-screen .fcs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  text-align: left;
+}
+
+.fcs-section-head,
+.fcs-screen .fcs-section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.fcs-section-head h3,
+.fcs-screen .fcs-section-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fcs-section-head span,
+.fcs-screen .fcs-section-head span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fcs-faq-list,
+.fcs-screen .fcs-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fcs-faq-item,
+.fcs-screen .fcs-faq-item {
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  text-align: left;
+}
+
+.fcs-faq-item.is-open,
+.fcs-screen .fcs-faq-item.is-open {
+  border-color: var(--fresh-200);
+  background: var(--bg-canvas);
+}
+
+.fcs-faq-q,
+.fcs-screen .fcs-faq-q {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fcs-faq-q span,
+.fcs-screen .fcs-faq-q span {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.fcs-faq-chev,
+.fcs-screen .fcs-faq-chev {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform 180ms ease;
+}
+
+.fcs-faq-chev.is-open,
+.fcs-screen .fcs-faq-chev.is-open {
+  transform: rotate(180deg);
+  color: var(--fresh-700);
+}
+
+.fcs-faq-a,
+.fcs-screen .fcs-faq-a {
+  overflow: hidden;
+  text-align: left;
+}
+
+.fcs-faq-a p,
+.fcs-screen .fcs-faq-a p {
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+.fcs-contact-list,
+.fcs-screen .fcs-contact-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.fcs-contact-row,
+.fcs-screen .fcs-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.fcs-contact-row:first-child,
+.fcs-screen .fcs-contact-row:first-child {
+  padding-top: 2px;
+}
+
+.fcs-contact-row:last-child,
+.fcs-screen .fcs-contact-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.fcs-contact-ico,
+.fcs-screen .fcs-contact-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-100);
+  color: var(--fresh-700);
+}
+
+.fcs-contact-copy,
+.fcs-screen .fcs-contact-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.fcs-contact-copy strong,
+.fcs-screen .fcs-contact-copy strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fcs-contact-copy span,
+.fcs-screen .fcs-contact-copy span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fcs-contact-copy small,
+.fcs-screen .fcs-contact-copy small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.fcs-contact-cta,
+.fcs-screen .fcs-contact-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.fcs-contact-cta:hover,
+.fcs-screen .fcs-contact-cta:hover {
+  background: var(--fresh-50);
+  border-color: var(--fresh-600);
+}
+
+.fcs-pengaduan-card,
+.fcs-screen .fcs-pengaduan-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.fcs-pengaduan-head,
+.fcs-screen .fcs-pengaduan-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.fcs-pengaduan-head svg,
+.fcs-screen .fcs-pengaduan-head svg {
+  color: var(--fresh-700);
+  flex: none;
+}
+
+.fcs-pengaduan-card p,
+.fcs-screen .fcs-pengaduan-card p {
+  margin: 0;
+}
+
+/* ====================================================================
+   5. KARTU MEMBER (MemberCardScreen.tsx) — HEADER 1 BARIS, SEGMENTED QR/BARCODE, SWITCH
+   ==================================================================== */
+.mcard-overlay,
+.fmcard-overlay,
+.floy-overlay.fmcard-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+  overflow-y: auto;
+}
+
+.mcard-page,
+.fmcard-page,
+.fmcard-overlay .fmcard-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--bg-canvas);
+}
+
+.mcard-header,
+.fmcard-header,
+.fmcard-page .mcard-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  flex: none;
+}
+
+.mcard-header-left,
+.mcard-header .mcard-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mcard-close-btn,
+.fmcard-close-btn,
+.mcard-header .mcard-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex: none;
+}
+
+.mcard-close-btn:hover,
+.fmcard-close-btn:hover {
+  background: var(--bg-subtle);
+}
+
+.mcard-header-title,
+.fmcard-header-title,
+.mcard-header .mcard-header-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.mcard-bright-pill,
+.fmcard-bright-pill,
+.mcard-header .mcard-bright-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--loyalty-50);
+  border: 1px solid var(--loyalty-200);
+  color: var(--brand-900);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+
+.mcard-body,
+.fmcard-body,
+.fmcard-page .mcard-body {
+  flex: 1;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fmcard-profile-head,
+.mcard-body .fmcard-profile-head {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fmcard-profile-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.fmcard-tier-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-200);
+  color: var(--fresh-700);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.fmcard-profile-main h2 {
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.fmcard-profile-main p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.fmcard-id-strip,
+.mcard-body .fmcard-id-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-gutter);
+  border: 1px solid var(--border-hairline);
+}
+
+.fmcard-id-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fmcard-id-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fmcard-id-col strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fmcard-id-divider {
+  width: 1px;
+  height: 28px;
+  background: var(--border-hairline);
+  flex: none;
+}
+
+.fmcard-copy-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fmcard-code-stage,
+.mcard-body .fmcard-code-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 20px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.fmcard-code-canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.fmcard-qr-wrap {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.fmcard-qr-svg {
+  display: block;
+  width: 204px;
+  height: 204px;
+}
+
+.fmcard-barcode-wrap {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 300px;
+  min-height: 152px;
+  padding: 16px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.fmcard-barcode-svg {
+  display: block;
+  width: 100%;
+  max-width: 264px;
+  height: 108px;
+}
+
+.fmcard-code-caption {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.mcard-mode-toggle,
+.fmcard-mode-toggle,
+.fmcard-code-stage .mcard-mode-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--stone-100);
+  border: 1px solid var(--border-hairline);
+  width: 100%;
+  max-width: 260px;
+  margin: 14px auto 0;
+}
+
+.mcard-mode-btn,
+.fmcard-mode-btn,
+.mcard-mode-toggle .mcard-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mcard-mode-btn.is-active,
+.fmcard-mode-btn.is-active,
+.mcard-mode-toggle .mcard-mode-btn.is-active {
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.08);
+  border-radius: 7px;
+  min-height: 36px;
+}
+
+.mcard-security-card,
+.fmcard-security-card,
+.mcard-body .mcard-security-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+}
+
+.mcard-security-card .fmcard-security-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.fmcard-security-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fmcard-security-title svg {
+  color: var(--fresh-700);
+  flex: none;
+}
+
+.mcard-security-desc,
+.mcard-security-card .fmcard-security-copy p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.mcard-switch,
+.fmcard-switch,
+.mcard-security-card .mcard-switch {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--stone-300);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.mcard-switch.is-on,
+.fmcard-switch.is-on,
+.mcard-security-card .mcard-switch.is-on {
+  background: var(--fresh-600);
+}
+
+.mcard-switch-thumb,
+.fmcard-switch-thumb,
+.mcard-switch .mcard-switch-thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--bg-canvas);
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.24);
+  transform: translateX(0);
+  transition: transform 160ms ease;
+}
+
+.mcard-switch.is-on .mcard-switch-thumb,
+.fmcard-switch.is-on .fmcard-switch-thumb {
+  transform: translateX(20px);
+}
+
+.fmcard-done-btn,
+.mcard-body .fmcard-done-btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ====================================================================
+   6. ROUTINESHEET (RoutineSheet.tsx) — STACKING & CHECKLIST OVERFLOW
+   ==================================================================== */
+.pick-list,
+.list-sheet .pick-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+
+.pick-row,
+.list-sheet .pick-row {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pick-main,
+.list-sheet .pick-main {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pick-info,
+.list-sheet .pick-info {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  display: block;
+}
+
+.pick-info strong,
+.list-sheet .pick-info strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-qty,
+.list-sheet .pick-qty {
+  flex: none;
+  width: 84px;
+}
+
+/* ====================================================================
+   7. PETA GERAI TERDEKAT (NearbyStoresScreen.tsx) & INPUT KOTA (AddressFormScreen.tsx)
+   ==================================================================== */
+.nst-map-stage,
+.nst-screen .nst-map-stage,
+.cb-screen.nst-screen .nst-map-stage {
+  position: relative;
+  height: 280px;
+  min-height: 260px;
+  max-height: 300px;
+  width: 100%;
+  overflow: hidden;
+  background: var(--map-surface);
+  border-bottom: 1px solid var(--border-hairline);
+  flex: none;
+}
+
+.nst-map-stage .cb-map-svg,
+.cb-screen.nst-screen .nst-map-stage .cb-map-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.af-pin-custom,
+.af-screen .af-pin-custom,
+.af-pin-picker .af-pin-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-canvas);
+}
+
+.af-pin-custom svg,
+.af-screen .af-pin-custom svg {
+  flex: none;
+  color: var(--fresh-700);
+}
+
+.af-pin-custom input,
+.af-screen .af-pin-custom input,
+.af-pin-picker .af-pin-custom input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  height: 100%;
+  padding: 0;
+}
+
+/* ====================================================================
+   8. DETAIL PRODUK (.pd-disc-badge) & CHECKOUT TAHAP 2 & TAHAP 4
+   ==================================================================== */
+.pd-disc-badge,
+.pd-hero-media .pd-disc-badge {
+  position: absolute;
+  top: 64px;
+  left: 16px;
+}
+
+/* Checkout Tahap 4 (Pembayaran): Hapus border ganda & ratakan radio ke kanan */
+.fco-pay-card .pay-row,
+.fco-pay-card > .pay-row,
+.fco-pay-card > .pay-row.is-active {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg-canvas);
+}
+
+.fco-pay-card.is-active > .pay-row,
+.fco-pay-card > .pay-row.is-active {
+  background: var(--fresh-50);
+}
+
+.fco-pay-card .pay-txt {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.fco-pay-card .pay-check {
+  margin-left: auto;
+  flex: none;
+}
+
+/* Checkout Menunggu Pembayaran: Pisahkan NMID ke baris baru di bawah nama gerai */
+.fco-qris-head,
+.fco-qris-box .fco-qris-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  text-align: center;
+}
+
+.fco-qris-head strong,
+.fco-qris-merchant {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.fco-qris-head span,
+.fco-qris-nmid {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.fco-howto-list,
+.fco-howto-accordion .fco-howto-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  display: grid;
+  gap: 4px;
+}
+
+/* Checkout Tahap 2 (Penawaran Terbatas!): Kartu Tebus Murah, Tombol + Tebus & Stepper - 1 + */
+.fco-offer-mini-card,
+.fco-offers-grid3 .fco-offer-mini-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.fco-offer-add-btn,
+.fco-offer-mini-card .fco-offer-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 34px;
+  line-height: 1;
+  padding: 0 8px;
+  margin-top: auto;
+}
+
+.fco-offer-add-btn svg,
+.fco-offer-mini-card .fco-offer-add-btn svg {
+  flex: none;
+  display: block;
+}
+
+.fco-tebus-stepper,
+.fco-offer-mini-card .fco-tebus-stepper {
+  display: grid;
+  grid-template-columns: 28px 1fr 28px;
+  align-items: center;
+  width: 100%;
+  height: 34px;
+  padding: 0 2px;
+  margin-top: auto;
+  border: 1px solid var(--fresh-600);
+  border-radius: 6px;
+  background: var(--fresh-50);
+  color: var(--fresh-700);
+}
+
+.fco-offer-mini-card .fco-tebus-stepper button {
+  width: 28px;
+  height: 100%;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fresh-700);
+}
+
+.fco-offer-mini-card .fco-tebus-stepper span {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ====================================================================
+   9. RETURNING USER AUTH & STICKY HEADER BERANDA 2 TAHAP 60FPS
+   ==================================================================== */
+.authw-saved-id-box,
+.authw-sheet .authw-saved-id-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.authw-saved-id-lbl,
+.authw-saved-id-box .authw-saved-id-lbl {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.authw-saved-id-box strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.authw-returning-foot,
+.authw-foot-links .authw-returning-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+}
+
+.authw-reset-btn,
+.authw-returning-foot .authw-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.authw-reset-btn:hover,
+.authw-returning-foot .authw-reset-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+/* Sticky Header Beranda 2 Tahap Halus 60FPS */
+.fstage-sticky-bar,
+.app-main > .fstage-sticky-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-sticky);
+  pointer-events: none;
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 0;
+  transition: none;
+}
+
+.fstage-sticky-search-row,
+.fstage-sticky-bar .fstage-sticky-search-row {
+  position: relative;
+  z-index: 2;
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+  will-change: opacity, transform;
+  transition: none;
+  pointer-events: none;
+}
+
+.fstage-sticky-search-row.is-active,
+.fstage-sticky-bar .fstage-sticky-search-row.is-active {
+  pointer-events: auto;
+}
+
+.fstage-sticky-tabs-clip,
+.fstage-sticky-bar .fstage-sticky-tabs-clip {
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.fstage-sticky-tabs-row,
+.fstage-sticky-bar .fstage-sticky-tabs-row {
+  background: var(--bg-canvas);
+  border-top: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.06);
+  opacity: 0;
+  transform: translate3d(0, -100%, 0);
+  will-change: opacity, transform;
+  transition: none;
+  pointer-events: none;
+}
+
+.fstage-sticky-tabs-row.is-active,
+.fstage-sticky-bar .fstage-sticky-tabs-row.is-active {
+  pointer-events: auto;
+}
+
+/* ====================================================================
+   10. HIERARKI KEDALAMAN BOX, PESANAN RINGKAS, SUB-TAB BERANDA,
+       KARTU MEMBER & RINGKASAN PESANAN (CHECKOUT STAGE 3)
+   ==================================================================== */
+
+/* 10.1 Hierarki Kedalaman Box, Frame & Warna Dalam */
+:root {
+  --box-border-recessed: #eceae6;
+  --box-info-tint: #fffbeb;
+  --box-info-border: #fde68a;
+  --box-warn-tint: #fef2f2;
+  --box-warn-border: #fecaca;
+  --box-warn-text: #dc2626;
+  --box-sky-tint: #f0f9ff;
+  --box-sky-border: #bae6fd;
+}
+
+.ford-screen-canvas,
+.fco-sections {
+  background: var(--bg-gutter);
+}
+
+.fbox-elevated,
+.ford-compact-card,
+.fco-sections > .fco-sec {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04);
+}
+
+.fbox-recessed {
+  background: var(--bg-subtle);
+  border: 1px solid var(--box-border-recessed);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: none;
+}
+
+/* 10.2 Riwayat Pesanan (OrdersScreen.tsx) — List Ringkas 3 Baris */
+.ford-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 12px;
+}
+
+.ford-filter-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.ford-filter-pill.is-active {
+  background: var(--fresh-50);
+  border-color: var(--fresh-600);
+  color: var(--fresh-700);
+  font-weight: 700;
+}
+
+.ford-compact-list,
+.order-list.ford-compact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ford-compact-card,
+.order-card.ford-compact-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.ford-compact-card:hover,
+.order-card.ford-compact-card:hover {
+  border-color: var(--fresh-200);
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.07);
+}
+
+.ford-compact-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ford-compact-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ford-compact-num {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ford-compact-date {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.ford-status-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ford-compact-mid {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.ford-compact-dot {
+  color: var(--stone-400);
+}
+
+.ford-compact-bot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.ford-compact-qty {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ford-compact-total-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ford-compact-total {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ford-compact-chev {
+  color: var(--text-muted);
+  flex: none;
+}
+
+/* 10.3 Beranda (HomeScreen.tsx) — Sub-Tab Menyatu Melengkung & Strip Kurir Melaju */
+.fstage-tabs.fstage-tabs--folder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px 0 0;
+  margin-bottom: -1px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  position: relative;
+  z-index: 3;
+}
+
+.fstage-tabs--folder .fstage-tab {
+  position: relative;
+  min-height: 44px;
+  padding: 6px 4px 8px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.fstage-tabs--folder .fstage-tab-pill--folder {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px 12px 0 0;
+  border: 0;
+  box-shadow: none;
+  background: var(--fresh-600);
+}
+
+.fstage-tabs--folder .fstage-tab-pill--untukmu {
+  background: var(--fresh-600);
+}
+
+.fstage-tabs--folder .fstage-tab-pill--harga-super {
+  background: var(--promo-600);
+}
+
+.fstage-tabs--folder .fstage-tab-pill--brand-pilihan {
+  background: var(--stage-vip-mid);
+}
+
+.fstage-tabs--folder .fstage-tab-pill--segar-hari-ini {
+  background: var(--stage-sky-top);
+}
+
+.fstage-tabs--folder .fstage-tab.is-active .fstage-tab-content {
+  color: var(--bg-canvas);
+  font-weight: 700;
+}
+
+.fcourier-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  margin: 4px 0 10px;
+  border-radius: 10px;
+  background: rgba(20, 58, 16, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--bg-canvas);
+}
+
+.fcourier-track {
+  position: relative;
+  width: 56px;
+  height: 26px;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+@keyframes fcourier-glide {
+  0% {
+    transform: translate3d(-8px, 0, 0);
+  }
+  50% {
+    transform: translate3d(8px, 0, 0);
+  }
+  100% {
+    transform: translate3d(-8px, 0, 0);
+  }
+}
+
+.fcourier-scooter {
+  width: 46px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+  animation: fcourier-glide 3.4s ease-in-out infinite;
+}
+
+.fcourier-strip-text {
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--bg-canvas);
+}
+
+.fcourier-strip-text strong {
+  font-weight: 700;
+  color: var(--loyalty-200);
+}
+
+/* 10.4 Kartu Member (MemberCardScreen.tsx) — Tata Letak Bersih 1 Kode Aktif */
+.mcard-body .fmcard-profile-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mcard-body .fmcard-profile-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.mcard-body .fmcard-profile-main h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.mcard-body .fmcard-profile-illust {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--box-border-recessed);
+}
+
+.fmcard-tier-mascot {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+}
+
+.fmcard-member-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcard-body .fmcard-id-strip {
+  background: var(--bg-subtle);
+  border: 1px solid var(--box-border-recessed);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: none;
+}
+
+.fmcard-id-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.fmcard-id-dot {
+  color: var(--stone-400);
+}
+
+.fmcard-id-code {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mcard-body .fmcard-copy-btn {
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.fmcard-guard-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--stone-200);
+  color: var(--text-secondary);
+}
+
+.fmcard-guard-status.is-on {
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-200);
+  color: var(--fresh-700);
+}
+
+/* 10.5 Ringkasan Pesanan (CheckoutScreen Stage 3) — Blok Alamat, Animasi Kurir & Warning Jarak */
+.fco-addr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.fco-addr-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fco-addr-header-left strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fco-addr-primary-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-200);
+  color: var(--fresh-700);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fco-addr-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.fco-courier-lane {
+  position: relative;
+  width: 48px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-100);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes fco-scooter-glide {
+  0% {
+    transform: translate3d(-6px, 0, 0);
+  }
+  50% {
+    transform: translate3d(6px, 0, 0);
+  }
+  100% {
+    transform: translate3d(-6px, 0, 0);
+  }
+}
+
+.fco-courier-scooter {
+  width: 34px;
+  height: 19px;
+  object-fit: contain;
+  display: block;
+  animation: fco-scooter-glide 2.8s ease-in-out infinite;
+}
+
+.fco-sec .fco-addr-row.fbox-recessed {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--box-border-recessed);
+}
+
+.fco-addr-detail-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fco-addr-detail-btn:hover {
+  background: var(--fresh-50);
+  border-color: var(--fresh-600);
+}
+
+.fco-order-note-trigger {
+  min-height: 40px;
+}
+
+.fco-area-info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--box-sky-tint);
+  border: 1px solid var(--box-sky-border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.fco-area-info-box svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--link-600);
+}
+
+.fco-far-gps-warning,
+.fco-sections .fco-far-gps-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--box-warn-tint);
+  border: 1px solid var(--box-warn-border);
+  color: var(--box-warn-text);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.fco-far-gps-warning svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--box-warn-text);
+}
+
+.fco-cta-distance-warning {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--box-warn-tint);
+  border: 1px solid var(--box-warn-border);
+  color: var(--box-warn-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.fco-cta-distance-warning svg {
+  flex: none;
+  color: var(--box-warn-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fcourier-scooter,
+  .fco-courier-scooter {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* ====================================================================
+   11. BERANDA — PANGGUNG TEMATIK HIDUP, KARTU SEMI-TRANSPARAN,
+       FOLDER TAB MENYATU & KERAPIAN JARAK
+   ==================================================================== */
+
+/* Hilangkan celah antara pita atas & panggung hero agar folder tab menyatu penuh */
+.fhome-main .fstage-top-band {
+  padding-bottom: 0;
+}
+
+.fhome-main .fstage-tabs.fstage-tabs--folder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 0 0;
+  margin-top: 4px;
+  margin-bottom: 0;
+  background: transparent;
+  border: 0;
+  position: relative;
+  z-index: 4;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab {
+  position: relative;
+  min-height: 62px;
+  padding: 8px 4px 10px;
+  border: 0;
+  border-radius: 14px 14px 0 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  box-shadow: none;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab--on-light {
+  color: rgba(20, 58, 16, 0.78);
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--folder {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px 14px 0 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--untukmu {
+  background: linear-gradient(180deg, rgba(46, 125, 30, 0.9) 0%, rgba(34, 102, 23, 0.96) 100%);
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--harga-super {
+  background: linear-gradient(180deg, rgba(215, 25, 45, 0.9) 0%, rgba(182, 20, 38, 0.96) 100%);
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--brand-pilihan {
+  background: linear-gradient(180deg, rgba(20, 83, 45, 0.92) 0%, rgba(13, 59, 42, 0.97) 100%);
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--segar-hari-ini {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(230, 244, 253, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  border-bottom: 0;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab.is-active .fstage-tab-content {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab--on-light.is-active .fstage-tab-content {
+  color: var(--fresh-950);
+  font-weight: 700;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-content span {
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* Latar panggung tematik yang hidup & terlihat jelas di semua 4 sub-tab */
+.fhome-main .fstage-hero-band {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 0 22px;
+}
+
+.fhome-main .fstage-hero-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+  opacity: 0.94;
+  mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+}
+
+.fhome-main .fstage-hero-art--untukmu {
+  object-position: center 28%;
+  opacity: 0.9;
+}
+
+.fhome-main .fstage-hero-art--harga-super {
+  object-position: center 35%;
+  opacity: 0.9;
+}
+
+.fhome-main .fstage-hero-art--brand-pilihan {
+  object-position: right center;
+  opacity: 0.95;
+}
+
+.fhome-main .fstage-hero-art--segar {
+  opacity: 0.98;
+  mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+}
+
+/* Gradasi lembut atas & bawah (tanpa selubung gelap pekat) */
+.fhome-main .fstage-hero-scrim--untukmu {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 58, 16, 0.44) 0%,
+    rgba(20, 58, 16, 0.14) 38%,
+    rgba(20, 58, 16, 0.04) 70%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-hero-scrim--harga-super {
+  background: linear-gradient(
+    180deg,
+    rgba(153, 18, 32, 0.48) 0%,
+    rgba(182, 20, 38, 0.16) 40%,
+    rgba(182, 20, 38, 0.04) 72%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-hero-scrim--brand-pilihan {
+  background: linear-gradient(
+    180deg,
+    rgba(13, 59, 42, 0.46) 0%,
+    rgba(13, 59, 42, 0.16) 42%,
+    rgba(13, 59, 42, 0.04) 72%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-hero-scrim--segar-hari-ini {
+  background: linear-gradient(
+    180deg,
+    rgba(230, 244, 253, 0.56) 0%,
+    rgba(230, 244, 253, 0.16) 36%,
+    rgba(255, 255, 255, 0) 70%,
+    var(--bg-canvas) 100%
+  );
+}
+
+/* Strip kurir & judul panggung menyatu lembut tanpa kotak pekat */
+.fhome-main .fcourier-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  margin: 0 0 12px;
+  border-radius: 10px;
+  background: rgba(20, 58, 16, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+}
+
+.fhome-main .fcourier-strip-text {
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.28);
+}
+
+.fhome-main .fstage-hero-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.fhome-main .fstage-hero-head--segar {
+  min-height: 0;
+  padding: 2px 0 4px;
+}
+
+.fhome-main .fstage-hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fhome-main .fstage-hero-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: normal;
+  overflow: visible;
+  text-shadow: 0 1px 4px rgba(15, 23, 42, 0.32);
+}
+
+.fhome-main .fstage-hero-sub {
+  margin: 0;
+  max-width: none;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: normal;
+  overflow: visible;
+  color: rgba(255, 255, 255, 0.96);
+  text-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+}
+
+.fhome-main .fstage-hero-head--light .fstage-hero-title {
+  color: var(--fresh-950);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+}
+
+.fhome-main .fstage-hero-head--light .fstage-hero-sub {
+  color: var(--stone-700);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+}
+
+.fhome-main .fstage-hero-link {
+  min-height: 32px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex: none;
+}
+
+.fhome-main .fstage-hero-head--light .fstage-hero-link {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(20, 58, 16, 0.18);
+  color: var(--fresh-700);
+}
+
+/* Kartu showcase 4 kolom semi-transparan agar ilustrasi panggung tetap terlihat di belakangnya */
+.fhome-main .fstage-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+
+.fhome-main .fstage-mini-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+  text-align: center;
+  padding: 0;
+}
+
+.fhome-main .fstage-mini-card--on-light {
+  border-color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 4px 14px rgba(15, 41, 66, 0.08);
+}
+
+.fhome-main .fstage-mini-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: rgba(255, 255, 255, 0.42);
+  padding: 6px;
+  overflow: hidden;
+  flex: none;
+}
+
+.fhome-main .fstage-mini-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  display: block;
+  mix-blend-mode: multiply;
+}
+
+.fhome-main .fstage-mini-ribbon {
+  flex: none;
+  padding: 3px 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.fhome-main .fstage-mini-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px 7px;
+  min-width: 0;
+  width: 100%;
+}
+
+.fhome-main .fstage-mini-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+  width: 100%;
+}
+
+.fhome-main .fstage-mini-price {
+  padding: 1px 0 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.fhome-main .fstage-mini-strike {
+  padding: 0;
+  margin-top: 0;
+  font-size: 9.5px;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+/* Ruang napas bawah Beranda agar tidak bertumpuk dengan bar keranjang/promo mengambang */
+.fhome-main {
+  padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+}
+
+.fhome-main .trust-row {
+  margin-top: 10px;
+  margin-bottom: 14px;
+}
+
+.fhome-main .assurance {
+  margin-top: 20px;
+}
+
+@media (min-width: 900px) {
+  .fhome-main {
+    padding-bottom: 56px;
+  }
+
+  .fhome-main .fstage-hero-band {
+    padding: 20px 0 28px;
+  }
+
+  .fhome-main .fstage-hero-title {
+    font-size: 20px;
+  }
+
+  .fhome-main .fstage-mini-grid {
+    gap: 14px;
+  }
+
+  .fhome-main .fstage-mini-meta {
+    padding: 8px 8px 10px;
+  }
+
+  .fhome-main .fstage-mini-name {
+    font-size: 11.5px;
+  }
+
+  .fhome-main .fstage-mini-price {
+    font-size: 13px;
+  }
+}
+
+/* ====================================================================
+   12. BERANDA — PITA HIGHLIGHT KURIR, BANNER PROMO LEBAR PENUH + TITIK,
+       GRID PINTASAN FITUR & KONSISTENSI KARTU PRODUK BERANDA
+   ==================================================================== */
+
+.fhome-promo-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+/* 1. Pita Highlight ("Bebas Ongkir, Voucher Berlimpah, Poin Terus Bertambah") + Kurir Kanan */
+.fhome-highlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: linear-gradient(96deg, var(--bg-canvas) 54%, var(--fresh-50) 100%);
+  overflow: hidden;
+}
+
+.fhome-highlight-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fhome-highlight-title {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--fresh-950);
+  letter-spacing: -0.01em;
+}
+
+.fhome-highlight-accent {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--fresh-700);
+}
+
+.fhome-highlight-note {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.fhome-highlight-note strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.fhome-highlight-media {
+  flex: none;
+  width: 112px;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.fhome-highlight-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  mix-blend-mode: multiply;
+}
+
+/* 2. Banner Promo Lebar Penuh + Indikator Titik di Bawahnya */
+.fhome-banner-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fhome-banner-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+}
+
+.fhome-banner-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 16px 12px;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 160ms var(--ease-standard);
+}
+
+.fhome-banner-slide:focus-visible {
+  outline: 2px solid var(--fresh-600);
+  outline-offset: -2px;
+}
+
+.fhome-banner-slide--fresh {
+  background: linear-gradient(
+    118deg,
+    var(--fresh-700) 0%,
+    var(--fresh-600) 58%,
+    var(--fresh-950) 100%
+  );
+  color: var(--bg-canvas);
+}
+
+.fhome-banner-slide--warm {
+  background: linear-gradient(118deg, var(--bg-canvas) 0%, var(--loyalty-bg, #fff7ed) 100%);
+  color: var(--fresh-950);
+}
+
+.fhome-banner-slide--promo {
+  background: linear-gradient(118deg, var(--promo-600) 0%, #991220 100%);
+  color: var(--bg-canvas);
+}
+
+.fhome-banner-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.fhome-banner-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fhome-banner-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  opacity: 0.9;
+}
+
+.fhome-banner-title {
+  display: block;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.fhome-banner-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  opacity: 0.92;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fhome-banner-slide--warm .fhome-banner-kicker {
+  color: var(--fresh-700);
+}
+
+.fhome-banner-slide--warm .fhome-banner-sub {
+  color: var(--text-secondary);
+}
+
+.fhome-banner-art {
+  flex: none;
+  width: 108px;
+  height: 86px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.fhome-banner-slide--warm .fhome-banner-art {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border-hairline);
+}
+
+.fhome-banner-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fhome-banner-perks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.fhome-banner-slide--warm .fhome-banner-perks {
+  border-top-color: var(--border-hairline);
+  color: var(--fresh-700);
+}
+
+.fhome-banner-perks span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.fhome-banner-perks span + span::before {
+  content: '·';
+  margin-right: 14px;
+  opacity: 0.65;
+}
+
+.fhome-banner-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.fhome-banner-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.fhome-banner-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  min-height: 28px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.fhome-banner-dot-pill {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--stone-300);
+  transition:
+    width 180ms var(--ease-standard),
+    background-color 180ms var(--ease-standard);
+}
+
+.fhome-banner-dot.is-active .fhome-banner-dot-pill {
+  width: 22px;
+  background: var(--fresh-600);
+}
+
+.fhome-banner-all {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--link-600);
+  white-space: nowrap;
+}
+
+/* 3. Grid Kartu Pintasan / Fitur di Beranda */
+.fhome-shortcuts {
+  margin-top: 14px;
+}
+
+.fhome-shortcut-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(82px, 1fr);
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 2px;
+}
+
+.fhome-shortcut-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 10px 6px;
+  min-height: 92px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 150ms var(--ease-standard),
+    border-color 150ms var(--ease-standard);
+}
+
+.fhome-shortcut-card:hover {
+  border-color: var(--fresh-600);
+}
+
+.fhome-shortcut-card:active {
+  transform: scale(0.98);
+}
+
+.fhome-shortcut-ico {
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--fresh-100);
+  background: var(--cat-tint);
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+}
+
+.fhome-shortcut-ico img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.fhome-shortcut-label {
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fhome-shortcut-tag {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--promo-600);
+  color: var(--bg-canvas);
+  font-size: 9px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+/* 4. Konsistensi Grid Kategori & Kartu Produk di Beranda */
+.fhome-main .fcat-wrap {
+  gap: 10px;
+}
+
+.fhome-main .fcat-spot-grid {
+  gap: 10px;
+}
+
+.fhome-main .fcat-spot-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.fhome-main .fcat-compact-grid {
+  gap: 8px;
+}
+
+.fhome-main .fcat-compact-card {
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  min-height: 92px;
+}
+
+.fhome-main .p-rail {
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.fhome-main .p-rail-item {
+  flex: 0 0 156px;
+  width: 156px;
+}
+
+.fhome-main .p-grid {
+  gap: 10px;
+}
+
+.fhome-main .p-card {
+  padding: 10px;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  height: 100%;
+}
+
+.fhome-main .p-card-top {
+  gap: 4px;
+}
+
+.fhome-main .p-card-bottom {
+  gap: 4px;
+}
+
+.fhome-main .p-media {
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  padding: 4px;
+}
+
+.fhome-main .p-media img {
+  padding: 6px;
+}
+
+.fhome-main .p-disc {
+  top: 6px;
+  left: 6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.fhome-main .p-fav-btn {
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.fhome-main .p-cat-ribbon {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.fhome-main .p-name,
+.fhome-main .p-card h3 {
+  margin-top: 0;
+  height: auto;
+  max-height: none;
+  font-size: 13px;
+  line-height: 1.48;
+  min-height: calc(1.48em * 2);
+  padding-bottom: 2px;
+  font-weight: 500;
+}
+
+.fhome-main .p-price {
+  min-height: 34px;
+  margin-top: 0;
+  gap: 1px;
+}
+
+.fhome-main .p-price strong {
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+
+.fhome-main .p-instant-tag {
+  margin-top: 0;
+}
+
+.fhome-main .cart-morph-slot,
+.fhome-main .p-card .btn-add.is-soldout-btn,
+.fhome-main .p-card .btn-add.is-locked-btn {
+  margin-top: 4px;
+}
+
+@media (min-width: 540px) {
+  .fhome-shortcut-grid {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    overflow-x: visible;
+  }
+}
+
+@media (min-width: 640px) {
+  .fhome-highlight {
+    padding: 16px 20px;
+    gap: 18px;
+  }
+
+  .fhome-highlight-title {
+    font-size: 17px;
+  }
+
+  .fhome-highlight-accent {
+    font-size: 15px;
+  }
+
+  .fhome-highlight-note {
+    font-size: 12.5px;
+  }
+
+  .fhome-highlight-media {
+    width: 152px;
+    height: 96px;
+  }
+
+  .fhome-banner-slide {
+    padding: 20px 24px 14px;
+  }
+
+  .fhome-banner-title {
+    font-size: 20px;
+  }
+
+  .fhome-banner-sub {
+    font-size: 13px;
+  }
+
+  .fhome-banner-art {
+    width: 176px;
+    height: 118px;
+  }
+
+  .fhome-main .p-rail {
+    gap: 14px;
+  }
+
+  .fhome-main .p-rail-item {
+    flex: 0 0 188px;
+    width: 188px;
+  }
+}
+
+@media (min-width: 900px) {
+  .fhome-promo-stage {
+    gap: 14px;
+    margin-top: 18px;
+  }
+
+  .fhome-highlight {
+    padding: 18px 24px;
+  }
+
+  .fhome-highlight-title {
+    font-size: 19px;
+  }
+
+  .fhome-highlight-accent {
+    font-size: 16px;
+  }
+
+  .fhome-highlight-media {
+    width: 176px;
+    height: 108px;
+  }
+
+  .fhome-banner-slide {
+    padding: 22px 28px 16px;
+  }
+
+  .fhome-banner-art {
+    width: 216px;
+    height: 134px;
+  }
+
+  .fhome-shortcut-grid {
+    gap: 12px;
+  }
+
+  .fhome-shortcut-card {
+    padding: 14px 10px;
+    min-height: 108px;
+  }
+
+  .fhome-shortcut-ico {
+    width: 50px;
+    height: 50px;
+  }
+
+  .fhome-shortcut-label {
+    font-size: 12.5px;
+  }
+
+  .fhome-main .p-grid {
+    gap: 16px;
+  }
+
+  .fhome-main .p-rail-item {
+    flex: 0 0 212px;
+    width: 212px;
+  }
+
+  .fhome-main .p-card {
+    padding: 12px;
+  }
+
+  .fhome-main .p-name,
+  .fhome-main .p-card h3 {
+    height: auto;
+    max-height: none;
+    font-size: 13px;
+    line-height: 1.48;
+    min-height: calc(1.48em * 2);
+    padding-bottom: 2px;
+  }
+
+  .fhome-main .p-price strong {
+    font-size: 14.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fhome-banner-track {
+    scroll-behavior: auto;
+  }
+
+  .fhome-banner-dot-pill,
+  .fhome-shortcut-card,
+  .fhome-banner-slide {
+    transition: none;
+  }
+}
+
+/* ====================================================================
+   13. UPGRADE BESAR UI/UX PELANGGAN FRESH SWALAYAN
+       Token 3 Kedalaman · Beranda 2 Lapis · Kartu Mini Putih ·
+       Carousel 21:9 · Kartu Produk 1A+2A · Akun & Membership ·
+       Kartu Member Kasir · Bottom Dock Eksklusif
+   ==================================================================== */
+
+/* 13.0 Global Accessibility, overflow-x: clip & 3-Tier Depth Discipline */
+html,
+body,
+#root,
+.app-shell,
+.app-main,
+.fhome-main,
+.facc-main {
+  overflow-x: clip;
+}
+
+body {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+button:not(:disabled),
+a[href],
+[role='button']:not([aria-disabled='true']),
+[role='tab']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--fresh-700);
+  outline-offset: 2px;
+}
+
+.text-link {
+  color: var(--fresh-700);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.text-link:hover {
+  color: var(--fresh-950);
+}
+
+/* Ringankan seluruh scrim modal / bottom sheet ke rgba(0, 0, 0, 0.32) */
+.sheet-backdrop,
+.modal-backdrop,
+.dbs-backdrop,
+.dialog-backdrop {
+  background: var(--scrim-modal);
+}
+
+/* 13.1 Beranda — Lapisan Atas 2 Lapis + Bilah Cari 40px + Compact Glass Loyalty Strip (~81px) */
+.fhome-main .fstage-top-band {
+  position: relative;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.fhome-main .fstage-top-bg.fstage-top-bg--smooth {
+  position: absolute;
+  inset: 0;
+  transition: background 220ms var(--ease-standard);
+}
+
+.fhome-main .fstage-top-bg--smooth.fstage--untukmu {
+  background: linear-gradient(
+    180deg,
+    var(--fresh-600) 0%,
+    var(--fresh-600) 31.5%,
+    var(--fresh-50) 65.8%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-top-bg--smooth.fstage--harga-super {
+  background: linear-gradient(
+    180deg,
+    var(--promo-600) 0%,
+    var(--promo-600) 31.5%,
+    var(--promo-50) 65.8%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-top-bg--smooth.fstage--brand-pilihan {
+  background: linear-gradient(
+    180deg,
+    var(--stage-vip-dark) 0%,
+    var(--stage-vip-mid) 31.5%,
+    var(--fresh-50) 65.8%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-top-bg--smooth.fstage--segar-hari-ini {
+  background: linear-gradient(
+    180deg,
+    var(--stage-sky-top) 0%,
+    var(--stage-sky-mid) 31.5%,
+    var(--stage-sky-soft) 65.8%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-search-row {
+  padding: 6px 0 8px;
+}
+
+.fhome-main .fstage-search-oval {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  box-shadow: none;
+  gap: 10px;
+}
+
+.fhome-main .fstage-search-ico {
+  width: 20px;
+  height: 20px;
+  color: var(--text-secondary);
+  flex: none;
+}
+
+.fhome-main .fstage-search-placeholder,
+.fhome-main .fstage-search-value {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* Compact Glass Loyalty Strip (~81px, sinkron 100% dengan Tab Akun) */
+.fhome-main .fwallet-card.fwallet-card--compact {
+  margin: 4px 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.fhome-main .fwallet-top.fwallet-top--glass {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 31px;
+  padding: 5px 12px;
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--bg-canvas);
+}
+
+.fhome-main .fwallet-greeting {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--bg-canvas);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fhome-main .fwallet-tier-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--bg-canvas);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fhome-main .fwallet-metrics.fwallet-metrics--icons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  background: var(--bg-canvas);
+  padding: 6px 4px;
+  min-height: 50px;
+}
+
+.fhome-main .fwallet-metric-btn.fwallet-metric-btn--icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  transition: background-color 140ms var(--ease-standard);
+}
+
+.fhome-main .fwallet-metric-btn.fwallet-metric-btn--icon:hover {
+  background: var(--fresh-50);
+}
+
+.fhome-main .fwallet-metric-ico {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+.fhome-main .fwallet-metric-btn--icon .fwallet-metric-lbl {
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--fresh-700);
+  white-space: nowrap;
+}
+
+/* 13.2 4 Sub-Tab Folder Menyatu (align-items: flex-start) */
+.fhome-main .fstage-tabs.fstage-tabs--folder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px 0 0;
+  margin: 0;
+  align-items: stretch;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 58px;
+  padding: 8px 4px 8px;
+  border-radius: 12px 12px 0 0;
+  color: var(--text-primary);
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-ico {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex: none;
+  display: block;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-content span {
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 500;
+  text-align: center;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--folder {
+  border-radius: 12px 12px 0 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--untukmu {
+  background: var(--fresh-600);
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--harga-super {
+  background: var(--promo-600);
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--brand-pilihan {
+  background: var(--stage-vip-dark);
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab-pill--segar-hari-ini {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-hairline);
+  border-bottom: 0;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab.is-active .fstage-tab-content {
+  color: var(--bg-canvas);
+  font-weight: 700;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab--on-light {
+  color: #0f2942;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab--on-light.is-active .fstage-tab-content {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.fhome-main .fstage-tabs--folder .fstage-tab.is-active .fstage-tab-content span {
+  font-weight: 700;
+}
+
+/* 13.3 Lapisan Panggung Bawah Tab + Header 5:1 + 4 Kartu Mini Putih Solid */
+.fhome-main .fstage-hero-band {
+  position: relative;
+  overflow: hidden;
+  padding: 10px 0 14px;
+}
+
+.fhome-main .fstage-hero-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 1;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+/* Scrim tipis lokal hanya di area atas tempat judul berada agar ilustrasi panggung tetap hidup */
+.fhome-main .fstage-hero-scrim--untukmu {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 58, 16, 0.72) 0%,
+    rgba(20, 58, 16, 0.36) 44%,
+    rgba(20, 58, 16, 0.04) 76%,
+    transparent 100%
+  );
+}
+
+.fhome-main .fstage-hero-scrim--harga-super {
+  background: linear-gradient(
+    180deg,
+    rgba(176, 18, 35, 0.74) 0%,
+    rgba(176, 18, 35, 0.34) 44%,
+    rgba(176, 18, 35, 0.04) 76%,
+    transparent 100%
+  );
+}
+
+.fhome-main .fstage-hero-scrim--brand-pilihan {
+  background: linear-gradient(
+    180deg,
+    rgba(13, 59, 42, 0.78) 0%,
+    rgba(13, 59, 42, 0.38) 44%,
+    rgba(13, 59, 42, 0.06) 76%,
+    transparent 100%
+  );
+}
+
+.fhome-main .fstage-hero-scrim--segar-hari-ini {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(255, 255, 255, 0.42) 44%,
+    rgba(255, 255, 255, 0.04) 76%,
+    transparent 100%
+  );
+}
+
+/* Proporsi ramping 5:1 (maks ~78px di 390px) & subjudul tepat 1 baris truncate */
+.fhome-main .fstage-hero-head.fstage-hero-head--ratio {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  aspect-ratio: 5 / 1;
+  max-height: 78px;
+  min-height: 58px;
+  margin-bottom: 10px;
+}
+
+.fhome-main .fstage-hero-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fhome-main .fstage-hero-badge-img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex: none;
+  display: block;
+}
+
+.fhome-main .fstage-hero-head--ratio .fstage-hero-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--bg-canvas);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(28, 25, 23, 0.35);
+}
+
+.fhome-main .fstage-hero-head--ratio .fstage-hero-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.94);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(28, 25, 23, 0.3);
+}
+
+.fhome-main .fstage-hero-head--ratio.fstage-hero-head--light .fstage-hero-title {
+  color: var(--text-primary);
+  text-shadow: none;
+}
+
+.fhome-main .fstage-hero-head--ratio.fstage-hero-head--light .fstage-hero-sub {
+  color: var(--text-secondary);
+  text-shadow: none;
+}
+
+.fhome-main .fstage-hero-link {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(28, 25, 23, 0.24);
+  color: var(--bg-canvas);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fhome-main .fstage-hero-head--light .fstage-hero-link {
+  background: var(--bg-canvas);
+  border-color: var(--border-hairline);
+  color: var(--fresh-700);
+}
+
+/* 4 Kartu Mini Promo: grid-cols-4 gap-1.5 (6px), latar putih solid #FFFFFF, 1:1 foto + 1 pita 10px Bold */
+.fhome-main .fstage-mini-grid.fstage-mini-grid--clean {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fhome-main .fstage-mini-card.fstage-mini-card--solid {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.fhome-main .fstage-mini-media.fstage-mini-media--solid {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  padding: 6px;
+  background: var(--bg-canvas);
+}
+
+.fhome-main .fstage-mini-media--solid img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  mix-blend-mode: normal;
+}
+
+.fhome-main .fstage-mini-ribbon.fstage-mini-ribbon--clean {
+  display: block;
+  width: 100%;
+  padding: 4px 2px;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  letter-spacing: -0.01em;
+}
+
+/* 13.4 Carousel 4 Banner Promo Utama (21:9 Center-Peek + Footer 20px) */
+.fhome-banner-section {
+  padding-top: 12px;
+  background: var(--bg-subtle);
+}
+
+.fhome-banner-peek {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  padding: 0 16px;
+}
+
+.fhome-banner-peek-slide {
+  flex: 0 0 88%;
+  width: 88%;
+  scroll-snap-align: center;
+  aspect-ratio: 21 / 9;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  box-shadow: none;
+}
+
+.fhome-banner-peek-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fhome-banner-footer.fhome-banner-footer--compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  min-height: 20px;
+  margin-top: 8px;
+}
+
+.fhome-banner-footer--compact .fhome-banner-dot {
+  min-height: 20px;
+  min-width: 14px;
+}
+
+.fhome-banner-footer--compact .fhome-banner-all {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fresh-700);
+}
+
+/* 13.5 7 Kategori Resmi (align-items: flex-start + ikon seragam 44x44px) */
+.fhome-main .fcat-spot-grid,
+.fhome-main .fcat-compact-grid,
+.fhome-main .fcat-desktop-grid {
+  align-items: flex-start;
+}
+
+.fhome-main .fcat-spot-card,
+.fhome-main .fcat-compact-card,
+.fhome-main .fcat-desktop-card {
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  box-shadow: none;
+  align-items: flex-start;
+}
+
+.fhome-main .fcat-compact-card,
+.fhome-main .fcat-desktop-card {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.fhome-main .fcat-ico-box.fcat-ico-box--uniform {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--fresh-100);
+  background: var(--fresh-50);
+  display: grid;
+  place-items: center;
+}
+
+.fhome-main .fcat-ico-box--uniform .fcat-img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+/* 13.6 Kartu Produk Hibrida (Opsi 1A + Opsi 2A) — Flat Hairline Anti Zig-Zag */
+.fhome-shelf-section .sec-head h2,
+.fhome-main .sec-head h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fhome-shelf-section .sec-head .text-link,
+.fhome-main .sec-head .text-link {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fresh-700);
+}
+
+/* Rak Horizontal Beranda: lebar tetap 136px, gap 10px, padding-inline 16px */
+.fhome-main .p-rail.fhome-shelf-rail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin-inline: -16px;
+  padding: 2px 16px 6px;
+  scroll-snap-type: x proximity;
+}
+
+.fhome-main .p-rail-item.fhome-shelf-item {
+  flex: 0 0 136px;
+  width: 136px;
+}
+
+/* Grid Vertikal (Belanja, Promo, Pencarian & Beranda): 2 -> 3 -> 4 kolom */
+.p-grid,
+.p-grid.p-grid--two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .p-grid,
+  .p-grid.p-grid--two {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .p-grid,
+  .p-grid.p-grid--two {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* Anatomi Kartu Datar Anti Zig-Zag */
+.p-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  height: 100%;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  box-shadow: none;
+}
+
+.p-card:hover {
+  box-shadow: none;
+  border-color: var(--border-strong);
+}
+
+.p-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border-radius: 8px;
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.p-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+}
+
+.p-disc {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--promo-600);
+  color: var(--bg-canvas);
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.p-fav-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--text-secondary);
+}
+
+.p-name,
+.p-card h3 {
+  margin: 6px 0 0;
+  height: auto;
+  max-height: none;
+  font-size: 13px;
+  line-height: 1.48;
+  min-height: calc(1.48em * 2);
+  padding-bottom: 2px;
+  font-weight: 500;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.p-card--compact .p-name,
+.p-card--compact h3 {
+  font-size: 12.5px;
+}
+
+.p-price {
+  min-height: 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1px;
+  margin-top: 2px;
+}
+
+.p-price-spacer {
+  display: block;
+  height: 14px;
+}
+
+.p-price s {
+  display: block;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.p-price strong {
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.p-card--compact .p-price strong {
+  font-size: 14px;
+}
+
+.p-instant-tag,
+.p-card .p-instant-tag {
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+/* Tombol + Keranjang Ringan (Opsi 2A) + Stepper Optimistik */
+.p-card .btn-add,
+.p-card .cart-morph-slot > .btn-add {
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  margin-top: 6px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--fresh-600);
+  background: var(--bg-canvas);
+  color: var(--fresh-600);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition:
+    background-color 140ms var(--ease-standard),
+    transform 120ms var(--ease-standard);
+}
+
+.p-card--compact .btn-add,
+.p-card--compact .cart-morph-slot > .btn-add {
+  min-height: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.p-card .btn-add:not(:disabled):hover,
+.p-card .cart-morph-slot > .btn-add:not(:disabled):hover {
+  background: var(--fresh-50);
+  border-color: var(--fresh-600);
+  color: var(--fresh-600);
+}
+
+.p-card .btn-add:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.p-card .stepper.p-stepper {
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  margin-top: 6px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--fresh-600);
+  background: var(--fresh-50);
+  display: grid;
+  grid-template-columns: 30px 1fr 30px;
+  align-items: center;
+  gap: 2px;
+}
+
+.p-card--compact .stepper.p-stepper {
+  min-height: 32px;
+  height: 32px;
+  grid-template-columns: 26px 1fr 26px;
+}
+
+.p-card .p-stepper-dec {
+  height: 100%;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fresh-700);
+  display: grid;
+  place-items: center;
+}
+
+.p-card .p-stepper-qty {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.p-card .p-stepper-inc {
+  height: 100%;
+  border: 0;
+  border-radius: 4px;
+  background: var(--fresh-600);
+  color: var(--bg-canvas);
+  display: grid;
+  place-items: center;
+}
+
+/* 13.7 Halaman Akun (Header Flat-at-Top + Ekor 280px + Quiet Chrome) */
+.facc-main {
+  background: var(--bg-subtle);
+  padding-bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+}
+
+.facc-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  background: var(--fresh-600);
+  box-shadow: none;
+  transition: box-shadow 180ms var(--ease-standard);
+}
+
+.facc-sticky-header.is-scrolled {
+  box-shadow: var(--elev-float);
+}
+
+.facc-stage {
+  position: relative;
+  padding: 12px 0 8px;
+  background: transparent;
+  overflow: visible;
+}
+
+.facc-stage-tail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 280px;
+  background: linear-gradient(
+    180deg,
+    var(--fresh-600) 0%,
+    var(--fresh-600) 32%,
+    var(--fresh-50) 76%,
+    var(--bg-subtle) 100%
+  );
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.facc-stage-inner {
+  position: relative;
+  z-index: 2;
+  padding-inline: 12px;
+}
+
+.facc-profile-card {
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  padding: 16px;
+  box-shadow: var(--elev-float);
+}
+
+.facc-identity-btn {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.facc-identity-btn:hover {
+  background: transparent;
+}
+
+.facc-avatar {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--fresh-50);
+  overflow: hidden;
+  display: block;
+}
+
+.facc-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.facc-identity-copy strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.facc-identity-copy span {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.facc-identity-chevron {
+  color: var(--fresh-700);
+  flex: none;
+}
+
+.facc-tier-card {
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 16px;
+  border-radius: 10px;
+  border: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.facc-tier-wave {
+  opacity: 0.4;
+}
+
+.facc-tier-mascot {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  object-fit: contain;
+}
+
+.facc-tier-label {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--bg-canvas);
+}
+
+.facc-tier-sub {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.facc-tier-arrow {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  display: grid;
+  place-items: center;
+}
+
+.facc-metrics.facc-metrics--icons {
+  margin-top: 16px;
+  padding: 0;
+  border-top: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.facc-metrics--icons .facc-metric-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 54px;
+  padding: 4px 2px;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.facc-metrics--icons .facc-metric-btn:hover {
+  background: var(--fresh-50);
+}
+
+.facc-metric-ico {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+.facc-metrics--icons .facc-metric-lbl {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fresh-700);
+  line-height: 1.2;
+}
+
+/* Blok Misi Belanja + Stempel Angka Putus-Putus */
+.facc-mission-wrap {
+  margin-top: 12px;
+  padding-inline: 12px;
+}
+
+.facc-mission-banner {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background-image: url('/assets/banners/mission-banner-bg.webp');
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.facc-mission-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(20, 58, 16, 0.88) 0%,
+    rgba(20, 58, 16, 0.72) 58%,
+    rgba(20, 58, 16, 0.28) 100%
+  );
+}
+
+.facc-stamps-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.facc-stamp-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.facc-stamp-circle.is-achieved {
+  background: var(--fresh-500);
+  color: var(--bg-canvas);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.facc-stamp-circle.is-pending {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--bg-canvas);
+  border: 1.5px dashed rgba(255, 255, 255, 0.75);
+}
+
+/* Quiet Chrome Menu List */
+.facc-gutter {
+  height: 8px;
+  background: var(--bg-gutter);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.facc-menu-group {
+  background: var(--bg-canvas);
+}
+
+.facc-menu-shell {
+  padding-inline: 0;
+}
+
+.facc-menu-list {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-canvas);
+  box-shadow: none;
+}
+
+.facc-menu-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 16px 16px 0;
+  border: 0;
+  background: var(--bg-canvas);
+  text-align: left;
+  transition: background-color 140ms var(--ease-standard);
+}
+
+.facc-menu-row:hover {
+  background: var(--bg-subtle);
+}
+
+.facc-menu-row + .facc-menu-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 1px;
+  background: var(--border-hairline);
+}
+
+.facc-menu-ico {
+  width: 24px;
+  height: 24px;
+  margin-left: 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.facc-menu-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.facc-menu-text strong {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.facc-menu-text small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.facc-menu-chev {
+  color: var(--text-muted);
+  flex: none;
+}
+
+.facc-logout-row {
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  background: var(--bg-canvas);
+  color: var(--promo-600);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.facc-logout-row:hover {
+  background: var(--promo-50);
+}
+
+/* 13.8 Presisi MembershipPage.tsx */
+.floy-hero--deep .floy-hero-texture {
+  opacity: 0.4;
+}
+
+.fmem-progress-dots.fmem-progress-dots--aligned {
+  position: relative;
+  display: block;
+  height: 26px;
+  margin: 14px 0 10px;
+}
+
+.fmem-progress-dots--aligned .fmem-progress-line {
+  position: absolute;
+  top: 50%;
+  left: 12.5%;
+  right: 12.5%;
+  height: 8px;
+  transform: translateY(-50%);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.26);
+  overflow: hidden;
+}
+
+.fmem-progress-dots--aligned .fmem-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+}
+
+.fmem-progress-dots--aligned .fmem-progress-node {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+
+.fmem-progress-dots--aligned .fmem-progress-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--bg-canvas);
+  background: var(--fresh-800);
+}
+
+.fmem-progress-dots--aligned .fmem-progress-node.is-reached .fmem-progress-dot {
+  background: var(--bg-canvas);
+}
+
+.fmem-tier-card {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.fmem-tier-card.is-selected {
+  background: var(--bg-canvas);
+  border-color: var(--bg-canvas);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+
+.fmem-grade-pill {
+  top: -6px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--text-primary);
+  color: var(--bg-canvas);
+}
+
+.fmem-tier-lock-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--bg-canvas);
+  color: var(--bg-canvas);
+  display: grid;
+  place-items: center;
+}
+
+.fmem-pointer-track {
+  position: relative;
+  height: 6px;
+}
+
+.fmem-pointer-arrow {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 6px;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-canvas);
+  transform: none;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+}
+
+.fmem-benefit-panel {
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  box-shadow: none;
+}
+
+.fmem-benefit-tag {
+  color: var(--text-secondary);
+}
+
+/* 13.9 Kartu Member Kasir (Mode Fokus Putih z-50 + Aktifkan/Matikan) */
+.fmcard-overlay.mcard-overlay {
+  z-index: var(--z-sheet);
+  background: var(--bg-canvas);
+}
+
+.fmcard-overlay.is-bright .fmcard-code-canvas {
+  filter: contrast(1.06) brightness(1.03);
+}
+
+.mcard-header.fmcard-header {
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+  box-shadow: none;
+}
+
+.mcard-close-btn.fmcard-close-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+}
+
+.fmcard-body.mcard-body {
+  padding: 12px 16px 24px;
+  gap: 10px;
+}
+
+.fmcard-profile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fmcard-profile-main h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fmcard-profile-main p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.fmcard-profile-icon-wrap {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  display: grid;
+  place-items: center;
+}
+
+.fmcard-header-qr-icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+}
+
+.fmcard-id-strip {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: none;
+}
+
+.fmcard-id-code.mono,
+.fmcard-code-caption.mono {
+  font-family: var(--font-mono);
+}
+
+.fmcard-code-stage {
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  box-shadow: none;
+  padding: 12px;
+  gap: 10px;
+}
+
+.fmcard-qr-svg {
+  width: 184px;
+  height: 184px;
+}
+
+.fmcard-brightness-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+}
+
+.fmcard-bright-action {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--fresh-600);
+  background: var(--bg-canvas);
+  color: var(--fresh-600);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fmcard-bright-action.is-active {
+  background: var(--fresh-600);
+  color: var(--bg-canvas);
+}
+
+/* 13.10 Bottom Dock Eksklusif & Anti-Tabrakan (.float-cart 52x52px) */
+.floating-bottom-dock.floating-bottom-dock--ticker {
+  left: 0;
+  right: 0;
+  bottom: var(--nav-h);
+  padding: 0;
+  z-index: var(--z-float);
+}
+
+.floating-bottom-dock--ticker .floating-bottom-inner {
+  max-width: 100%;
+  padding: 0;
+}
+
+.sticky-promo-ticker,
+.sticky-order-strip {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--fresh-950);
+  color: var(--bg-canvas);
+  box-shadow: var(--elev-float);
+}
+
+.sticky-promo-ticker-inner,
+.sticky-order-strip {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+
+.sticky-promo-ticker-title {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--bg-canvas);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.sticky-promo-ticker-sub {
+  display: block;
+  font-size: 11px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: normal;
+}
+
+.sticky-promo-ticker-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 0;
+  background: var(--bg-canvas);
+  color: var(--fresh-950);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.floating-cart-fab.float-cart {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--fresh-600);
+  color: var(--bg-canvas);
+  box-shadow: var(--elev-float);
+  right: 16px;
+  bottom: calc(var(--nav-h) + 12px);
+  z-index: var(--z-float);
+}
+
+.floating-cart-fab.float-cart.is-above-ticker {
+  bottom: calc(var(--nav-h) + 60px);
+}
+
+/* Ruang gulir bawah cukup (pb-36 / pb-40) agar kartu terakhir & Lihat semua tidak tertutup */
+.fhome-main,
+.app-main {
+  padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 900px) {
+  .fhome-banner-peek {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .fhome-banner-peek-slide {
+    flex: 0 0 68%;
+    width: 68%;
+  }
+
+  .fhome-main .p-rail.fhome-shelf-rail {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .facc-menu-shell {
+    padding-inline: 16px;
+  }
+
+  .floating-bottom-dock.floating-bottom-dock--ticker {
+    bottom: 0;
+  }
+
+  .floating-cart-fab.float-cart {
+    bottom: 24px;
+    right: 24px;
+  }
+
+  .floating-cart-fab.float-cart.is-above-ticker {
+    bottom: 66px;
+  }
+
+  .fhome-main,
+  .app-main,
+  .facc-main {
+    padding-bottom: 108px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fhome-banner-peek,
+  .fstage-top-bg--smooth,
+  .facc-sticky-header,
+  .p-card .btn-add {
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
+
+/* ====================================================================
+   14. PEROMBAKAN PRESISI BERANDA + BEDAH-TITIK BUG VISUAL
+       Kanvas Panggung Tunggal · Kotak Cari 8px · Loyalty Padat 84px ·
+       Folder Tab 1px · Animasi Kurir · 12 Kartu Pastel · Sticky 4 Kolom ·
+       ProductCard Anti-Clip · Akun 26px · Kartu Member 152px
+   ==================================================================== */
+
+/* 14.1 Kanvas Panggung Tunggal Tanpa Pita Putih Pemutus */
+.fhome-main .fstage.fstage-unified {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  background: var(--bg-canvas);
+}
+
+.fhome-main .fstage-unified-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.fhome-main .fstage-unified--untukmu .fstage-unified-bg {
+  background: linear-gradient(
+    180deg,
+    var(--fresh-600) 0%,
+    #439a2f 32%,
+    var(--fresh-50) 64%,
+    var(--bg-canvas) 82%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-unified--harga-super .fstage-unified-bg {
+  background: var(--promo-600);
+}
+
+.fhome-main .fstage-unified--brand-pilihan .fstage-unified-bg {
+  background: var(--fresh-950);
+}
+
+.fhome-main .fstage-unified--segar-hari-ini .fstage-unified-bg {
+  background: #e0f2fe;
+}
+
+.fhome-main .fstage-unified-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.fhome-main .fstage-unified--harga-super .fstage-unified-bg::after,
+.fhome-main .fstage-unified--brand-pilihan .fstage-unified-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 25, 23, 0.28) 0%,
+    rgba(28, 25, 23, 0.1) 34%,
+    transparent 62%
+  );
+}
+
+.fhome-main .fstage-unified-inner,
+.fhome-main .fstage-promo-body {
+  position: relative;
+  z-index: 1;
+}
+
+/* 14.2 Baris 1 Gerai & Notifikasi (Padat 3 Baris) */
+.fhome-main .fstage-topbar.fstage-topbar--compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0 6px;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bg-canvas);
+  text-align: left;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-pin {
+  margin-top: 2px;
+  flex: none;
+  color: inherit;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-eyebrow {
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: inherit;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-address {
+  font-size: 11.5px;
+  line-height: 1.25;
+  font-weight: 400;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-btn.is-on-light,
+.fhome-main .fstage-unified.is-light-stage .fstage-desktop-nav.is-on-light button {
+  color: #0f2942;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-btn.is-on-light .fstage-loc-eyebrow,
+.fhome-main .fstage-topbar--compact .fstage-loc-btn.is-on-light .fstage-loc-address {
+  color: #1c1917;
+  opacity: 0.82;
+}
+
+.fhome-main .fstage-bell-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--bg-canvas);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.fhome-main .fstage-bell-btn.fstage-icon-btn--on-light {
+  color: #0f2942;
+}
+
+.fhome-main .fstage-icon-badge--gold {
+  background: #f5b80b;
+  color: var(--text-primary);
+}
+
+/* 14.3 Baris 2 Kotak Pencarian 40px Radius 8px + 2 Kotak Ikon 40x40px */
+.fhome-main .fstage-search-row.fstage-search-row--compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 8px;
+}
+
+.fhome-main .fstage-search-slot {
+  flex: 1;
+  min-width: 0;
+}
+
+.fhome-main .fstage-search-box {
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  box-shadow: none;
+}
+
+.fhome-main .fstage-search-box--sticky {
+  height: 38px;
+  min-height: 38px;
+  background: var(--bg-muted);
+  border-color: var(--border-hairline);
+}
+
+.fhome-main .fstage-search-box .fstage-search-ico {
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+  flex: none;
+}
+
+.fhome-main .fstage-search-box .fstage-search-ticker {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.fhome-main .fstage-search-box .fstage-search-placeholder,
+.fhome-main .fstage-search-box .fstage-search-value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fhome-main .fstage-search-box .fstage-search-value {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.fhome-main .fstage-icon-btn.fstage-icon-btn--box {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: var(--bg-canvas);
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+}
+
+.fhome-main .fstage-icon-btn.fstage-icon-btn--box.fstage-icon-btn--on-light {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 41, 66, 0.18);
+  color: #0f2942;
+}
+
+/* 14.4 Baris 3 Compact Loyalty Card (~84px: 34px Glass + 50px White Dense Metrics) */
+.fhome-main .fwallet-card.fwallet-card--compact {
+  margin: 0 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: transparent;
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.08);
+  overflow: hidden;
+}
+
+.fhome-main .fstage-unified--untukmu .fwallet-card.fwallet-card--compact,
+.fhome-main .fstage-unified--segar-hari-ini .fwallet-card.fwallet-card--compact {
+  border-color: var(--border-hairline);
+}
+
+.fhome-main .fwallet-top.fwallet-top--glass {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 12px;
+  background: rgba(28, 25, 23, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--bg-canvas);
+}
+
+.fhome-main .fwallet-tier-img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  display: block;
+}
+
+.fhome-main .fwallet-metrics.fwallet-metrics--dense {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-height: 50px;
+  padding: 6px 6px;
+  background: var(--bg-canvas);
+  gap: 0;
+}
+
+.fhome-main .fwallet-metric-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px 3px;
+  border: 0;
+  border-right: 1px solid var(--bg-muted);
+  background: transparent;
+  min-width: 0;
+  border-radius: 0;
+}
+
+.fhome-main .fwallet-metric-cell:last-child {
+  border-right: 0;
+}
+
+.fhome-main .fwallet-metric-top-lbl {
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.fhome-main .fwallet-metric-val-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fhome-main .fwallet-metric-sm-ico {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  flex: none;
+  display: block;
+}
+
+.fhome-main .fwallet-metric-num {
+  font-size: 12.5px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* 14.5 4 Sub-Tab Folder Bergaris Tipis 1px Terbuka di Bawah */
+.fhome-main .fstage-folder-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0;
+  padding: 2px 0 0;
+  margin: 0;
+}
+
+.fhome-main .fstage-folder-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 7px 2px 7px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  min-width: 0;
+  transition:
+    transform 140ms var(--ease-standard),
+    opacity 140ms var(--ease-standard);
+}
+
+.fhome-main .fstage-folder-tab::before,
+.fhome-main .fstage-folder-tab::after,
+.fhome-main .fstage-sticky-folder-tab::before,
+.fhome-main .fstage-sticky-folder-tab::after {
+  content: none;
+  display: none;
+}
+
+.fhome-main .fstage-folder-tab-ico {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex: none;
+  display: block;
+}
+
+.fhome-main .fstage-folder-tab-lbl {
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.fhome-main .fstage-folder-tab.is-active {
+  border-top: 1px solid rgba(255, 255, 255, 0.55);
+  border-left: 1px solid rgba(255, 255, 255, 0.55);
+  border-right: 1px solid rgba(255, 255, 255, 0.55);
+  border-bottom: 0;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--bg-canvas);
+}
+
+.fhome-main .fstage-folder-tab.is-active .fstage-folder-tab-lbl {
+  font-weight: 700;
+}
+
+/* Varian Untukmu (Dasar terang) */
+.fhome-main .fstage-folder-tabs--untukmu .fstage-folder-tab {
+  border-bottom-color: var(--border-hairline);
+  color: var(--text-secondary);
+}
+
+.fhome-main .fstage-folder-tabs--untukmu .fstage-folder-tab.is-active {
+  border-top-color: var(--border-hairline);
+  border-left-color: var(--border-hairline);
+  border-right-color: var(--border-hairline);
+  background: var(--bg-muted);
+  color: var(--fresh-700);
+}
+
+/* Varian Segar Hari Ini (Langit terang, teks gelap kontras tinggi) */
+.fhome-main .fstage-folder-tabs--segar-hari-ini .fstage-folder-tab {
+  border-bottom-color: rgba(15, 41, 66, 0.22);
+  color: #0f2942;
+}
+
+.fhome-main .fstage-folder-tabs--segar-hari-ini .fstage-folder-tab.is-active {
+  border-top-color: rgba(15, 41, 66, 0.22);
+  border-left-color: rgba(15, 41, 66, 0.22);
+  border-right-color: rgba(15, 41, 66, 0.22);
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--text-primary);
+}
+
+/* 14.6 Tab 1 Untukmu — Strip Animasi Kurir Melaju (76px) */
+@keyframes freshCourierSlideIn {
+  from {
+    transform: translate3d(-210px, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes freshCourierTextReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0% 0 0);
+  }
+}
+
+.fhome-main .fstage-courier-strip {
+  position: relative;
+  z-index: 1;
+  height: 76px;
+  background: linear-gradient(180deg, var(--bg-muted) 0%, var(--bg-canvas) 100%);
+  border-bottom: 1px solid var(--border-hairline);
+  overflow: hidden;
+  contain: layout style paint;
+  display: flex;
+  align-items: center;
+}
+
+.fhome-main .fstage-courier-inner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  overflow: hidden;
+}
+
+.fhome-main .fstage-courier-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.fhome-main .fstage-courier-text {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 1.32;
+  font-weight: 700;
+  color: var(--fresh-950);
+  will-change: clip-path;
+  animation: freshCourierTextReveal 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fhome-main .fstage-courier-img {
+  height: 62px;
+  width: auto;
+  max-width: 132px;
+  object-fit: contain;
+  flex: none;
+  display: block;
+  will-change: transform;
+  animation: freshCourierSlideIn 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 14.7 Tab 2/3/4 — Wordmark 3D Rata Tengah + 4 Kartu Etalase Pastel */
+.fhome-main .fstage-promo-body {
+  padding-top: 2px;
+  padding-bottom: 14px;
+}
+
+.fhome-main .fstage-wordmark-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.fhome-main .fstage-wordmark-img {
+  width: auto;
+  max-width: 92%;
+  object-fit: contain;
+  display: block;
+}
+
+.fhome-main .fstage-wordmark-img--harga-super {
+  height: 54px;
+  margin: 10px auto;
+}
+
+.fhome-main .fstage-wordmark-img--brand-pilihan,
+.fhome-main .fstage-wordmark-img--segar-hari-ini {
+  height: 46px;
+  margin: 12px auto 10px;
+}
+
+.fhome-main .fstage-pastel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fhome-main .fstage-pastel-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.08);
+  transition: transform 120ms var(--ease-standard);
+}
+
+.fhome-main .fstage-pastel-card:active {
+  transform: scale(0.97);
+}
+
+.fhome-main .fstage-pastel-card--super {
+  background: #fef08a;
+}
+
+.fhome-main .fstage-pastel-card--brand {
+  background: #e8f5e9;
+}
+
+.fhome-main .fstage-pastel-card--segar {
+  background: #ecfeff;
+}
+
+.fhome-main .fstage-pastel-title {
+  padding: 6px 4px 0;
+  min-height: 25px;
+  font-size: 10.5px;
+  line-height: 1.18;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.fhome-main .fstage-pastel-media {
+  height: 56px;
+  padding: 0 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+}
+
+.fhome-main .fstage-pastel-img {
+  max-height: 52px;
+  width: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.fhome-main .fstage-pastel-ribbon {
+  display: block;
+  width: 100%;
+  padding: 4px 3px;
+  font-size: 9.5px;
+  line-height: 1;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fhome-main .fstage-pastel-card--super .fstage-pastel-ribbon {
+  background: var(--promo-600);
+  color: var(--bg-canvas);
+}
+
+.fhome-main .fstage-pastel-card--brand .fstage-pastel-ribbon {
+  background: var(--fresh-950);
+  color: #fde68a;
+}
+
+.fhome-main .fstage-pastel-card--segar .fstage-pastel-ribbon {
+  background: var(--fresh-600);
+  color: var(--bg-canvas);
+}
+
+/* 14.8 Sticky Bar 2 Tahap (4 Kolom Utuh Bebas Terpotong & Nol Titik Hitam) */
+.fhome-main .fstage-sticky-bar {
+  z-index: var(--z-header);
+}
+
+.fhome-main .fstage-sticky-search-row {
+  background: var(--bg-canvas);
+}
+
+.fhome-main .fstage-sticky-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 6px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.fhome-main .fstage-sticky-bell {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+}
+
+.fhome-main .fstage-sticky-folder-bar.fstage-sticky-subtabs {
+  background: var(--bg-canvas);
+  border-top: 0;
+  border-bottom: 0;
+  padding: 0;
+  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.06);
+}
+
+.fhome-main .fstage-sticky-folder-grid {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 6px 8px 0;
+  background: var(--bg-canvas);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.fhome-main .fstage-sticky-folder-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 2px 7px;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.fhome-main .fstage-sticky-folder-tab.is-active {
+  border-top: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border-strong);
+  border-right: 1px solid var(--border-strong);
+  border-bottom: 0;
+  background: var(--fresh-50);
+  color: var(--fresh-600);
+}
+
+.fhome-main .fstage-sticky-folder-ico {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+  flex: none;
+}
+
+.fhome-main .fstage-sticky-folder-lbl {
+  font-size: 10.5px;
+  line-height: 1.15;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.fhome-main .fstage-sticky-folder-tab.is-active .fstage-sticky-folder-lbl {
+  font-weight: 700;
+}
+
+/* 14.9 Carousel Banner 21:9 Center-Peek (90% Slide + Footer Lihat Semua Promo) */
+.fhome-banner-section {
+  padding-top: 12px;
+}
+
+.fhome-banner-peek-slide {
+  flex: 0 0 90%;
+  width: 90%;
+  aspect-ratio: 21 / 9;
+  border-radius: 12px;
+}
+
+.fhome-banner-footer.fhome-banner-footer--compact {
+  margin-top: 8px;
+}
+
+.fhome-banner-footer--compact .fhome-banner-all {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--fresh-700);
+}
+
+/* Koordinasi FAB Keranjang 10px di atas bilah Pesanan Aktif / Pita Promo */
+.floating-cart-fab.float-cart.is-above-ticker {
+  bottom: calc(var(--nav-h) + 58px);
+}
+
+/* 14.10 Bedah-Titik Bug ProductCard (Anti-Clip Descender + Anti-Lubang Putih Harga) */
+.p-name,
+.p-card h3 {
+  margin: 6px 0 0;
+  height: auto;
+  max-height: none;
+  min-height: 38px;
+  padding-bottom: 3px;
+  font-size: 13px;
+  line-height: 1.44;
+  font-weight: 500;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.p-card--compact .p-name,
+.p-card--compact h3 {
+  font-size: 12.5px;
+  line-height: 1.44;
+  min-height: 36px;
+  padding-bottom: 3px;
+}
+
+.p-price {
+  min-height: 22px;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+.p-price-old-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.p-price-old-row s {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.p-disc-inline {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--promo-600);
+  color: var(--bg-canvas);
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+/* 14.11 Bedah-Titik Bug AccountScreen (Ikon 26px + Nilai Sinkron + Tombol Panah Bulat) */
+.facc-tier-arrow {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 9999px;
+  background: var(--bg-canvas);
+  color: var(--fresh-700);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.facc-metrics.facc-metrics--valued {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 10px 6px 4px;
+}
+
+.facc-metrics--valued .facc-metric-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 6px 2px;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.facc-metrics--valued .facc-metric-ico {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+}
+
+.facc-metrics--valued .facc-metric-val {
+  font-size: 12.5px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.facc-metrics--valued .facc-metric-lbl {
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* 14.12 Bedah-Titik Bug MemberCardScreen (Padat 12px/10px + QR 152px Muat 100% di 390x844) */
+.fmcard-body.mcard-body {
+  padding: 10px 14px 16px;
+  gap: 10px;
+}
+
+.fmcard-id-strip,
+.fmcard-code-stage,
+.fmcard-brightness-card,
+.fmcard-security-card {
+  padding: 10px 12px;
+}
+
+.fmcard-code-stage {
+  gap: 8px;
+}
+
+.fmcard-code-canvas {
+  gap: 6px;
+}
+
+.fmcard-qr-svg {
+  width: 152px;
+  height: 152px;
+}
+
+.fmcard-barcode-svg {
+  height: 92px;
+}
+
+.fmcard-done-btn {
+  min-height: 40px;
+  margin-top: 2px;
+}
+
+@media (min-width: 900px) {
+  .fhome-banner-peek-slide {
+    flex: 0 0 68%;
+    width: 68%;
+  }
+
+  .fhome-main .fstage-pastel-grid {
+    gap: 12px;
+  }
+
+  .fhome-main .fstage-pastel-media {
+    height: 76px;
+  }
+
+  .fhome-main .fstage-pastel-img {
+    max-height: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fhome-main .fstage-courier-text,
+  .fhome-main .fstage-courier-img {
+    animation: none;
+    clip-path: none;
+    transform: none;
+  }
+}
+
+/* ====================================================================
+   15. PERBAIKAN MIKRO: ANTI-CLIP BARIS KE-2 JUDUL PRODUK &
+       FOKUS KOLOM PENCARIAN TANPA KOTAK PERSEGI DI TENGAH
+   ==================================================================== */
+
+/* 15.1 Judul Kartu Produk Utuh 2 Baris (Bebas Terpotong di Beranda, Belanja & Promo) */
+.p-card-top,
+.fhome-main .p-card-top {
+  height: auto !important;
+  max-height: none !important;
+}
+
+.p-name,
+.p-card h3,
+.fhome-main .p-name,
+.fhome-main .p-card h3,
+.p-card--compact .p-name,
+.p-card--compact h3,
+.fhome-main .p-card--compact .p-name,
+.fhome-main .p-card--compact h3 {
+  height: auto !important;
+  max-height: none !important;
+  font-size: 13px;
+  line-height: 1.48;
+  min-height: calc(1.48em * 2);
+  padding-bottom: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.p-title-btn,
+.fhome-main .p-title-btn,
+.p-card--compact .p-title-btn {
+  height: auto !important;
+  max-height: none !important;
+  font-size: 13px;
+  line-height: 1.48;
+  min-height: calc(1.48em * 2);
+  padding: 0 0 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 15.2 Hilangkan Kotak Persegi di Tengah Input Pencarian — Fokus Mengikuti Wadah Luar */
+[role='search'] input,
+[role='search'] input:focus,
+[role='search'] input:focus-visible,
+[role='search'] input:active,
+.search-field input,
+.search-field input:focus,
+.search-field input:focus-visible,
+.search-field input:active,
+.search-box input,
+.search-box input:focus,
+.search-box input:focus-visible,
+.search-box input:active,
+.catalog-search input,
+.catalog-search input:focus,
+.catalog-search input:focus-visible,
+.catalog-search input:active,
+.cb-search-box input,
+.cb-search-box input:focus,
+.cb-search-box input:focus-visible,
+.cb-search-box input:active,
+.nst-search-input input,
+.nst-search-input input:focus,
+.nst-search-input input:focus-visible,
+.nst-search-input input:active,
+.feature-branch-search input,
+.feature-branch-search input:focus,
+.feature-branch-search input:focus-visible,
+.feature-branch-search input:active,
+.fstage-search-box input,
+.fstage-search-box input:focus,
+.fstage-search-box input:focus-visible,
+.fstage-search-box input:active {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+[role='search']:focus-within,
+.search-field:focus-within,
+.search-box:focus-within,
+.catalog-search:focus-within,
+.cb-search-box:focus-within,
+.nst-search-input:focus-within,
+.feature-branch-search:focus-within,
+.fhome-main .fstage-search-box:focus-within,
+.fhome-main .fstage-search-box:focus-visible {
+  border-color: var(--fresh-600);
+  box-shadow: 0 0 0 2px rgba(46, 125, 30, 0.16);
+  outline: none;
 }

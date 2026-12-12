@@ -14,6 +14,7 @@ export const createOrderSchema = z
     payment_method: z.enum(['QRIS', 'VA', 'COD', 'KASIR']),
     voucher_code: z.string().trim().toUpperCase().min(1).max(40).optional(),
     use_points: z.boolean().default(false),
+    note: z.string().trim().max(255).optional(),
     items: z
       .array(
         z.object({
@@ -90,3 +91,27 @@ export const idempotencyKeySchema = z
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     'Idempotency-Key harus UUID v4.',
   );
+
+export const orderIdParamSchema = z.string().uuid('ID pesanan tidak valid.');
+
+export const cancelOrderSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Alasan pembatalan minimal 3 karakter.')
+    .max(160, 'Alasan pembatalan maksimal 160 karakter.'),
+  note: z.string().trim().max(160, 'Catatan pembatalan maksimal 160 karakter.').optional(),
+});
+
+export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
+
+export const reviewOrderSchema = z.object({
+  rating: z
+    .number()
+    .int('Rating harus bilangan bulat.')
+    .min(1, 'Rating minimal 1 bintang.')
+    .max(5, 'Rating maksimal 5 bintang.'),
+  comment: z.string().trim().max(240, 'Ulasan maksimal 240 karakter.').optional().default(''),
+});
+
+export type ReviewOrderInput = z.infer<typeof reviewOrderSchema>;

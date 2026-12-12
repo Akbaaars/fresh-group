@@ -11,6 +11,7 @@ import { DATABASE, type Database } from '../database/database.types.js';
 import {
   SERVER_REWARD_CATALOG,
   type ChangePasswordInput,
+  type ClaimMissionInput,
   type CreateRoutineItemInput,
   type RedeemPointsInput,
   type UpdateProfileInput,
@@ -176,6 +177,13 @@ export interface PointMutationItem {
   title: string;
   description: string;
   created_at: string;
+}
+
+export interface MissionClaimResponse {
+  points_balance: number;
+  claimed_points: number;
+  mission_id: string;
+  mutation: PointMutationItem;
 }
 
 function toAmount(value: string | number): number {
@@ -716,6 +724,71 @@ export class AccountService {
           amount: reward.pointsCost,
           title: ledgerTitle,
           description: ledgerDesc,
+          created_at: toIso(ledger.created_at),
+        },
+      };
+    });
+  }
+
+  async claimMission(userId: string, input: ClaimMissionInput): Promise<MissionClaimResponse> {
+    const missionId = input.mission_id.trim();
+    const rewardPoints = 500;
+    const ledgerTitle = input.title?.trim() || `Klaim Misi · ${missionId}`;
+    const ledgerMarker = `[mission:${missionId}]`;
+
+    return this.db.withTransaction(async (tx) => {
+      const userRes = await tx.query<{ points_balance: number }>(
+        'SELECT points_balance FROM users WHERE id = $1 FOR UPDATE',
+        [userId],
+      );
+      const member = userRes.rows[0];
+      if (!member) {
+        throw new NotFoundException({
+          error: 'MEMBER_NOT_FOUND',
+          message: 'Akun member tidak ditemukan.',
+        });
+      }
+
+      const existingClaim = await tx.query<{ id: string }>(
+        `SELECT id FROM point_ledgers
+         WHERE user_id = $1 AND order_id IS NULL AND description LIKE $2
+         LIMIT 1`,
+        [userId, `%${ledgerMarker}%`],
+      );
+      if (existingClaim.rows[0]) {
+        throw new ConflictException({
+          error: 'MISSION_ALREADY_CLAIMED',
+          message: 'Hadiah misi ini sudah pernah diklaim pada akun Anda.',
+        });
+      }
+
+      const nextBalance = member.points_balance + rewardPoints;
+      await tx.query('UPDATE users SET points_balance = $1 WHERE id = $2', [nextBalance, userId]);
+
+      const ledgerDesc = `Bonus penyelesaian misi belanja Fresh Swalayan ${ledgerMarker}`;
+      const ledgerRes = await tx.query<{ id: string; created_at: Date | string }>(
+        `INSERT INTO point_ledgers (
+           user_id, order_id, source, delta_points, balance_after, title, description
+         )
+         VALUES ($1, NULL, 'online_order', $2, $3, $4, $5)
+         RETURNING id, created_at`,
+        [userId, rewardPoints, nextBalance, ledgerTitle, ledgerDesc],
+      );
+      const ledger = ledgerRes.rows[0];
+      if (!ledger) {
+        throw new Error('Gagal mencatat klaim poin misi.');
+      }
+
+      return {
+        points_balance: nextBalance,
+        claimed_points: rewardPoints,
+        mission_id: missionId,
+        mutation: {
+          id: ledger.id,
+          type: 'earn',
+          amount: rewardPoints,
+          title: ledgerTitle,
+          description: 'Bonus penyelesaian misi belanja Fresh Swalayan.',
           created_at: toIso(ledger.created_at),
         },
       };

@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Coins, Copy, ReceiptText, RotateCcw, Store, X } from 'lucide-react';
-import DraggableBottomSheet, {
-  SheetDescription,
-  SheetTitle,
-} from '../../components/DraggableBottomSheet';
+import { Check, Download, RotateCcw, Share2, X } from 'lucide-react';
 import type { Branch, Product } from '../../data/seed';
 import type { ApiReceipt } from '../../lib/api';
 import { money } from '../../lib/format';
-import { quick, tap } from '../../lib/motion';
+import { quick, spring, tap } from '../../lib/motion';
 import { formatOrderDateTime, resolveCatalogProduct, resolveOrderBranch } from './schema';
 
 interface StoreEReceiptDetailSheetProps {
@@ -23,6 +19,83 @@ interface StoreEReceiptDetailSheetProps {
   onClose: () => void;
 }
 
+function downloadThermalReceiptPng(
+  receipt: ApiReceipt,
+  branchName: string,
+  branchAddress: string,
+  memberCode: string,
+  dppAmount: number,
+  ppnAmount: number,
+): void {
+  const canvas = document.createElement('canvas');
+  const width = 640;
+  const lineCount = 24 + receipt.items.length * 2;
+  const height = Math.max(760, lineCount * 28 + 120);
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = '#1c1917';
+  ctx.font = 'bold 20px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  let y = 52;
+  ctx.fillText(`FRESH SWALAYAN - ${branchName.toUpperCase()}`, width / 2, y);
+  y += 26;
+  ctx.font = '14px "JetBrains Mono", monospace';
+  ctx.fillText(branchAddress.slice(0, 48), width / 2, y);
+  y += 28;
+
+  const drawDashed = () => {
+    ctx.fillText('------------------------------------------------', width / 2, y);
+    y += 26;
+  };
+
+  drawDashed();
+  ctx.textAlign = 'left';
+  const leftX = 44;
+  const rightX = width - 44;
+  const drawRow = (left: string, right: string, bold = false) => {
+    ctx.font = `${bold ? 'bold ' : ''}15px "JetBrains Mono", monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText(left, leftX, y);
+    ctx.textAlign = 'right';
+    ctx.fillText(right, rightX, y);
+    y += 26;
+  };
+
+  drawRow('Bon', receipt.receipt_number);
+  drawRow('Kasir', 'KASIR-01 / POS UTAMA');
+  drawRow('Tanggal', formatOrderDateTime(receipt.purchased_at));
+  drawRow('Member', memberCode);
+  ctx.textAlign = 'center';
+  drawDashed();
+
+  for (const item of receipt.items) {
+    drawRow(item.name.slice(0, 32), money(item.unit_price * item.qty), true);
+    drawRow(`  ${item.qty} x ${money(item.unit_price)}`, '');
+  }
+
+  ctx.textAlign = 'center';
+  drawDashed();
+  drawRow('TOTAL BELANJA', money(receipt.total_amount), true);
+  drawRow('DPP (Dasar Pengenaan Pajak)', money(dppAmount));
+  drawRow('PPN 11%', money(ppnAmount));
+  drawRow('Fresh Poin Diperoleh', `+${receipt.points_earned} Poin`, true);
+  ctx.textAlign = 'center';
+  drawDashed();
+  ctx.font = '13px "JetBrains Mono", monospace';
+  ctx.fillText('TERIMA KASIH ATAS KUNJUNGAN ANDA', width / 2, y);
+
+  const link = document.createElement('a');
+  link.download = `Bukti-Pembayaran-${receipt.receipt_number}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
 export default function StoreEReceiptDetailSheet({
   receipt,
   branches,
@@ -34,215 +107,231 @@ export default function StoreEReceiptDetailSheet({
   onToast,
   onClose,
 }: StoreEReceiptDetailSheetProps) {
-  const [copied, setCopied] = useState(false);
-  const [reorderNotice, setReorderNotice] = useState<string | null>(null);
+  const [shared, setShared] = useState(false);
 
   useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 2000);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!shared) return;
+    const timer = window.setTimeout(() => setShared(false), 2000);
     return () => window.clearTimeout(timer);
-  }, [copied]);
+  }, [shared]);
 
   const resolvedBranch = resolveOrderBranch(branches, undefined, receipt.branch_name);
   const branchCode = resolvedBranch?.code ?? 'FG-GERAI';
   const branchAddress =
     resolvedBranch?.address ?? 'Gerai resmi Fresh Swalayan · Alamat cabang tercatat di kasir.';
   const totalQty = receipt.items.reduce((sum, item) => sum + item.qty, 0);
+  const dppAmount = Math.round(receipt.total_amount / 1.11);
+  const ppnAmount = Math.max(0, receipt.total_amount - dppAmount);
 
-  const copyReceiptNumber = async () => {
-    try {
-      await navigator.clipboard.writeText(receipt.receipt_number);
-      setCopied(true);
-      onToast(`Nomor struk ${receipt.receipt_number} disalin.`);
-    } catch {
-      onToast(`Nomor struk: ${receipt.receipt_number}`);
+  const handleShareReceipt = async () => {
+    const summaryText = `Bukti Pembayaran Fresh Swalayan (${receipt.branch_name}) · Bon ${receipt.receipt_number} · Total ${money(receipt.total_amount)}`;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `Bukti Pembayaran ${receipt.receipt_number}`,
+          text: summaryText,
+        });
+        return;
+      } catch {
+        // Fallback to clipboard copy
+      }
     }
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setShared(true);
+      onToast(`Ringkasan struk ${receipt.receipt_number} disalin.`);
+    } catch {
+      onToast(`Nomor Bon: ${receipt.receipt_number}`);
+    }
+  };
+
+  const handleDownloadReceipt = () => {
+    downloadThermalReceiptPng(
+      receipt,
+      receipt.branch_name,
+      branchAddress,
+      memberCode,
+      dppAmount,
+      ppnAmount,
+    );
+    onToast(`Struk ${receipt.receipt_number} berhasil diunduh.`);
   };
 
   const handleReorder = () => {
     const itemsToAdd: Array<{ id: string; qty: number }> = [];
-    const unavailableNames: string[] = [];
-
     for (const item of receipt.items) {
       const product = resolveCatalogProduct(item.product_id, products, item.name);
-      if (!product || availability[product.id] === false) {
-        unavailableNames.push(item.name);
-        continue;
-      }
+      if (!product || availability[product.id] === false) continue;
       itemsToAdd.push({ id: product.id, qty: item.qty });
     }
-
     if (itemsToAdd.length === 0) {
-      const message = `Barang pada struk ini belum tersedia untuk pesan online di ${activeBranch.name}.`;
-      setReorderNotice(message);
-      onToast(message);
+      onToast(`Barang pada struk ini belum tersedia untuk pesan online di ${activeBranch.name}.`);
       return;
     }
-
     onReorderItems(itemsToAdd);
-    if (unavailableNames.length > 0) {
-      const message = `${itemsToAdd.length} jenis barang ditambahkan ke keranjang. Belum tersedia di ${activeBranch.name}: ${unavailableNames.join(', ')}.`;
-      setReorderNotice(message);
-      onToast(message);
-    } else {
-      setReorderNotice(null);
-      onToast(`${itemsToAdd.length} jenis barang dari struk dimasukkan ke keranjang.`);
-    }
+    onToast(`${itemsToAdd.length} jenis barang dari struk dimasukkan ke keranjang.`);
   };
 
   return (
-    <DraggableBottomSheet
-      onClose={onClose}
-      ariaLabelledBy="store-receipt-detail-title"
-      panelClassName="feature-sheet-panel"
+    <motion.div
+      className="fthermal-screen"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="store-receipt-detail-title"
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 14 }}
+      transition={spring}
     >
-      <div className="sheet-head">
-        <div>
-          <span className="feature-eyebrow">Struk Digital Toko</span>
-          <SheetTitle asChild>
-            <h2 className="tabular-num" id="store-receipt-detail-title">
-              {receipt.receipt_number}
-            </h2>
-          </SheetTitle>
-          <SheetDescription asChild>
-            <p className="tabular">{formatOrderDateTime(receipt.purchased_at)}</p>
-          </SheetDescription>
+      <header className="fthermal-appbar">
+        <div className="app-container fthermal-appbar-inner">
+          <button
+            type="button"
+            className="fthermal-close-btn"
+            onClick={onClose}
+            aria-label="Tutup Bukti Pembayaran"
+          >
+            <X size={20} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <h1 id="store-receipt-detail-title" className="fthermal-appbar-title">
+            Bukti Pembayaran
+          </h1>
+          <button type="button" className="fthermal-reorder-link" onClick={handleReorder}>
+            <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
+            <span>Beli Lagi</span>
+          </button>
         </div>
-        <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
-          <X size={18} aria-hidden="true" />
-        </button>
+      </header>
+
+      <div className="fthermal-retention-ribbon" role="note">
+        <span>Bukti pembayaran kasir tersimpan otomatis selama 90 hari terakhir</span>
       </div>
 
-      <div className="sheet-body feature-sheet-body">
-        <article className="feature-receipt-paper" aria-label="Struk kasir digital">
-          <header className="feature-receipt-header">
-            <span className="feature-receipt-store-badge">
-              <Store size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>Struk Kasir Resmi</span>
-            </span>
-            <h3>
-              <span className="tabular-num">{branchCode}</span> · Fresh Swalayan -{' '}
-              {receipt.branch_name}
-            </h3>
-            <p>{branchAddress}</p>
-          </header>
+      <div className="fthermal-body">
+        <div className="app-container fthermal-paper-wrap">
+          <article className="fthermal-paper mono" aria-label="Struk kasir thermal">
+            <header className="fthermal-store-head">
+              <strong>FRESH SWALAYAN · {receipt.branch_name.toUpperCase()}</strong>
+              <span>Kode Gerai: {branchCode}</span>
+              <p>{branchAddress}</p>
+            </header>
 
-          <div className="feature-receipt-divider" aria-hidden="true" />
+            <div className="fthermal-dashed" aria-hidden="true" />
 
-          <dl className="feature-receipt-meta">
-            <div>
-              <dt>Nomor Struk Kasir</dt>
-              <dd className="tabular-num">{receipt.receipt_number}</dd>
-            </div>
-            <div>
-              <dt>Tanggal &amp; Jam</dt>
-              <dd className="tabular">{formatOrderDateTime(receipt.purchased_at)}</dd>
-            </div>
-            <div>
-              <dt>ID Member Dipindai</dt>
-              <dd className="mono">{memberCode}</dd>
-            </div>
-          </dl>
+            <dl className="fthermal-meta">
+              <div>
+                <dt>Bon</dt>
+                <dd className="tabular-num">{receipt.receipt_number}</dd>
+              </div>
+              <div>
+                <dt>Kasir</dt>
+                <dd>KASIR-01 / POS UTAMA</dd>
+              </div>
+              <div>
+                <dt>Tanggal</dt>
+                <dd className="tabular-num">{formatOrderDateTime(receipt.purchased_at)}</dd>
+              </div>
+              <div>
+                <dt>Member</dt>
+                <dd>{memberCode}</dd>
+              </div>
+            </dl>
 
-          <div className="feature-receipt-divider" aria-hidden="true" />
+            <div className="fthermal-dashed" aria-hidden="true" />
 
-          <div className="feature-receipt-items-head">
-            <strong>Daftar Belanja Kasir</strong>
-            <span className="tabular">{totalQty} item</span>
-          </div>
+            <ul className="fthermal-items">
+              {receipt.items.map((item) => (
+                <li key={`${item.product_id}-${item.name}`}>
+                  <div className="fthermal-item-title">{item.name}</div>
+                  <div className="fthermal-item-calc tabular-num">
+                    <span>
+                      {item.qty} x {money(item.unit_price)}
+                    </span>
+                    <strong>{money(item.unit_price * item.qty)}</strong>
+                  </div>
+                </li>
+              ))}
+            </ul>
 
-          <ul className="feature-receipt-items">
-            {receipt.items.map((item) => (
-              <li key={`${item.product_id}-${item.name}`}>
-                <div className="feature-receipt-item-main">
-                  <strong>{item.name}</strong>
-                  <small className="tabular">
-                    {item.qty} × {money(item.unit_price)}
-                  </small>
-                </div>
-                <strong className="tabular">{money(item.unit_price * item.qty)}</strong>
-              </li>
-            ))}
-          </ul>
+            <div className="fthermal-dashed" aria-hidden="true" />
 
-          <div className="feature-receipt-divider" aria-hidden="true" />
+            <dl className="fthermal-totals tabular-num">
+              <div>
+                <dt>Total Item ({totalQty} pcs)</dt>
+                <dd>{money(receipt.total_amount)}</dd>
+              </div>
+              <div className="is-grand">
+                <dt>TOTAL TUNAI / QRIS POS</dt>
+                <dd>{money(receipt.total_amount)}</dd>
+              </div>
+              <div>
+                <dt>DPP</dt>
+                <dd>{money(dppAmount)}</dd>
+              </div>
+              <div>
+                <dt>PPN 11%</dt>
+                <dd>{money(ppnAmount)}</dd>
+              </div>
+            </dl>
 
-          <dl className="feature-order-summary">
-            <div>
-              <dt>Total Barang</dt>
-              <dd className="tabular">{totalQty} item</dd>
-            </div>
-            <div>
-              <dt>Pembayaran</dt>
-              <dd>Kasir Toko Fisik</dd>
-            </div>
-            <div className="is-total">
-              <dt>Total Belanja</dt>
-              <dd className="tabular">{money(receipt.total_amount)}</dd>
-            </div>
-            <div className="is-points">
-              <dt>
-                <Coins size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>Perolehan Fresh Poin</span>
-              </dt>
-              <dd className="tabular">
-                +{receipt.points_earned.toLocaleString('id-ID')} Fresh Poin
-              </dd>
-            </div>
-          </dl>
+            <div className="fthermal-dashed" aria-hidden="true" />
 
-          <div className="feature-receipt-points-badge" role="note">
-            <Coins size={15} strokeWidth={1.75} aria-hidden="true" />
-            <span className="tabular">
-              Anda mendapatkan +{receipt.points_earned.toLocaleString('id-ID')} Fresh Poin dari
-              transaksi ini.
-            </span>
-          </div>
+            <dl className="fthermal-points tabular-num">
+              <div>
+                <dt>Perolehan Transaksi Ini</dt>
+                <dd>+{receipt.points_earned.toLocaleString('id-ID')} Fresh Poin</dd>
+              </div>
+            </dl>
 
-          <p className="feature-receipt-foot-note">
-            <ReceiptText size={13} strokeWidth={1.75} aria-hidden="true" />
-            <span>Simpan struk digital ini sebagai bukti transaksi resmi Anda di gerai.</span>
-          </p>
-        </article>
+            <footer className="fthermal-paper-foot">
+              <p>TERIMA KASIH ATAS KUNJUNGAN ANDA</p>
+              <small>Layanan Konsumen WA: 0852-8368-5588</small>
+            </footer>
+          </article>
+        </div>
+      </div>
 
-        {reorderNotice ? (
-          <div className="feature-inline-error" role="status">
-            {reorderNotice}
-          </div>
-        ) : null}
-
-        <div className="feature-order-actions">
+      <footer className="fthermal-footer">
+        <div className="app-container fthermal-footer-inner">
           <motion.button
-            className="feature-btn-secondary"
             type="button"
-            onClick={copyReceiptNumber}
+            className="feature-btn-secondary fthermal-btn"
+            onClick={() => void handleShareReceipt()}
             whileTap={tap}
             transition={quick}
           >
-            {copied ? (
+            {shared ? (
               <>
-                <Check size={15} strokeWidth={1.75} aria-hidden="true" />
+                <Check size={16} strokeWidth={1.75} aria-hidden="true" />
                 <span>Tersalin</span>
               </>
             ) : (
               <>
-                <Copy size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Salin No. Struk</span>
+                <Share2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>Share</span>
               </>
             )}
           </motion.button>
           <motion.button
-            className="btn-primary feature-order-reorder"
             type="button"
-            onClick={handleReorder}
+            className="btn-primary fthermal-btn"
+            onClick={handleDownloadReceipt}
             whileTap={tap}
             transition={quick}
           >
-            <RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />
-            <span>Pesan Lagi Online</span>
+            <Download size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>Download</span>
           </motion.button>
         </div>
-      </div>
-    </DraggableBottomSheet>
+      </footer>
+    </motion.div>
   );
 }

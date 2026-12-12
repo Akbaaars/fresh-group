@@ -44,6 +44,7 @@ export interface PricingInput {
   voucher: PricingVoucher | null;
   usePoints: boolean;
   availablePoints: number;
+  isWeekend?: boolean;
 }
 
 export interface OrderTotals {
@@ -56,7 +57,19 @@ export interface OrderTotals {
   discountAmount: number;
   pointsRedeemed: number;
   grandTotal: number;
+  basePointsEarned: number;
+  weekendBonusPoints: number;
   pointsEarned: number;
+}
+
+export const WEEKEND_BONUS_MIN_SPEND = 50000;
+
+export function isWeekendWib(now: Date = new Date()): boolean {
+  const weekday = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jakarta',
+    weekday: 'short',
+  }).format(now);
+  return weekday === 'Fri' || weekday === 'Sat' || weekday === 'Sun';
 }
 
 export function calculateOrderTotals(input: PricingInput): OrderTotals {
@@ -117,7 +130,10 @@ export function calculateOrderTotals(input: PricingInput): OrderTotals {
   const afterVoucher = Math.max(0, subtotal - voucherAmount + shippingFee);
   const pointsRedeemed = usePoints ? Math.min(Math.max(0, availablePoints), afterVoucher) : 0;
   const grandTotal = Math.max(0, afterVoucher - pointsRedeemed);
-  const pointsEarned = Math.floor(grandTotal / 1000);
+  const basePointsEarned = Math.floor(grandTotal / 1000);
+  const weekendBonusPoints =
+    Boolean(input.isWeekend) && grandTotal >= WEEKEND_BONUS_MIN_SPEND ? basePointsEarned : 0;
+  const pointsEarned = basePointsEarned + weekendBonusPoints;
 
   return {
     regularSubtotal,
@@ -129,6 +145,8 @@ export function calculateOrderTotals(input: PricingInput): OrderTotals {
     discountAmount: voucherAmount + shippingDiscount,
     pointsRedeemed,
     grandTotal,
+    basePointsEarned,
+    weekendBonusPoints,
     pointsEarned,
   };
 }

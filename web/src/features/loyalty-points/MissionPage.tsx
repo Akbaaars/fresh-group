@@ -1,16 +1,33 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Check, Gift, ShoppingBag, Sparkles } from 'lucide-react';
+import { ArrowLeft, Award, Check, Clock3, Crown, Gift, ShoppingBag, Sparkles } from 'lucide-react';
 import { quick, spring, tap } from '../../lib/motion';
 import { useMemberStore } from '../../state/MemberStore';
 
-export type MissionTab = 'active' | 'claim' | 'history';
+export type MissionTab = 'active' | 'claim' | 'history' | 'daily' | 'tiered' | 'exclusive';
+type FlagshipMissionTab = 'daily' | 'tiered' | 'exclusive';
 
 interface MissionPageProps {
   initialTab?: MissionTab;
   onStartShopping: () => void;
   onToast?: (message: string) => void;
   onClose: () => void;
+}
+
+function secondsUntilMidnightWib(): number {
+  const now = new Date();
+  const wibNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  const hours = wibNow.getUTCHours();
+  const mins = wibNow.getUTCMinutes();
+  const secs = wibNow.getUTCSeconds();
+  return Math.max(0, 24 * 3600 - (hours * 3600 + mins * 60 + secs));
+}
+
+function formatHms(totalSec: number): string {
+  const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+  const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
 }
 
 export default function MissionPage({
@@ -22,12 +39,24 @@ export default function MissionPage({
   const store = useMemberStore();
   const canClaim =
     store.missions.completedStamps >= store.missions.totalStamps && !store.missions.rewardClaimed;
-  const [tab, setTab] = useState<MissionTab>(() => {
-    if (initialTab === 'claim' && !canClaim) {
-      return store.missions.rewardClaimed ? 'history' : 'active';
+
+  const [tab, setTab] = useState<FlagshipMissionTab>(() => {
+    if (initialTab === 'daily') return 'daily';
+    if (initialTab === 'exclusive') return 'exclusive';
+    if (initialTab === 'tiered' || initialTab === 'claim' || initialTab === 'active') {
+      return canClaim ? 'tiered' : 'daily';
     }
-    return initialTab;
+    return 'tiered';
   });
+
+  const [countdownSec, setCountdownSec] = useState<number>(() => secondsUntilMidnightWib());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCountdownSec(secondsUntilMidnightWib());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -43,35 +72,9 @@ export default function MissionPage({
     onToast?.(
       `Hadiah misi berhasil diklaim. +${store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin masuk ke akun Anda.`,
     );
-    setTab('history');
   };
 
   const remainingStamps = Math.max(0, store.missions.totalStamps - store.missions.completedStamps);
-
-  const renderEmptyState = (title: string, description: string) => (
-    <div className="fbrand-empty" role="status">
-      <img
-        className="fbrand-empty-img"
-        src="/assets/empty/staff-fresh-empty.webp"
-        alt="Petugas Fresh Swalayan"
-        width={148}
-        height={148}
-        loading="eager"
-      />
-      <h3>{title}</h3>
-      <p>{description}</p>
-      <motion.button
-        type="button"
-        className="btn-primary"
-        onClick={onStartShopping}
-        whileTap={tap}
-        transition={quick}
-      >
-        <ShoppingBag size={15} strokeWidth={1.75} aria-hidden="true" />
-        <span>Mulai Belanja</span>
-      </motion.button>
-    </div>
-  );
 
   return (
     <motion.div
@@ -95,7 +98,8 @@ export default function MissionPage({
             <div className="fmis-banner-copy">
               <h1 id="mission-page-title">Misi Belanja</h1>
               <p>
-                Kumpulkan stempel transaksi bulanan dan klaim bonus Fresh Poin langsung ke akun Anda
+                Selesaikan tantangan belanja harian, bertingkat, dan eksklusif untuk klaim bonus
+                Fresh Poin
               </p>
             </div>
           </div>
@@ -105,12 +109,12 @@ export default function MissionPage({
           <div className="fmis-tabs" role="tablist" aria-label="Kategori misi belanja">
             {(
               [
-                { id: 'active', label: 'Berlangsung' },
+                { id: 'daily', label: 'Harian' },
                 {
-                  id: 'claim',
-                  label: canClaim ? 'Klaim Hadiah (1)' : 'Klaim Hadiah',
+                  id: 'tiered',
+                  label: canClaim ? 'Bertingkat (1)' : 'Bertingkat',
                 },
-                { id: 'history', label: 'Riwayat' },
+                { id: 'exclusive', label: 'Eksklusif' },
               ] as const
             ).map((item) => {
               const isActive = tab === item.id;
@@ -136,117 +140,104 @@ export default function MissionPage({
             })}
           </div>
 
-          {tab === 'active' ? (
-            store.missions.completedStamps >= store.missions.totalStamps ? (
-              renderEmptyState(
-                'Target stempel periode ini telah terpenuhi',
-                store.missions.rewardClaimed
-                  ? 'Semua misi periode ini sudah selesai. Belanja terus untuk menantikan misi berikutnya.'
-                  : 'Buka tab Klaim Hadiah untuk mengambil bonus Fresh Poin Anda.',
-              )
-            ) : (
-              <div className="fvch-list">
-                <article className="fmis-card">
-                  <div className="fmis-card-head">
-                    <div>
-                      <h3>Belanja Rutin {store.missions.totalStamps}x Bulan Ini</h3>
-                      <p>
-                        Selesaikan {remainingStamps} transaksi lagi di aplikasi atau kasir toko
-                        untuk membuka bonus{' '}
-                        <strong className="tabular-num">
-                          +{store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin
-                        </strong>
-                        .
-                      </p>
-                    </div>
-                    <span className="fmem-status-chip fmem-status-chip--active tabular-num">
-                      {store.missions.completedStamps}/{store.missions.totalStamps}
-                    </span>
-                  </div>
-
-                  <div className="fmis-stamps">
-                    {Array.from({ length: store.missions.totalStamps }, (_, idx) => idx + 1).map(
-                      (step) => {
-                        const isDone = step <= store.missions.completedStamps;
-                        return (
-                          <div key={step} className={`fmis-stamp-cell${isDone ? ' is-done' : ''}`}>
-                            <span
-                              className={`fmis-stamp-badge${isDone ? ' is-done' : ' is-todo'}`}
-                              aria-hidden="true"
-                            >
-                              {isDone ? (
-                                <Check size={14} strokeWidth={2.25} />
-                              ) : (
-                                <span className="tabular-num">{step}</span>
-                              )}
-                            </span>
-                            <span className="tabular-num">Stempel {step}</span>
-                          </div>
-                        );
-                      },
-                    )}
-                  </div>
-
-                  <motion.button
-                    type="button"
-                    className="btn-secondary btn-block"
-                    onClick={onStartShopping}
-                    whileTap={tap}
-                    transition={quick}
-                  >
-                    <ShoppingBag size={15} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Lanjutkan Belanja</span>
-                  </motion.button>
-                </article>
-
-                <section className="fmis-guide" aria-label="Cara kerja misi">
-                  <h4>Cara kerja misi</h4>
-                  <ol className="fmis-guide-list">
-                    <li>
-                      Belanja lewat aplikasi atau pindai QR Member di kasir gerai Fresh Swalayan
-                    </li>
-                    <li>
-                      Setiap transaksi selesai otomatis menambah satu stempel periode berjalan
-                    </li>
-                    <li>
-                      Klaim bonus Fresh Poin begitu keempat stempel terpenuhi sebelum akhir bulan
-                    </li>
-                  </ol>
-                </section>
+          {tab === 'daily' ? (
+            <div className="fvch-list">
+              <div className="fmis-daily-countdown" role="status">
+                <Clock3 size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Reset misi harian dalam</span>
+                <strong className="tabular-num">{formatHms(countdownSec)}</strong>
               </div>
-            )
-          ) : tab === 'claim' ? (
-            canClaim ? (
-              <div className="fvch-list">
-                <article className="fmis-card">
-                  <div className="fmis-card-head">
-                    <div>
-                      <h3>Belanja Rutin {store.missions.totalStamps}x Bulan Ini</h3>
-                      <p>
-                        Selamat, seluruh stempel telah penuh. Klaim bonus{' '}
-                        <strong className="tabular-num">
-                          +{store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin
-                        </strong>
-                      </p>
-                    </div>
-                    <span className="fmem-status-chip fmem-status-chip--active tabular-num">
-                      {store.missions.completedStamps}/{store.missions.totalStamps}
-                    </span>
-                  </div>
 
-                  <div className="fmis-stamps">
-                    {Array.from({ length: store.missions.totalStamps }, (_, idx) => idx + 1).map(
-                      (step) => (
-                        <div key={step} className="fmis-stamp-cell is-done">
-                          <span className="fmis-stamp-badge is-done" aria-hidden="true">
-                            <Check size={14} strokeWidth={2.25} />
+              <article className="fmis-card">
+                <div className="fmis-card-head">
+                  <div>
+                    <h3>Belanja Kebutuhan Segar Hari Ini</h3>
+                    <p>
+                      Lakukan minimal 1 transaksi produk Buah Segar atau Sayuran hari ini untuk
+                      mendapatkan ekstra poin harian.
+                    </p>
+                  </div>
+                  <span className="fmem-status-chip fmem-status-chip--active tabular-num">
+                    {store.missions.completedStamps > 0 ? '1/1' : '0/1'}
+                  </span>
+                </div>
+
+                <motion.button
+                  type="button"
+                  className="btn-primary btn-block"
+                  onClick={onStartShopping}
+                  whileTap={tap}
+                  transition={quick}
+                >
+                  <ShoppingBag size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Belanja Produk Segar</span>
+                </motion.button>
+              </article>
+
+              <article className="fmis-card">
+                <div className="fmis-card-head">
+                  <div>
+                    <h3>Gunakan Metode Ambil di Toko</h3>
+                    <p>
+                      Bebas antre dan hemat ongkos kirim dengan mencoba layanan Ambil di Toko di
+                      gerai terdekat Anda.
+                    </p>
+                  </div>
+                  <span className="fmem-status-chip tabular-num">+150 Poin</span>
+                </div>
+                <button type="button" className="btn-secondary btn-block" onClick={onStartShopping}>
+                  Pilih Produk Sekarang
+                </button>
+              </article>
+            </div>
+          ) : tab === 'tiered' ? (
+            <div className="fvch-list">
+              <article className="fmis-card">
+                <div className="fmis-card-head">
+                  <div>
+                    <h3>Belanja Rutin {store.missions.totalStamps}x Bulan Ini</h3>
+                    <p>
+                      {store.missions.rewardClaimed
+                        ? `Hadiah +${store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin periode ini sudah masuk ke saldo Anda.`
+                        : canClaim
+                          ? `Selamat, seluruh stempel telah penuh. Klaim bonus +${store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin sekarang.`
+                          : `Selesaikan ${remainingStamps} transaksi lagi di aplikasi atau kasir toko untuk membuka bonus +${store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin.`}
+                    </p>
+                  </div>
+                  <span className="fmem-status-chip fmem-status-chip--active tabular-num">
+                    {store.missions.completedStamps}/{store.missions.totalStamps}
+                  </span>
+                </div>
+
+                <div className="fmis-stamps">
+                  {Array.from({ length: store.missions.totalStamps }, (_, idx) => idx + 1).map(
+                    (step) => {
+                      const isDone = step <= store.missions.completedStamps;
+                      return (
+                        <div key={step} className={`fmis-stamp-cell${isDone ? ' is-done' : ''}`}>
+                          <span
+                            className={`fmis-stamp-badge${isDone ? ' is-done' : ' is-todo'}`}
+                            aria-hidden="true"
+                          >
+                            {isDone ? (
+                              <Check size={14} strokeWidth={2.25} />
+                            ) : (
+                              <span className="tabular-num">{step}</span>
+                            )}
                           </span>
-                          <span className="tabular-num">Stempel {step}</span>
+                          <span className="tabular-num">Tahap {step}</span>
                         </div>
-                      ),
-                    )}
-                  </div>
+                      );
+                    },
+                  )}
+                </div>
 
+                {store.missions.rewardClaimed ? (
+                  <div className="feature-inline-success" role="status">
+                    <Sparkles size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Misi bertingkat bulan ini telah selesai dan diklaim</span>
+                  </div>
+                ) : canClaim ? (
                   <motion.button
                     type="button"
                     className="btn-primary btn-block"
@@ -257,43 +248,62 @@ export default function MissionPage({
                     <Gift size={15} strokeWidth={1.75} aria-hidden="true" />
                     <span>Klaim Hadiah +{store.missions.rewardPointsBonus} Poin</span>
                   </motion.button>
-                </article>
-              </div>
-            ) : (
-              renderEmptyState(
-                store.missions.rewardClaimed
-                  ? 'Semua hadiah misi sudah diklaim'
-                  : 'Belum ada hadiah siap diklaim',
-                store.missions.rewardClaimed
-                  ? 'Hadiah misi periode ini telah ditambahkan ke saldo Fresh Poin Anda.'
-                  : `Selesaikan ${remainingStamps} transaksi lagi untuk membuka hadiah misi periode ini.`,
-              )
-            )
-          ) : store.missions.rewardClaimed ? (
+                ) : (
+                  <motion.button
+                    type="button"
+                    className="btn-secondary btn-block"
+                    onClick={onStartShopping}
+                    whileTap={tap}
+                    transition={quick}
+                  >
+                    <ShoppingBag size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Lanjutkan Belanja</span>
+                  </motion.button>
+                )}
+              </article>
+
+              <section className="fmis-guide" aria-label="Cara kerja misi bertingkat">
+                <h4>Cara kerja misi bertingkat</h4>
+                <ol className="fmis-guide-list">
+                  <li>
+                    Belanja lewat aplikasi atau pindai QR Member di kasir gerai Fresh Swalayan
+                  </li>
+                  <li>
+                    Setiap transaksi selesai otomatis menambah satu tahap stempel periode berjalan
+                  </li>
+                  <li>
+                    Klaim bonus Fresh Poin begitu keempat stempel terpenuhi sebelum akhir bulan
+                  </li>
+                </ol>
+              </section>
+            </div>
+          ) : (
             <div className="fvch-list">
               <article className="fmis-card">
                 <div className="fmis-card-head">
                   <div>
-                    <h3>Belanja Rutin {store.missions.totalStamps}x Bulan Ini</h3>
+                    <h3>Double Poin Akhir Pekan Priority</h3>
                     <p>
-                      Hadiah{' '}
-                      <strong className="tabular-num">
-                        +{store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin
-                      </strong>{' '}
-                      sudah masuk ke saldo Anda.
+                      Belanja minimal Rp 50.000 pada hari Jumat, Sabtu, atau Minggu untuk memperoleh
+                      bonus 2x Fresh Poin otomatis saat checkout.
                     </p>
                   </div>
                   <span className="fmem-status-chip fmem-status-chip--active">
-                    <Sparkles size={12} strokeWidth={1.75} aria-hidden="true" /> Selesai
+                    <Crown size={12} strokeWidth={1.75} aria-hidden="true" /> 2x Poin
                   </span>
                 </div>
+                <motion.button
+                  type="button"
+                  className="btn-primary btn-block"
+                  onClick={onStartShopping}
+                  whileTap={tap}
+                  transition={quick}
+                >
+                  <Award size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Mulai Belanja Akhir Pekan</span>
+                </motion.button>
               </article>
             </div>
-          ) : (
-            renderEmptyState(
-              'Belum ada riwayat misi selesai',
-              'Misi belanja yang telah selesai dan diklaim hadiahnya akan tercatat rapi di sini.',
-            )
           )}
         </div>
       </div>

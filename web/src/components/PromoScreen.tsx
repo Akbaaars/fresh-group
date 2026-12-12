@@ -1,14 +1,25 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Check, Copy, Gift, Percent, Tag, Ticket } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Gift,
+  Info,
+  Percent,
+  Tag,
+  Ticket,
+  X,
+} from 'lucide-react';
 import type { Branch, Product, Voucher } from '../data/seed';
-import { fetchVouchers, type ApiVoucher } from '../lib/api';
-import { dateLabel, discountPercent, money } from '../lib/format';
+import { discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
-import { BentoSkeleton } from './bento/BentoPrimitives';
+import { useMemberStore } from '../state/MemberStore';
 import StaggeredProductGrid from './StaggeredProductGrid';
 
 export type PromoTab = 'special' | 'tebus' | 'voucher';
+type PromoSort = 'biggest_discount' | 'cheapest';
 
 const TABS = [
   { id: 'special', label: 'Harga Spesial', Icon: Percent },
@@ -47,18 +58,6 @@ function formatEndOfCurrentMonth(): string {
   });
 }
 
-function toVoucher(voucher: ApiVoucher): Voucher {
-  return {
-    code: voucher.code,
-    title: voucher.title,
-    description: voucher.description,
-    minSpend: voucher.min_purchase,
-    validUntil: dateLabel(voucher.valid_until),
-    kind: voucher.discount_type === 'free_shipping' ? 'shipping' : 'fixed',
-    value: voucher.discount_value,
-  };
-}
-
 export default function PromoScreen({
   branch,
   products = [],
@@ -68,7 +67,6 @@ export default function PromoScreen({
   onRetry,
   cart,
   availability,
-  token = null,
   initialTab = 'special',
   onAdd,
   onDec,
@@ -79,37 +77,31 @@ export default function PromoScreen({
   onOpenWallet,
   onToast,
 }: PromoScreenProps) {
-  const promoProducts = products.filter((product) => product.price < product.base);
-  const maxDiscount =
-    promoProducts.length > 0 ? Math.max(...promoProducts.map(discountPercent)) : 0;
-
+  const memberStore = useMemberStore();
   const [tab, setTab] = useState<PromoTab>(initialTab);
+  const [sortBy, setSortBy] = useState<PromoSort>('biggest_discount');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const [vouchers, setVouchers] = useState<Voucher[]>([]);
-  const [voucherLoading, setVoucherLoading] = useState(Boolean(token));
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [expandedThreshold, setExpandedThreshold] = useState<number | null>(50000);
 
-  useEffect(() => {
-    if (!token) return;
-    let active = true;
-    const load = async () => {
-      setVoucherLoading(true);
-      try {
-        const result = await fetchVouchers(token);
-        if (active) setVouchers(result.vouchers.map(toVoucher));
-      } catch {
-        if (active) setVouchers([]);
-      } finally {
-        if (active) setVoucherLoading(false);
-      }
-    };
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [token]);
+  const rawPromoProducts = useMemo(
+    () => products.filter((product) => product.price < product.base),
+    [products],
+  );
+
+  const promoProducts = useMemo(() => {
+    const copy = [...rawPromoProducts];
+    if (sortBy === 'cheapest') {
+      return copy.sort((a, b) => a.price - b.price);
+    }
+    return copy.sort((a, b) => discountPercent(b) - discountPercent(a));
+  }, [rawPromoProducts, sortBy]);
+
+  const maxDiscount =
+    rawPromoProducts.length > 0 ? Math.max(...rawPromoProducts.map(discountPercent)) : 0;
 
   const monthEndLabel = formatEndOfCurrentMonth();
-  const branchPromoVouchers: Voucher[] = [
+  const fallbackSeededVouchers: Voucher[] = [
     {
       code: 'FRESHHEMAT10',
       title: 'Potongan Belanja Rp 10.000',
@@ -120,7 +112,7 @@ export default function PromoScreen({
       value: 10000,
     },
     {
-      code: 'ONGKIRFRESH',
+      code: 'ONGKIRGRATIS',
       title: 'Gratis Ongkir Kurir Toko',
       description: `Bebas ongkos kirim mulai belanja ${money(branch.freeShip)}`,
       minSpend: branch.freeShip,
@@ -128,8 +120,20 @@ export default function PromoScreen({
       kind: 'shipping',
       value: branch.deliveryFee,
     },
+    {
+      code: 'KASIRFRESH5',
+      title: 'Voucher Kasir Toko Rp 5.000',
+      description: `Tunjukkan kartu member di kasir ${branch.name} min. belanja Rp 50.000`,
+      minSpend: 50000,
+      validUntil: monthEndLabel,
+      kind: 'fixed',
+      value: 5000,
+    },
   ];
-  const displayVouchers = vouchers.length > 0 ? vouchers : branchPromoVouchers;
+
+  const displayVouchers =
+    memberStore.vouchers.length > 0 ? memberStore.vouchers : fallbackSeededVouchers;
+
   const useTwoColSpecial =
     promoProducts.length === 2 ||
     promoProducts.length === 4 ||
@@ -143,6 +147,25 @@ export default function PromoScreen({
   const remaining = Math.max(0, tebusMinimum - subtotal);
   const unlocked = subtotal >= tebusMinimum;
   const progress = Math.min(100, Math.round((subtotal / tebusMinimum) * 100));
+
+  const tebusThresholds = useMemo(() => {
+    const midIndex = Math.max(1, Math.ceil(tebusProducts.length / 2));
+    const tier50k = tebusProducts.slice(0, midIndex);
+    const tier75k =
+      tebusProducts.slice(midIndex).length > 0 ? tebusProducts.slice(midIndex) : tebusProducts;
+    return [
+      {
+        minSpend: 50000,
+        label: 'Min. Belanja Rp 50.000',
+        items: tier50k,
+      },
+      {
+        minSpend: 75000,
+        label: 'Min. Belanja Rp 75.000',
+        items: tier75k,
+      },
+    ];
+  }, [tebusProducts]);
 
   const copyText = async (code: string) => {
     try {
@@ -219,19 +242,48 @@ export default function PromoScreen({
           aria-labelledby="promo-tab-special"
           hidden={tab !== 'special'}
         >
-          <div className="promo-compact-banner" role="region" aria-label="Sorotan Harga Spesial">
+          <button
+            type="button"
+            className="promo-compact-banner promo-compact-banner--clickable"
+            onClick={() => setTermsOpen(true)}
+            aria-label="Buka detail dan syarat ketentuan Harga Spesial"
+          >
             <div className="promo-compact-copy">
               <span className="promo-compact-ico" aria-hidden="true">
                 <Tag size={15} strokeWidth={1.75} />
               </span>
               <div className="promo-compact-text">
                 <strong>Harga Spesial {branch.name}</strong>
-                <p className="tabular-num">{promoProducts.length} produk sedang diskon</p>
+                <p className="tabular-num">
+                  {promoProducts.length} produk sedang diskon · Ketuk untuk S&K
+                </p>
               </div>
             </div>
-            {maxDiscount > 0 ? (
-              <span className="promo-pill tabular-num">Hemat s.d. {maxDiscount}%</span>
-            ) : null}
+            <div className="promo-compact-right">
+              {maxDiscount > 0 ? (
+                <span className="promo-pill tabular-num">Hemat s.d. {maxDiscount}%</span>
+              ) : null}
+              <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+            </div>
+          </button>
+
+          <div className="search-sort-pills" role="group" aria-label="Urutkan produk Harga Spesial">
+            <button
+              type="button"
+              className={`search-sort-pill${sortBy === 'biggest_discount' ? ' is-active' : ''}`}
+              aria-pressed={sortBy === 'biggest_discount'}
+              onClick={() => setSortBy('biggest_discount')}
+            >
+              Diskon Terbesar
+            </button>
+            <button
+              type="button"
+              className={`search-sort-pill${sortBy === 'cheapest' ? ' is-active' : ''}`}
+              aria-pressed={sortBy === 'cheapest'}
+              onClick={() => setSortBy('cheapest')}
+            >
+              Termurah
+            </button>
           </div>
 
           {error ? (
@@ -246,7 +298,7 @@ export default function PromoScreen({
             </div>
           ) : loading || promoProducts.length > 0 ? (
             <StaggeredProductGrid
-              gridKey={`${branch.id}:promo:special`}
+              gridKey={`${branch.id}:promo:special:${sortBy}`}
               className={`p-grid promo-grid${useTwoColSpecial ? ' p-grid--two' : ''}`}
               products={promoProducts}
               cart={cart}
@@ -339,25 +391,89 @@ export default function PromoScreen({
               ) : null}
             </div>
           ) : loading || tebusProducts.length > 0 ? (
-            <StaggeredProductGrid
-              gridKey={`${branch.id}:promo:tebus`}
-              className="p-grid promo-grid"
-              products={tebusProducts}
-              cart={cart}
-              availability={availability}
-              savedIds={savedIds}
-              onAdd={onAdd}
-              onDec={onDec}
-              onSelectProduct={onSelectProduct}
-              onToggleSave={onToggleSave}
-              actionLabel="+ Tebus"
-              locked={!unlocked}
-              onLockedClick={() =>
-                onToast(`Tambah belanja ${money(remaining)} lagi untuk membuka Tebus Murah.`)
-              }
-              skeletonCount={6}
-              loading={loading}
-            />
+            <div className="tebus-accordion-stack">
+              {tebusThresholds.map((tier) => {
+                const isExpanded = expandedThreshold === tier.minSpend;
+                const tierUnlocked = subtotal >= tier.minSpend;
+                const tierRemaining = Math.max(0, tier.minSpend - subtotal);
+                const previews = tier.items.slice(0, 3);
+                const extraCount = Math.max(0, tier.items.length - 3);
+                return (
+                  <article
+                    key={tier.minSpend}
+                    className={`tebus-tier-card${isExpanded ? ' is-open' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="tebus-tier-trigger"
+                      aria-expanded={isExpanded}
+                      onClick={() =>
+                        setExpandedThreshold((current) =>
+                          current === tier.minSpend ? null : tier.minSpend,
+                        )
+                      }
+                    >
+                      <div className="tebus-tier-head-left">
+                        <strong className="tabular-num">{tier.label}</strong>
+                        <span
+                          className={`tebus-tier-status tabular-num${tierUnlocked ? ' is-open' : ''}`}
+                        >
+                          {tierUnlocked ? 'Syarat terpenuhi' : `Kurang ${money(tierRemaining)}`}
+                        </span>
+                      </div>
+
+                      <div className="tebus-tier-thumbs" aria-hidden="true">
+                        {previews.map((item) => (
+                          <img
+                            key={item.id}
+                            src={item.img}
+                            alt=""
+                            width={34}
+                            height={34}
+                            className="tebus-tier-thumb"
+                            decoding="async"
+                          />
+                        ))}
+                        {extraCount > 0 ? (
+                          <span className="tebus-tier-more tabular-num">+{extraCount}</span>
+                        ) : null}
+                        <ChevronDown
+                          size={16}
+                          strokeWidth={1.75}
+                          className={`tebus-tier-chev${isExpanded ? ' is-open' : ''}`}
+                        />
+                      </div>
+                    </button>
+
+                    {isExpanded ? (
+                      <div className="tebus-tier-body">
+                        <StaggeredProductGrid
+                          gridKey={`${branch.id}:promo:tebus:${tier.minSpend}`}
+                          className="p-grid promo-grid"
+                          products={tier.items}
+                          cart={cart}
+                          availability={availability}
+                          savedIds={savedIds}
+                          onAdd={onAdd}
+                          onDec={onDec}
+                          onSelectProduct={onSelectProduct}
+                          onToggleSave={onToggleSave}
+                          actionLabel="+ Tebus"
+                          locked={!tierUnlocked}
+                          onLockedClick={() =>
+                            onToast(
+                              `Tambah belanja ${money(tierRemaining)} lagi untuk membuka Tebus Murah ${tier.label}.`,
+                            )
+                          }
+                          skeletonCount={3}
+                          loading={loading}
+                        />
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
           ) : (
             <div className="fbrand-empty" role="status">
               <img
@@ -391,7 +507,7 @@ export default function PromoScreen({
               </span>
               <div className="promo-compact-text">
                 <strong>Voucher belanja</strong>
-                <p>Salin kode promo untuk checkout</p>
+                <p>Salin kode promo untuk checkout atau kasir toko</p>
               </div>
             </div>
             {onOpenWallet ? (
@@ -407,80 +523,140 @@ export default function PromoScreen({
             ) : null}
           </div>
 
-          {voucherLoading ? (
-            <div
-              className="voucher-skeleton-grid"
-              role="status"
-              aria-label="Menyiapkan daftar voucher"
-            >
-              <BentoSkeleton height={118} />
-              <BentoSkeleton height={118} />
-            </div>
-          ) : (
-            <div className="fvch-list">
-              {displayVouchers.map((voucher) => (
-                <article className="fvch-ticket voucher-ticket-edge" key={voucher.code}>
-                  <div
-                    className={`fvch-stub ${voucher.kind === 'shipping' ? 'fvch-stub--app' : 'fvch-stub--store'}`}
-                  >
-                    <span className="fvch-stub-kicker">
-                      {voucher.kind === 'shipping' ? 'Ongkir' : 'Potongan'}
+          <div className="fvch-list">
+            {displayVouchers.map((voucher) => (
+              <article className="fvch-ticket voucher-ticket-edge" key={voucher.code}>
+                <div
+                  className={`fvch-stub ${voucher.kind === 'shipping' ? 'fvch-stub--app' : 'fvch-stub--store'}`}
+                >
+                  <span className="fvch-stub-kicker">
+                    {voucher.kind === 'shipping' ? 'Ongkir' : 'Potongan'}
+                  </span>
+                  <strong className="fvch-stub-val tabular-num">
+                    {voucher.kind === 'shipping' ? 'Gratis' : money(voucher.value)}
+                  </strong>
+                </div>
+
+                <div className="fvch-ticket-body">
+                  <div className="fvch-ticket-top">
+                    <div className="fvch-ticket-badges">
+                      <span className="fvch-code-chip mono">{voucher.code}</span>
+                      <span className="fvch-branch-tag">{branch.name}</span>
+                    </div>
+                    <h3>{voucher.title}</h3>
+                    <span className="fvch-ticket-meta tabular-num">
+                      {voucher.minSpend > 0
+                        ? `Min. belanja ${money(voucher.minSpend)}`
+                        : 'Tanpa minimum belanja'}
                     </span>
-                    <strong className="fvch-stub-val tabular-num">
-                      {voucher.kind === 'shipping' ? 'Gratis' : money(voucher.value)}
-                    </strong>
                   </div>
 
-                  <div className="fvch-ticket-body">
-                    <div className="fvch-ticket-top">
-                      <div className="fvch-ticket-badges">
-                        <span className="fvch-code-chip mono">{voucher.code}</span>
-                        <span className="fvch-branch-tag">{branch.name}</span>
-                      </div>
-                      <h3>{voucher.title}</h3>
-                      <span className="fvch-ticket-meta tabular-num">
-                        {voucher.minSpend > 0
-                          ? `Min. belanja ${money(voucher.minSpend)}`
-                          : 'Tanpa minimum belanja'}
-                      </span>
-                    </div>
-
-                    <div className="fvch-ticket-foot">
-                      <span className="fvch-ticket-exp tabular-num">s.d. {voucher.validUntil}</span>
-                      <div className="fvch-ticket-actions">
-                        <motion.button
-                          className="fvch-btn-use"
-                          type="button"
-                          onClick={() => copyVoucher(voucher.code)}
-                          aria-label={
-                            copiedCode === voucher.code
-                              ? `Kode ${voucher.code} tersalin`
-                              : `Salin kode ${voucher.code}`
-                          }
-                          whileTap={tap}
-                          transition={quick}
-                        >
-                          {copiedCode === voucher.code ? (
-                            <>
-                              <Check size={13} strokeWidth={1.75} aria-hidden="true" />
-                              <span>Tersalin</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
-                              <span>Salin</span>
-                            </>
-                          )}
-                        </motion.button>
-                      </div>
+                  <div className="fvch-ticket-foot">
+                    <span className="fvch-ticket-exp tabular-num">s.d. {voucher.validUntil}</span>
+                    <div className="fvch-ticket-actions">
+                      <motion.button
+                        className="fvch-btn-use"
+                        type="button"
+                        onClick={() => void copyVoucher(voucher.code)}
+                        aria-label={
+                          copiedCode === voucher.code
+                            ? `Kode ${voucher.code} tersalin`
+                            : `Salin kode ${voucher.code}`
+                        }
+                        whileTap={tap}
+                        transition={quick}
+                      >
+                        {copiedCode === voucher.code ? (
+                          <>
+                            <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                            <span>Tersalin</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
+                            <span>Salin</span>
+                          </>
+                        )}
+                      </motion.button>
                     </div>
                   </div>
-                </article>
-              ))}
-            </div>
-          )}
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
       </div>
+
+      <AnimatePresence>
+        {termsOpen ? (
+          <div
+            key="promo-terms-sheet"
+            className="sheet-layer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="promo-terms-title"
+          >
+            <button
+              type="button"
+              className="sheet-scrim"
+              aria-label="Tutup syarat dan ketentuan promo"
+              onClick={() => setTermsOpen(false)}
+            />
+            <motion.div
+              className="sheet-panel promo-terms-sheet"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              transition={spring}
+            >
+              <span className="sheet-grab" aria-hidden="true" />
+              <div className="promo-terms-head">
+                <div className="promo-terms-title-row">
+                  <Info size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <h2 id="promo-terms-title">Detail & Syarat Ketentuan Promo</h2>
+                </div>
+                <button
+                  type="button"
+                  className="pd-icon-btn"
+                  onClick={() => setTermsOpen(false)}
+                  aria-label="Tutup"
+                >
+                  <X size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="promo-terms-body">
+                <p>
+                  Program <strong>Harga Spesial {branch.name}</strong> berlaku hingga{' '}
+                  <span className="tabular-num">{monthEndLabel}</span> untuk transaksi Pesan Antar,
+                  Ambil di Toko, maupun pembelanjaan langsung di gerai.
+                </p>
+                <ul className="promo-terms-list">
+                  <li>
+                    Potongan harga langsung memotong harga satuan produk sesuai stok aktif di{' '}
+                    {branch.name}.
+                  </li>
+                  <li>
+                    Promo dapat digabung dengan voucher potongan belanja (
+                    <strong>FRESHHEMAT10</strong>) atau gratis ongkir (<strong>ONGKIRGRATIS</strong>
+                    ) selama syarat minimal belanja terpenuhi.
+                  </li>
+                  <li>
+                    Member Fresh tetap memperoleh Fresh Poin penuh dan bonus 2x poin akhir pekan
+                    (Jumat sampai Minggu) untuk pembelanjaan minimal Rp 50.000.
+                  </li>
+                </ul>
+              </div>
+              <button
+                type="button"
+                className="btn-primary promo-terms-cta"
+                onClick={() => setTermsOpen(false)}
+              >
+                Mengerti
+              </button>
+            </motion.div>
+          </div>
+        ) : null}
+      </AnimatePresence>
     </main>
   );
 }

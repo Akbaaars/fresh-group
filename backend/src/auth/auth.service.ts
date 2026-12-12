@@ -207,9 +207,21 @@ export class AuthService {
   }
 
   async login(input: LoginInput, requestIp: string): Promise<AuthSessionResponse> {
+    const identifierKey = (
+      input.normalizedIdentifier ??
+      input.identifier ??
+      input.phoneNumber ??
+      ''
+    ).trim();
+    const channel =
+      input.channel ??
+      (identifierKey.toUpperCase().startsWith('FG')
+        ? ('member_code' as const)
+        : ('phone' as const));
+
     this.assertNotRateLimited(
       this.failedLoginsByPhone,
-      input.phoneNumber,
+      identifierKey,
       LOGIN_PHONE_MAX_FAILURES,
       LOGIN_PHONE_WINDOW_MS,
       'Terlalu banyak percobaan masuk yang gagal. Coba lagi dalam beberapa menit.',
@@ -222,7 +234,10 @@ export class AuthService {
       'Terlalu banyak percobaan masuk dari jaringan ini. Coba lagi beberapa saat.',
     );
 
-    const user = await this.findUserByPhone(this.db, input.phoneNumber);
+    const user =
+      channel === 'member_code'
+        ? await this.findUserByMemberCode(this.db, identifierKey.toUpperCase())
+        : await this.findUserByPhone(this.db, identifierKey);
     if (user?.locked_until) {
       const lockedUntilMs = new Date(user.locked_until).getTime();
       if (Number.isFinite(lockedUntilMs) && lockedUntilMs > Date.now()) {
@@ -242,7 +257,7 @@ export class AuthService {
     const role = user ? normalizeRole(user.role) : null;
 
     if (!user || !valid || !role) {
-      this.recordAttempt(this.failedLoginsByPhone, input.phoneNumber, LOGIN_PHONE_WINDOW_MS);
+      this.recordAttempt(this.failedLoginsByPhone, identifierKey, LOGIN_PHONE_WINDOW_MS);
       this.recordAttempt(this.failedLoginsByIp, requestIp, LOGIN_IP_WINDOW_MS);
       if (user && user.password_hash) {
         const lockExpired =
@@ -275,7 +290,9 @@ export class AuthService {
       });
     }
 
-    this.failedLoginsByPhone.delete(input.phoneNumber);
+    this.failedLoginsByPhone.delete(identifierKey);
+    this.failedLoginsByPhone.delete(user.phone_number);
+    this.failedLoginsByPhone.delete(user.member_code.toUpperCase());
     await this.db.query(
       `UPDATE user_credentials
        SET failed_login_attempts = 0,
@@ -307,6 +324,24 @@ export class AuthService {
        LEFT JOIN user_credentials uc ON uc.user_id = u.id
        WHERE u.phone_number = $1`,
       [phone],
+    );
+    return result.rows[0] ?? null;
+  }
+
+  private async findUserByMemberCode(
+    db: Queryable,
+    memberCode: string,
+  ): Promise<UserAuthRow | null> {
+    const result = await db.query<UserAuthRow>(
+      `SELECT u.id, u.full_name, u.member_code, u.phone_number, u.email, u.birth_date,
+              u.points_balance, u.role, u.assigned_branch_id, u.tier, u.fresh_star, u.stamp,
+              u.member_since, uc.password_hash, uc.failed_login_attempts, uc.locked_until,
+              (SELECT COUNT(*)::int FROM user_vouchers uv
+               WHERE uv.user_id = u.id AND uv.status = 'available') AS voucher_count
+       FROM users u
+       LEFT JOIN user_credentials uc ON uc.user_id = u.id
+       WHERE UPPER(u.member_code) = $1`,
+      [memberCode],
     );
     return result.rows[0] ?? null;
   }

@@ -301,6 +301,12 @@ export interface ApiOrderItem {
   notes: string | null;
 }
 
+export interface ApiOrderReview {
+  rating: number;
+  comment: string;
+  created_at: string;
+}
+
 export interface ApiOrder {
   id: string;
   order_number: string;
@@ -312,6 +318,7 @@ export interface ApiOrder {
   delivery_slot: string;
   delivery_schedule_type?: DeliveryScheduleType;
   delivery_custom_time?: string | null;
+  note?: string | null;
   subtotal: number;
   discount_amount: number;
   points_redeemed: number;
@@ -322,6 +329,10 @@ export interface ApiOrder {
   payment_status: string;
   order_status: string;
   pos_sync_status: string;
+  cancellation_reason?: string | null;
+  cancellation_note?: string | null;
+  cancelled_at?: string | null;
+  review?: ApiOrderReview | null;
   created_at: string;
   items: ApiOrderItem[];
 }
@@ -388,6 +399,7 @@ export interface CreateOrderPayload {
   delivery_slot?: string;
   delivery_schedule_type?: DeliveryScheduleType;
   delivery_custom_time?: string;
+  note?: string;
   payment_method: ApiPaymentMethod;
   voucher_code?: string;
   use_points: boolean;
@@ -466,12 +478,16 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 }
 
 export function loginWithPassword(
-  phoneNumber: string,
+  identifier: string,
   password: string,
 ): Promise<AuthSessionResult> {
+  const trimmed = identifier.trim();
+  const isMemberCode = /^FG/i.test(trimmed);
   return request<AuthSessionResult>('/auth/login', {
     method: 'POST',
-    body: { phoneNumber, password },
+    body: isMemberCode
+      ? { identifier: trimmed, password }
+      : { identifier: trimmed, phoneNumber: trimmed, password },
   });
 }
 
@@ -719,6 +735,115 @@ export function createOrder(
   });
 }
 
+export interface ApiPublicBanner {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  image_url: string;
+  target_path: string;
+  starts_at: string;
+  ends_at: string;
+  sort_order: number;
+}
+
+export function fetchPublicBanners(): Promise<{ banners: ApiPublicBanner[] }> {
+  return request<{ banners: ApiPublicBanner[] }>('/banners', {
+    suppressUnauthorized: true,
+  });
+}
+
+export function fetchStorefrontSettings(): Promise<{ ticker_text: string }> {
+  return request<{ ticker_text: string }>('/storefront-settings', {
+    suppressUnauthorized: true,
+  });
+}
+
+export function claimMission(
+  token: string,
+  payload: { mission_id: string },
+): Promise<{
+  points_balance: number;
+  points_added: number;
+  mutation: ApiPointMutation;
+}> {
+  return request<{
+    points_balance: number;
+    points_added: number;
+    mutation: ApiPointMutation;
+  }>('/me/missions/claim', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function simulateOrderPay(
+  token: string,
+  orderId: string,
+): Promise<{
+  order_id: string;
+  payment_status: string;
+  order_status: string;
+  paid_at: string;
+}> {
+  return request<{
+    order_id: string;
+    payment_status: string;
+    order_status: string;
+    paid_at: string;
+  }>(`/orders/${encodeURIComponent(orderId)}/simulate-pay`, {
+    method: 'POST',
+    token,
+  });
+}
+
+export function cancelOrder(
+  token: string,
+  orderId: string,
+  payload: { reason: string; note?: string },
+): Promise<{
+  order_id: string;
+  order_status: string;
+  cancellation_reason: string;
+  cancellation_note: string | null;
+  cancelled_at: string;
+  points_balance: number;
+}> {
+  return request<{
+    order_id: string;
+    order_status: string;
+    cancellation_reason: string;
+    cancellation_note: string | null;
+    cancelled_at: string;
+    points_balance: number;
+  }>(`/orders/${encodeURIComponent(orderId)}/cancel`, {
+    method: 'POST',
+    token,
+    body: payload.note?.trim()
+      ? { reason: payload.reason, note: payload.note.trim() }
+      : { reason: payload.reason },
+  });
+}
+
+export function reviewOrder(
+  token: string,
+  orderId: string,
+  payload: { rating: number; comment?: string },
+): Promise<{
+  order_id: string;
+  review: ApiOrderReview;
+}> {
+  return request<{
+    order_id: string;
+    review: ApiOrderReview;
+  }>(`/orders/${encodeURIComponent(orderId)}/review`, {
+    method: 'POST',
+    token,
+    body: { rating: payload.rating, comment: payload.comment?.trim() ?? '' },
+  });
+}
+
 export function fetchProductBySlug(
   token: string,
   slug: string,
@@ -727,6 +852,16 @@ export function fetchProductBySlug(
   const query = branchId ? `?branch_id=${encodeURIComponent(branchId)}` : '';
   return request<ApiProductDetailResult>(`/products/${encodeURIComponent(slug)}${query}`, {
     token,
+  });
+}
+
+export function fetchPublicProductBySlug(
+  slug: string,
+  branchId?: string,
+): Promise<ApiProductDetailResult> {
+  const query = branchId ? `?branch_id=${encodeURIComponent(branchId)}` : '';
+  return request<ApiProductDetailResult>(`/products/${encodeURIComponent(slug)}${query}`, {
+    suppressUnauthorized: true,
   });
 }
 

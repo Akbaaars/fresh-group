@@ -31,19 +31,21 @@ interface UseAccountCartOptions {
   enabled?: boolean;
   branchId?: string | null;
   onServerBranch?: (branchId: string) => void;
+  onSaveFailed?: (message: string) => void;
   onExpired: () => void;
 }
 
 /**
  * Keranjang hidup di akun: dimuat dari server setelah masuk dan disimpan
- * dengan debounce setiap berubah. Tidak pernah ditulis ke localStorage.
- * Hook hanya dipasang selama ada sesi, jadi keluar otomatis mengosongkannya.
+ * optimistik dengan debounce 500ms (langsung kirim saat menambah barang pertama)
+ * serta rollback otomatis bila penyimpanan gagal.
  */
 export function useAccountCart({
   token,
   enabled = true,
   branchId,
   onServerBranch,
+  onSaveFailed,
   onExpired,
 }: UseAccountCartOptions) {
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -53,9 +55,11 @@ export function useAccountCart({
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [saveAttempt, setSaveAttempt] = useState(0);
   const savedRef = useRef(serialize({}, null));
+  const savedCartRef = useRef<Record<string, number>>({});
   const pendingRef = useRef<string | null>(null);
   const expiredRef = useRef(onExpired);
   const serverBranchRef = useRef(onServerBranch);
+  const saveFailedRef = useRef(onSaveFailed);
 
   useEffect(() => {
     expiredRef.current = onExpired;
@@ -66,9 +70,14 @@ export function useAccountCart({
   }, [onServerBranch]);
 
   useEffect(() => {
+    saveFailedRef.current = onSaveFailed;
+  }, [onSaveFailed]);
+
+  useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     savedRef.current = serialize({}, null);
+    savedCartRef.current = {};
     pendingRef.current = null;
 
     fetchCart(token)
@@ -76,6 +85,7 @@ export function useAccountCart({
         if (cancelled) return;
         const next = cartFromApi(result.items);
         savedRef.current = serialize(next, result.branch_id ?? null);
+        savedCartRef.current = { ...next };
         setCart(next);
         if (result.branch_id && result.items.length > 0) {
           serverBranchRef.current?.(result.branch_id);
@@ -111,6 +121,11 @@ export function useAccountCart({
     const snapshot = serialize(cart, activeBranchId);
     if (snapshot === savedRef.current) return;
 
+    const prevCount = Object.values(savedCartRef.current).reduce((sum, n) => sum + n, 0);
+    const nextCount = items.reduce((sum, entry) => sum + entry.qty, 0);
+    const delayMs = prevCount === 0 && nextCount === 1 ? 0 : 500;
+    const cartCopy = { ...cart };
+
     const timer = window.setTimeout(() => {
       pendingRef.current = snapshot;
       setSaveFailure(null);
@@ -118,6 +133,7 @@ export function useAccountCart({
         .then(() => {
           if (pendingRef.current === snapshot) {
             savedRef.current = snapshot;
+            savedCartRef.current = cartCopy;
             setSaveFailure(null);
           }
         })
@@ -126,12 +142,15 @@ export function useAccountCart({
             expiredRef.current();
             return;
           }
-          setSaveFailure({
-            token,
-            message: 'Keranjang belum tersimpan ke akun. Periksa koneksi, lalu coba lagi.',
-          });
+          const friendly =
+            'Perubahan keranjang gagal disimpan. Jumlah dikembalikan ke kondisi sebelumnya.';
+          if (pendingRef.current === snapshot) {
+            setCart({ ...savedCartRef.current });
+          }
+          setSaveFailure({ token, message: friendly });
+          saveFailedRef.current?.(friendly);
         });
-    }, 600);
+    }, delayMs);
 
     return () => window.clearTimeout(timer);
   }, [branchId, cart, enabled, ready, saveAttempt, token]);

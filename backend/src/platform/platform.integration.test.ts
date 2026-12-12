@@ -167,15 +167,16 @@ test('profil member mengembalikan tier, Fresh Star, Stamp, dan jumlah voucher', 
   assert.equal(member.fresh_star, 450);
   assert.equal(member.stamp, 4);
   assert.equal(member.member_since, '2026-03-02');
-  assert.equal(member.voucher_count, 3);
+  assert.equal(member.voucher_count, 4);
 });
 
 test('voucher member hanya berisi voucher yang dimiliki akun', async () => {
   const { vouchers } = await account.vouchers(SEED_IDS.memberBeta);
-  assert.equal(vouchers.length, 3);
+  assert.equal(vouchers.length, 4);
   assert.deepEqual(vouchers.map((voucher) => voucher.code).sort(), [
     'FRESHBARU25',
     'FRESHHEMAT10',
+    'KASIRFRESH5',
     'ONGKIRGRATIS',
   ]);
   assert.ok(vouchers.every((voucher) => voucher.status === 'available'));

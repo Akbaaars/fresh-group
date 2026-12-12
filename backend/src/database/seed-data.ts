@@ -52,6 +52,7 @@ export const SEED_IDS = {
     freshhemat10: '55555555-5555-4555-8555-555555555501',
     ongkirgratis: '55555555-5555-4555-8555-555555555502',
     freshbaru25: '55555555-5555-4555-8555-555555555503',
+    kasirfresh5: '55555555-5555-4555-8555-555555555504',
   },
   promotions: {
     hargaSuper: '66666666-6666-4666-8666-666666666601',
@@ -481,6 +482,16 @@ const VOUCHER_SEEDS = [
     value: 25000,
     minPurchase: 100000,
     quota: 500,
+  },
+  {
+    id: SEED_IDS.vouchers.kasirfresh5,
+    code: 'KASIRFRESH5',
+    title: 'Potongan Kasir Toko Rp 5.000',
+    description: 'Potongan khusus pembayaran langsung di kasir gerai Fresh Swalayan.',
+    type: 'fixed',
+    value: 5000,
+    minPurchase: 50000,
+    quota: 1000,
   },
 ] as const;
 

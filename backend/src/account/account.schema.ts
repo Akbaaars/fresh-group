@@ -152,3 +152,10 @@ export const updateRoutineItemSchema = z
   );
 
 export type UpdateRoutineItemInput = z.infer<typeof updateRoutineItemSchema>;
+
+export const claimMissionSchema = z.object({
+  mission_id: z.string().trim().min(1).max(64).default('mission-daily-fresh'),
+  title: z.string().trim().min(1).max(120).optional(),
+});
+
+export type ClaimMissionInput = z.infer<typeof claimMissionSchema>;

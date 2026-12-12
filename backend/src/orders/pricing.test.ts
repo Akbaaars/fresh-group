@@ -192,3 +192,23 @@ test('voucher ditolak jika subtotal belum mencapai minimum', () => {
 test('formatRupiah memakai pemisah ribuan Indonesia', () => {
   assert.equal(formatRupiah(50000), 'Rp 50.000');
 });
+
+test('bonus 2x Fresh Poin akhir pekan berlaku untuk grand total minimal Rp 50.000', () => {
+  const weekendEligible = calculateOrderTotals(input({ isWeekend: true }));
+  assert.equal(weekendEligible.grandTotal, 75900);
+  assert.equal(weekendEligible.basePointsEarned, 75);
+  assert.equal(weekendEligible.weekendBonusPoints, 75);
+  assert.equal(weekendEligible.pointsEarned, 150);
+
+  const weekendBelowThreshold = calculateOrderTotals(
+    input({
+      isWeekend: true,
+      fulfillmentType: 'pickup',
+      items: [item({ productId: 'susu', qty: 1, unitPrice: 17900 })],
+    }),
+  );
+  assert.equal(weekendBelowThreshold.grandTotal, 17900);
+  assert.equal(weekendBelowThreshold.basePointsEarned, 17);
+  assert.equal(weekendBelowThreshold.weekendBonusPoints, 0);
+  assert.equal(weekendBelowThreshold.pointsEarned, 17);
+});

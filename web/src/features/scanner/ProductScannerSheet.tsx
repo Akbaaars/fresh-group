@@ -5,6 +5,7 @@ import {
   Camera,
   CameraOff,
   ChevronRight,
+  Flashlight,
   Minus,
   Plus,
   RotateCcw,
@@ -83,6 +84,7 @@ export default function ProductScannerSheet({
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle');
   const [cameraMessage, setCameraMessage] = useState<string | null>(null);
   const [detectorSupported, setDetectorSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -113,6 +115,7 @@ export default function ProductScannerSheet({
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    setTorchOn(false);
   }, []);
 
   const startCamera = useCallback(async () => {
@@ -202,6 +205,34 @@ export default function ProductScannerSheet({
     onClose();
   };
 
+  const handleToggleTorch = async () => {
+    const stream = streamRef.current;
+    const track = stream?.getVideoTracks()[0];
+    if (!track) {
+      onToast('Lampu flash memerlukan kamera belakang yang aktif.');
+      return;
+    }
+
+    try {
+      const capabilities =
+        typeof track.getCapabilities === 'function'
+          ? (track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean })
+          : undefined;
+      if (!capabilities?.torch) {
+        onToast('Lampu flash tidak didukung pada perangkat atau peramban ini.');
+        return;
+      }
+      const nextTorch = !torchOn;
+      await track.applyConstraints({
+        advanced: [{ torch: nextTorch } as MediaTrackConstraintSet],
+      });
+      setTorchOn(nextTorch);
+      onToast(nextTorch ? 'Lampu flash dinyalakan.' : 'Lampu flash dimatikan.');
+    } catch {
+      onToast('Lampu flash tidak didukung pada perangkat atau peramban ini.');
+    }
+  };
+
   const handleResetScan = () => {
     lastDetectedRef.current = '';
     setCode('');
@@ -221,156 +252,165 @@ export default function ProductScannerSheet({
 
   return (
     <div
-      className="focus-overlay-layer"
+      className="focus-overlay-layer fscan-fullscreen"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="scanner-page-title"
+      aria-label="Pindai barcode produk"
     >
       <motion.div
-        className="focus-overlay-shell"
+        className="fscan-shell"
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 20, opacity: 0 }}
         transition={spring}
       >
-        <header className="focus-toolbar">
-          <div className="app-container focus-toolbar-row">
+        {/* Full Camera Viewfinder (min-h-[54dvh]) with Floating Circular Buttons */}
+        <section className="fscan-camera-stage" aria-label="Kamera pemindai barcode produk">
+          <div className="fscan-floating-bar">
             <button
               type="button"
-              className="focus-toolbar-btn"
+              className="fscan-float-btn"
               onClick={handleClose}
               aria-label="Kembali"
             >
-              <ArrowLeft size={19} strokeWidth={1.75} aria-hidden="true" />
+              <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
-            <div className="focus-toolbar-copy">
-              <h1 id="scanner-page-title">Pindai Produk</h1>
-              <p>Cek harga dan stok langsung di {branch.name}</p>
-            </div>
+
+            <span className="fscan-branch-badge">Cek Harga · {branch.name}</span>
+
+            <button
+              type="button"
+              className={`fscan-float-btn fscan-flash-btn${torchOn ? ' is-active' : ''}`}
+              onClick={() => void handleToggleTorch()}
+              aria-pressed={torchOn}
+              aria-label={torchOn ? 'Matikan Flash' : 'Nyalakan Flash'}
+            >
+              <Flashlight size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span>Flash</span>
+            </button>
           </div>
-        </header>
 
-        <div className="focus-overlay-body">
-          <div className="app-container scanner-stack">
-            <section className="scanner-camera-card" aria-label="Kamera pemindai barcode">
-              <div className="scanner-viewfinder">
-                <video
-                  ref={videoRef}
-                  className={`scanner-video${cameraStatus === 'active' ? ' is-ready' : ''}`}
-                  playsInline
-                  muted
-                  autoPlay
-                />
+          <div className="fscan-viewfinder">
+            <video
+              ref={videoRef}
+              className={`scanner-video${cameraStatus === 'active' ? ' is-ready' : ''}`}
+              playsInline
+              muted
+              autoPlay
+            />
 
-                <div className="scanner-frame" aria-hidden="true">
-                  <span className="scanner-corner tl" />
-                  <span className="scanner-corner tr" />
-                  <span className="scanner-corner bl" />
-                  <span className="scanner-corner br" />
-                  {cameraStatus === 'active' ? <span className="scanner-laser" /> : null}
-                </div>
+            <div className="scanner-frame" aria-hidden="true">
+              <span className="scanner-corner tl" />
+              <span className="scanner-corner tr" />
+              <span className="scanner-corner bl" />
+              <span className="scanner-corner br" />
+              {cameraStatus === 'active' ? <span className="scanner-laser" /> : null}
+            </div>
 
-                {cameraStatus !== 'active' ? (
-                  <div className="scanner-camera-overlay">
-                    <span className="scanner-camera-ico">
-                      {cameraStatus === 'starting' ? (
-                        <Camera size={22} strokeWidth={1.75} aria-hidden="true" />
-                      ) : (
-                        <CameraOff size={22} strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                    </span>
-                    <strong>
-                      {cameraStatus === 'starting'
-                        ? 'Mengaktifkan kamera belakang'
-                        : 'Kamera belum aktif'}
-                    </strong>
-                    <p>
-                      {cameraMessage ??
-                        'Arahkan barcode kemasan ke bingkai hijau untuk cek harga cepat.'}
-                    </p>
-                    {cameraStatus !== 'starting' ? (
-                      <button
-                        type="button"
-                        className="scanner-retry-btn"
-                        onClick={() => void startCamera()}
-                      >
-                        <Camera size={14} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Aktifkan kamera</span>
-                      </button>
-                    ) : null}
-                  </div>
-                ) : (
-                  <span className="scanner-camera-pill">
-                    {detectorSupported
-                      ? 'Kamera aktif · Pindai barcode kemasan'
-                      : 'Kamera aktif · Ketik kode kemasan di bawah'}
-                  </span>
-                )}
+            {cameraStatus !== 'active' ? (
+              <div className="scanner-camera-overlay">
+                <span className="scanner-camera-ico">
+                  {cameraStatus === 'starting' ? (
+                    <Camera size={22} strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <CameraOff size={22} strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                </span>
+                <strong>
+                  {cameraStatus === 'starting'
+                    ? 'Mengaktifkan kamera belakang'
+                    : 'Kamera belum aktif'}
+                </strong>
+                <p>
+                  {cameraMessage ??
+                    'Arahkan barcode kemasan ke bingkai hijau untuk cek harga cepat.'}
+                </p>
+                {cameraStatus !== 'starting' ? (
+                  <button
+                    type="button"
+                    className="scanner-retry-btn"
+                    onClick={() => void startCamera()}
+                  >
+                    <Camera size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Aktifkan kamera</span>
+                  </button>
+                ) : null}
               </div>
-            </section>
+            ) : (
+              <span className="scanner-camera-pill">
+                {detectorSupported
+                  ? 'Kamera aktif · Arahkan ke barcode kemasan produk'
+                  : 'Kamera aktif · Ketik kode kemasan di panel bawah'}
+              </span>
+            )}
+          </div>
+        </section>
 
-            <section className="scanner-manual-card" aria-label="Input manual kode produk">
-              <form className="scanner-form" onSubmit={handleSubmit}>
-                <label className="scanner-label" htmlFor="product-scanner-input">
-                  Cari lewat kode barcode atau nama produk
-                </label>
-                <div className="scanner-input-wrap">
-                  <Search
-                    size={16}
-                    strokeWidth={1.75}
-                    className="scanner-input-ico"
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={inputRef}
-                    id="product-scanner-input"
-                    type="text"
-                    inputMode="text"
-                    autoComplete="off"
-                    placeholder="Masukkan kode produk atau nama barang"
-                    value={code}
-                    onChange={(event) => setCode(event.target.value)}
-                  />
-                  {code ? (
-                    <button
-                      type="button"
-                      className="scanner-clear-btn"
-                      onClick={handleResetScan}
-                      aria-label="Hapus kode"
-                    >
-                      <X size={15} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  ) : null}
+        {/* Compact White Bottom Panel */}
+        <section className="fscan-bottom-sheet" aria-label="Pencarian kode dan hasil pindai">
+          <div className="fscan-bottom-inner">
+            <p className="fscan-guide-line">
+              Pindai barcode kemasan atau ketik kode untuk melihat harga dan stok di {branch.name}
+            </p>
+
+            <form className="scanner-form" onSubmit={handleSubmit}>
+              <div className="scanner-input-wrap">
+                <Search
+                  size={16}
+                  strokeWidth={1.75}
+                  className="scanner-input-ico"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={inputRef}
+                  id="product-scanner-input"
+                  type="text"
+                  inputMode="text"
+                  autoComplete="off"
+                  placeholder="Masukkan kode barcode atau nama barang"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  aria-label="Masukkan kode barcode atau nama barang"
+                />
+                {code ? (
+                  <button
+                    type="button"
+                    className="scanner-clear-btn"
+                    onClick={handleResetScan}
+                    aria-label="Hapus kode"
+                  >
+                    <X size={15} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+            </form>
+
+            {quickProducts.length > 0 ? (
+              <div className="scanner-quick-wrap">
+                <span className="scanner-quick-label">
+                  Pintasan produk dari katalog {branch.name}
+                </span>
+                <div className="scanner-quick-chips">
+                  {quickProducts.map((item) => {
+                    const chipCode = item.barcode ?? item.sku;
+                    const isPicked = trimmed.toLowerCase() === chipCode.toLowerCase();
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`scanner-quick-chip${isPicked ? ' is-selected' : ''}`}
+                        onClick={() => setCode(chipCode)}
+                      >
+                        <strong className="tabular-num">{chipCode}</strong>
+                        <span>{item.name}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-              </form>
+              </div>
+            ) : null}
 
-              {quickProducts.length > 0 ? (
-                <div className="scanner-quick-wrap">
-                  <span className="scanner-quick-label">
-                    Pintasan cepat dari katalog {branch.name}
-                  </span>
-                  <div className="scanner-quick-chips">
-                    {quickProducts.map((item) => {
-                      const chipCode = item.barcode ?? item.sku;
-                      const isPicked = trimmed.toLowerCase() === chipCode.toLowerCase();
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={`scanner-quick-chip${isPicked ? ' is-selected' : ''}`}
-                          onClick={() => setCode(chipCode)}
-                        >
-                          <strong className="tabular-num">{chipCode}</strong>
-                          <span>{item.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : null}
-            </section>
-
-            <section className="scanner-result-section" aria-live="polite">
+            <div className="scanner-result-section" aria-live="polite">
               {!trimmed ? (
                 <div className="scanner-idle-box">
                   <ScanBarcode size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -385,8 +425,8 @@ export default function ProductScannerSheet({
                       <img
                         src={matched.img}
                         alt={matched.name}
-                        width={88}
-                        height={88}
+                        width={84}
+                        height={84}
                         decoding="async"
                       />
                       {matchedPromo && matchedDiscountPct > 0 ? (
@@ -454,7 +494,7 @@ export default function ProductScannerSheet({
                         whileTap={tap}
                         transition={quick}
                       >
-                        <span>+ Beli</span>
+                        <span>+ Keranjang</span>
                       </motion.button>
                     )}
 
@@ -485,9 +525,9 @@ export default function ProductScannerSheet({
                   </button>
                 </div>
               )}
-            </section>
+            </div>
           </div>
-        </div>
+        </section>
       </motion.div>
     </div>
   );

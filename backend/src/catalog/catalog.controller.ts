@@ -14,6 +14,8 @@ import {
   type CatalogResponse,
   type ProductDetailResponse,
   type PromotionsResponse,
+  type PublicBannerItem,
+  type StorefrontSettingsResponse,
 } from './catalog.service.js';
 
 @Controller()
@@ -24,6 +26,18 @@ export class CatalogController {
   @Get('branches')
   listBranches(): Promise<{ branches: BranchResponse[] }> {
     return this.catalog.listBranches();
+  }
+
+  @Public()
+  @Get('banners')
+  listBanners(): Promise<{ banners: PublicBannerItem[] }> {
+    return this.catalog.listBanners();
+  }
+
+  @Public()
+  @Get('storefront-settings')
+  getStorefrontSettings(): Promise<StorefrontSettingsResponse> {
+    return this.catalog.getStorefrontSettings();
   }
 
   @Public()

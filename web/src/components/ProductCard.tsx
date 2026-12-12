@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Heart, Lock, Minus, Plus } from 'lucide-react';
+import { Heart, Lock, Minus, Plus, Truck } from 'lucide-react';
 import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
 import { useCaptureFlyOrigin } from '../lib/flyToCart';
@@ -15,6 +15,7 @@ interface ProductCardProps {
   onToggleSave?: (product: Product) => void;
   soldOut?: boolean;
   showTier?: boolean;
+  compact?: boolean;
   actionLabel?: string;
   locked?: boolean;
   onLockedClick?: (product: Product) => void;
@@ -29,16 +30,19 @@ export default function ProductCard({
   isSaved = false,
   onToggleSave,
   soldOut = product.soldOut ?? false,
-  actionLabel = '+ Beli',
+  compact = false,
+  actionLabel = '+ Keranjang',
   locked = false,
   onLockedClick,
 }: ProductCardProps) {
   const captureFlyOrigin = useCaptureFlyOrigin();
-  const isPromo = product.price < product.base;
   const pct = discountPercent(product);
+  const isPromo = product.price < product.base && pct > 0;
 
   return (
-    <article className={`p-card${soldOut ? ' is-soldout' : ''}`}>
+    <article
+      className={`p-card${compact ? ' p-card--compact' : ''}${soldOut ? ' is-soldout' : ''}`}
+    >
       <div className="p-card-top">
         <div className="p-media">
           {onSelect ? (
@@ -48,13 +52,25 @@ export default function ProductCard({
               onClick={() => onSelect(product)}
               aria-label={`Lihat detail ${product.name}`}
             >
-              <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
-              {isPromo && pct > 0 ? <span className="p-disc tabular-num">-{pct}%</span> : null}
+              <img
+                src={product.img}
+                alt={product.name}
+                width={200}
+                height={200}
+                loading="lazy"
+                decoding="async"
+              />
             </button>
           ) : (
             <div className="p-media-trigger">
-              <img src={product.img} alt={product.name} width={200} height={200} decoding="async" />
-              {isPromo && pct > 0 ? <span className="p-disc tabular-num">-{pct}%</span> : null}
+              <img
+                src={product.img}
+                alt={product.name}
+                width={200}
+                height={200}
+                loading="lazy"
+                decoding="async"
+              />
             </div>
           )}
 
@@ -96,9 +112,19 @@ export default function ProductCard({
 
       <div className="p-card-bottom">
         <div className="p-price">
-          {isPromo ? <s className="tabular-num">{money(product.base)}</s> : null}
           <strong className="tabular-num">{money(product.price)}</strong>
+          {isPromo ? (
+            <span className="p-price-old-row">
+              <s className="tabular-num">{money(product.base)}</s>
+              <span className="p-disc-inline tabular-num">-{pct}%</span>
+            </span>
+          ) : null}
         </div>
+
+        <span className="p-instant-tag">
+          <Truck size={11} strokeWidth={1.75} aria-hidden="true" />
+          <span>Pengiriman instan</span>
+        </span>
 
         {soldOut ? (
           <button className="btn-add is-soldout-btn" type="button" disabled>
@@ -122,7 +148,7 @@ export default function ProductCard({
               <motion.div
                 key="quantity"
                 layout="position"
-                className="stepper"
+                className="stepper p-stepper"
                 role="group"
                 aria-label={`Jumlah ${product.name}`}
                 initial={{ opacity: 0.7, scale: 0.96 }}
@@ -131,6 +157,7 @@ export default function ProductCard({
               >
                 <motion.button
                   type="button"
+                  className="p-stepper-dec"
                   onClick={() => onDec(product.id)}
                   aria-label={`Kurangi ${product.name}`}
                   whileTap={tap}
@@ -140,7 +167,7 @@ export default function ProductCard({
                 </motion.button>
                 <motion.span
                   key={qty}
-                  className="tabular-num"
+                  className="p-stepper-qty tabular-num"
                   initial={{ scale: 0.88, opacity: 0.65 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={quick}
@@ -149,6 +176,7 @@ export default function ProductCard({
                 </motion.span>
                 <motion.button
                   type="button"
+                  className="p-stepper-inc"
                   onClick={(event) => {
                     if (locked) {
                       onLockedClick?.(product);

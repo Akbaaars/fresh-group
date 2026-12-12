@@ -9,14 +9,21 @@ import {
   Minus,
   Package,
   Plus,
+  Share2,
   ShieldCheck,
   ShoppingCart,
   Store,
   Tag,
+  Truck,
   XCircle,
 } from 'lucide-react';
 import type { Branch, Product } from '../data/seed';
-import { ApiError, apiErrorMessage, fetchProductBySlug } from '../lib/api';
+import {
+  ApiError,
+  apiErrorMessage,
+  fetchProductBySlug,
+  fetchPublicProductBySlug,
+} from '../lib/api';
 import { discountPercent, money } from '../lib/format';
 import { useCaptureFlyOrigin } from '../lib/flyToCart';
 import { branchApiId, productFromApi } from '../lib/mapping';
@@ -27,7 +34,7 @@ interface ProductDetailScreenProps {
   product: Product | null;
   slug: string;
   branch: Branch;
-  token: string;
+  token: string | null;
   cartCount: number;
   cartQty: number;
   soldOut: boolean;
@@ -67,22 +74,23 @@ export default function ProductDetailScreen({
   const captureFlyOrigin = useCaptureFlyOrigin();
   const [draftQty, setDraftQty] = useState(1);
   const [remote, setRemote] = useState<RemoteEnrichment | null>(null);
-  const [loading, setLoading] = useState(!product && Boolean(token && slug));
+  const [loading, setLoading] = useState(!product && Boolean(slug));
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [shareNote, setShareNote] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token || !slug) return;
+    if (!slug) return;
     let active = true;
     const load = async () => {
       if (!product) setLoading(true);
       setError(null);
       try {
-        const result = await fetchProductBySlug(
-          token,
-          product?.slug ?? slug,
-          branchApiId(branch.id),
-        );
+        const targetSlug = product?.slug ?? slug;
+        const apiBranchId = branchApiId(branch.id);
+        const result = token
+          ? await fetchProductBySlug(token, targetSlug, apiBranchId)
+          : await fetchPublicProductBySlug(targetSlug, apiBranchId);
         if (!active) return;
         setRemote({
           product: productFromApi(result.product),
@@ -108,8 +116,37 @@ export default function ProductDetailScreen({
     };
   }, [token, slug, product, branch.id, reloadKey]);
 
+  useEffect(() => {
+    if (!shareNote) return;
+    const timer = window.setTimeout(() => setShareNote(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [shareNote]);
+
   const resolvedProduct = remote?.product ?? product;
   const effectiveIsTebus = isTebusOnly || Boolean(remote?.isTebusMurah);
+
+  const handleShareProduct = async (name: string) => {
+    const shareUrl = window.location.href;
+    const shareData = {
+      title: `${name} · Fresh Swalayan`,
+      text: `Lihat ${name} di Fresh Swalayan (${branch.name})`,
+      url: shareUrl,
+    };
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch {
+        // Fallback to clipboard copy below
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareNote('Tautan produk berhasil disalin');
+    } catch {
+      setShareNote('Siap dibagikan dari bilah alamat browser');
+    }
+  };
 
   if (!resolvedProduct) {
     return (
@@ -191,11 +228,6 @@ export default function ProductDetailScreen({
       ? remote.description
       : activeProduct.description;
   const lineTotal = activeProduct.price * draftQty;
-  const stockLabel = effectiveSoldOut
-    ? `Stok Habis di ${branch.name}`
-    : remote !== null && remote.stockQty > 0
-      ? `Tersedia di ${branch.name} (${remote.stockQty} unit)`
-      : `Tersedia di ${branch.name}`;
 
   const handleAddToCart = (triggerEl: HTMLElement | null) => {
     if (effectiveSoldOut || effectiveIsTebus) return;
@@ -206,51 +238,47 @@ export default function ProductDetailScreen({
 
   return (
     <div className="pd-page">
-      <header className="pd-appbar">
-        <div className="app-container pd-appbar-row">
-          <button type="button" className="pd-icon-btn" onClick={onBack} aria-label="Kembali">
-            <ArrowLeft size={19} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-          <h1 className="pd-appbar-title">Detail Produk</h1>
-          <div className="pd-appbar-actions">
-            {onToggleSave ? (
-              <motion.button
-                type="button"
-                className={`pd-icon-btn pd-fav-btn${isSaved ? ' is-saved' : ''}`}
-                onClick={() => onToggleSave(activeProduct)}
-                aria-label={
-                  isSaved
-                    ? `Hapus ${activeProduct.name} dari produk disimpan`
-                    : `Simpan ${activeProduct.name}`
-                }
-                aria-pressed={isSaved}
-                whileTap={{ scale: 0.9 }}
-                transition={quick}
-              >
-                <Heart
-                  size={18}
-                  strokeWidth={1.75}
-                  fill={isSaved ? 'currentColor' : 'none'}
-                  aria-hidden="true"
-                />
-              </motion.button>
-            ) : null}
-            <button
-              type="button"
-              className="pd-icon-btn pd-cart-btn"
-              onClick={onOpenCart}
-              aria-label={`Buka keranjang, ${cartCount} item`}
-            >
-              <ShoppingCart size={18} strokeWidth={1.75} aria-hidden="true" />
-              {cartCount > 0 ? <span className="pd-cart-badge tabular">{cartCount}</span> : null}
-            </button>
-          </div>
-        </div>
-      </header>
-
       <main className="pd-main">
         <div className="pd-shell">
           <section className="pd-hero-media" aria-label={`Foto ${activeProduct.name}`}>
+            <div className="pd-floating-controls">
+              <button
+                type="button"
+                className="pd-float-circle-btn"
+                onClick={onBack}
+                aria-label="Kembali"
+              >
+                <ArrowLeft size={19} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              <div className="pd-floating-right">
+                <button
+                  type="button"
+                  className="pd-float-circle-btn"
+                  onClick={() => void handleShareProduct(activeProduct.name)}
+                  aria-label={`Bagikan ${activeProduct.name}`}
+                >
+                  <Share2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="pd-float-circle-btn pd-cart-btn"
+                  onClick={onOpenCart}
+                  aria-label={`Buka keranjang, ${cartCount} item`}
+                >
+                  <ShoppingCart size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {cartCount > 0 ? (
+                    <span className="pd-cart-badge tabular">{cartCount}</span>
+                  ) : null}
+                </button>
+              </div>
+            </div>
+
+            {shareNote ? (
+              <div className="pd-share-pill" role="status">
+                {shareNote}
+              </div>
+            ) : null}
+
             <img
               src={activeProduct.img}
               alt={activeProduct.name}
@@ -282,9 +310,33 @@ export default function ProductDetailScreen({
               ) : null}
             </div>
 
-            <h2 id="pd-product-name" className="pd-title">
-              {activeProduct.name}
-            </h2>
+            <div className="pd-title-row">
+              <h2 id="pd-product-name" className="pd-title">
+                {activeProduct.name}
+              </h2>
+              {onToggleSave ? (
+                <motion.button
+                  type="button"
+                  className={`pd-icon-btn pd-fav-btn pd-title-fav${isSaved ? ' is-saved' : ''}`}
+                  onClick={() => onToggleSave(activeProduct)}
+                  aria-label={
+                    isSaved
+                      ? `Hapus ${activeProduct.name} dari produk disimpan`
+                      : `Simpan ${activeProduct.name}`
+                  }
+                  aria-pressed={isSaved}
+                  whileTap={{ scale: 0.9 }}
+                  transition={quick}
+                >
+                  <Heart
+                    size={19}
+                    strokeWidth={1.75}
+                    fill={isSaved ? 'currentColor' : 'none'}
+                    aria-hidden="true"
+                  />
+                </motion.button>
+              ) : null}
+            </div>
 
             <div className="pd-meta-row">
               <span className="pd-unit-chip">
@@ -297,6 +349,35 @@ export default function ProductDetailScreen({
                   {branch.name} · {branch.hours}
                 </span>
               </span>
+            </div>
+
+            {isPromo || effectiveIsTebus || activeProduct.grosir ? (
+              <div className="pd-promo-callout" role="region" aria-label="Promo pada produk ini">
+                <div className="pd-promo-callout-head">
+                  <Tag size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <strong>Promo pada Produk ini</strong>
+                </div>
+                <p className="pd-promo-callout-desc">
+                  {effectiveIsTebus
+                    ? `Tebus Murah spesial ${money(activeProduct.price)} dengan minimal belanja ${money(branch.tebusMin)}.`
+                    : isPromo
+                      ? `Diskon langsung ${pct}% (hemat ${money(saving)} per ${activeProduct.unit}) di ${branch.name}.`
+                      : activeProduct.grosir
+                        ? `Harga hemat pembelian min. ${activeProduct.grosir.qty} pcs menjadi ${money(activeProduct.grosir.price)}/pcs.`
+                        : ''}
+                </p>
+              </div>
+            ) : null}
+
+            <div className="pd-shipping-card" role="region" aria-label="Informasi pengiriman">
+              <Truck size={16} strokeWidth={1.75} aria-hidden="true" />
+              <div className="pd-shipping-copy">
+                <strong>Pengiriman</strong>
+                <p className="tabular-num">
+                  Pengiriman Instan 30–60 menit · Gratis ongkir min. belanja{' '}
+                  {money(branch.freeShip)}
+                </p>
+              </div>
             </div>
 
             <BentoGrid className="pdp-assurance-bento" ariaLabel="Informasi jaminan produk">
@@ -338,26 +419,6 @@ export default function ProductDetailScreen({
                 </strong>
               </BentoTile>
             </BentoGrid>
-
-            <div
-              className={`pd-stock-bar${effectiveSoldOut ? ' is-out' : ' is-available'}`}
-              role="status"
-            >
-              {effectiveSoldOut ? (
-                <XCircle size={16} strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
-              )}
-              <div>
-                <strong>{stockLabel}</strong>
-                <small>
-                  <Store size={11} strokeWidth={1.75} aria-hidden="true" />
-                  <span>
-                    {branch.city} · Buka {branch.hours}
-                  </span>
-                </small>
-              </div>
-            </div>
 
             {activeProduct.grosir ? (
               <div className="pd-grosir-note">

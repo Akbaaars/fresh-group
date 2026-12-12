@@ -476,7 +476,7 @@ export class AdminService {
     await this.db
       .query(
         `INSERT INTO order_status_events (order_id, status, note)
-       SELECT order_status, order_status, $2 FROM orders WHERE id = $1`,
+       SELECT id, order_status, $2 FROM orders WHERE id = $1`,
         [orderId, `Kurir ${courier.full_name} ditugaskan untuk mengantar pesanan.`],
       )
       .catch(() => undefined);

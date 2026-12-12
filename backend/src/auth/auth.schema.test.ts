@@ -44,9 +44,17 @@ test('registerSchema memvalidasi nama, nomor WhatsApp, dan kata sandi minimal 6 
   );
 });
 
-test('loginSchema menormalisasi nomor WhatsApp dan mewajibkan kata sandi', () => {
+test('loginSchema menormalisasi nomor WhatsApp atau kode member dan mewajibkan kata sandi', () => {
   assert.deepEqual(loginSchema.parse({ phoneNumber: '6281274001122', password: 'secret' }), {
+    channel: 'phone',
+    normalizedIdentifier: '081274001122',
     phoneNumber: '081274001122',
+    password: 'secret',
+  });
+  assert.deepEqual(loginSchema.parse({ identifier: 'fgj-2026-8841', password: 'secret' }), {
+    channel: 'member_code',
+    normalizedIdentifier: 'FGJ-2026-8841',
+    phoneNumber: 'FGJ-2026-8841',
     password: 'secret',
   });
   assert.throws(() => loginSchema.parse({ phoneNumber: '081274001122', password: '' }));

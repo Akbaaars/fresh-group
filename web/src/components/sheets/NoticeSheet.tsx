@@ -166,6 +166,9 @@ export default function NoticeSheet({
                         whileTap={tap}
                         transition={quick}
                       >
+                        {isUnread ? (
+                          <span className="notice-unread-corner" aria-hidden="true" />
+                        ) : null}
                         <span className={`notice-item-ico notice-item-ico--${notice.accent}`}>
                           {renderIcon(notice)}
                         </span>

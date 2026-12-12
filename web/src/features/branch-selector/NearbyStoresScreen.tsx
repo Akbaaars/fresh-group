@@ -49,12 +49,12 @@ interface PlottedCityLabel {
 }
 
 const MAP_WIDTH = 360;
-const MAP_HEIGHT = 240;
-// Safe zone 18%–82% agar pin & label tidak pernah menyentuh atau terpotong tepi peta
+const MAP_HEIGHT = 280;
+// Safe zone agar pin & label tidak pernah menyentuh tepi peta atau tombol GPS kanan bawah
 const SAFE_MIN_X = Math.round(MAP_WIDTH * 0.18);
-const SAFE_MAX_X = Math.round(MAP_WIDTH * 0.82);
+const SAFE_MAX_X = Math.min(Math.round(MAP_WIDTH * 0.8), MAP_WIDTH - 64);
 const SAFE_MIN_Y = Math.round(MAP_HEIGHT * 0.2);
-const SAFE_MAX_Y = Math.round(MAP_HEIGHT * 0.8);
+const SAFE_MAX_Y = Math.min(Math.round(MAP_HEIGHT * 0.72), MAP_HEIGHT - 64);
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -122,7 +122,7 @@ function projectStorePins(
     };
   });
 
-  // Pisahkan pin yang terlalu berdekatan sambil tetap menjaganya di dalam safe zone 18%–82%
+  // Pisahkan pin yang terlalu berdekatan sambil tetap menjaganya di dalam safe zone
   const minGap = 28;
   for (let pass = 0; pass < 4; pass += 1) {
     for (let i = 0; i < pins.length; i += 1) {
@@ -147,7 +147,7 @@ function projectStorePins(
     }
   }
 
-  // Hitung label kota halus di bawah cluster pin kota yang tampil
+  // Hitung label kota halus di bawah cluster pin kota yang tampil dengan margin aman >= 56px dari kanan bawah
   const cityBuckets = new Map<string, { sumX: number; maxY: number; count: number }>();
   for (const pin of pins) {
     const key = pin.branch.city.trim();
@@ -161,11 +161,16 @@ function projectStorePins(
     }
   }
 
-  const cityLabels: PlottedCityLabel[] = Array.from(cityBuckets.entries()).map(([city, info]) => ({
-    city,
-    x: clamp(info.sumX / info.count, SAFE_MIN_X, SAFE_MAX_X),
-    y: clamp(info.maxY + 20, SAFE_MIN_Y, MAP_HEIGHT - 16),
-  }));
+  const cityLabels: PlottedCityLabel[] = Array.from(cityBuckets.entries()).map(([city, info]) => {
+    const rawX = info.sumX / info.count;
+    const rawY = info.maxY + 18;
+    const nearBottomRight = rawX > MAP_WIDTH - 130 && rawY > MAP_HEIGHT - 84;
+    return {
+      city,
+      x: clamp(rawX, SAFE_MIN_X, nearBottomRight ? MAP_WIDTH - 88 : MAP_WIDTH - 64),
+      y: clamp(rawY, SAFE_MIN_Y, MAP_HEIGHT - 56),
+    };
+  });
 
   // Urutkan pin aktif paling akhir agar selalu berada di lapisan teratas SVG
   pins.sort((a, b) => Number(a.selected) - Number(b.selected));
@@ -565,12 +570,12 @@ export default function NearbyStoresScreen({
       </AnimatePresence>
 
       <div className="nst-content">
-        {/* Peta Interaktif SVG/CSS (h-[52vh] min-h-[300px]) */}
+        {/* Peta Interaktif SVG/CSS (height: 280px, min-height: 260px) */}
         <section className="nst-map-stage" aria-label="Peta lokasi gerai Fresh Swalayan">
           <svg
             className="cb-map-svg"
             viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-            preserveAspectRatio="xMidYMid slice"
+            preserveAspectRatio="xMidYMid meet"
             role="img"
             aria-label={`Peta menampilkan ${sortedBranches.length} gerai Fresh Swalayan`}
           >
@@ -578,28 +583,28 @@ export default function NearbyStoresScreen({
             <rect x="0" y="0" width={MAP_WIDTH} height={MAP_HEIGHT} className="cb-map-land" />
 
             {/* Blok taman kota lembut */}
-            <rect x="18" y="18" width="84" height="54" rx="14" className="cb-map-park" />
-            <rect x="256" y="24" width="88" height="60" rx="16" className="cb-map-park" />
-            <rect x="24" y="166" width="96" height="58" rx="14" className="cb-map-park" />
-            <rect x="242" y="168" width="98" height="54" rx="16" className="cb-map-park" />
+            <rect x="18" y="18" width="84" height="58" rx="14" className="cb-map-park" />
+            <rect x="256" y="24" width="88" height="64" rx="16" className="cb-map-park" />
+            <rect x="24" y="196" width="96" height="62" rx="14" className="cb-map-park" />
+            <rect x="242" y="198" width="98" height="58" rx="16" className="cb-map-park" />
 
             {/* Sungai melengkung halus */}
             <path
-              d="M -14 164 C 66 138, 148 192, 232 162 S 324 124, 378 144"
+              d="M -14 190 C 66 160, 148 220, 232 188 S 324 146, 378 168"
               className="cb-map-river"
             />
 
             {/* Jaringan jalan utama (outline + isi putih) */}
-            <path d="M 10 34 L 352 206" className="cb-map-road-casing" />
-            <path d="M 32 224 L 332 22" className="cb-map-road-casing" />
-            <path d="M 10 34 L 352 206" className="cb-map-road" />
-            <path d="M 32 224 L 332 22" className="cb-map-road" />
+            <path d="M 10 38 L 352 242" className="cb-map-road-casing" />
+            <path d="M 32 258 L 332 26" className="cb-map-road-casing" />
+            <path d="M 10 38 L 352 242" className="cb-map-road" />
+            <path d="M 32 258 L 332 26" className="cb-map-road" />
 
             {/* Jalan penghubung sekunder */}
-            <path d="M 0 116 L 360 98" className="cb-map-road-minor" />
-            <path d="M 186 0 L 166 240" className="cb-map-road-minor" />
-            <path d="M 96 0 L 116 240" className="cb-map-road-minor" />
-            <path d="M 268 0 L 254 240" className="cb-map-road-minor" />
+            <path d="M 0 136 L 360 116" className="cb-map-road-minor" />
+            <path d="M 186 0 L 166 280" className="cb-map-road-minor" />
+            <path d="M 96 0 L 116 280" className="cb-map-road-minor" />
+            <path d="M 268 0 L 254 280" className="cb-map-road-minor" />
 
             {/* Label kota halus di area cluster pin */}
             {mapProjection.cityLabels.map((item) => (
@@ -637,7 +642,7 @@ export default function NearbyStoresScreen({
                   ? `${pin.branch.name.slice(0, 17)}...`
                   : pin.branch.name;
               const labelWidth = Math.max(88, Math.min(132, labelText.length * 6.1 + 16));
-              const labelX = clamp(pin.x - labelWidth / 2, 14, MAP_WIDTH - labelWidth - 14);
+              const labelX = clamp(pin.x - labelWidth / 2, 16, MAP_WIDTH - labelWidth - 16);
               const labelAboveY = pin.y - 46;
               const labelY = labelAboveY >= 12 ? labelAboveY : pin.y + 12;
 

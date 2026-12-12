@@ -103,7 +103,31 @@ export default function OnlineOrderDetailSheet({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [subModal]);
 
-  const effectiveStatus = cancellation ? 'cancelled' : order.order_status;
+  const resolvedCancellation: OrderCancellationRecord | undefined =
+    cancellation ??
+    (order.cancellation_reason
+      ? {
+          orderId: order.id,
+          reason: order.cancellation_reason,
+          note: order.cancellation_note ?? '',
+          cancelledAt: order.cancelled_at
+            ? formatOrderDateTime(order.cancelled_at)
+            : formatOrderDateTime(order.created_at),
+        }
+      : undefined);
+
+  const resolvedReview: OrderReviewRecord | undefined =
+    review ??
+    (order.review
+      ? {
+          orderId: order.id,
+          rating: order.review.rating,
+          comment: order.review.comment,
+          submittedAt: formatOrderDateTime(order.review.created_at),
+        }
+      : undefined);
+
+  const effectiveStatus = resolvedCancellation ? 'cancelled' : order.order_status;
   const isCancelled = effectiveStatus === 'cancelled';
   const canCancel = effectiveStatus === 'pending' || effectiveStatus === 'confirmed';
   const canReview = effectiveStatus === 'completed';
@@ -440,11 +464,13 @@ export default function OnlineOrderDetailSheet({
             <div>
               <strong>Pesanan Dibatalkan</strong>
               <p>
-                {cancellation
-                  ? `Alasan: ${cancellation.reason}${cancellation.note ? ` (${cancellation.note})` : ''}`
+                {resolvedCancellation
+                  ? `Alasan: ${resolvedCancellation.reason}${resolvedCancellation.note ? ` (${resolvedCancellation.note})` : ''}`
                   : 'Pesanan ini telah dibatalkan dan tidak dilanjutkan ke pengemasan.'}
               </p>
-              {cancellation ? <small>Dibatalkan pada {cancellation.cancelledAt}</small> : null}
+              {resolvedCancellation ? (
+                <small>Dibatalkan pada {resolvedCancellation.cancelledAt}</small>
+              ) : null}
             </div>
           </section>
         ) : (
@@ -523,6 +549,7 @@ export default function OnlineOrderDetailSheet({
                     ? order.delivery_custom_time
                     : order.delivery_slot}
                 </p>
+                {order.note ? <small>Catatan pesanan: {order.note}</small> : null}
               </div>
             </div>
           </div>
@@ -611,22 +638,25 @@ export default function OnlineOrderDetailSheet({
           </dl>
         </section>
 
-        {review ? (
+        {resolvedReview ? (
           <section className="feature-review-saved" aria-label="Ulasan Anda">
-            <div className="feature-review-stars" aria-label={`${review.rating} dari 5 bintang`}>
+            <div
+              className="feature-review-stars"
+              aria-label={`${resolvedReview.rating} dari 5 bintang`}
+            >
               {[1, 2, 3, 4, 5].map((value) => (
                 <Star
                   key={value}
                   size={15}
                   strokeWidth={1.75}
-                  className={value <= review.rating ? 'is-filled' : ''}
+                  className={value <= resolvedReview.rating ? 'is-filled' : ''}
                   aria-hidden="true"
                 />
               ))}
-              <strong>Ulasan Anda ({review.rating}/5)</strong>
+              <strong>Ulasan Anda ({resolvedReview.rating}/5)</strong>
             </div>
-            <p>{review.comment}</p>
-            <small>Dikirim pada {review.submittedAt}</small>
+            <p>{resolvedReview.comment}</p>
+            <small>Dikirim pada {resolvedReview.submittedAt}</small>
           </section>
         ) : null}
 
@@ -686,7 +716,7 @@ export default function OnlineOrderDetailSheet({
           </div>
         ) : (
           <div className="feature-order-actions feature-order-actions--done">
-            {canReview && !review ? (
+            {canReview && !resolvedReview ? (
               <button
                 className="feature-btn-secondary"
                 type="button"

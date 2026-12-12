@@ -9,9 +9,15 @@ import {
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DATABASE, type Database, type Queryable } from '../database/database.types.js';
-import type { CreateOrderInput, DeliveryScheduleType } from './orders.schema.js';
+import type {
+  CancelOrderInput,
+  CreateOrderInput,
+  DeliveryScheduleType,
+  ReviewOrderInput,
+} from './orders.schema.js';
 import {
   calculateOrderTotals,
+  isWeekendWib,
   OrderRuleError,
   type OrderTotals,
   type PricingInput,
@@ -78,6 +84,10 @@ interface OrderRow {
   payment_status: string;
   order_status: string;
   pos_sync_status: string;
+  voucher_id?: string | null;
+  cancellation_reason?: string | null;
+  cancellation_note?: string | null;
+  cancelled_at?: Date | string | null;
   created_at: Date | string;
 }
 
@@ -87,6 +97,9 @@ interface ReplayOrderRow extends OrderRow {
 
 interface OrderHistoryRow extends OrderRow {
   branch_name: string;
+  review_rating?: number | null;
+  review_comment?: string | null;
+  review_created_at?: Date | string | null;
 }
 
 interface OrderItemWithIdRow extends OrderItemRow {
@@ -111,6 +124,17 @@ export interface OrderResponseItem {
   qty: number;
   unit_price: number;
   notes: string | null;
+}
+
+export interface OrderReviewInfo {
+  rating: number;
+  comment: string;
+  created_at: string;
+}
+
+export interface OrderReviewResponse {
+  order_id: string;
+  review: OrderReviewInfo;
 }
 
 export type OrderHistoryItem = OrderResponse['order'] & {
@@ -143,6 +167,10 @@ export interface OrderResponse {
     payment_status: string;
     order_status: string;
     pos_sync_status: string;
+    cancellation_reason?: string | null;
+    cancellation_note?: string | null;
+    cancelled_at?: string | null;
+    review?: OrderReviewInfo | null;
     created_at: string;
     items: OrderResponseItem[];
   };
@@ -213,6 +241,296 @@ export class OrdersService {
     }
   }
 
+  async simulatePay(user: AuthUser, orderId: string): Promise<OrderResponse> {
+    return this.db.withTransaction(async (tx) => {
+      const orderResult = await tx.query<OrderRow>(
+        `SELECT * FROM orders WHERE id = $1 FOR UPDATE`,
+        [orderId],
+      );
+      const order = orderResult.rows[0];
+      if (!order) {
+        throw new NotFoundException({
+          error: 'ORDER_NOT_FOUND',
+          message: 'Pesanan tidak ditemukan.',
+        });
+      }
+      if (order.user_id !== user.userId) {
+        throw new ForbiddenException({
+          error: 'ORDER_FORBIDDEN',
+          message: 'Anda tidak memiliki akses pada pesanan ini.',
+        });
+      }
+      if (order.payment_method !== 'QRIS' && order.payment_method !== 'VA') {
+        throw new BadRequestException({
+          error: 'PAYMENT_METHOD_NOT_SIMULATABLE',
+          message: 'Simulasi pembayaran hanya berlaku untuk metode QRIS atau Virtual Account.',
+        });
+      }
+      if (order.order_status === 'cancelled') {
+        throw new ConflictException({
+          error: 'ORDER_CANCELLED',
+          message: 'Pesanan yang sudah dibatalkan tidak dapat dibayar.',
+        });
+      }
+      if (order.payment_status !== 'pending' && order.payment_status !== 'unpaid') {
+        throw new ConflictException({
+          error: 'ORDER_ALREADY_PAID',
+          message: 'Pembayaran pesanan ini sudah terverifikasi.',
+        });
+      }
+
+      const updatedResult = await tx.query<OrderRow>(
+        `UPDATE orders
+         SET payment_status = 'paid',
+             order_status = CASE WHEN order_status = 'pending' THEN 'confirmed' ELSE order_status END
+         WHERE id = $1
+         RETURNING *`,
+        [order.id],
+      );
+      const updated = updatedResult.rows[0] ?? order;
+
+      await tx.query(
+        `INSERT INTO order_status_events (order_id, status, note)
+         VALUES ($1, 'confirmed', $2)`,
+        [order.id, `Pembayaran ${order.payment_method} terverifikasi dan pesanan dikonfirmasi.`],
+      );
+
+      const itemsResult = await tx.query<OrderItemRow>(
+        `SELECT oi.product_id, p.name, oi.qty, oi.unit_price, oi.notes
+         FROM order_items oi
+         JOIN products p ON p.id = oi.product_id
+         WHERE oi.order_id = $1
+         ORDER BY p.name`,
+        [order.id],
+      );
+
+      const memberResult = await tx.query<{ points_balance: number }>(
+        'SELECT points_balance FROM users WHERE id = $1',
+        [user.userId],
+      );
+
+      return this.toResponse(
+        updated,
+        itemsResult.rows,
+        memberResult.rows[0]?.points_balance ?? 0,
+        false,
+      );
+    });
+  }
+
+  async cancelOrder(
+    user: AuthUser,
+    orderId: string,
+    input: CancelOrderInput,
+  ): Promise<OrderResponse> {
+    return this.db.withTransaction(async (tx) => {
+      const memberResult = await tx.query<{ points_balance: number }>(
+        'SELECT points_balance FROM users WHERE id = $1 FOR UPDATE',
+        [user.userId],
+      );
+      const member = memberResult.rows[0];
+      if (!member) {
+        throw new UnauthorizedException({
+          error: 'INVALID_SESSION',
+          message: 'Sesi pengguna tidak valid. Silakan login ulang.',
+        });
+      }
+
+      const orderResult = await tx.query<OrderRow>(
+        `SELECT * FROM orders WHERE id = $1 FOR UPDATE`,
+        [orderId],
+      );
+      const order = orderResult.rows[0];
+      if (!order) {
+        throw new NotFoundException({
+          error: 'ORDER_NOT_FOUND',
+          message: 'Pesanan tidak ditemukan.',
+        });
+      }
+      if (order.user_id !== user.userId) {
+        throw new ForbiddenException({
+          error: 'ORDER_FORBIDDEN',
+          message: 'Anda tidak memiliki akses pada pesanan ini.',
+        });
+      }
+      if (order.order_status !== 'pending' && order.order_status !== 'confirmed') {
+        throw new ConflictException({
+          error: 'ORDER_CANNOT_BE_CANCELLED',
+          message: 'Pesanan yang sudah diproses atau selesai tidak dapat dibatalkan.',
+        });
+      }
+
+      const itemsResult = await tx.query<OrderItemRow>(
+        `SELECT oi.product_id, p.name, oi.qty, oi.unit_price, oi.notes
+         FROM order_items oi
+         JOIN products p ON p.id = oi.product_id
+         WHERE oi.order_id = $1
+         ORDER BY p.name`,
+        [order.id],
+      );
+
+      for (const item of itemsResult.rows) {
+        await tx.query(
+          `UPDATE branch_inventories
+           SET stock_qty = stock_qty + $3,
+               is_available = (stock_qty + $3) > 0,
+               updated_at = NOW()
+           WHERE branch_id = $1 AND product_id = $2`,
+          [order.branch_id, item.product_id, item.qty],
+        );
+      }
+
+      let balanceAfter = member.points_balance;
+      if (order.points_redeemed > 0) {
+        balanceAfter += order.points_redeemed;
+        await tx.query(
+          `INSERT INTO point_ledgers (
+             user_id, order_id, source, delta_points, balance_after, title, description
+           )
+           VALUES ($1, $2, 'refund', $3, $4, $5, $6)`,
+          [
+            user.userId,
+            order.id,
+            order.points_redeemed,
+            balanceAfter,
+            `Pengembalian Poin · ${order.order_number}`,
+            'Pengembalian Fresh Poin dari pesanan yang dibatalkan.',
+          ],
+        );
+      }
+
+      const earnedLedger = await tx.query<{ delta_points: number }>(
+        `SELECT delta_points FROM point_ledgers
+         WHERE order_id = $1 AND source = 'online_order' AND delta_points > 0
+         LIMIT 1`,
+        [order.id],
+      );
+      const earnedCredited = earnedLedger.rows[0]?.delta_points ?? 0;
+      if (earnedCredited > 0 && balanceAfter > 0) {
+        const reversal = Math.min(balanceAfter, earnedCredited);
+        balanceAfter -= reversal;
+        await tx.query(
+          `INSERT INTO point_ledgers (
+             user_id, order_id, source, delta_points, balance_after, title, description
+           )
+           VALUES ($1, $2, 'refund', $3, $4, $5, $6)`,
+          [
+            user.userId,
+            order.id,
+            -reversal,
+            balanceAfter,
+            `Penyesuaian Poin Batal · ${order.order_number}`,
+            'Penyesuaian perolehan poin karena pesanan dibatalkan.',
+          ],
+        );
+      }
+
+      if (balanceAfter !== member.points_balance) {
+        await tx.query('UPDATE users SET points_balance = $1 WHERE id = $2', [
+          balanceAfter,
+          user.userId,
+        ]);
+      }
+
+      if (order.voucher_id) {
+        await tx.query('UPDATE vouchers SET quota = quota + 1 WHERE id = $1', [order.voucher_id]);
+        await tx.query(
+          `UPDATE user_vouchers
+           SET status = 'available', used_at = NULL, order_id = NULL
+           WHERE order_id = $1 AND user_id = $2`,
+          [order.id, user.userId],
+        );
+      }
+
+      const reason = input.reason.trim();
+      const note = input.note?.trim() || null;
+      const updatedResult = await tx.query<OrderRow>(
+        `UPDATE orders
+         SET order_status = 'cancelled',
+             payment_status = CASE WHEN payment_status = 'paid' THEN 'refunded' ELSE payment_status END,
+             cancellation_reason = $2,
+             cancellation_note = $3,
+             cancelled_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [order.id, reason, note],
+      );
+      const updated = updatedResult.rows[0] ?? order;
+
+      await tx.query(
+        `INSERT INTO order_status_events (order_id, status, note)
+         VALUES ($1, 'cancelled', $2)`,
+        [
+          order.id,
+          note ? `Dibatalkan pelanggan: ${reason} (${note})` : `Dibatalkan pelanggan: ${reason}`,
+        ],
+      );
+
+      return this.toResponse(updated, itemsResult.rows, balanceAfter, false);
+    });
+  }
+
+  async reviewOrder(
+    user: AuthUser,
+    orderId: string,
+    input: ReviewOrderInput,
+  ): Promise<OrderReviewResponse> {
+    const orderResult = await this.db.query<{
+      id: string;
+      user_id: string;
+      order_status: string;
+    }>('SELECT id, user_id, order_status FROM orders WHERE id = $1', [orderId]);
+    const order = orderResult.rows[0];
+    if (!order) {
+      throw new NotFoundException({
+        error: 'ORDER_NOT_FOUND',
+        message: 'Pesanan tidak ditemukan.',
+      });
+    }
+    if (order.user_id !== user.userId) {
+      throw new ForbiddenException({
+        error: 'ORDER_FORBIDDEN',
+        message: 'Anda tidak memiliki akses pada pesanan ini.',
+      });
+    }
+    if (order.order_status !== 'completed') {
+      throw new ConflictException({
+        error: 'ORDER_NOT_COMPLETED',
+        message: 'Ulasan hanya dapat dikirim untuk pesanan yang sudah selesai.',
+      });
+    }
+
+    const reviewResult = await this.db.query<{
+      rating: number;
+      comment: string;
+      created_at: Date | string;
+    }>(
+      `INSERT INTO order_reviews (order_id, user_id, rating, comment)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (order_id) DO UPDATE SET
+         rating = EXCLUDED.rating,
+         comment = EXCLUDED.comment
+       RETURNING rating, comment, created_at`,
+      [order.id, user.userId, input.rating, input.comment ?? ''],
+    );
+    const review = reviewResult.rows[0];
+    if (!review) {
+      throw new Error('Gagal menyimpan ulasan pesanan.');
+    }
+
+    return {
+      order_id: order.id,
+      review: {
+        rating: review.rating,
+        comment: review.comment,
+        created_at:
+          review.created_at instanceof Date
+            ? review.created_at.toISOString()
+            : new Date(review.created_at).toISOString(),
+      },
+    };
+  }
+
   async listForCustomer(user: AuthUser, limit: number): Promise<OrderHistoryResponse> {
     const memberResult = await this.db.query<{ points_balance: number }>(
       'SELECT points_balance FROM users WHERE id = $1',
@@ -227,9 +545,13 @@ export class OrdersService {
     }
 
     const ordersResult = await this.db.query<OrderHistoryRow>(
-      `SELECT o.*, b.name AS branch_name
+      `SELECT o.*, b.name AS branch_name,
+              orv.rating AS review_rating,
+              orv.comment AS review_comment,
+              orv.created_at AS review_created_at
        FROM orders o
        JOIN branches b ON b.id = o.branch_id
+       LEFT JOIN order_reviews orv ON orv.order_id = o.id
        WHERE o.user_id = $1
        ORDER BY o.created_at DESC
        LIMIT $2`,
@@ -257,7 +579,11 @@ export class OrdersService {
 
     return {
       orders: rows.map((row) => ({
-        ...this.toOrder(row, itemsByOrder.get(row.id) ?? []),
+        ...this.toOrder(row, itemsByOrder.get(row.id) ?? [], {
+          rating: row.review_rating ?? null,
+          comment: row.review_comment ?? null,
+          createdAt: row.review_created_at ?? null,
+        }),
         branch_name: row.branch_name,
       })),
       member: { points_balance: member.points_balance },
@@ -454,6 +780,7 @@ export class OrdersService {
         }
       : null;
 
+    const now = new Date();
     const totals = this.calculateTotalsOrThrow({
       items: pricingItems,
       branch: {
@@ -464,6 +791,7 @@ export class OrdersService {
       voucher: pricingVoucher,
       usePoints: input.use_points,
       availablePoints: member.points_balance,
+      isWeekend: isWeekendWib(now),
     });
 
     const sequenceResult = await tx.query<SequenceRow>(
@@ -474,7 +802,7 @@ export class OrdersService {
       throw new Error('Gagal membuat nomor pesanan.');
     }
     const orderNumber = `INV-${branch.branch_code.replaceAll('-', '')}-${wibDatePart(
-      new Date(),
+      now,
     )}-${String(Number(sequence)).padStart(4, '0')}`;
 
     const isPickup = input.fulfillment_type === 'pickup';
@@ -530,10 +858,15 @@ export class OrdersService {
       throw new Error('Gagal menyimpan pesanan.');
     }
 
+    const orderNote = input.note?.trim();
+    const initialStatusNote = orderNote
+      ? `Pesanan diterima dan diteruskan ke petugas gerai. Catatan: ${orderNote}`
+      : 'Pesanan diterima dan diteruskan ke petugas gerai.';
+
     await tx.query(
       `INSERT INTO order_status_events (order_id, status, note)
-       VALUES ($1, 'pending', 'Pesanan diterima dan diteruskan ke petugas gerai.')`,
-      [order.id],
+       VALUES ($1, 'pending', $2)`,
+      [order.id, initialStatusNote],
     );
 
     const pricingByProduct = new Map(pricingItems.map((item) => [item.productId, item]));
@@ -639,7 +972,26 @@ export class OrdersService {
   private toOrder(
     order: OrderRow,
     items: OrderItemRow[] | OrderResponseItem[],
+    reviewRow?: {
+      rating: number | null;
+      comment: string | null;
+      createdAt: Date | string | null;
+    },
   ): OrderResponse['order'] {
+    const review: OrderReviewInfo | null =
+      reviewRow && reviewRow.rating !== null
+        ? {
+            rating: reviewRow.rating,
+            comment: reviewRow.comment ?? '',
+            created_at:
+              reviewRow.createdAt instanceof Date
+                ? reviewRow.createdAt.toISOString()
+                : reviewRow.createdAt
+                  ? new Date(reviewRow.createdAt).toISOString()
+                  : new Date().toISOString(),
+          }
+        : null;
+
     return {
       id: order.id,
       order_number: order.order_number,
@@ -660,6 +1012,15 @@ export class OrdersService {
       payment_status: order.payment_status,
       order_status: order.order_status,
       pos_sync_status: order.pos_sync_status,
+      cancellation_reason: order.cancellation_reason ?? null,
+      cancellation_note: order.cancellation_note ?? null,
+      cancelled_at:
+        order.cancelled_at instanceof Date
+          ? order.cancelled_at.toISOString()
+          : order.cancelled_at
+            ? new Date(order.cancelled_at).toISOString()
+            : null,
+      review,
       created_at:
         order.created_at instanceof Date
           ? order.created_at.toISOString()

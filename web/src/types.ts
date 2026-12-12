@@ -23,4 +23,5 @@ export type Sheet =
   | 'membership'
   | 'missions'
   | 'orderDetail'
+  | 'help'
   | null;
