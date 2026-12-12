@@ -159,6 +159,7 @@ export function branchFromApi(api: ApiBranch): Branch {
     tebusMin: 50000,
     address: api.address,
     whatsapp: api.whatsapp ?? undefined,
+    isOnlineOpen: api.is_online_open ?? true,
   };
 }
 
@@ -227,6 +228,11 @@ export function productFromApi(item: ApiCatalogItem, tebusOverride?: ApiTebusMur
     description: item.description,
     soldOut: !item.is_available || item.stock_qty <= 0,
     jsm: isPromo && !item.is_tebus_murah,
+    tebusMinSpend: tebusOverride
+      ? tebusOverride.required_min_spend
+      : item.is_tebus_murah
+        ? (item.tebus_murah_min_spend ?? 50000)
+        : null,
     points: Math.max(1, Math.floor(effectivePrice / 1000)),
   };
 }

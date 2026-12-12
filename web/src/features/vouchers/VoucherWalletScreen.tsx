@@ -31,6 +31,7 @@ type VoucherChannelTab = 'app' | 'store';
 
 function formatStubAmount(voucher: VoucherWalletItem): string {
   if (voucher.kind === 'shipping') return 'Gratis';
+  if (voucher.kind === 'percentage') return `${voucher.value}%`;
   return money(voucher.value);
 }
 
@@ -418,7 +419,7 @@ export default function VoucherWalletScreen({
                             }`}
                           >
                             <span className="fvch-stub-kicker">
-                              {voucher.kind === 'shipping' ? 'Ongkir' : 'Potongan'}
+                              {voucher.kind === 'shipping' ? 'Ongkir' : voucher.kind === 'percentage' ? 'Diskon' : 'Potongan'}
                             </span>
                             <strong className="fvch-stub-val tabular-num">
                               {formatStubAmount(voucher)}
@@ -521,7 +522,7 @@ export default function VoucherWalletScreen({
                       }`}
                     >
                       <span className="fvch-stub-kicker">
-                        {voucher.kind === 'shipping' ? 'Ongkir' : 'Potongan'}
+                        {voucher.kind === 'shipping' ? 'Ongkir' : voucher.kind === 'percentage' ? 'Diskon' : 'Potongan'}
                       </span>
                       <strong className="fvch-stub-val tabular-num">
                         {formatStubAmount(voucher)}

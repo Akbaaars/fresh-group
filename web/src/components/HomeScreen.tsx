@@ -21,6 +21,7 @@ import {
 } from '../config/homeStages';
 import { getBranchOperationalStatus } from '../core/branch-logic';
 import type { Branch, Product } from '../data/seed';
+import { fetchPublicBanners } from '../lib/api';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { CATEGORY_ASSETS } from '../lib/assets';
 import { money } from '../lib/format';
@@ -321,6 +322,9 @@ export default function HomeScreen({
   const [stickySearchActive, setStickySearchActive] = useState(false);
   const [stickyTabsActive, setStickyTabsActive] = useState(false);
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
+  const [cmsBanners, setCmsBanners] = useState<HomeBannerSlide[] | null>(null);
+  const bannerSlides: readonly HomeBannerSlide[] =
+    cmsBanners && cmsBanners.length > 0 ? cmsBanners : HOME_PROMO_BANNERS;
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -366,13 +370,45 @@ export default function HomeScreen({
     return () => window.clearInterval(timer);
   }, [prefersReducedMotion]);
 
+  useEffect(() => {
+    let active = true;
+    void fetchPublicBanners()
+      .then((res) => {
+        if (!active) return;
+        const mapped: HomeBannerSlide[] = res.banners
+          .filter((b) => b.image_url.trim().length > 0)
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((b) => ({
+            id: b.id,
+            title: b.title,
+            imageSrc: b.image_url,
+            actionType:
+              b.target_path === '/belanja'
+                ? 'fresh'
+                : b.target_path === '/voucher'
+                  ? 'voucher'
+                  : 'special',
+          }));
+        if (mapped.length > 0) {
+          setCmsBanners(mapped);
+          setActiveBannerIdx(0);
+        }
+      })
+      .catch(() => {
+        // Fallback ke HOME_PROMO_BANNERS jika API banner tidak tersedia
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   /* Auto-scroll carousel 3000ms — otomatis berhenti saat disentuh */
   useEffect(() => {
-    if (prefersReducedMotion || HOME_PROMO_BANNERS.length <= 1) return;
+    if (prefersReducedMotion || bannerSlides.length <= 1) return;
     const timer = window.setInterval(() => {
       if (bannerAutoStopRef.current) return;
       setActiveBannerIdx((current) => {
-        const next = (current + 1) % HOME_PROMO_BANNERS.length;
+        const next = (current + 1) % bannerSlides.length;
         const track = bannerTrackRef.current;
         const slideEl = track?.children[next] as HTMLElement | undefined;
         if (track && slideEl) {
@@ -382,7 +418,7 @@ export default function HomeScreen({
       });
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, bannerSlides.length]);
 
   useEffect(() => {
     let raf = 0;
@@ -1095,7 +1131,7 @@ export default function HomeScreen({
           aria-roledescription="carousel"
           aria-label="Banner promo Fresh Swalayan"
         >
-          {HOME_PROMO_BANNERS.map((slide, idx) => (
+          {bannerSlides.map((slide, idx) => (
             <button
               key={slide.id}
               type="button"
@@ -1120,7 +1156,7 @@ export default function HomeScreen({
         <div className="app-container">
           <div className="fhome-banner-footer fhome-banner-footer--compact">
             <div className="fhome-banner-dots" role="tablist" aria-label="Indikator slide promo">
-              {HOME_PROMO_BANNERS.map((slide, idx) => {
+              {bannerSlides.map((slide, idx) => {
                 const isActive = idx === activeBannerIdx;
                 return (
                   <button
@@ -1128,7 +1164,7 @@ export default function HomeScreen({
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    aria-label={`Tampilkan banner ${idx + 1} dari ${HOME_PROMO_BANNERS.length}: ${slide.title}`}
+                    aria-label={`Tampilkan banner ${idx + 1} dari ${bannerSlides.length}: ${slide.title}`}
                     className={`fhome-banner-dot${isActive ? ' is-active' : ''}`}
                     onClick={() => jumpToBanner(idx)}
                   >

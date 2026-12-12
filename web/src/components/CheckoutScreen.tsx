@@ -386,13 +386,11 @@ export default function CheckoutScreen({
     return catalog.flatMap((product) => {
       const qty = cart[product.id] ?? 0;
       if (qty <= 0) return [];
-      const isAvailableItem = tebusIds.has(product.id)
-        ? true
-        : (availability[product.id] ?? !product.soldOut);
+      const isAvailableItem = availability[product.id] ?? !product.soldOut;
       const isChecked = isAvailableItem && !uncheckedIds[product.id];
       return [{ product, qty, isAvailableItem, isChecked }];
     });
-  }, [products, tebusProducts, tebusIds, cart, availability, uncheckedIds]);
+  }, [products, tebusProducts, cart, availability, uncheckedIds]);
 
   const items = useMemo(
     () => cartEntries.filter((entry) => entry.isChecked && entry.isAvailableItem),
@@ -449,12 +447,16 @@ export default function CheckoutScreen({
 
   const selectedVoucher = availableVouchers.find((voucher) => voucher.code === voucherCode) ?? null;
   const voucherEligible = (voucher: Voucher) =>
-    voucher.kind === 'fixed'
-      ? subtotal >= voucher.minSpend
-      : !pickup && subtotal >= voucher.minSpend;
+    voucher.kind === 'shipping'
+      ? !pickup && subtotal >= voucher.minSpend
+      : subtotal >= voucher.minSpend;
   const voucherDiscount =
-    selectedVoucher && voucherEligible(selectedVoucher) && selectedVoucher.kind === 'fixed'
-      ? selectedVoucher.value
+    selectedVoucher && voucherEligible(selectedVoucher)
+      ? selectedVoucher.kind === 'fixed'
+        ? Math.min(subtotal, selectedVoucher.value)
+        : selectedVoucher.kind === 'percentage'
+          ? Math.min(subtotal, Math.round((subtotal * selectedVoucher.value) / 100))
+          : 0
       : 0;
   const shippingDiscount =
     selectedVoucher && voucherEligible(selectedVoucher) && selectedVoucher.kind === 'shipping'
@@ -660,6 +662,10 @@ export default function CheckoutScreen({
       onLogin();
       return;
     }
+    if (branch.isOnlineOpen === false) {
+      setSubmitError(`${branch.name} sedang tutup sementara untuk pesanan online.`);
+      return;
+    }
     if (!pickup && !effectiveAddress) {
       setAddressError('Tambahkan alamat pengantaran terlebih dahulu.');
       onEditAddress?.();
@@ -679,6 +685,10 @@ export default function CheckoutScreen({
 
   const submitOrder = async () => {
     if (!session || submitting || items.length === 0) return;
+    if (branch.isOnlineOpen === false) {
+      setSubmitError(`${branch.name} sedang tutup sementara untuk pesanan online.`);
+      return;
+    }
     if (tebusBlocked) {
       setSubmitError(
         `Tambahkan produk belanja biasa senilai minimal ${money(tebusMinSpend)} untuk menggunakan Tebus Murah.`,

@@ -19,6 +19,7 @@ export interface Branch {
   tebusMin: number;
   address: string;
   whatsapp?: string;
+  isOnlineOpen?: boolean;
 }
 
 export interface Product {
@@ -41,6 +42,7 @@ export interface Product {
   img: string;
   jsm?: boolean;
   soldOut?: boolean;
+  tebusMinSpend?: number | null;
   grosir?: { qty: number; price: number };
 }
 
@@ -77,7 +79,7 @@ export interface Voucher {
   description: string;
   minSpend: number;
   validUntil: string;
-  kind: 'fixed' | 'shipping';
+  kind: 'fixed' | 'percentage' | 'shipping';
   value: number;
 }
 

@@ -61,6 +61,17 @@ export const SERVER_REWARD_CATALOG: readonly ServerRewardItem[] = [
   },
 ];
 
+export const claimVoucherSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(2, 'Kode voucher wajib diisi.')
+    .max(40, 'Kode voucher terlalu panjang.')
+    .transform((v) => v.toUpperCase()),
+});
+
+export type ClaimVoucherInput = z.infer<typeof claimVoucherSchema>;
+
 export const updateProfileSchema = z.object({
   full_name: z
     .string()

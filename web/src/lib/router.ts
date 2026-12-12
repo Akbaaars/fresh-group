@@ -2,12 +2,14 @@ import { useSyncExternalStore } from 'react';
 import type { Role, Screen } from '../types';
 
 export const LOGIN_PATH = '/login';
+export const CMS_LOGIN_PATH = '/cms/login';
 export const HOME_PATH = '/';
 
 const ROUTE_CHANGE_EVENT = 'fresh-group:route-change';
 
 export type ParsedRoute =
   | { kind: 'login' }
+  | { kind: 'cms-login' }
   | {
       kind: 'protected';
       role: Role;
@@ -22,23 +24,39 @@ export function normalizePathname(raw: string): string {
   return collapsed.startsWith('/') ? collapsed : `/${collapsed}`;
 }
 
-/**
- * Satu-satunya rute publik tanpa autentikasi adalah /login.
- */
-export function isPublicPath(pathname: string): boolean {
-  return normalizePathname(pathname) === LOGIN_PATH;
+export function isCmsLoginPath(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  return (
+    normalized === CMS_LOGIN_PATH ||
+    normalized === '/admin/login' ||
+    normalized === '/hq/login'
+  );
 }
 
-/**
- * Memastikan tujuan pengalihan pasca-login selalu berupa path internal yang aman.
- */
+export function isCmsPath(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  return (
+    normalized === '/cms' ||
+    normalized.startsWith('/cms/') ||
+    normalized === '/admin' ||
+    normalized.startsWith('/admin/') ||
+    normalized === '/hq' ||
+    normalized.startsWith('/hq/')
+  );
+}
+
+export function isPublicPath(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  return normalized === LOGIN_PATH || isCmsLoginPath(normalized);
+}
+
 export function sanitizeInternalPath(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || /^\/[a-zA-Z]+:/.test(trimmed)) {
     return HOME_PATH;
   }
   const normalized = normalizePathname(trimmed);
-  return normalized === LOGIN_PATH ? HOME_PATH : normalized;
+  return isPublicPath(normalized) ? HOME_PATH : normalized;
 }
 
 export function productSlugOf(product: { name: string }): string {
@@ -60,6 +78,12 @@ export function parseAppRoute(pathname: string): ParsedRoute {
   const normalized = normalizePathname(pathname);
   if (normalized === LOGIN_PATH) {
     return { kind: 'login' };
+  }
+  if (isCmsLoginPath(normalized)) {
+    return { kind: 'cms-login' };
+  }
+  if (normalized === '/cms' || normalized.startsWith('/cms/')) {
+    return { kind: 'protected', role: 'hq', screen: 'home' };
   }
   if (normalized === '/admin' || normalized.startsWith('/admin/')) {
     return { kind: 'protected', role: 'admin', screen: 'home' };

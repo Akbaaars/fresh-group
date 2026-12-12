@@ -12,6 +12,7 @@ interface BranchRow {
   delivery_fee: string;
   operational_hours: Record<string, string>;
   whatsapp: string | null;
+  is_online_open: boolean;
   city: string;
   province: string;
 }
@@ -68,6 +69,7 @@ export interface BranchResponse {
   delivery_fee: number;
   operational_hours: Record<string, string>;
   whatsapp: string | null;
+  is_online_open: boolean;
 }
 
 export interface CatalogItem {
@@ -200,6 +202,7 @@ function toBranch(row: BranchRow): BranchResponse {
     delivery_fee: toAmount(row.delivery_fee),
     operational_hours: row.operational_hours,
     whatsapp: row.whatsapp,
+    is_online_open: row.is_online_open,
   };
 }
 
@@ -211,7 +214,7 @@ export class CatalogService {
     const result = await this.db.query<BranchRow>(
       `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
               b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
-              r.name AS city, r.province
+              b.is_online_open, r.name AS city, r.province
        FROM branches b
        JOIN regions r ON r.id = b.region_id
        WHERE b.is_active = TRUE
@@ -263,7 +266,7 @@ export class CatalogService {
     const branchResult = await this.db.query<BranchRow>(
       `SELECT b.id, b.branch_code, b.name, b.address, b.latitude, b.longitude,
               b.free_shipping_min, b.delivery_fee, b.operational_hours, b.whatsapp,
-              r.name AS city, r.province
+              b.is_online_open, r.name AS city, r.province
        FROM branches b
        JOIN regions r ON r.id = b.region_id
        WHERE b.id = $1 AND b.is_active = TRUE`,

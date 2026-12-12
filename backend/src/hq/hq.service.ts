@@ -11,6 +11,7 @@ import type {
   CreateBranchInput,
   HqUpdateInventoryInput,
   HqUpdateOrderStatusInput,
+  UpdateBranchInput,
   UpdateStorefrontSettingsInput,
   UpdateTebusMurahInput,
   UpsertBannerInput,
@@ -559,6 +560,109 @@ export class HqService {
     return { branch: created };
   }
 
+  async updateBranch(id: string, input: UpdateBranchInput): Promise<{ branch: HqBranchSummary }> {
+    await this.db.withTransaction(async (tx) => {
+      const existing = await tx.query<{ id: string }>('SELECT id FROM branches WHERE id = $1', [
+        id,
+      ]);
+      if (!existing.rows[0]) {
+        throw new NotFoundException({
+          error: 'BRANCH_NOT_FOUND',
+          message: 'Cabang tidak ditemukan.',
+        });
+      }
+
+      const regionLookup = await tx.query<{ id: string }>(
+        'SELECT id FROM regions WHERE LOWER(name) = LOWER($1) LIMIT 1',
+        [input.city],
+      );
+      let regionId = regionLookup.rows[0]?.id;
+      if (!regionId) {
+        const insertedRegion = await tx.query<{ id: string }>(
+          'INSERT INTO regions (name, province) VALUES ($1, $2) RETURNING id',
+          [input.city, input.province],
+        );
+        regionId = insertedRegion.rows[0]!.id;
+      }
+
+      await tx.query(
+        `UPDATE branches
+         SET region_id = $2,
+             name = $3,
+             address = $4,
+             latitude = $5,
+             longitude = $6,
+             delivery_fee = $7,
+             free_shipping_min = $8,
+             whatsapp = $9,
+             operational_hours = $10::jsonb,
+             is_online_open = COALESCE($11, is_online_open),
+             is_active = COALESCE($12, is_active)
+         WHERE id = $1`,
+        [
+          id,
+          regionId,
+          input.name,
+          input.address,
+          input.latitude,
+          input.longitude,
+          input.delivery_fee,
+          input.free_shipping_min,
+          input.whatsapp?.trim() ? input.whatsapp.trim() : null,
+          JSON.stringify(input.operational_hours),
+          input.is_online_open ?? null,
+          input.is_active ?? null,
+        ],
+      );
+    });
+
+    const { branches } = await this.overview();
+    const updated = branches.find((b) => b.branch_id === id);
+    if (!updated) {
+      throw new NotFoundException({
+        error: 'BRANCH_NOT_FOUND',
+        message: 'Cabang tidak ditemukan setelah diperbarui.',
+      });
+    }
+    return { branch: updated };
+  }
+
+  async deleteBranch(id: string): Promise<{ deleted: boolean; archived: boolean }> {
+    return this.db.withTransaction(async (tx) => {
+      const existing = await tx.query<{ id: string }>('SELECT id FROM branches WHERE id = $1', [
+        id,
+      ]);
+      if (!existing.rows[0]) {
+        throw new NotFoundException({
+          error: 'BRANCH_NOT_FOUND',
+          message: 'Cabang tidak ditemukan.',
+        });
+      }
+
+      const refs = await tx.query<{ ref_count: number }>(
+        `SELECT (
+           (SELECT COUNT(*) FROM orders WHERE branch_id = $1) +
+           (SELECT COUNT(*) FROM users WHERE assigned_branch_id = $1)
+         )::int AS ref_count`,
+        [id],
+      );
+
+      if ((refs.rows[0]?.ref_count ?? 0) > 0) {
+        await tx.query(
+          'UPDATE branches SET is_active = FALSE, is_online_open = FALSE WHERE id = $1',
+          [id],
+        );
+        return { deleted: false, archived: true };
+      }
+
+      await tx.query('DELETE FROM tebus_murah_items WHERE branch_id = $1', [id]);
+      await tx.query('DELETE FROM promotions WHERE branch_id = $1', [id]);
+      await tx.query('DELETE FROM branch_inventories WHERE branch_id = $1', [id]);
+      await tx.query('DELETE FROM branches WHERE id = $1', [id]);
+      return { deleted: true, archived: false };
+    });
+  }
+
   async updateBranchOnlineStatus(
     branchId: string,
     isOnlineOpen: boolean,
@@ -871,6 +975,7 @@ export class HqService {
     productId: string,
     input: HqUpdateInventoryInput,
   ): Promise<{ item: HqBranchInventoryItem }> {
+    const hasPromoPrice = input.promo_price !== undefined;
     const result = await this.db.query<{
       product_id: string;
       sku: string;
@@ -885,6 +990,8 @@ export class HqService {
       `UPDATE branch_inventories bi
        SET stock_qty = COALESCE($3, bi.stock_qty),
            is_available = COALESCE($4, bi.is_available),
+           base_price = COALESCE($5, bi.base_price),
+           promo_price = CASE WHEN $6::boolean THEN $7::numeric ELSE bi.promo_price END,
            updated_at = NOW()
        FROM products p
        WHERE bi.branch_id = $1 AND bi.product_id = $2 AND p.id = bi.product_id
@@ -892,7 +999,15 @@ export class HqService {
                  bi.base_price::text AS base_price,
                  bi.promo_price::text AS promo_price,
                  bi.stock_qty, bi.is_available`,
-      [branchId, productId, input.stock_qty ?? null, input.is_available ?? null],
+      [
+        branchId,
+        productId,
+        input.stock_qty ?? null,
+        input.is_available ?? null,
+        input.base_price ?? null,
+        hasPromoPrice,
+        input.promo_price ?? null,
+      ],
     );
     const row = result.rows[0];
     if (!row) {
@@ -1249,6 +1364,48 @@ export class HqService {
     };
   }
 
+  async deletePromotion(id: string): Promise<{ deleted: true }> {
+    const res = await this.db.query<{ id: string }>(
+      'DELETE FROM promotions WHERE id = $1 RETURNING id',
+      [id],
+    );
+    if (!res.rows[0]) {
+      throw new NotFoundException({
+        error: 'PROMOTION_NOT_FOUND',
+        message: 'Promosi tidak ditemukan.',
+      });
+    }
+    return { deleted: true };
+  }
+
+  async deleteTebusMurah(id: string): Promise<{ deleted: true }> {
+    await this.db.withTransaction(async (tx) => {
+      const deleted = await tx.query<{ product_id: string }>(
+        'DELETE FROM tebus_murah_items WHERE id = $1 RETURNING product_id',
+        [id],
+      );
+      const row = deleted.rows[0];
+      if (!row) {
+        throw new NotFoundException({
+          error: 'TEBUS_MURAH_NOT_FOUND',
+          message: 'Item Tebus Murah tidak ditemukan.',
+        });
+      }
+      const remaining = await tx.query<{ active_count: number }>(
+        `SELECT COUNT(*)::int AS active_count
+         FROM tebus_murah_items
+         WHERE product_id = $1 AND is_active = TRUE`,
+        [row.product_id],
+      );
+      if ((remaining.rows[0]?.active_count ?? 0) === 0) {
+        await tx.query('UPDATE products SET is_tebus_murah = FALSE WHERE id = $1', [
+          row.product_id,
+        ]);
+      }
+    });
+    return { deleted: true };
+  }
+
   async listVouchers(): Promise<{ vouchers: HqVoucher[] }> {
     const result = await this.db.query<{
       id: string;
@@ -1383,6 +1540,33 @@ export class HqService {
     };
   }
 
+  async deleteVoucher(id: string): Promise<{ deleted: boolean; archived: boolean }> {
+    return this.db.withTransaction(async (tx) => {
+      const existing = await tx.query<{ id: string }>('SELECT id FROM vouchers WHERE id = $1', [
+        id,
+      ]);
+      if (!existing.rows[0]) {
+        throw new NotFoundException({
+          error: 'VOUCHER_NOT_FOUND',
+          message: 'Voucher tidak ditemukan.',
+        });
+      }
+
+      const refs = await tx.query<{ order_count: number }>(
+        'SELECT COUNT(*)::int AS order_count FROM orders WHERE voucher_id = $1',
+        [id],
+      );
+      if ((refs.rows[0]?.order_count ?? 0) > 0) {
+        await tx.query('UPDATE vouchers SET is_active = FALSE WHERE id = $1', [id]);
+        return { deleted: false, archived: true };
+      }
+
+      await tx.query('DELETE FROM user_vouchers WHERE voucher_id = $1', [id]);
+      await tx.query('DELETE FROM vouchers WHERE id = $1', [id]);
+      return { deleted: true, archived: false };
+    });
+  }
+
   async listProducts(): Promise<{ products: HqMasterProduct[] }> {
     const result = await this.db.query<{
       id: string;
@@ -1512,6 +1696,37 @@ export class HqService {
       });
     }
     return { product: saved };
+  }
+
+  async deleteProduct(id: string): Promise<{ deleted: boolean; archived: boolean }> {
+    return this.db.withTransaction(async (tx) => {
+      const existing = await tx.query<{ id: string }>('SELECT id FROM products WHERE id = $1', [
+        id,
+      ]);
+      if (!existing.rows[0]) {
+        throw new NotFoundException({
+          error: 'PRODUCT_NOT_FOUND',
+          message: 'Produk tidak ditemukan.',
+        });
+      }
+
+      await tx.query('DELETE FROM tebus_murah_items WHERE product_id = $1', [id]);
+      await tx.query('DELETE FROM member_cart_items WHERE product_id = $1', [id]);
+      await tx.query('DELETE FROM user_routine_items WHERE product_id = $1', [id]);
+      await tx.query('DELETE FROM branch_inventories WHERE product_id = $1', [id]);
+
+      const refs = await tx.query<{ order_count: number }>(
+        'SELECT COUNT(*)::int AS order_count FROM order_items WHERE product_id = $1',
+        [id],
+      );
+      if ((refs.rows[0]?.order_count ?? 0) > 0) {
+        await tx.query('UPDATE products SET is_tebus_murah = FALSE WHERE id = $1', [id]);
+        return { deleted: false, archived: true };
+      }
+
+      await tx.query('DELETE FROM products WHERE id = $1', [id]);
+      return { deleted: true, archived: false };
+    });
   }
 
   async revenueReportCsv(): Promise<{

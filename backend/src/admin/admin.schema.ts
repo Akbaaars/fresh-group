@@ -17,7 +17,7 @@ export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
 
 export const updateInventorySchema = z
   .object({
-    stock_qty: z.coerce.number().int().min(0).max(9999).optional(),
+    stock_qty: z.coerce.number().int().min(0).max(100_000).optional(),
     is_available: z.boolean().optional(),
   })
   .refine((value) => value.stock_qty !== undefined || value.is_available !== undefined, {

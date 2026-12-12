@@ -378,22 +378,31 @@ function parseHoursMinutes(
 }
 
 export function getBranchOperationalStatus(
-  branch: Pick<Branch, 'id' | 'code' | 'hours'>,
+  branch: Pick<Branch, 'id' | 'code' | 'hours' | 'isOnlineOpen'>,
   now: Date = new Date(),
 ): BranchOperationalStatus {
   const meta = getOfficialBranchMeta(branch);
-  const hoursLabel = meta ? `${meta.openHour}–${meta.closeHour}` : branch.hours || '08.00–21.00';
-  const parsed = parseHoursMinutes(hoursLabel);
-  const openMinute = meta?.openMinute ?? parsed?.openMinute ?? 8 * 60;
-  const closeMinute = meta?.closeMinute ?? parsed?.closeMinute ?? 21 * 60;
-  const openHour = meta?.openHour ?? parsed?.openHour ?? '08.00';
-  const closeHour = meta?.closeHour ?? parsed?.closeHour ?? '21.00';
+  const parsedFromApi = parseHoursMinutes(branch.hours);
+  const openMinute = parsedFromApi?.openMinute ?? meta?.openMinute ?? 8 * 60;
+  const closeMinute = parsedFromApi?.closeMinute ?? meta?.closeMinute ?? 21 * 60;
+  const openHour = parsedFromApi?.openHour ?? meta?.openHour ?? '08.00';
+  const closeHour = parsedFromApi?.closeHour ?? meta?.closeHour ?? '21.00';
+  const hoursLabel = `${openHour}–${closeHour}`;
   const currentMinute = now.getHours() * 60 + now.getMinutes();
-  const isOpen = currentMinute >= openMinute && currentMinute < closeMinute;
+  const onlineOpen = branch.isOnlineOpen !== false;
+  const isOpen = onlineOpen && currentMinute >= openMinute && currentMinute < closeMinute;
   const label: 'Buka' | 'Tutup' = isOpen ? 'Buka' : 'Tutup';
   const hoursWib = `${hoursLabel} WIB`;
-  const friendlyStatus = isOpen ? `Buka · ${hoursLabel}` : `Buka pukul ${openHour}`;
-  const detailText = isOpen ? `Buka s.d. ${closeHour} WIB` : `Buka pukul ${openHour} WIB`;
+  const friendlyStatus = !onlineOpen
+    ? 'Tutup sementara'
+    : isOpen
+      ? `Buka · ${hoursLabel}`
+      : `Buka pukul ${openHour}`;
+  const detailText = !onlineOpen
+    ? 'Layanan online tutup sementara'
+    : isOpen
+      ? `Buka s.d. ${closeHour} WIB`
+      : `Buka pukul ${openHour} WIB`;
 
   return {
     isOpen,

@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Branch, Product, Voucher } from '../data/seed';
+import type { ApiAvailableVoucher, ApiPromotion } from '../lib/api';
 import { discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
 import { useMemberStore } from '../state/MemberStore';
@@ -31,6 +32,9 @@ interface PromoScreenProps {
   branch: Branch;
   products?: readonly Product[];
   tebusProducts?: readonly Product[];
+  promotions?: readonly ApiPromotion[];
+  claimableVouchers?: readonly ApiAvailableVoucher[];
+  onClaimVoucher?: (code: string) => Promise<void>;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -62,6 +66,9 @@ export default function PromoScreen({
   branch,
   products = [],
   tebusProducts = [],
+  promotions = [],
+  claimableVouchers = [],
+  onClaimVoucher,
   loading = false,
   error = null,
   onRetry,
@@ -81,6 +88,7 @@ export default function PromoScreen({
   const [tab, setTab] = useState<PromoTab>(initialTab);
   const [sortBy, setSortBy] = useState<PromoSort>('biggest_discount');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [claimingCode, setClaimingCode] = useState<string | null>(null);
   const [termsOpen, setTermsOpen] = useState(false);
   const [expandedThreshold, setExpandedThreshold] = useState<number | null>(50000);
 
@@ -149,23 +157,22 @@ export default function PromoScreen({
   const progress = Math.min(100, Math.round((subtotal / tebusMinimum) * 100));
 
   const tebusThresholds = useMemo(() => {
-    const midIndex = Math.max(1, Math.ceil(tebusProducts.length / 2));
-    const tier50k = tebusProducts.slice(0, midIndex);
-    const tier75k =
-      tebusProducts.slice(midIndex).length > 0 ? tebusProducts.slice(midIndex) : tebusProducts;
-    return [
-      {
-        minSpend: 50000,
-        label: 'Min. Belanja Rp 50.000',
-        items: tier50k,
-      },
-      {
-        minSpend: 75000,
-        label: 'Min. Belanja Rp 75.000',
-        items: tier75k,
-      },
-    ];
-  }, [tebusProducts]);
+    if (tebusProducts.length === 0) return [];
+    const grouped = new Map<number, Product[]>();
+    for (const item of tebusProducts) {
+      const min = item.tebusMinSpend ?? branch.tebusMin ?? 50000;
+      const list = grouped.get(min) ?? [];
+      list.push(item);
+      grouped.set(min, list);
+    }
+    return Array.from(grouped.entries())
+      .sort(([a], [b]) => a - b)
+      .map(([minSpend, items]) => ({
+        minSpend,
+        label: minSpend > 0 ? `Min. Belanja ${money(minSpend)}` : 'Tanpa Minimum Belanja',
+        items,
+      }));
+  }, [tebusProducts, branch.tebusMin]);
 
   const copyText = async (code: string) => {
     try {
@@ -266,6 +273,46 @@ export default function PromoScreen({
               <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
             </div>
           </button>
+
+          {promotions.length > 0 ? (
+            <div className="fvch-list" style={{ marginBottom: 14 }}>
+              {promotions.map((promo) => (
+                <article className="fvch-ticket" key={promo.id}>
+                  <div className="fvch-stub fvch-stub--store">
+                    <span className="fvch-stub-kicker">
+                      {promo.discount_type === 'free_shipping'
+                        ? 'Ongkir'
+                        : promo.discount_type === 'percentage'
+                          ? 'Diskon'
+                          : 'Promo'}
+                    </span>
+                    <strong className="fvch-stub-val tabular-num">
+                      {promo.discount_type === 'free_shipping'
+                        ? 'Gratis'
+                        : promo.discount_type === 'percentage'
+                          ? `${promo.discount_value}%`
+                          : money(promo.discount_value)}
+                    </strong>
+                  </div>
+                  <div className="fvch-ticket-body">
+                    <div className="fvch-ticket-top">
+                      <div className="fvch-ticket-badges">
+                        <span className="fvch-code-chip mono">{promo.code}</span>
+                        <span className="fvch-branch-tag">
+                          {promo.branch_id ? branch.name : 'Semua Cabang'}
+                        </span>
+                      </div>
+                      <h3>{promo.title}</h3>
+                      <span className="fvch-ticket-meta tabular-num">
+                        {promo.description}
+                        {promo.min_purchase > 0 ? ` · Min. ${money(promo.min_purchase)}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : null}
 
           <div className="search-sort-pills" role="group" aria-label="Urutkan produk Harga Spesial">
             <button
@@ -524,16 +571,88 @@ export default function PromoScreen({
           </div>
 
           <div className="fvch-list">
+            {claimableVouchers
+              .filter((cv) => !cv.claimed)
+              .map((cv) => {
+                const isShipping = cv.discount_type === 'free_shipping';
+                const isPercent = cv.discount_type === 'percentage';
+                return (
+                  <article className="fvch-ticket voucher-ticket-edge" key={`claim-${cv.id}`}>
+                    <div
+                      className={`fvch-stub ${isShipping ? 'fvch-stub--app' : 'fvch-stub--store'}`}
+                    >
+                      <span className="fvch-stub-kicker">
+                        {isShipping ? 'Ongkir' : isPercent ? 'Diskon' : 'Potongan'}
+                      </span>
+                      <strong className="fvch-stub-val tabular-num">
+                        {isShipping ? 'Gratis' : isPercent ? `${cv.discount_value}%` : money(cv.discount_value)}
+                      </strong>
+                    </div>
+
+                    <div className="fvch-ticket-body">
+                      <div className="fvch-ticket-top">
+                        <div className="fvch-ticket-badges">
+                          <span className="fvch-code-chip mono">{cv.code}</span>
+                          <span className="fvch-branch-tag">Tersedia diklaim</span>
+                        </div>
+                        <h3>{cv.title}</h3>
+                        <span className="fvch-ticket-meta tabular-num">
+                          {cv.min_purchase > 0
+                            ? `Min. belanja ${money(cv.min_purchase)}`
+                            : 'Tanpa minimum belanja'}
+                        </span>
+                      </div>
+
+                      <div className="fvch-ticket-foot">
+                        <span className="fvch-ticket-exp tabular-num">
+                          s.d.{' '}
+                          {new Date(cv.valid_until).toLocaleDateString('id-ID', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </span>
+                        <div className="fvch-ticket-actions">
+                          {onClaimVoucher ? (
+                            <motion.button
+                              className="fvch-btn-use"
+                              type="button"
+                              disabled={claimingCode === cv.code}
+                              onClick={() => {
+                                setClaimingCode(cv.code);
+                                void onClaimVoucher(cv.code).finally(() => setClaimingCode(null));
+                              }}
+                              whileTap={tap}
+                              transition={quick}
+                            >
+                              <span>{claimingCode === cv.code ? 'Mengklaim...' : 'Klaim'}</span>
+                            </motion.button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+
             {displayVouchers.map((voucher) => (
               <article className="fvch-ticket voucher-ticket-edge" key={voucher.code}>
                 <div
                   className={`fvch-stub ${voucher.kind === 'shipping' ? 'fvch-stub--app' : 'fvch-stub--store'}`}
                 >
                   <span className="fvch-stub-kicker">
-                    {voucher.kind === 'shipping' ? 'Ongkir' : 'Potongan'}
+                    {voucher.kind === 'shipping'
+                      ? 'Ongkir'
+                      : voucher.kind === 'percentage'
+                        ? 'Diskon'
+                        : 'Potongan'}
                   </span>
                   <strong className="fvch-stub-val tabular-num">
-                    {voucher.kind === 'shipping' ? 'Gratis' : money(voucher.value)}
+                    {voucher.kind === 'shipping'
+                      ? 'Gratis'
+                      : voucher.kind === 'percentage'
+                        ? `${voucher.value}%`
+                        : money(voucher.value)}
                   </strong>
                 </div>
 

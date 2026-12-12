@@ -18,17 +18,25 @@ import {
 import type { Branch, Product, RoutineList } from './data/seed';
 import { LOGO_IMAGE } from './data/seed';
 import { showErrorToast, showSuccessToast, showToast } from './lib/toast';
-import type { ApiOrder, ApiTebusMurahItem, CreateOrderResult } from './lib/api';
+import type {
+  ApiAvailableVoucher,
+  ApiOrder,
+  ApiPromotion,
+  ApiTebusMurahItem,
+  CreateOrderResult,
+} from './lib/api';
 import {
   ApiError,
   apiErrorMessage,
   cancelOrder,
   changePassword,
   claimMission,
+  claimVoucher,
   createAddress,
   createRoutineItem,
   deleteAddress,
   fetchAddresses,
+  fetchAvailableVouchers,
   fetchBranchCatalog,
   fetchBranches,
   fetchMe,
@@ -51,9 +59,11 @@ import { triggerCelebration } from './lib/confetti';
 import { FlyToCartProvider, useFlyToCart } from './lib/flyToCart';
 import type { Coordinates } from './lib/geo';
 import {
+  CMS_LOGIN_PATH,
   HOME_PATH,
   LOGIN_PATH,
   getCurrentPathname,
+  isCmsPath,
   isPublicPath,
   navigatePath,
   parseAppRoute,
@@ -109,6 +119,7 @@ const CheckoutScreen = lazy(() => import('./components/CheckoutScreen'));
 const CourierScreen = lazy(() => import('./components/CourierScreen'));
 const DemoHeader = lazy(() => import('./components/DemoHeader'));
 const HomeScreen = lazy(() => import('./components/HomeScreen'));
+const CmsLoginScreen = lazy(() => import('./components/cms/CmsLoginScreen'));
 const LoginGate = lazy(() => import('./components/LoginGate'));
 const LoginSheet = lazy(() => import('./components/LoginSheet'));
 const OrdersScreen = lazy(() => import('./components/OrdersScreen'));
@@ -320,6 +331,7 @@ function CustomerApp({
   );
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [walletVouchers, setWalletVouchers] = useState<VoucherWalletItem[]>([]);
+  const [availablePromoVouchers, setAvailablePromoVouchers] = useState<ApiAvailableVoucher[]>([]);
   const [walletVouchersLoaded, setWalletVouchersLoaded] = useState(false);
   const [pointMutations, setPointMutations] = useState<PointMutation[]>([]);
   const [ordersCount, setOrdersCount] = useState(0);
@@ -350,6 +362,7 @@ function CustomerApp({
     key: string;
     products: Product[];
     tebusProducts: Product[];
+    promotions: ApiPromotion[];
     availability: Record<string, boolean>;
     error: string | null;
   } | null>(null);
@@ -487,10 +500,21 @@ function CustomerApp({
       fetchPoints(session.token),
       role === 'customer' ? fetchOrders(session.token) : Promise.resolve({ orders: [] }),
       role === 'customer' ? fetchReceipts(session.token) : Promise.resolve({ receipts: [] }),
+      role === 'customer'
+        ? fetchAvailableVouchers(session.token).catch(() => ({ vouchers: [] }))
+        : Promise.resolve({ vouchers: [] }),
     ] as const;
 
     void Promise.allSettled(requests).then(
-      ([meResult, addrResult, voucherResult, pointsResult, ordersResult, receiptsResult]) => {
+      ([
+        meResult,
+        addrResult,
+        voucherResult,
+        pointsResult,
+        ordersResult,
+        receiptsResult,
+        availVoucherResult,
+      ]) => {
         if (!active) return;
 
         const results = [
@@ -500,6 +524,7 @@ function CustomerApp({
           pointsResult,
           ordersResult,
           receiptsResult,
+          availVoucherResult,
         ];
         for (const entry of results) {
           if (entry.status === 'rejected' && handleUnauthorized(entry.reason)) {
@@ -531,6 +556,10 @@ function CustomerApp({
         if (voucherResult.status === 'fulfilled') {
           setWalletVouchers(voucherResult.value.vouchers.map(voucherFromApi));
           setWalletVouchersLoaded(true);
+        }
+
+        if (availVoucherResult.status === 'fulfilled') {
+          setAvailablePromoVouchers(availVoucherResult.value.vouchers);
         }
 
         if (pointsResult.status === 'fulfilled') {
@@ -655,6 +684,7 @@ function CustomerApp({
           key: catalogKey,
           products: [],
           tebusProducts: [],
+          promotions: [],
           availability: {},
           error: apiErrorMessage(catalogResult.reason),
         });
@@ -684,10 +714,14 @@ function CustomerApp({
         }
       }
 
+      const activePromotions: ApiPromotion[] =
+        promoResult.status === 'fulfilled' ? promoResult.value.promotions : [];
+
       setCatalogState({
         key: catalogKey,
         products: regularList,
         tebusProducts: tebusList,
+        promotions: activePromotions,
         availability: nextAvailability,
         error: null,
       });
@@ -1659,6 +1693,24 @@ function CustomerApp({
                   branch={branch}
                   products={branchProducts}
                   tebusProducts={branchTebusProducts}
+                  promotions={catalogState?.promotions ?? []}
+                  claimableVouchers={availablePromoVouchers}
+                  onClaimVoucher={async (code) => {
+                    try {
+                      const res = await claimVoucher(session.token, code);
+                      const mapped = voucherFromApi(res.voucher);
+                      setWalletVouchers((prev) => [
+                        mapped,
+                        ...prev.filter((v) => v.code !== mapped.code),
+                      ]);
+                      setAvailablePromoVouchers((prev) =>
+                        prev.map((v) => (v.code === code ? { ...v, claimed: true } : v)),
+                      );
+                      showSuccessToast(`Voucher ${code} berhasil diklaim ke dompet Anda.`);
+                    } catch (err) {
+                      showErrorToast(apiErrorMessage(err));
+                    }
+                  }}
                   cart={cart}
                   availability={availability}
                   savedIds={savedIdSet}
@@ -2197,6 +2249,7 @@ export default function App() {
   );
 
   const endSession = useCallback((reason: LogoutReason) => {
+    const returnToCms = isCmsPath(getCurrentPathname());
     clearSession();
     setSession(null);
     setGuestMode(false);
@@ -2208,7 +2261,7 @@ export default function App() {
     } else {
       setNotice('Sesi Anda berakhir. Masuk kembali untuk melanjutkan.');
     }
-    navigatePath(LOGIN_PATH, { replace: true });
+    navigatePath(returnToCms ? CMS_LOGIN_PATH : LOGIN_PATH, { replace: true });
   }, []);
 
   const captureRedirect = useCallback((targetPath: string) => {
@@ -2230,7 +2283,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {!session && guestMode ? (
+      {!session && guestMode && !isCmsPath(pathname) ? (
         <Suspense fallback={<ScreenFallback />}>
           <GuestStorefrontShell onRequestAuth={() => setGuestMode(false)} />
         </Suspense>
@@ -2248,6 +2301,11 @@ export default function App() {
                 onSuccess={applySession}
                 onSkipGuest={() => setGuestMode(true)}
               />
+            </Suspense>
+          }
+          cmsLoginView={
+            <Suspense fallback={<ScreenFallback />}>
+              <CmsLoginScreen notice={notice} onSuccess={applySession} />
             </Suspense>
           }
         >

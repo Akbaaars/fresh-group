@@ -81,7 +81,9 @@ export const upsertProductSchema = z.object({
   category: z.string().trim().min(2).max(80),
   unit: z.string().trim().min(1).max(40),
   description: z.string().trim().max(1000).default(''),
-  image_url: z.string().trim().min(1).max(500),
+  image_url: safeImageUrlSchema.refine((val) => val.length > 0, {
+    message: 'URL atau foto produk wajib diisi.',
+  }),
   is_tebus_murah: z.boolean().default(false),
   tebus_murah_min_spend: z.coerce.number().min(0).nullable().default(50000),
   promo_price: z.coerce.number().positive().nullable().optional(),
@@ -114,6 +116,23 @@ export const createBranchSchema = z.object({
 
 export type CreateBranchInput = z.infer<typeof createBranchSchema>;
 
+export const updateBranchSchema = z.object({
+  name: z.string().trim().min(3, 'Nama gerai minimal 3 karakter.').max(150),
+  city: z.string().trim().min(2, 'Kota wajib diisi.').max(100),
+  province: z.string().trim().min(2, 'Provinsi wajib diisi.').max(100),
+  address: z.string().trim().min(8, 'Alamat lengkap minimal 8 karakter.').max(500),
+  latitude: z.coerce.number().min(-90).max(90),
+  longitude: z.coerce.number().min(-180).max(180),
+  delivery_fee: z.coerce.number().min(0).default(10000),
+  free_shipping_min: z.coerce.number().min(0).default(85000),
+  whatsapp: z.string().trim().max(24).nullable().optional(),
+  operational_hours: z.record(z.string(), z.string()).default({ 'Senin-Minggu': '08:00-21:00' }),
+  is_online_open: z.boolean().optional(),
+  is_active: z.boolean().optional(),
+});
+
+export type UpdateBranchInput = z.infer<typeof updateBranchSchema>;
+
 export const updateBranchOnlineSchema = z.object({
   is_online_open: z.boolean(),
 });
@@ -138,10 +157,19 @@ export const hqUpdateInventorySchema = z
   .object({
     stock_qty: z.coerce.number().int().min(0).max(100_000).optional(),
     is_available: z.boolean().optional(),
+    base_price: z.coerce.number().positive().optional(),
+    promo_price: z.coerce.number().positive().nullable().optional(),
   })
-  .refine((data) => data.stock_qty !== undefined || data.is_available !== undefined, {
-    message: 'Minimal salah satu dari stock_qty atau is_available wajib diisi.',
-  });
+  .refine(
+    (data) =>
+      data.stock_qty !== undefined ||
+      data.is_available !== undefined ||
+      data.base_price !== undefined ||
+      data.promo_price !== undefined,
+    {
+      message: 'Minimal satu kolom inventori atau harga wajib diisi.',
+    },
+  );
 
 export type HqUpdateInventoryInput = z.infer<typeof hqUpdateInventorySchema>;
 

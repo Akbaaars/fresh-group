@@ -19,6 +19,7 @@ import {
   hqUpdateInventorySchema,
   hqUpdateOrderStatusSchema,
   updateBranchOnlineSchema,
+  updateBranchSchema,
   updateStorefrontSettingsSchema,
   updateTebusMurahSchema,
   upsertBannerSchema,
@@ -29,6 +30,7 @@ import {
   type HqOrdersQuery,
   type HqUpdateInventoryInput,
   type HqUpdateOrderStatusInput,
+  type UpdateBranchInput,
   type UpdateBranchOnlineInput,
   type UpdateStorefrontSettingsInput,
   type UpdateTebusMurahInput,
@@ -77,6 +79,21 @@ export class HqController {
     @Body(new ZodValidationPipe(createBranchSchema)) body: CreateBranchInput,
   ): Promise<{ branch: HqBranchSummary }> {
     return this.hq.createBranch(body);
+  }
+
+  @Patch('branches/:id')
+  updateBranch(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(updateBranchSchema)) body: UpdateBranchInput,
+  ): Promise<{ branch: HqBranchSummary }> {
+    return this.hq.updateBranch(id, body);
+  }
+
+  @Delete('branches/:id')
+  deleteBranch(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ deleted: boolean; archived: boolean }> {
+    return this.hq.deleteBranch(id);
   }
 
   @Patch('branches/:id/online-status')
@@ -176,6 +193,11 @@ export class HqController {
     return this.hq.upsertPromotion(body, id);
   }
 
+  @Delete('promotions/:id')
+  deletePromotion(@Param('id', ParseUUIDPipe) id: string): Promise<{ deleted: true }> {
+    return this.hq.deletePromotion(id);
+  }
+
   @Get('tebus-murah')
   listTebusMurah(): Promise<{ items: HqTebusMurahItem[] }> {
     return this.hq.listTebusMurah();
@@ -186,6 +208,11 @@ export class HqController {
     @Body(new ZodValidationPipe(updateTebusMurahSchema)) body: UpdateTebusMurahInput,
   ): Promise<{ item: HqTebusMurahItem }> {
     return this.hq.upsertTebusMurah(body);
+  }
+
+  @Delete('tebus-murah/:id')
+  deleteTebusMurah(@Param('id', ParseUUIDPipe) id: string): Promise<{ deleted: true }> {
+    return this.hq.deleteTebusMurah(id);
   }
 
   @Get('vouchers')
@@ -208,6 +235,13 @@ export class HqController {
     return this.hq.upsertVoucher(body, id);
   }
 
+  @Delete('vouchers/:id')
+  deleteVoucher(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ deleted: boolean; archived: boolean }> {
+    return this.hq.deleteVoucher(id);
+  }
+
   @Get('products')
   listProducts(): Promise<{ products: HqMasterProduct[] }> {
     return this.hq.listProducts();
@@ -226,6 +260,13 @@ export class HqController {
     @Body(new ZodValidationPipe(upsertProductSchema)) body: UpsertProductInput,
   ): Promise<{ product: HqMasterProduct }> {
     return this.hq.upsertProduct(body, id);
+  }
+
+  @Delete('products/:id')
+  deleteProduct(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ deleted: boolean; archived: boolean }> {
+    return this.hq.deleteProduct(id);
   }
 
   @Get('reports/revenue-csv')

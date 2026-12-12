@@ -38,6 +38,7 @@ interface BranchRow {
   free_shipping_min: string;
   delivery_fee: string;
   safety_stock_buffer: number;
+  is_online_open: boolean;
 }
 
 interface InventoryRow {
@@ -647,7 +648,8 @@ export class OrdersService {
     }
 
     const branchResult = await tx.query<BranchRow>(
-      `SELECT id, branch_code, name, free_shipping_min, delivery_fee, safety_stock_buffer
+      `SELECT id, branch_code, name, free_shipping_min, delivery_fee,
+              safety_stock_buffer, is_online_open
        FROM branches
        WHERE id = $1 AND is_active = TRUE`,
       [input.branch_id],
@@ -657,6 +659,12 @@ export class OrdersService {
       throw new NotFoundException({
         error: 'BRANCH_NOT_FOUND',
         message: 'Cabang tidak ditemukan atau sedang nonaktif.',
+      });
+    }
+    if (!branch.is_online_open) {
+      throw new ConflictException({
+        error: 'BRANCH_CLOSED',
+        message: `${branch.name} sedang tutup sementara untuk pesanan online.`,
       });
     }
 
@@ -671,6 +679,34 @@ export class OrdersService {
        FOR UPDATE OF bi`,
       [branch.id, ...productIds],
     );
+
+    const tebusResult = await tx.query<{
+      product_id: string;
+      branch_id: string | null;
+      required_min_spend: string;
+      special_price: string;
+    }>(
+      `SELECT product_id, branch_id, required_min_spend::text AS required_min_spend,
+              special_price::text AS special_price
+       FROM tebus_murah_items
+       WHERE is_active = TRUE
+         AND (branch_id = $1 OR branch_id IS NULL)
+         AND product_id IN (${placeholders})
+       ORDER BY branch_id NULLS LAST`,
+      [branch.id, ...productIds],
+    );
+    const tebusByProduct = new Map<
+      string,
+      { requiredMinSpend: number; specialPrice: number }
+    >();
+    for (const row of tebusResult.rows) {
+      if (!tebusByProduct.has(row.product_id)) {
+        tebusByProduct.set(row.product_id, {
+          requiredMinSpend: readAmount(row.required_min_spend, 'minimum Tebus Murah'),
+          specialPrice: readAmount(row.special_price, 'harga spesial Tebus Murah'),
+        });
+      }
+    }
 
     const inventoryByProduct = new Map(inventoryResult.rows.map((row) => [row.product_id, row]));
     const missingProducts = productIds.filter((id) => !inventoryByProduct.has(id));
@@ -702,17 +738,24 @@ export class OrdersService {
         });
       }
 
-      const unitPrice = readAmount(inventory.promo_price ?? inventory.base_price, 'harga produk');
+      const tebusOverride = tebusByProduct.get(line.product_id);
+      const isTebusMurah = tebusOverride ? true : inventory.is_tebus_murah;
+      const unitPrice = tebusOverride
+        ? tebusOverride.specialPrice
+        : readAmount(inventory.promo_price ?? inventory.base_price, 'harga produk');
+      const tebusMurahMinSpend = tebusOverride
+        ? tebusOverride.requiredMinSpend
+        : inventory.tebus_murah_min_spend === null
+          ? null
+          : readAmount(inventory.tebus_murah_min_spend, 'minimum Tebus Murah');
+
       pricingItems.push({
         productId: line.product_id,
         qty: line.qty,
         unitPrice,
         basePrice: readAmount(inventory.base_price, 'harga dasar'),
-        isTebusMurah: inventory.is_tebus_murah,
-        tebusMurahMinSpend:
-          inventory.tebus_murah_min_spend === null
-            ? null
-            : readAmount(inventory.tebus_murah_min_spend, 'minimum Tebus Murah'),
+        isTebusMurah,
+        tebusMurahMinSpend,
       });
     }
 

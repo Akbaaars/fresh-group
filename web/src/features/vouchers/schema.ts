@@ -6,7 +6,7 @@ export interface VoucherWalletItem {
   code: string;
   title: string;
   description: string;
-  kind: 'fixed' | 'shipping';
+  kind: 'fixed' | 'percentage' | 'shipping';
   value: number;
   minSpend: number;
   validUntil: string;
@@ -17,7 +17,7 @@ export interface VoucherWalletItem {
 }
 
 function buildVoucherTerms(
-  kind: 'fixed' | 'shipping',
+  kind: 'fixed' | 'percentage' | 'shipping',
   minSpend: number,
   source: 'bawaan' | 'tukar_poin',
 ): string[] {
@@ -55,7 +55,12 @@ function formatVoucherDate(iso: string): string {
 
 /** Memetakan voucher milik akun (`user_vouchers`) dari PostgreSQL ke dompet voucher UI. */
 export function voucherFromApi(api: ApiVoucher): VoucherWalletItem {
-  const kind: 'fixed' | 'shipping' = api.discount_type === 'free_shipping' ? 'shipping' : 'fixed';
+  const kind: 'fixed' | 'percentage' | 'shipping' =
+    api.discount_type === 'free_shipping'
+      ? 'shipping'
+      : api.discount_type === 'percentage'
+        ? 'percentage'
+        : 'fixed';
   const source: 'bawaan' | 'tukar_poin' = api.source === 'tukar_poin' ? 'tukar_poin' : 'bawaan';
   const status: 'active' | 'used' = api.status === 'available' ? 'active' : 'used';
   return {

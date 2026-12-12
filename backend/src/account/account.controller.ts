@@ -18,6 +18,7 @@ import {
   addressIdParamSchema,
   changePasswordSchema,
   claimMissionSchema,
+  claimVoucherSchema,
   createRoutineItemSchema,
   redeemPointsSchema,
   routineItemIdParamSchema,
@@ -27,6 +28,7 @@ import {
   upsertAddressSchema,
   type ChangePasswordInput,
   type ClaimMissionInput,
+  type ClaimVoucherInput,
   type CreateRoutineItemInput,
   type RedeemPointsInput,
   type RoutineItemsQuery,
@@ -36,6 +38,7 @@ import {
 } from './account.schema.js';
 import {
   AccountService,
+  type AvailablePromoVoucher,
   type MemberAddress,
   type MemberProfile,
   type MemberVoucher,
@@ -112,6 +115,21 @@ export class AccountController {
   @Get('me/vouchers')
   vouchers(@CurrentUser() user: AuthUser): Promise<{ vouchers: MemberVoucher[] }> {
     return this.account.vouchers(user.userId);
+  }
+
+  @Get('me/vouchers/available')
+  availableVouchers(
+    @CurrentUser() user: AuthUser,
+  ): Promise<{ vouchers: AvailablePromoVoucher[] }> {
+    return this.account.availableVouchers(user.userId);
+  }
+
+  @Post('me/vouchers/claim')
+  claimVoucher(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(claimVoucherSchema)) body: ClaimVoucherInput,
+  ): Promise<{ voucher: MemberVoucher }> {
+    return this.account.claimVoucher(user.userId, body);
   }
 
   @Get('me/points')

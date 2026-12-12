@@ -19,12 +19,14 @@ import {
   ClipboardList,
   Copy,
   Download,
+  Edit3,
   ImagePlus,
   LayoutDashboard,
   LogOut,
   MapPin,
   Menu,
   Megaphone,
+  Package,
   Plus,
   PlusCircle,
   Power,
@@ -41,6 +43,8 @@ import {
   apiErrorMessage,
   createHqBranch,
   deleteHqBanner,
+  deleteHqBranch,
+  deleteHqVoucher,
   fetchBranchCatalog,
   fetchBranches,
   fetchHqBanners,
@@ -48,6 +52,7 @@ import {
   fetchHqOrders,
   fetchHqOverview,
   fetchHqProducts,
+  fetchHqPromotions,
   fetchHqRevenueCsv,
   fetchHqSettings,
   fetchHqTebusMurah,
@@ -67,6 +72,7 @@ import {
   type ApiHqMasterProduct,
   type ApiHqOrder,
   type ApiHqOverview,
+  type ApiHqPromotion,
   type ApiHqSalesSeries,
   type ApiHqTebusMurahItem,
   type ApiHqVoucher,
@@ -74,6 +80,9 @@ import {
 import { normalizeProductImageUrl } from '../lib/mapping';
 import type { Session } from '../lib/session';
 import './cms/cms.css';
+import HqBranchEditModal from './cms/HqBranchEditModal';
+import HqProductsPanel from './cms/HqProductsPanel';
+import HqPromotionsPanel from './cms/HqPromotionsPanel';
 import SalesChart from './cms/SalesChart';
 import {
   downloadCsvFile,
@@ -93,7 +102,14 @@ interface HqScreenProps {
   onExit?: () => void;
 }
 
-type CmsView = 'overview' | 'branches' | 'add-branch' | 'promos' | 'vouchers' | 'orders';
+type CmsView =
+  | 'overview'
+  | 'products'
+  | 'branches'
+  | 'add-branch'
+  | 'promos'
+  | 'vouchers'
+  | 'orders';
 type ChartRange = keyof ApiHqSalesSeries;
 type OrderFilter = 'all' | 'pending' | 'preparing' | 'delivering' | 'completed' | 'cancelled';
 
@@ -159,6 +175,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
   const [overview, setOverview] = useState<ApiHqOverview | null>(null);
   const [publicBranches, setPublicBranches] = useState<ApiBranch[]>([]);
   const [banners, setBanners] = useState<ApiHqBanner[]>([]);
+  const [promotions, setPromotions] = useState<ApiHqPromotion[]>([]);
   const [vouchers, setVouchers] = useState<ApiHqVoucher[]>([]);
   const [products, setProducts] = useState<ApiHqMasterProduct[]>([]);
   const [tebusItems, setTebusItems] = useState<ApiHqTebusMurahItem[]>([]);
@@ -178,6 +195,12 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
   const [branchInventoryLoading, setBranchInventoryLoading] = useState(false);
   const [branchInventoryReadOnly, setBranchInventoryReadOnly] = useState(false);
   const [branchStockSearch, setBranchStockSearch] = useState('');
+  const [branchEditModalOpen, setBranchEditModalOpen] = useState(false);
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
+  const [editingInvId, setEditingInvId] = useState<string | null>(null);
+  const [invDraftQty, setInvDraftQty] = useState('');
+  const [invDraftBasePrice, setInvDraftBasePrice] = useState('');
+  const [invDraftPromoPrice, setInvDraftPromoPrice] = useState('');
 
   // Orders & Drawer state
   const [orderBranchFilter, setOrderBranchFilter] = useState<string>('all');
@@ -214,6 +237,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
 
   // Voucher Modal state
   const [voucherModalOpen, setVoucherModalOpen] = useState(false);
+  const [editingVoucherId, setEditingVoucherId] = useState<string | null>(null);
   const [voucherMode, setVoucherMode] = useState<'promo' | 'points'>('promo');
   const [voucherCode, setVoucherCode] = useState('');
   const [voucherTitle, setVoucherTitle] = useState('');
@@ -230,15 +254,23 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadAll = useCallback(async () => {
-    const [overviewRes, branchesRes, bannersRes, vouchersRes, productsRes, tebusRes] =
-      await Promise.all([
-        fetchHqOverview(session.token),
-        fetchBranches(session.token).catch(() => ({ branches: [] as ApiBranch[] })),
-        fetchHqBanners(session.token),
-        fetchHqVouchers(session.token),
-        fetchHqProducts(session.token),
-        fetchHqTebusMurah(session.token),
-      ]);
+    const [
+      overviewRes,
+      branchesRes,
+      bannersRes,
+      promotionsRes,
+      vouchersRes,
+      productsRes,
+      tebusRes,
+    ] = await Promise.all([
+      fetchHqOverview(session.token),
+      fetchBranches(session.token).catch(() => ({ branches: [] as ApiBranch[] })),
+      fetchHqBanners(session.token),
+      fetchHqPromotions(session.token).catch(() => ({ promotions: [] as ApiHqPromotion[] })),
+      fetchHqVouchers(session.token),
+      fetchHqProducts(session.token),
+      fetchHqTebusMurah(session.token),
+    ]);
 
     let fetchedOrders: ApiHqOrder[] = [];
     let fetchedTicker = '';
@@ -270,6 +302,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
       overviewRes,
       branchesRes,
       bannersRes,
+      promotionsRes,
       vouchersRes,
       productsRes,
       tebusRes,
@@ -284,6 +317,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
       setOverview(data.overviewRes);
       setPublicBranches(data.branchesRes.branches);
       setBanners([...data.bannersRes.banners].sort((a, b) => a.sort_order - b.sort_order));
+      setPromotions(data.promotionsRes.promotions);
       setVouchers(data.vouchersRes.vouchers);
       setProducts(data.productsRes.products);
       setTebusItems(data.tebusRes.items);
@@ -1003,6 +1037,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
 
   // Vouchers & Points CRUD
   const openCreateVoucher = (mode: 'promo' | 'points') => {
+    setEditingVoucherId(null);
     setVoucherMode(mode);
     setVoucherCode('');
     setVoucherTitle('');
@@ -1014,6 +1049,109 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
     setVoucherPointsCost('500');
     setVoucherValidUntil(defaultDateRange().end);
     setVoucherModalOpen(true);
+  };
+
+  const openEditVoucher = (voucher: ApiHqVoucher) => {
+    setEditingVoucherId(voucher.id);
+    setVoucherMode((voucher.points_cost ?? 0) > 0 ? 'points' : 'promo');
+    setVoucherCode(voucher.code);
+    setVoucherTitle(voucher.title);
+    setVoucherDesc(voucher.description);
+    setVoucherType(
+      voucher.discount_type === 'percentage' || voucher.discount_type === 'free_shipping'
+        ? voucher.discount_type
+        : 'fixed',
+    );
+    setVoucherValue(String(voucher.discount_value));
+    setVoucherMinPurchase(String(voucher.min_purchase));
+    setVoucherQuota(String(voucher.quota));
+    setVoucherPointsCost(String(voucher.points_cost ?? 500));
+    setVoucherValidUntil(voucher.valid_until.slice(0, 10));
+    setVoucherModalOpen(true);
+  };
+
+  const handleDeleteVoucher = async (voucher: ApiHqVoucher) => {
+    setConfirmDeleteKey(null);
+    setBusyId(`vch-del-${voucher.id}`);
+    try {
+      const res = await deleteHqVoucher(session.token, voucher.id);
+      if (res.archived) {
+        setVouchers((prev) =>
+          prev.map((item) => (item.id === voucher.id ? { ...item, is_active: false } : item)),
+        );
+        onToast(`Voucher ${voucher.code} dinonaktifkan (sudah pernah dipakai pada pesanan).`);
+      } else {
+        setVouchers((prev) => prev.filter((item) => item.id !== voucher.id));
+        onToast(`Voucher ${voucher.code} dihapus permanen.`);
+      }
+    } catch (error) {
+      onToast(apiErrorMessage(error));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveBranchInventoryItem = async (item: ApiHqBranchInventoryItem) => {
+    if (!selectedBranch) return;
+    const qty = Number.parseInt(invDraftQty, 10);
+    const basePrice = Number.parseInt(invDraftBasePrice, 10);
+    const promoRaw = invDraftPromoPrice.trim();
+    const promoPrice = promoRaw ? Number.parseInt(promoRaw, 10) : null;
+    if (!Number.isFinite(qty) || qty < 0) {
+      onToast('Stok harus angka >= 0.');
+      return;
+    }
+    if (!Number.isFinite(basePrice) || basePrice <= 0) {
+      onToast('Harga dasar harus > 0.');
+      return;
+    }
+    if (promoPrice !== null && (!Number.isFinite(promoPrice) || promoPrice <= 0 || promoPrice >= basePrice)) {
+      onToast('Harga promo harus lebih rendah dari harga dasar.');
+      return;
+    }
+
+    setBusyId(`inv-${item.product_id}`);
+    try {
+      const res = await updateHqBranchInventory(
+        session.token,
+        selectedBranch.branch_id,
+        item.product_id,
+        {
+          stock_qty: qty,
+          is_available: qty > 0 ? item.is_available : false,
+          base_price: basePrice,
+          promo_price: promoPrice,
+        },
+      );
+      setBranchInventory((prev) =>
+        prev.map((row) => (row.product_id === item.product_id ? res.item : row)),
+      );
+      setEditingInvId(null);
+      onToast(`Stok & harga ${item.name} di ${selectedBranch.branch_name} diperbarui.`);
+    } catch (error) {
+      onToast(apiErrorMessage(error));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteBranch = async (branch: EnrichedBranch) => {
+    setConfirmDeleteKey(null);
+    setBusyId(`del-branch-${branch.branch_id}`);
+    try {
+      const res = await deleteHqBranch(session.token, branch.branch_id);
+      onToast(
+        res.archived
+          ? `Cabang ${branch.branch_name} dinonaktifkan (riwayat pesanan tetap terjaga).`
+          : `Cabang ${branch.branch_name} dihapus permanen.`,
+      );
+      setSelectedBranchId(null);
+      await refresh();
+    } catch (error) {
+      onToast(apiErrorMessage(error));
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleCreateVoucher = async (event: FormEvent) => {
@@ -1031,21 +1169,34 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
 
     setBusyId('create-voucher');
     try {
-      const res = await upsertHqVoucher(session.token, {
-        code,
-        title: voucherTitle.trim(),
-        description: voucherDesc.trim() || `Potongan belanja untuk kode ${code}`,
-        discount_type: voucherType,
-        discount_value: voucherType === 'free_shipping' ? 0 : parsedVal,
-        min_purchase: parsedMin,
-        quota: parsedQuota,
-        points_cost: parsedPoints,
-        valid_until: toIsoEnd(voucherValidUntil),
-        is_active: true,
-      });
-      setVouchers((prev) => [res.voucher, ...prev]);
+      const res = await upsertHqVoucher(
+        session.token,
+        {
+          code,
+          title: voucherTitle.trim(),
+          description: voucherDesc.trim() || `Potongan belanja untuk kode ${code}`,
+          discount_type: voucherType,
+          discount_value: voucherType === 'free_shipping' ? 0 : parsedVal,
+          min_purchase: parsedMin,
+          quota: parsedQuota,
+          points_cost: parsedPoints,
+          valid_until: toIsoEnd(voucherValidUntil),
+          is_active: true,
+        },
+        editingVoucherId ?? undefined,
+      );
+      setVouchers((prev) =>
+        editingVoucherId
+          ? prev.map((v) => (v.id === editingVoucherId ? res.voucher : v))
+          : [res.voucher, ...prev],
+      );
       setVoucherModalOpen(false);
-      onToast(`Voucher ${res.voucher.code} berhasil dibuat.`);
+      setEditingVoucherId(null);
+      onToast(
+        editingVoucherId
+          ? `Voucher ${res.voucher.code} berhasil diperbarui.`
+          : `Voucher ${res.voucher.code} berhasil dibuat.`,
+      );
     } catch (error) {
       onToast(apiErrorMessage(error));
     } finally {
@@ -1101,9 +1252,10 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
     badge?: number;
   }> = [
     { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
+    { id: 'products', label: 'Produk Master', icon: Package, badge: products.length },
     { id: 'branches', label: 'Detail Cabang', icon: Building2, badge: enrichedBranches.length },
     { id: 'add-branch', label: 'Tambah Cabang', icon: PlusCircle },
-    { id: 'promos', label: 'Promosi & Banner', icon: Megaphone, badge: banners.length },
+    { id: 'promos', label: 'Promosi & Banner', icon: Megaphone, badge: banners.length + promotions.length },
     { id: 'vouchers', label: 'Voucher & Poin', icon: Ticket, badge: vouchers.length },
     { id: 'orders', label: 'Pesanan & Stok', icon: ClipboardList, badge: pendingOrdersCount },
   ];
@@ -1113,6 +1265,11 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
       title: 'Ringkasan Operasional HQ',
       subtitle:
         'Performa penjualan omnichannel, jumlah pesanan, dan status cabang secara langsung.',
+    },
+    products: {
+      title: 'Manajemen Produk Master',
+      subtitle:
+        'Tambah, edit, atau hapus SKU katalog beserta harga dasar, harga promo, dan Tebus Murah.',
     },
     branches: {
       title: selectedBranch ? selectedBranch.branch_name : 'Direktori & Detail Cabang',
@@ -1555,6 +1712,45 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                     <Power size={14} strokeWidth={1.75} aria-hidden="true" />
                     {selectedBranch.is_online_open ? 'Tutup Layanan Online' : 'Buka Layanan Online'}
                   </button>
+                  <button
+                    type="button"
+                    className="cms-btn-outline cms-btn-sm"
+                    onClick={() => setBranchEditModalOpen(true)}
+                  >
+                    <Edit3 size={14} strokeWidth={1.75} aria-hidden="true" />
+                    Edit Cabang
+                  </button>
+                  {confirmDeleteKey === `branch-${selectedBranch.branch_id}` ? (
+                    <>
+                      <button
+                        type="button"
+                        className="cms-btn-primary cms-btn-sm"
+                        style={{ background: 'var(--cms-danger)' }}
+                        disabled={busyId === `del-branch-${selectedBranch.branch_id}`}
+                        onClick={() => void handleDeleteBranch(selectedBranch)}
+                      >
+                        Ya, Hapus
+                      </button>
+                      <button
+                        type="button"
+                        className="cms-btn-outline cms-btn-sm"
+                        onClick={() => setConfirmDeleteKey(null)}
+                      >
+                        Batal
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cms-btn-outline cms-btn-sm"
+                      style={{ color: 'var(--cms-danger)', borderColor: 'rgba(215, 25, 45, 0.25)' }}
+                      disabled={busyId === `del-branch-${selectedBranch.branch_id}`}
+                      onClick={() => setConfirmDeleteKey(`branch-${selectedBranch.branch_id}`)}
+                    >
+                      <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                      Hapus
+                    </button>
+                  )}
                 </div>
 
                 <section className="cms-kpi-grid" style={{ marginTop: 0 }}>
@@ -1700,30 +1896,132 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                     ) : filteredBranchInventory.length === 0 ? (
                       <div className="cms-empty">Tidak ada produk pada katalog cabang ini.</div>
                     ) : (
-                      <div className="cms-list" style={{ maxHeight: 460, overflowY: 'auto' }}>
-                        {filteredBranchInventory.slice(0, 60).map((item) => (
-                          <div className="cms-list-row" key={item.product_id}>
-                            <div style={{ minWidth: 0 }}>
-                              <div className="cms-cell-title">{item.name}</div>
-                              <div className="cms-cell-sub">
-                                <span className="cms-mono">{item.sku}</span> · Stok:{' '}
-                                {item.stock_qty} · {formatRp(item.promo_price ?? item.base_price)}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              role="switch"
-                              aria-checked={item.is_available}
-                              className={`cms-toggle${item.is_available ? ' is-on' : ''}`}
-                              disabled={
-                                branchInventoryReadOnly || busyId === `inv-${item.product_id}`
-                              }
-                              onClick={() => void handleToggleBranchStock(item)}
+                      <div className="cms-list" style={{ maxHeight: 520, overflowY: 'auto' }}>
+                        {filteredBranchInventory.map((item) => {
+                          const isEditing = editingInvId === item.product_id;
+                          return (
+                            <div
+                              className="cms-list-row"
+                              key={item.product_id}
+                              style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}
                             >
-                              {item.is_available ? 'Tersedia' : 'Stok Habis'}
-                            </button>
-                          </div>
-                        ))}
+                              <div className="cms-row-between" style={{ gap: 8 }}>
+                                <div style={{ minWidth: 0 }}>
+                                  <div className="cms-cell-title">{item.name}</div>
+                                  <div className="cms-cell-sub cms-tabular">
+                                    <span className="cms-mono">{item.sku}</span> · Stok:{' '}
+                                    <strong>{item.stock_qty}</strong> ·{' '}
+                                    {item.promo_price ? (
+                                      <>
+                                        <s>{formatRp(item.base_price)}</s>{' '}
+                                        <strong style={{ color: 'var(--cms-danger)' }}>
+                                          {formatRp(item.promo_price)}
+                                        </strong>
+                                      </>
+                                    ) : (
+                                      formatRp(item.base_price)
+                                    )}
+                                  </div>
+                                </div>
+                                <div className="cms-row" style={{ gap: 6, flexShrink: 0 }}>
+                                  {!branchInventoryReadOnly ? (
+                                    <button
+                                      type="button"
+                                      className="cms-btn-outline cms-btn-sm"
+                                      onClick={() => {
+                                        if (isEditing) {
+                                          setEditingInvId(null);
+                                        } else {
+                                          setEditingInvId(item.product_id);
+                                          setInvDraftQty(String(item.stock_qty));
+                                          setInvDraftBasePrice(String(item.base_price));
+                                          setInvDraftPromoPrice(
+                                            item.promo_price ? String(item.promo_price) : '',
+                                          );
+                                        }
+                                      }}
+                                    >
+                                      {isEditing ? 'Tutup' : 'Atur'}
+                                    </button>
+                                  ) : null}
+                                  <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={item.is_available}
+                                    className={`cms-toggle${item.is_available ? ' is-on' : ''}`}
+                                    disabled={
+                                      branchInventoryReadOnly || busyId === `inv-${item.product_id}`
+                                    }
+                                    onClick={() => void handleToggleBranchStock(item)}
+                                  >
+                                    {item.is_available ? 'Tersedia' : 'Stok Habis'}
+                                  </button>
+                                </div>
+                              </div>
+
+                              {isEditing ? (
+                                <div
+                                  style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr)) auto',
+                                    gap: 6,
+                                    alignItems: 'end',
+                                    padding: 8,
+                                    borderRadius: 8,
+                                    background: 'var(--cms-surface-subtle)',
+                                  }}
+                                >
+                                  <label className="cms-form-group" style={{ gap: 2 }}>
+                                    <span className="cms-muted-text">Stok</span>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={100000}
+                                      className="cms-input cms-tabular"
+                                      style={{ height: 32, fontSize: 12 }}
+                                      value={invDraftQty}
+                                      onChange={(e) => setInvDraftQty(e.target.value)}
+                                    />
+                                  </label>
+                                  <label className="cms-form-group" style={{ gap: 2 }}>
+                                    <span className="cms-muted-text">Harga (Rp)</span>
+                                    <input
+                                      type="number"
+                                      min={100}
+                                      step={100}
+                                      className="cms-input cms-tabular"
+                                      style={{ height: 32, fontSize: 12 }}
+                                      value={invDraftBasePrice}
+                                      onChange={(e) => setInvDraftBasePrice(e.target.value)}
+                                    />
+                                  </label>
+                                  <label className="cms-form-group" style={{ gap: 2 }}>
+                                    <span className="cms-muted-text">Promo (Rp)</span>
+                                    <input
+                                      type="number"
+                                      min={100}
+                                      step={100}
+                                      placeholder="—"
+                                      className="cms-input cms-tabular"
+                                      style={{ height: 32, fontSize: 12 }}
+                                      value={invDraftPromoPrice}
+                                      onChange={(e) => setInvDraftPromoPrice(e.target.value)}
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    className="cms-btn-primary cms-btn-sm"
+                                    style={{ height: 32 }}
+                                    disabled={busyId === `inv-${item.product_id}`}
+                                    onClick={() => void handleSaveBranchInventoryItem(item)}
+                                  >
+                                    Simpan
+                                  </button>
+                                </div>
+                              ) : null}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </section>
@@ -2517,7 +2815,26 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                   </div>
                 )}
               </section>
+
+              <HqPromotionsPanel
+                token={session.token}
+                promotions={promotions}
+                branches={overview?.branches ?? []}
+                onRefresh={refresh}
+                onToast={onToast}
+              />
             </div>
+          ) : null}
+
+          {/* VIEW: PRODUK MASTER */}
+          {view === 'products' ? (
+            <HqProductsPanel
+              token={session.token}
+              products={products}
+              tebusItems={tebusItems}
+              onRefresh={refresh}
+              onToast={onToast}
+            />
           ) : null}
 
           {/* VIEW 5: VOUCHER & POIN */}
@@ -2613,6 +2930,47 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                           <div className="cms-progress-track">
                             <div className="cms-progress-fill" style={{ width: `${pct}%` }} />
                           </div>
+                          <div className="cms-row" style={{ justifyContent: 'flex-end', gap: 6, marginTop: 10 }}>
+                            <button
+                              type="button"
+                              className="cms-btn-outline cms-btn-sm"
+                              onClick={() => openEditVoucher(voucher)}
+                            >
+                              <Edit3 size={12} strokeWidth={1.75} aria-hidden="true" />
+                              Edit
+                            </button>
+                            {confirmDeleteKey === `vch-${voucher.id}` ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="cms-btn-primary cms-btn-sm"
+                                  style={{ background: 'var(--cms-danger)' }}
+                                  disabled={busyId === `vch-del-${voucher.id}`}
+                                  onClick={() => void handleDeleteVoucher(voucher)}
+                                >
+                                  Ya, Hapus
+                                </button>
+                                <button
+                                  type="button"
+                                  className="cms-btn-outline cms-btn-sm"
+                                  onClick={() => setConfirmDeleteKey(null)}
+                                >
+                                  Batal
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="cms-btn-outline cms-btn-sm"
+                                style={{ color: 'var(--cms-danger)', borderColor: 'rgba(215, 25, 45, 0.25)' }}
+                                disabled={busyId === `vch-del-${voucher.id}`}
+                                onClick={() => setConfirmDeleteKey(`vch-${voucher.id}`)}
+                              >
+                                <Trash2 size={12} strokeWidth={1.75} aria-hidden="true" />
+                                Hapus
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </article>
                     );
@@ -2680,14 +3038,55 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                             </td>
                             <td>{formatDateShortId(voucher.valid_until)}</td>
                             <td className="cms-right">
-                              <button
-                                type="button"
-                                className={`cms-toggle${voucher.is_active ? ' is-on' : ''}`}
-                                disabled={busyId === `vch-${voucher.id}`}
-                                onClick={() => void handleToggleVoucher(voucher)}
-                              >
-                                {voucher.is_active ? 'Aktif' : 'Nonaktif'}
-                              </button>
+                              <div className="cms-row" style={{ justifyContent: 'flex-end', gap: 6 }}>
+                                <button
+                                  type="button"
+                                  className="cms-btn-outline cms-btn-sm"
+                                  onClick={() => openEditVoucher(voucher)}
+                                >
+                                  <Edit3 size={12} strokeWidth={1.75} aria-hidden="true" />
+                                  Edit
+                                </button>
+                                {confirmDeleteKey === `vch-${voucher.id}` ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="cms-btn-primary cms-btn-sm"
+                                      style={{ background: 'var(--cms-danger)' }}
+                                      disabled={busyId === `vch-del-${voucher.id}`}
+                                      onClick={() => void handleDeleteVoucher(voucher)}
+                                    >
+                                      Ya, Hapus
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="cms-btn-outline cms-btn-sm"
+                                      onClick={() => setConfirmDeleteKey(null)}
+                                    >
+                                      Batal
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="cms-btn-outline cms-btn-sm"
+                                    style={{ color: 'var(--cms-danger)', borderColor: 'rgba(215, 25, 45, 0.25)' }}
+                                    disabled={busyId === `vch-del-${voucher.id}`}
+                                    onClick={() => setConfirmDeleteKey(`vch-${voucher.id}`)}
+                                  >
+                                    <Trash2 size={12} strokeWidth={1.75} aria-hidden="true" />
+                                    Hapus
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className={`cms-toggle${voucher.is_active ? ' is-on' : ''}`}
+                                  disabled={busyId === `vch-${voucher.id}`}
+                                  onClick={() => void handleToggleVoucher(voucher)}
+                                >
+                                  {voucher.is_active ? 'Aktif' : 'Nonaktif'}
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -3023,9 +3422,11 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
             <div className="cms-row-between">
               <div>
                 <h2 className="cms-h2">
-                  {voucherMode === 'points'
-                    ? 'Tambah Hadiah Tukar Poin'
-                    : 'Buat Voucher Promo Baru'}
+                  {editingVoucherId
+                    ? 'Edit Voucher'
+                    : voucherMode === 'points'
+                      ? 'Tambah Hadiah Tukar Poin'
+                      : 'Buat Voucher Promo Baru'}
                 </h2>
                 <p className="cms-desc">Data voucher disimpan langsung ke tabel vouchers.</p>
               </div>
@@ -3169,6 +3570,15 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
             </div>
           </form>
         </div>
+      ) : null}
+      {branchEditModalOpen && selectedBranch ? (
+        <HqBranchEditModal
+          token={session.token}
+          branch={selectedBranch}
+          onClose={() => setBranchEditModalOpen(false)}
+          onSaved={refresh}
+          onToast={onToast}
+        />
       ) : null}
     </div>
   );

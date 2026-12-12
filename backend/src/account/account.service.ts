@@ -12,6 +12,7 @@ import {
   SERVER_REWARD_CATALOG,
   type ChangePasswordInput,
   type ClaimMissionInput,
+  type ClaimVoucherInput,
   type CreateRoutineItemInput,
   type RedeemPointsInput,
   type UpdateProfileInput,
@@ -49,6 +50,20 @@ interface VoucherRow {
   status: string;
   source: string | null;
   used_at: Date | string | null;
+}
+
+export interface AvailablePromoVoucher {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  discount_type: string;
+  discount_value: number;
+  min_purchase: number;
+  quota: number;
+  quota_used: number;
+  valid_until: string;
+  claimed: boolean;
 }
 
 interface ReceiptRow {
@@ -576,6 +591,156 @@ export class AccountService {
         source: row.source === 'tukar_poin' ? 'tukar_poin' : 'bawaan',
         used_at: row.used_at ? toIso(row.used_at) : null,
       })),
+    };
+  }
+
+  async availableVouchers(userId: string): Promise<{ vouchers: AvailablePromoVoucher[] }> {
+    const result = await this.db.query<{
+      id: string;
+      code: string;
+      title: string;
+      description: string;
+      discount_type: string;
+      discount_value: string;
+      min_purchase: string;
+      quota: number;
+      quota_used: number;
+      valid_until: Date | string;
+      claimed: boolean;
+    }>(
+      `SELECT v.id, v.code, v.title, v.description, v.discount_type, v.discount_value,
+              v.min_purchase, v.quota, v.valid_until,
+              GREATEST(COALESCE(uv_used.used_count, 0), COALESCE(ord.used_count, 0))::int AS quota_used,
+              (uv_me.id IS NOT NULL) AS claimed
+       FROM vouchers v
+       LEFT JOIN user_vouchers uv_me ON uv_me.voucher_id = v.id AND uv_me.user_id = $1
+       LEFT JOIN (
+         SELECT voucher_id, COUNT(*) FILTER (WHERE status = 'used') AS used_count
+         FROM user_vouchers
+         GROUP BY voucher_id
+       ) uv_used ON uv_used.voucher_id = v.id
+       LEFT JOIN (
+         SELECT voucher_id, COUNT(*) FILTER (WHERE order_status <> 'cancelled') AS used_count
+         FROM orders
+         WHERE voucher_id IS NOT NULL
+         GROUP BY voucher_id
+       ) ord ON ord.voucher_id = v.id
+       WHERE v.is_active = TRUE
+         AND v.valid_until > NOW()
+         AND (v.points_cost IS NULL OR v.points_cost = 0)
+         AND v.quota > 0
+       ORDER BY claimed ASC, v.valid_until ASC`,
+      [userId],
+    );
+
+    return {
+      vouchers: result.rows.map((row) => ({
+        id: row.id,
+        code: row.code,
+        title: row.title,
+        description: row.description,
+        discount_type: row.discount_type,
+        discount_value: toAmount(row.discount_value),
+        min_purchase: toAmount(row.min_purchase),
+        quota: row.quota,
+        quota_used: row.quota_used,
+        valid_until: toIso(row.valid_until),
+        claimed: row.claimed,
+      })),
+    };
+  }
+
+  async claimVoucher(
+    userId: string,
+    input: ClaimVoucherInput,
+  ): Promise<{ voucher: MemberVoucher }> {
+    const claimed = await this.db.withTransaction(async (tx) => {
+      const voucherRes = await tx.query<{
+        id: string;
+        code: string;
+        title: string;
+        description: string;
+        discount_type: string;
+        discount_value: string;
+        min_purchase: string;
+        quota: number;
+        points_cost: number | null;
+        valid_until: Date | string;
+        is_active: boolean;
+      }>(
+        `SELECT id, code, title, description, discount_type, discount_value,
+                min_purchase, quota, points_cost, valid_until, is_active
+         FROM vouchers
+         WHERE UPPER(code) = $1
+         FOR UPDATE`,
+        [input.code],
+      );
+      const voucher = voucherRes.rows[0];
+      if (!voucher) {
+        throw new NotFoundException({
+          error: 'VOUCHER_NOT_FOUND',
+          message: `Voucher ${input.code} tidak ditemukan.`,
+        });
+      }
+      if (!voucher.is_active) {
+        throw new BadRequestException({
+          error: 'VOUCHER_INACTIVE',
+          message: 'Voucher ini sedang tidak aktif.',
+        });
+      }
+      if (new Date(voucher.valid_until).getTime() <= Date.now()) {
+        throw new BadRequestException({
+          error: 'VOUCHER_EXPIRED',
+          message: 'Masa berlaku voucher ini sudah berakhir.',
+        });
+      }
+      if (voucher.points_cost !== null && voucher.points_cost > 0) {
+        throw new BadRequestException({
+          error: 'VOUCHER_REQUIRES_POINTS',
+          message: 'Voucher ini hanya dapat ditukar dengan Fresh Poin.',
+        });
+      }
+      if (voucher.quota <= 0) {
+        throw new ConflictException({
+          error: 'VOUCHER_QUOTA_EXHAUSTED',
+          message: 'Kuota voucher ini sudah habis.',
+        });
+      }
+
+      const existing = await tx.query<{ status: string; used_at: Date | string | null }>(
+        `SELECT status, used_at FROM user_vouchers WHERE user_id = $1 AND voucher_id = $2`,
+        [userId, voucher.id],
+      );
+      if (existing.rows[0]) {
+        throw new ConflictException({
+          error: 'VOUCHER_ALREADY_CLAIMED',
+          message: 'Voucher ini sudah ada di dompet Anda.',
+        });
+      }
+
+      await tx.query(
+        `INSERT INTO user_vouchers (user_id, voucher_id, status, source)
+         VALUES ($1, $2, 'available', 'bawaan')`,
+        [userId, voucher.id],
+      );
+
+      return voucher;
+    });
+
+    return {
+      voucher: {
+        id: claimed.id,
+        code: claimed.code,
+        title: claimed.title,
+        description: claimed.description,
+        discount_type: claimed.discount_type,
+        discount_value: toAmount(claimed.discount_value),
+        min_purchase: toAmount(claimed.min_purchase),
+        valid_until: toIso(claimed.valid_until),
+        status: 'available',
+        source: 'bawaan',
+        used_at: null,
+      },
     };
   }
 

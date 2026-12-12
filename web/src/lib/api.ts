@@ -229,6 +229,7 @@ export interface ApiBranch {
   delivery_fee: number;
   operational_hours: Record<string, string>;
   whatsapp: string | null;
+  is_online_open?: boolean;
 }
 
 export interface BranchesResult {
@@ -1305,11 +1306,82 @@ export function fetchHqBranchInventory(
   );
 }
 
+export interface ApiAvailableVoucher {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  discount_type: string;
+  discount_value: number;
+  min_purchase: number;
+  quota: number;
+  quota_used: number;
+  valid_until: string;
+  claimed: boolean;
+}
+
+export function fetchAvailableVouchers(
+  token: string,
+): Promise<{ vouchers: ApiAvailableVoucher[] }> {
+  return request<{ vouchers: ApiAvailableVoucher[] }>('/me/vouchers/available', { token });
+}
+
+export function claimVoucher(token: string, code: string): Promise<{ voucher: ApiVoucher }> {
+  return request<{ voucher: ApiVoucher }>('/me/vouchers/claim', {
+    method: 'POST',
+    token,
+    body: { code },
+  });
+}
+
+export function updateHqBranch(
+  token: string,
+  branchId: string,
+  payload: {
+    name: string;
+    city: string;
+    province: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    delivery_fee: number;
+    free_shipping_min: number;
+    whatsapp?: string | null;
+    operational_hours?: Record<string, string>;
+    is_online_open?: boolean;
+    is_active?: boolean;
+  },
+): Promise<{ branch: ApiHqBranchSummary }> {
+  return request<{ branch: ApiHqBranchSummary }>(`/hq/branches/${encodeURIComponent(branchId)}`, {
+    method: 'PATCH',
+    token,
+    body: payload,
+  });
+}
+
+export function deleteHqBranch(
+  token: string,
+  branchId: string,
+): Promise<{ deleted: boolean; archived: boolean }> {
+  return request<{ deleted: boolean; archived: boolean }>(
+    `/hq/branches/${encodeURIComponent(branchId)}`,
+    {
+      method: 'DELETE',
+      token,
+    },
+  );
+}
+
 export function updateHqBranchInventory(
   token: string,
   branchId: string,
   productId: string,
-  payload: { stock_qty?: number; is_available?: boolean },
+  payload: {
+    stock_qty?: number;
+    is_available?: boolean;
+    base_price?: number;
+    promo_price?: number | null;
+  },
 ): Promise<{ item: ApiHqBranchInventoryItem }> {
   return request<{ item: ApiHqBranchInventoryItem }>(
     `/hq/branches/${encodeURIComponent(branchId)}/inventory/${encodeURIComponent(productId)}`,
@@ -1404,6 +1476,13 @@ export function upsertHqPromotion(
   );
 }
 
+export function deleteHqPromotion(token: string, id: string): Promise<{ deleted: true }> {
+  return request<{ deleted: true }>(`/hq/promotions/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
 export function fetchHqTebusMurah(token: string): Promise<{ items: ApiHqTebusMurahItem[] }> {
   return request<{ items: ApiHqTebusMurahItem[] }>('/hq/tebus-murah', { token });
 }
@@ -1425,6 +1504,13 @@ export function upsertHqTebusMurah(
   });
 }
 
+export function deleteHqTebusMurah(token: string, id: string): Promise<{ deleted: true }> {
+  return request<{ deleted: true }>(`/hq/tebus-murah/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
 export function fetchHqVouchers(token: string): Promise<{ vouchers: ApiHqVoucher[] }> {
   return request<{ vouchers: ApiHqVoucher[] }>('/hq/vouchers', { token });
 }
@@ -1440,6 +1526,19 @@ export function upsertHqVoucher(
       method: id ? 'PATCH' : 'POST',
       token,
       body: payload,
+    },
+  );
+}
+
+export function deleteHqVoucher(
+  token: string,
+  id: string,
+): Promise<{ deleted: boolean; archived: boolean }> {
+  return request<{ deleted: boolean; archived: boolean }>(
+    `/hq/vouchers/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      token,
     },
   );
 }
@@ -1470,6 +1569,19 @@ export function upsertHqProduct(
       method: id ? 'PATCH' : 'POST',
       token,
       body: payload,
+    },
+  );
+}
+
+export function deleteHqProduct(
+  token: string,
+  id: string,
+): Promise<{ deleted: boolean; archived: boolean }> {
+  return request<{ deleted: boolean; archived: boolean }>(
+    `/hq/products/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      token,
     },
   );
 }
