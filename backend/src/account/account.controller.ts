@@ -118,9 +118,7 @@ export class AccountController {
   }
 
   @Get('me/vouchers/available')
-  availableVouchers(
-    @CurrentUser() user: AuthUser,
-  ): Promise<{ vouchers: AvailablePromoVoucher[] }> {
+  availableVouchers(@CurrentUser() user: AuthUser): Promise<{ vouchers: AvailablePromoVoucher[] }> {
     return this.account.availableVouchers(user.userId);
   }
 

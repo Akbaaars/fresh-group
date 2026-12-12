@@ -695,10 +695,7 @@ export class OrdersService {
        ORDER BY branch_id NULLS LAST`,
       [branch.id, ...productIds],
     );
-    const tebusByProduct = new Map<
-      string,
-      { requiredMinSpend: number; specialPrice: number }
-    >();
+    const tebusByProduct = new Map<string, { requiredMinSpend: number; specialPrice: number }>();
     for (const row of tebusResult.rows) {
       if (!tebusByProduct.has(row.product_id)) {
         tebusByProduct.set(row.product_id, {
