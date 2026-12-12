@@ -1,12 +1,12 @@
 -- Lapisan peran HQ Admin, sakelar layanan online cabang, daftar belanja rutin pelanggan,
 -- serta jadwal Hero Banner untuk Marketing HQ.
 
+ALTER TABLE users
+  DROP CONSTRAINT IF EXISTS users_role_check;
+
 UPDATE users
 SET role = 'hq_admin', assigned_branch_id = NULL
 WHERE role = 'owner';
-
-ALTER TABLE users
-  DROP CONSTRAINT IF EXISTS users_role_check;
 
 ALTER TABLE users
   ADD CONSTRAINT users_role_check
