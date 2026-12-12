@@ -9,6 +9,11 @@ SET image_url = '/images/products/' || upper(sku) || '.webp'
 WHERE sku ~* '^FG-(SMB|MKN|MNM|BUH|SYR|PRD|RMT)-[0-9]{3}$'
   AND (length(btrim(image_url)) = 0 OR image_url = '/images/product-placeholder.svg');
 
-UPDATE hero_banners
-SET image_url = regexp_replace(image_url, '\.(png|jpe?g)$', '.webp', 'i')
-WHERE image_url ~* '^/images/products/[^/]+\.(png|jpe?g)$';
+DO $$
+BEGIN
+  IF to_regclass('public.hero_banners') IS NOT NULL THEN
+    UPDATE hero_banners
+    SET image_url = regexp_replace(image_url, '\.(png|jpe?g)$', '.webp', 'i')
+    WHERE image_url ~* '^/images/products/[^/]+\.(png|jpe?g)$';
+  END IF;
+END $$;
