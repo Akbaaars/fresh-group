@@ -262,7 +262,7 @@ export class CatalogService {
         `SELECT id, title, subtitle, badge, image_url, target_path,
                 starts_at, ends_at, sort_order, is_active
          FROM hero_banners
-         WHERE is_active = TRUE AND ends_at > NOW()
+         WHERE is_active = TRUE AND starts_at <= NOW() AND ends_at > NOW()
          ORDER BY sort_order ASC, created_at DESC`,
       );
       return {
@@ -390,6 +390,7 @@ export class CatalogService {
        FROM promotions
        WHERE is_active = TRUE
          AND (branch_id IS NULL OR branch_id = $1)
+         AND starts_at <= NOW()
          AND ends_at > NOW()
        ORDER BY branch_id NULLS FIRST, title`,
       [branchId],

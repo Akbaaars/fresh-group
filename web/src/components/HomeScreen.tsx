@@ -67,7 +67,7 @@ interface HomeBannerSlide {
   id: string;
   title: string;
   imageSrc: string;
-  actionType: 'special' | 'voucher' | 'points' | 'fresh';
+  actionType: 'special' | 'voucher' | 'points' | 'fresh' | 'belanja' | 'checkout';
 }
 
 const HOME_PROMO_BANNERS: readonly HomeBannerSlide[] = [
@@ -383,11 +383,13 @@ export default function HomeScreen({
             title: b.title,
             imageSrc: b.image_url,
             actionType:
-              b.target_path === '/belanja'
-                ? 'fresh'
-                : b.target_path === '/voucher'
-                  ? 'voucher'
-                  : 'special',
+              b.target_path === '/checkout'
+                ? 'checkout'
+                : b.target_path === '/belanja'
+                  ? 'belanja'
+                  : b.target_path === '/voucher'
+                    ? 'voucher'
+                    : 'special',
           }));
         if (mapped.length > 0) {
           setCmsBanners(mapped);
@@ -601,6 +603,14 @@ export default function HomeScreen({
         return;
       }
       onOpenMember();
+      return;
+    }
+    if (action === 'checkout') {
+      onNavigate('checkout');
+      return;
+    }
+    if (action === 'belanja') {
+      onNavigate('belanja');
       return;
     }
     if (action === 'fresh') {

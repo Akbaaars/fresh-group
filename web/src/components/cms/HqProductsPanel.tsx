@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Edit3, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import {
   apiErrorMessage,
@@ -71,6 +71,18 @@ export default function HqProductsPanel({
   const [formError, setFormError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !saving) {
+        event.preventDefault();
+        setModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modalOpen, saving]);
+
   const tebusByProductId = useMemo(() => {
     const map = new Map<string, ApiHqTebusMurahItem>();
     for (const item of tebusItems) {
@@ -121,9 +133,7 @@ export default function HqProductsPanel({
       base_price: product.min_base_price > 0 ? String(product.min_base_price) : '',
       promo_price: product.min_promo_price ? String(product.min_promo_price) : '',
       is_tebus_murah: product.is_tebus_murah || Boolean(tebus?.is_active),
-      tebus_min_spend: String(
-        tebus?.required_min_spend ?? product.tebus_murah_min_spend ?? 50000,
-      ),
+      tebus_min_spend: String(tebus?.required_min_spend ?? product.tebus_murah_min_spend ?? 50000),
       tebus_special_price: tebus ? String(tebus.special_price) : '',
     });
     setFormError(null);
@@ -156,7 +166,7 @@ export default function HqProductsPanel({
     const tebusMinSpend = Number(draft.tebus_min_spend || '50000');
     const tebusSpecialPrice = draft.tebus_special_price.trim()
       ? Number(draft.tebus_special_price)
-      : promoPrice ?? Math.round((basePrice * 0.85) / 500) * 500;
+      : (promoPrice ?? Math.round((basePrice * 0.85) / 500) * 500);
 
     if (sku.length < 3) {
       setFormError('SKU minimal 3 karakter.');
@@ -255,11 +265,7 @@ export default function HqProductsPanel({
               Tambah, edit, atau hapus produk. Perubahan langsung tersinkron ke etalase pelanggan.
             </p>
           </div>
-          <button
-            type="button"
-            className="cms-btn-primary cms-btn-sm"
-            onClick={openCreate}
-          >
+          <button type="button" className="cms-btn-primary cms-btn-sm" onClick={openCreate}>
             <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
             Tambah Produk
           </button>
@@ -311,7 +317,11 @@ export default function HqProductsPanel({
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="cms-muted-text" style={{ textAlign: 'center', padding: 24 }}>
+                  <td
+                    colSpan={7}
+                    className="cms-muted-text"
+                    style={{ textAlign: 'center', padding: 24 }}
+                  >
                     Tidak ada produk yang cocok dengan filter saat ini.
                   </td>
                 </tr>
@@ -353,7 +363,7 @@ export default function HqProductsPanel({
                             {formatRp(product.min_promo_price)}
                           </span>
                         ) : (
-                          <span className="cms-muted-text">—</span>
+                          <span className="cms-muted-text">-</span>
                         )}
                       </td>
                       <td className="cms-tabular">
@@ -365,7 +375,7 @@ export default function HqProductsPanel({
                             )}
                           </span>
                         ) : (
-                          <span className="cms-muted-text">—</span>
+                          <span className="cms-muted-text">-</span>
                         )}
                       </td>
                       <td>
@@ -401,7 +411,10 @@ export default function HqProductsPanel({
                             <button
                               type="button"
                               className="cms-btn-outline cms-btn-sm"
-                              style={{ color: 'var(--cms-danger)', borderColor: 'rgba(215, 25, 45, 0.25)' }}
+                              style={{
+                                color: 'var(--cms-danger)',
+                                borderColor: 'rgba(215, 25, 45, 0.25)',
+                              }}
                               onClick={() => setConfirmDeleteId(product.id)}
                               disabled={deletingId === product.id}
                             >
@@ -436,9 +449,7 @@ export default function HqProductsPanel({
           <form className="cms-modal" onSubmit={(e) => void handleSubmit(e)}>
             <div className="cms-row-between">
               <div>
-                <h2 className="cms-h2">
-                  {draft.id ? 'Edit Produk Master' : 'Tambah Produk Baru'}
-                </h2>
+                <h2 className="cms-h2">{draft.id ? 'Edit Produk Master' : 'Tambah Produk Baru'}</h2>
                 <p className="cms-desc">
                   Produk baru otomatis ditambahkan ke seluruh cabang aktif dengan stok awal 20.
                 </p>
@@ -582,7 +593,10 @@ export default function HqProductsPanel({
                 gap: 10,
               }}
             >
-              <label className="cms-row" style={{ gap: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+              <label
+                className="cms-row"
+                style={{ gap: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+              >
                 <input
                   type="checkbox"
                   checked={draft.is_tebus_murah}
@@ -615,9 +629,7 @@ export default function HqProductsPanel({
                       min={0}
                       step={5000}
                       value={draft.tebus_min_spend}
-                      onChange={(e) =>
-                        setDraft((p) => ({ ...p, tebus_min_spend: e.target.value }))
-                      }
+                      onChange={(e) => setDraft((p) => ({ ...p, tebus_min_spend: e.target.value }))}
                       placeholder="50000"
                     />
                   </label>

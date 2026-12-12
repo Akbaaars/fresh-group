@@ -12,7 +12,7 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
-import type { Branch, Product, Voucher } from '../data/seed';
+import type { Branch, Product } from '../data/seed';
 import type { ApiAvailableVoucher, ApiPromotion } from '../lib/api';
 import { discountPercent, money } from '../lib/format';
 import { quick, spring, tap } from '../lib/motion';
@@ -109,38 +109,11 @@ export default function PromoScreen({
     rawPromoProducts.length > 0 ? Math.max(...rawPromoProducts.map(discountPercent)) : 0;
 
   const monthEndLabel = formatEndOfCurrentMonth();
-  const fallbackSeededVouchers: Voucher[] = [
-    {
-      code: 'FRESHHEMAT10',
-      title: 'Potongan Belanja Rp 10.000',
-      description: `Berlaku untuk belanja kebutuhan harian di ${branch.name}`,
-      minSpend: 100000,
-      validUntil: monthEndLabel,
-      kind: 'fixed',
-      value: 10000,
-    },
-    {
-      code: 'ONGKIRGRATIS',
-      title: 'Gratis Ongkir Kurir Toko',
-      description: `Bebas ongkos kirim mulai belanja ${money(branch.freeShip)}`,
-      minSpend: branch.freeShip,
-      validUntil: monthEndLabel,
-      kind: 'shipping',
-      value: branch.deliveryFee,
-    },
-    {
-      code: 'KASIRFRESH5',
-      title: 'Voucher Kasir Toko Rp 5.000',
-      description: `Tunjukkan kartu member di kasir ${branch.name} min. belanja Rp 50.000`,
-      minSpend: 50000,
-      validUntil: monthEndLabel,
-      kind: 'fixed',
-      value: 5000,
-    },
-  ];
-
-  const displayVouchers =
-    memberStore.vouchers.length > 0 ? memberStore.vouchers : fallbackSeededVouchers;
+  const displayVouchers = memberStore.vouchers;
+  const unclaimedVouchers = useMemo(
+    () => claimableVouchers.filter((cv) => !cv.claimed),
+    [claimableVouchers],
+  );
 
   const useTwoColSpecial =
     promoProducts.length === 2 ||
@@ -571,69 +544,76 @@ export default function PromoScreen({
           </div>
 
           <div className="fvch-list">
-            {claimableVouchers
-              .filter((cv) => !cv.claimed)
-              .map((cv) => {
-                const isShipping = cv.discount_type === 'free_shipping';
-                const isPercent = cv.discount_type === 'percentage';
-                return (
-                  <article className="fvch-ticket voucher-ticket-edge" key={`claim-${cv.id}`}>
-                    <div
-                      className={`fvch-stub ${isShipping ? 'fvch-stub--app' : 'fvch-stub--store'}`}
-                    >
-                      <span className="fvch-stub-kicker">
-                        {isShipping ? 'Ongkir' : isPercent ? 'Diskon' : 'Potongan'}
+            {unclaimedVouchers.length === 0 && displayVouchers.length === 0 ? (
+              <div className="empty-card">
+                <p>Belum ada voucher aktif saat ini.</p>
+              </div>
+            ) : null}
+            {unclaimedVouchers.map((cv) => {
+              const isShipping = cv.discount_type === 'free_shipping';
+              const isPercent = cv.discount_type === 'percentage';
+              return (
+                <article className="fvch-ticket voucher-ticket-edge" key={`claim-${cv.id}`}>
+                  <div
+                    className={`fvch-stub ${isShipping ? 'fvch-stub--app' : 'fvch-stub--store'}`}
+                  >
+                    <span className="fvch-stub-kicker">
+                      {isShipping ? 'Ongkir' : isPercent ? 'Diskon' : 'Potongan'}
+                    </span>
+                    <strong className="fvch-stub-val tabular-num">
+                      {isShipping
+                        ? 'Gratis'
+                        : isPercent
+                          ? `${cv.discount_value}%`
+                          : money(cv.discount_value)}
+                    </strong>
+                  </div>
+
+                  <div className="fvch-ticket-body">
+                    <div className="fvch-ticket-top">
+                      <div className="fvch-ticket-badges">
+                        <span className="fvch-code-chip mono">{cv.code}</span>
+                        <span className="fvch-branch-tag">Tersedia diklaim</span>
+                      </div>
+                      <h3>{cv.title}</h3>
+                      <span className="fvch-ticket-meta tabular-num">
+                        {cv.min_purchase > 0
+                          ? `Min. belanja ${money(cv.min_purchase)}`
+                          : 'Tanpa minimum belanja'}
                       </span>
-                      <strong className="fvch-stub-val tabular-num">
-                        {isShipping ? 'Gratis' : isPercent ? `${cv.discount_value}%` : money(cv.discount_value)}
-                      </strong>
                     </div>
 
-                    <div className="fvch-ticket-body">
-                      <div className="fvch-ticket-top">
-                        <div className="fvch-ticket-badges">
-                          <span className="fvch-code-chip mono">{cv.code}</span>
-                          <span className="fvch-branch-tag">Tersedia diklaim</span>
-                        </div>
-                        <h3>{cv.title}</h3>
-                        <span className="fvch-ticket-meta tabular-num">
-                          {cv.min_purchase > 0
-                            ? `Min. belanja ${money(cv.min_purchase)}`
-                            : 'Tanpa minimum belanja'}
-                        </span>
-                      </div>
-
-                      <div className="fvch-ticket-foot">
-                        <span className="fvch-ticket-exp tabular-num">
-                          s.d.{' '}
-                          {new Date(cv.valid_until).toLocaleDateString('id-ID', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </span>
-                        <div className="fvch-ticket-actions">
-                          {onClaimVoucher ? (
-                            <motion.button
-                              className="fvch-btn-use"
-                              type="button"
-                              disabled={claimingCode === cv.code}
-                              onClick={() => {
-                                setClaimingCode(cv.code);
-                                void onClaimVoucher(cv.code).finally(() => setClaimingCode(null));
-                              }}
-                              whileTap={tap}
-                              transition={quick}
-                            >
-                              <span>{claimingCode === cv.code ? 'Mengklaim...' : 'Klaim'}</span>
-                            </motion.button>
-                          ) : null}
-                        </div>
+                    <div className="fvch-ticket-foot">
+                      <span className="fvch-ticket-exp tabular-num">
+                        s.d.{' '}
+                        {new Date(cv.valid_until).toLocaleDateString('id-ID', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </span>
+                      <div className="fvch-ticket-actions">
+                        {onClaimVoucher ? (
+                          <motion.button
+                            className="fvch-btn-use"
+                            type="button"
+                            disabled={claimingCode === cv.code}
+                            onClick={() => {
+                              setClaimingCode(cv.code);
+                              void onClaimVoucher(cv.code).finally(() => setClaimingCode(null));
+                            }}
+                            whileTap={tap}
+                            transition={quick}
+                          >
+                            <span>{claimingCode === cv.code ? 'Mengklaim...' : 'Klaim'}</span>
+                          </motion.button>
+                        ) : null}
                       </div>
                     </div>
-                  </article>
-                );
-              })}
+                  </div>
+                </article>
+              );
+            })}
 
             {displayVouchers.map((voucher) => (
               <article className="fvch-ticket voucher-ticket-edge" key={voucher.code}>

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { apiErrorMessage, updateHqBranch, type ApiHqBranchSummary } from '../../lib/api';
 
@@ -30,7 +30,9 @@ export default function HqBranchEditModal({
   const [city, setCity] = useState(branch.city);
   const [province, setProvince] = useState(branch.provinceText);
   const [address, setAddress] = useState(branch.addressText);
-  const [whatsapp, setWhatsapp] = useState(branch.whatsappText === '—' ? '' : branch.whatsappText);
+  const [whatsapp, setWhatsapp] = useState(
+    branch.whatsappText === '-' || branch.whatsappText === '\u2014' ? '' : branch.whatsappText,
+  );
   const [hours, setHours] = useState(
     Object.values(branch.operational_hours ?? {})[0] ?? '08:00-21:00',
   );
@@ -40,6 +42,17 @@ export default function HqBranchEditModal({
   const [longitude, setLongitude] = useState(String(branch.lngVal));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !saving) {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, saving]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();

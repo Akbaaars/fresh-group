@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -5,13 +6,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { hashPassword } from '../auth/password.js';
 import { DATABASE, type Database } from '../database/database.types.js';
 import { incrementRoutineItemsForCompletedOrder } from '../orders/routine-tracker.js';
 import type {
   CreateBranchInput,
+  CreateStaffInput,
   HqUpdateInventoryInput,
   HqUpdateOrderStatusInput,
   UpdateBranchInput,
+  UpdateStaffInput,
   UpdateStorefrontSettingsInput,
   UpdateTebusMurahInput,
   UpsertBannerInput,
@@ -19,6 +23,18 @@ import type {
   UpsertPromotionInput,
   UpsertVoucherInput,
 } from './hq.schema.js';
+
+export interface HqStaffMember {
+  id: string;
+  full_name: string;
+  phone_number: string;
+  member_code: string;
+  role: 'branch_admin' | 'courier' | 'hq_admin';
+  assigned_branch_id: string | null;
+  branch_name: string | null;
+  branch_code: string | null;
+  created_at: string;
+}
 
 function toAmount(value: string | number): number {
   const amount = Number(value);
@@ -1314,13 +1330,60 @@ export class HqService {
     }
 
     const updated = await this.db.withTransaction(async (tx) => {
-      await tx.query(
-        `UPDATE products
-         SET is_tebus_murah = $2,
-             tebus_murah_min_spend = $3
-         WHERE id = $1`,
-        [input.product_id, input.is_active, input.required_min_spend],
-      );
+      if (input.branch_id === null) {
+        await tx.query(
+          `UPDATE products
+           SET is_tebus_murah = $2,
+               tebus_murah_min_spend = $3
+           WHERE id = $1`,
+          [input.product_id, input.is_active, input.required_min_spend],
+        );
+
+        const existingNational = await tx.query<{ id: string }>(
+          `SELECT id FROM tebus_murah_items
+           WHERE product_id = $1 AND branch_id IS NULL
+           ORDER BY id ASC
+           LIMIT 1`,
+          [input.product_id],
+        );
+        const existingId = existingNational.rows[0]?.id;
+        if (existingId) {
+          const res = await tx.query<{
+            id: string;
+            product_id: string;
+            branch_id: string | null;
+            required_min_spend: string;
+            special_price: string;
+            is_active: boolean;
+          }>(
+            `UPDATE tebus_murah_items
+             SET required_min_spend = $2,
+                 special_price = $3,
+                 is_active = $4
+             WHERE id = $1
+             RETURNING id, product_id, branch_id, required_min_spend, special_price, is_active`,
+            [existingId, input.required_min_spend, input.special_price, input.is_active],
+          );
+          return res.rows[0]!;
+        }
+
+        const inserted = await tx.query<{
+          id: string;
+          product_id: string;
+          branch_id: string | null;
+          required_min_spend: string;
+          special_price: string;
+          is_active: boolean;
+        }>(
+          `INSERT INTO tebus_murah_items (
+             product_id, branch_id, required_min_spend, special_price, is_active
+           )
+           VALUES ($1, NULL, $2, $3, $4)
+           RETURNING id, product_id, branch_id, required_min_spend, special_price, is_active`,
+          [input.product_id, input.required_min_spend, input.special_price, input.is_active],
+        );
+        return inserted.rows[0]!;
+      }
 
       const res = await tx.query<{
         id: string;
@@ -1380,8 +1443,8 @@ export class HqService {
 
   async deleteTebusMurah(id: string): Promise<{ deleted: true }> {
     await this.db.withTransaction(async (tx) => {
-      const deleted = await tx.query<{ product_id: string }>(
-        'DELETE FROM tebus_murah_items WHERE id = $1 RETURNING product_id',
+      const deleted = await tx.query<{ product_id: string; branch_id: string | null }>(
+        'DELETE FROM tebus_murah_items WHERE id = $1 RETURNING product_id, branch_id',
         [id],
       );
       const row = deleted.rows[0];
@@ -1391,16 +1454,18 @@ export class HqService {
           message: 'Item Tebus Murah tidak ditemukan.',
         });
       }
-      const remaining = await tx.query<{ active_count: number }>(
-        `SELECT COUNT(*)::int AS active_count
-         FROM tebus_murah_items
-         WHERE product_id = $1 AND is_active = TRUE`,
-        [row.product_id],
-      );
-      if ((remaining.rows[0]?.active_count ?? 0) === 0) {
-        await tx.query('UPDATE products SET is_tebus_murah = FALSE WHERE id = $1', [
-          row.product_id,
-        ]);
+      if (row.branch_id === null) {
+        const remaining = await tx.query<{ active_count: number }>(
+          `SELECT COUNT(*)::int AS active_count
+           FROM tebus_murah_items
+           WHERE product_id = $1 AND branch_id IS NULL AND is_active = TRUE`,
+          [row.product_id],
+        );
+        if ((remaining.rows[0]?.active_count ?? 0) === 0) {
+          await tx.query('UPDATE products SET is_tebus_murah = FALSE WHERE id = $1', [
+            row.product_id,
+          ]);
+        }
       }
     });
     return { deleted: true };
@@ -1771,5 +1836,262 @@ export class HqService {
         gross_revenue: totals.gross_revenue,
       },
     };
+  }
+
+  async listStaff(): Promise<{ staff: HqStaffMember[] }> {
+    const result = await this.db.query<{
+      id: string;
+      full_name: string;
+      phone_number: string;
+      member_code: string;
+      role: 'branch_admin' | 'courier' | 'hq_admin';
+      assigned_branch_id: string | null;
+      branch_name: string | null;
+      branch_code: string | null;
+      created_at: Date | string;
+    }>(
+      `SELECT u.id, u.full_name, u.phone_number, u.member_code, u.role,
+              u.assigned_branch_id, b.name AS branch_name, b.branch_code, u.created_at
+       FROM users u
+       LEFT JOIN branches b ON b.id = u.assigned_branch_id
+       WHERE u.role IN ('branch_admin', 'courier', 'hq_admin')
+       ORDER BY
+         CASE u.role
+           WHEN 'hq_admin' THEN 0
+           WHEN 'branch_admin' THEN 1
+           ELSE 2
+         END,
+         b.branch_code NULLS FIRST,
+         u.full_name ASC`,
+    );
+
+    return {
+      staff: result.rows.map((row) => ({
+        id: row.id,
+        full_name: row.full_name,
+        phone_number: row.phone_number,
+        member_code: row.member_code,
+        role: row.role,
+        assigned_branch_id: row.assigned_branch_id,
+        branch_name: row.branch_name,
+        branch_code: row.branch_code,
+        created_at: toIso(row.created_at),
+      })),
+    };
+  }
+
+  async createStaff(input: CreateStaffInput): Promise<{ staff: HqStaffMember }> {
+    const createdId = await this.db.withTransaction(async (tx) => {
+      const dup = await tx.query<{ id: string }>(
+        'SELECT id FROM users WHERE phone_number = $1 LIMIT 1',
+        [input.phone_number],
+      );
+      if (dup.rows[0]) {
+        throw new ConflictException({
+          error: 'PHONE_ALREADY_EXISTS',
+          message: 'Nomor WhatsApp sudah terdaftar pada akun lain.',
+        });
+      }
+
+      let branchPrefix = '2026';
+      if (input.assigned_branch_id) {
+        const br = await tx.query<{ id: string; branch_code: string }>(
+          'SELECT id, branch_code FROM branches WHERE id = $1 AND is_active = TRUE LIMIT 1',
+          [input.assigned_branch_id],
+        );
+        if (!br.rows[0]) {
+          throw new NotFoundException({
+            error: 'BRANCH_NOT_FOUND',
+            message: 'Cabang tugas tidak ditemukan atau tidak aktif.',
+          });
+        }
+        const parts = br.rows[0].branch_code.split('-');
+        branchPrefix = parts[1] || 'GEN';
+      }
+
+      const rolePrefix =
+        input.role === 'hq_admin' ? 'FGH' : input.role === 'branch_admin' ? 'FGA' : 'FGC';
+
+      let memberCode = '';
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const suffix = String(randomInt(1000, 9999));
+        const candidate = `${rolePrefix}-${branchPrefix}-${suffix}`;
+        const exists = await tx.query<{ id: string }>(
+          'SELECT id FROM users WHERE member_code = $1 LIMIT 1',
+          [candidate],
+        );
+        if (!exists.rows[0]) {
+          memberCode = candidate;
+          break;
+        }
+      }
+      if (!memberCode) {
+        throw new ConflictException({
+          error: 'STAFF_CODE_GENERATION_FAILED',
+          message: 'Gagal membuat kode staf unik. Silakan coba lagi.',
+        });
+      }
+
+      const inserted = await tx.query<{ id: string }>(
+        `INSERT INTO users (phone_number, full_name, member_code, role, assigned_branch_id)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id`,
+        [
+          input.phone_number,
+          input.full_name,
+          memberCode,
+          input.role,
+          input.role === 'hq_admin' ? null : input.assigned_branch_id,
+        ],
+      );
+      const userId = inserted.rows[0]!.id;
+
+      await tx.query(
+        `INSERT INTO user_credentials (user_id, password_hash)
+         VALUES ($1, $2)`,
+        [userId, hashPassword(input.password)],
+      );
+
+      return userId;
+    });
+
+    const { staff } = await this.listStaff();
+    const saved = staff.find((item) => item.id === createdId);
+    if (!saved) {
+      throw new NotFoundException({
+        error: 'STAFF_NOT_FOUND',
+        message: 'Akun staf tidak ditemukan setelah dibuat.',
+      });
+    }
+    return { staff: saved };
+  }
+
+  async updateStaff(
+    id: string,
+    input: UpdateStaffInput,
+    actorUserId: string,
+  ): Promise<{ staff: HqStaffMember }> {
+    await this.db.withTransaction(async (tx) => {
+      const existing = await tx.query<{ id: string; role: string }>(
+        `SELECT id, role FROM users
+         WHERE id = $1 AND role IN ('branch_admin', 'courier', 'hq_admin')
+         LIMIT 1`,
+        [id],
+      );
+      if (!existing.rows[0]) {
+        throw new NotFoundException({
+          error: 'STAFF_NOT_FOUND',
+          message: 'Akun staf tidak ditemukan.',
+        });
+      }
+
+      if (id === actorUserId && input.role !== 'hq_admin') {
+        throw new BadRequestException({
+          error: 'CANNOT_DEMOTE_SELF',
+          message: 'Anda tidak dapat menurunkan peran akun HQ Anda sendiri.',
+        });
+      }
+
+      const dup = await tx.query<{ id: string }>(
+        'SELECT id FROM users WHERE phone_number = $1 AND id <> $2 LIMIT 1',
+        [input.phone_number, id],
+      );
+      if (dup.rows[0]) {
+        throw new ConflictException({
+          error: 'PHONE_ALREADY_EXISTS',
+          message: 'Nomor WhatsApp sudah dipakai oleh akun lain.',
+        });
+      }
+
+      if (input.assigned_branch_id) {
+        const br = await tx.query<{ id: string }>(
+          'SELECT id FROM branches WHERE id = $1 AND is_active = TRUE LIMIT 1',
+          [input.assigned_branch_id],
+        );
+        if (!br.rows[0]) {
+          throw new NotFoundException({
+            error: 'BRANCH_NOT_FOUND',
+            message: 'Cabang tugas tidak ditemukan atau tidak aktif.',
+          });
+        }
+      }
+
+      await tx.query(
+        `UPDATE users
+         SET full_name = $2,
+             phone_number = $3,
+             role = $4,
+             assigned_branch_id = $5
+         WHERE id = $1`,
+        [
+          id,
+          input.full_name,
+          input.phone_number,
+          input.role,
+          input.role === 'hq_admin' ? null : input.assigned_branch_id,
+        ],
+      );
+
+      if (input.new_password) {
+        await tx.query(
+          `INSERT INTO user_credentials (user_id, password_hash, updated_at)
+           VALUES ($1, $2, NOW())
+           ON CONFLICT (user_id) DO UPDATE SET
+             password_hash = EXCLUDED.password_hash,
+             updated_at = NOW()`,
+          [id, hashPassword(input.new_password)],
+        );
+      }
+    });
+
+    const { staff } = await this.listStaff();
+    const saved = staff.find((item) => item.id === id);
+    if (!saved) {
+      throw new NotFoundException({
+        error: 'STAFF_NOT_FOUND',
+        message: 'Akun staf tidak ditemukan.',
+      });
+    }
+    return { staff: saved };
+  }
+
+  async deleteStaff(id: string, actorUserId: string): Promise<{ deleted: true }> {
+    if (id === actorUserId) {
+      throw new BadRequestException({
+        error: 'CANNOT_DELETE_SELF',
+        message: 'Anda tidak dapat menghapus akun HQ yang sedang aktif digunakan.',
+      });
+    }
+
+    await this.db.withTransaction(async (tx) => {
+      const existing = await tx.query<{ id: string }>(
+        `SELECT id FROM users
+         WHERE id = $1 AND role IN ('branch_admin', 'courier', 'hq_admin')
+         LIMIT 1`,
+        [id],
+      );
+      if (!existing.rows[0]) {
+        throw new NotFoundException({
+          error: 'STAFF_NOT_FOUND',
+          message: 'Akun staf tidak ditemukan.',
+        });
+      }
+
+      const linkedOrders = await tx.query<{ total: number }>(
+        'SELECT COUNT(*)::int AS total FROM orders WHERE user_id = $1 OR courier_id = $1',
+        [id],
+      );
+      if ((linkedOrders.rows[0]?.total ?? 0) > 0) {
+        throw new ConflictException({
+          error: 'STAFF_HAS_ORDERS',
+          message:
+            'Akun staf ini memiliki riwayat pesanan/pengantaran dan tidak dapat dihapus permanen.',
+        });
+      }
+
+      await tx.query('DELETE FROM users WHERE id = $1', [id]);
+    });
+
+    return { deleted: true };
   }
 }

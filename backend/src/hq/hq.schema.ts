@@ -178,3 +178,71 @@ export const updateStorefrontSettingsSchema = z.object({
 });
 
 export type UpdateStorefrontSettingsInput = z.infer<typeof updateStorefrontSettingsSchema>;
+
+export const staffRoleSchema = z.enum(['branch_admin', 'courier', 'hq_admin']);
+
+const staffPhoneSchema = z
+  .string()
+  .trim()
+  .transform((val) => {
+    const digits = val.replace(/\D/g, '');
+    if (digits.startsWith('62')) return `0${digits.slice(2)}`;
+    return digits;
+  })
+  .refine((val) => /^08\d{8,12}$/.test(val), {
+    message: 'Nomor WhatsApp harus format Indonesia yang valid (contoh: 0812xxxxxxxx).',
+  });
+
+export const createStaffSchema = z
+  .object({
+    full_name: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter.').max(120),
+    phone_number: staffPhoneSchema,
+    password: z.string().min(6, 'Kata sandi minimal 6 karakter.').max(128),
+    role: staffRoleSchema,
+    assigned_branch_id: z.string().uuid('ID cabang tidak valid.').nullable().default(null),
+  })
+  .superRefine((data, ctx) => {
+    if ((data.role === 'branch_admin' || data.role === 'courier') && !data.assigned_branch_id) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['assigned_branch_id'],
+        message: 'Cabang tugas wajib dipilih untuk Admin Cabang dan Kurir.',
+      });
+    }
+    if (data.role === 'hq_admin' && data.assigned_branch_id !== null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['assigned_branch_id'],
+        message: 'Admin Pusat HQ tidak terikat pada satu cabang.',
+      });
+    }
+  });
+
+export type CreateStaffInput = z.infer<typeof createStaffSchema>;
+
+export const updateStaffSchema = z
+  .object({
+    full_name: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter.').max(120),
+    phone_number: staffPhoneSchema,
+    role: staffRoleSchema,
+    assigned_branch_id: z.string().uuid('ID cabang tidak valid.').nullable().default(null),
+    new_password: z.string().min(6, 'Kata sandi baru minimal 6 karakter.').max(128).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if ((data.role === 'branch_admin' || data.role === 'courier') && !data.assigned_branch_id) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['assigned_branch_id'],
+        message: 'Cabang tugas wajib dipilih untuk Admin Cabang dan Kurir.',
+      });
+    }
+    if (data.role === 'hq_admin' && data.assigned_branch_id !== null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['assigned_branch_id'],
+        message: 'Admin Pusat HQ tidak terikat pada satu cabang.',
+      });
+    }
+  });
+
+export type UpdateStaffInput = z.infer<typeof updateStaffSchema>;

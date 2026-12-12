@@ -11,15 +11,19 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth-user.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Roles, RolesGuard } from '../auth/roles.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
   createBranchSchema,
+  createStaffSchema,
   hqOrdersQuerySchema,
   hqUpdateInventorySchema,
   hqUpdateOrderStatusSchema,
   updateBranchOnlineSchema,
   updateBranchSchema,
+  updateStaffSchema,
   updateStorefrontSettingsSchema,
   updateTebusMurahSchema,
   upsertBannerSchema,
@@ -27,11 +31,13 @@ import {
   upsertPromotionSchema,
   upsertVoucherSchema,
   type CreateBranchInput,
+  type CreateStaffInput,
   type HqOrdersQuery,
   type HqUpdateInventoryInput,
   type HqUpdateOrderStatusInput,
   type UpdateBranchInput,
   type UpdateBranchOnlineInput,
+  type UpdateStaffInput,
   type UpdateStorefrontSettingsInput,
   type UpdateTebusMurahInput,
   type UpsertBannerInput,
@@ -48,6 +54,7 @@ import {
   type HqOrder,
   type HqPromotion,
   type HqSalesSeries,
+  type HqStaffMember,
   type HqTebusMurahItem,
   type HqVoucher,
 } from './hq.service.js';
@@ -276,5 +283,34 @@ export class HqController {
     summary: { total_orders: number; gross_revenue: number };
   }> {
     return this.hq.revenueReportCsv();
+  }
+
+  @Get('staff')
+  listStaff(): Promise<{ staff: HqStaffMember[] }> {
+    return this.hq.listStaff();
+  }
+
+  @Post('staff')
+  createStaff(
+    @Body(new ZodValidationPipe(createStaffSchema)) body: CreateStaffInput,
+  ): Promise<{ staff: HqStaffMember }> {
+    return this.hq.createStaff(body);
+  }
+
+  @Patch('staff/:id')
+  updateStaff(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(updateStaffSchema)) body: UpdateStaffInput,
+  ): Promise<{ staff: HqStaffMember }> {
+    return this.hq.updateStaff(id, body, user.userId);
+  }
+
+  @Delete('staff/:id')
+  deleteStaff(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ deleted: true }> {
+    return this.hq.deleteStaff(id, user.userId);
   }
 }

@@ -1589,3 +1589,61 @@ export function deleteHqProduct(
 export function fetchHqRevenueCsv(token: string): Promise<ApiCsvReportResult> {
   return request<ApiCsvReportResult>('/hq/reports/revenue-csv', { token });
 }
+
+export interface ApiHqStaffMember {
+  id: string;
+  full_name: string;
+  phone_number: string;
+  member_code: string;
+  role: 'branch_admin' | 'courier' | 'hq_admin';
+  assigned_branch_id: string | null;
+  branch_name: string | null;
+  branch_code: string | null;
+  created_at: string;
+}
+
+export function fetchHqStaff(token: string): Promise<{ staff: ApiHqStaffMember[] }> {
+  return request<{ staff: ApiHqStaffMember[] }>('/hq/staff', { token });
+}
+
+export function createHqStaff(
+  token: string,
+  payload: {
+    full_name: string;
+    phone_number: string;
+    password: string;
+    role: 'branch_admin' | 'courier' | 'hq_admin';
+    assigned_branch_id: string | null;
+  },
+): Promise<{ staff: ApiHqStaffMember }> {
+  return request<{ staff: ApiHqStaffMember }>('/hq/staff', {
+    method: 'POST',
+    token,
+    body: payload,
+  });
+}
+
+export function updateHqStaff(
+  token: string,
+  id: string,
+  payload: {
+    full_name: string;
+    phone_number: string;
+    role: 'branch_admin' | 'courier' | 'hq_admin';
+    assigned_branch_id: string | null;
+    new_password?: string;
+  },
+): Promise<{ staff: ApiHqStaffMember }> {
+  return request<{ staff: ApiHqStaffMember }>(`/hq/staff/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    token,
+    body: payload,
+  });
+}
+
+export function deleteHqStaff(token: string, id: string): Promise<{ deleted: true }> {
+  return request<{ deleted: true }>(`/hq/staff/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+  });
+}

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Edit3, Plus, Trash2, X } from 'lucide-react';
 import {
   apiErrorMessage,
@@ -64,6 +64,18 @@ export default function HqPromotionsPanel({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !saving) {
+        event.preventDefault();
+        setModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modalOpen, saving]);
 
   const openCreate = () => {
     setDraft(emptyPromoDraft());
@@ -211,7 +223,11 @@ export default function HqPromotionsPanel({
           <tbody>
             {promotions.length === 0 ? (
               <tr>
-                <td colSpan={6} className="cms-muted-text" style={{ textAlign: 'center', padding: 20 }}>
+                <td
+                  colSpan={6}
+                  className="cms-muted-text"
+                  style={{ textAlign: 'center', padding: 20 }}
+                >
                   Belum ada kampanye promo. Klik &ldquo;Buat Kampanye&rdquo; untuk menambahkan.
                 </td>
               </tr>
@@ -277,7 +293,10 @@ export default function HqPromotionsPanel({
                         <button
                           type="button"
                           className="cms-btn-outline cms-btn-sm"
-                          style={{ color: 'var(--cms-danger)', borderColor: 'rgba(215, 25, 45, 0.25)' }}
+                          style={{
+                            color: 'var(--cms-danger)',
+                            borderColor: 'rgba(215, 25, 45, 0.25)',
+                          }}
                           disabled={busyId === promo.id}
                           onClick={() => setConfirmDeleteId(promo.id)}
                         >
@@ -309,9 +328,7 @@ export default function HqPromotionsPanel({
           />
           <form className="cms-modal" onSubmit={(e) => void handleSubmit(e)}>
             <div className="cms-row-between">
-              <h2 className="cms-h2">
-                {draft.id ? 'Edit Kampanye Promo' : 'Buat Kampanye Promo'}
-              </h2>
+              <h2 className="cms-h2">{draft.id ? 'Edit Kampanye Promo' : 'Buat Kampanye Promo'}</h2>
               <button
                 type="button"
                 className="cms-icon-btn"

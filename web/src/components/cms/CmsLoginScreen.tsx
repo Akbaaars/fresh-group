@@ -14,7 +14,7 @@ function isValidCmsIdentifier(raw: string): boolean {
   if (!trimmed || trimmed.length > 32) return false;
   const digits = trimmed.replace(/\D/g, '');
   const localPhone = digits.startsWith('62') ? `0${digits.slice(2)}` : digits;
-  if (/^08\d{8,11}$/.test(localPhone)) return true;
+  if (/^08\d{8,12}$/.test(localPhone)) return true;
   return MEMBER_CODE_PATTERN.test(trimmed.toUpperCase());
 }
 
@@ -71,9 +71,13 @@ export default function CmsLoginScreen({ notice, onSuccess }: CmsLoginScreenProp
     try {
       const result = await loginWithPassword(parsed.data.identifier, parsed.data.password);
       const member = memberFromProfile(result.member);
-      if (member.role !== 'hq_admin' && member.role !== 'branch_admin') {
+      if (
+        member.role !== 'hq_admin' &&
+        member.role !== 'branch_admin' &&
+        member.role !== 'courier'
+      ) {
         setError(
-          'Akun ini tidak memiliki akses ke portal CMS. Silakan masuk melalui halaman pelanggan.',
+          'Akun pelanggan tidak memiliki akses ke portal operasional. Silakan masuk melalui halaman pelanggan.',
         );
         setBusy(false);
         return;
@@ -104,15 +108,15 @@ export default function CmsLoginScreen({ notice, onSuccess }: CmsLoginScreenProp
             />
             <div>
               <div className="cms-brand-title">Fresh Group CMS</div>
-              <div className="cms-brand-sub">Portal HQ Pusat &amp; Admin Cabang</div>
+              <div className="cms-brand-sub">Portal HQ Pusat, Admin Cabang &amp; Kurir</div>
             </div>
           </div>
 
           <div className="cms-auth-head">
             <h1 className="cms-auth-title">Masuk ke CMS</h1>
             <p className="cms-auth-desc">
-              Masuk dengan akun staf HQ atau admin cabang. Dashboard tujuan disesuaikan otomatis
-              berdasarkan peran akun.
+              Masuk dengan akun staf HQ, admin cabang, atau kurir. Halaman tujuan disesuaikan
+              otomatis berdasarkan peran akun.
             </p>
           </div>
 

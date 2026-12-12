@@ -29,7 +29,8 @@ export function isCmsLoginPath(pathname: string): boolean {
   return (
     normalized === CMS_LOGIN_PATH ||
     normalized === '/admin/login' ||
-    normalized === '/hq/login'
+    normalized === '/hq/login' ||
+    normalized === '/kurir/login'
   );
 }
 

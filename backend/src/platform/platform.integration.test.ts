@@ -990,3 +990,246 @@ test('HQ CMS: overview series, tambah cabang, stok cabang, ledger pesanan, dan r
   });
   assert.equal(savedSettings.ticker_text, 'Promo Akhir Pekan Fresh Swalayan hemat hingga 30%.');
 });
+
+test('CMS ke Katalog: filter starts_at banner/promo, isolasi cabang Tebus Murah, dan anti-duplikat nasional', async () => {
+  const futureStart = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const futureEnd = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+
+  const futureBanner = await hq.upsertBanner({
+    title: 'Banner Masa Depan',
+    subtitle: 'Belum waktunya tayang',
+    badge: 'Terjadwal',
+    image_url: '/assets/banners/banner-untukmu.webp',
+    target_path: '/checkout',
+    starts_at: futureStart,
+    ends_at: futureEnd,
+    sort_order: 99,
+    is_active: true,
+  });
+  const publicBanners = await catalog.listBanners();
+  assert.equal(
+    publicBanners.banners.some((b) => b.id === futureBanner.banner.id),
+    false,
+    'banner dengan starts_at di masa depan tidak boleh tampil di katalog publik',
+  );
+  await hq.deleteBanner(futureBanner.banner.id);
+
+  const futurePromo = await hq.upsertPromotion({
+    branch_id: null,
+    code: 'PROMOFUTURE99',
+    title: 'Promo Minggu Depan',
+    description: 'Belum dimulai',
+    discount_type: 'fixed',
+    discount_value: 5000,
+    min_purchase: 50000,
+    starts_at: futureStart,
+    ends_at: futureEnd,
+    is_active: true,
+  });
+  const publicPromos = await catalog.promotions(SEED_IDS.branches.oneMayang);
+  assert.equal(
+    publicPromos.promotions.some((p) => p.id === futurePromo.promotion.id),
+    false,
+    'promosi dengan starts_at di masa depan tidak boleh tampil di katalog publik',
+  );
+  await hq.deletePromotion(futurePromo.promotion.id);
+
+  // Tebus Murah khusus cabang One Mayang tidak boleh membocorkan flag global ke cabang Ulu
+  const branchTebus = await hq.upsertTebusMurah({
+    product_id: SEED_IDS.products.apel,
+    branch_id: SEED_IDS.branches.oneMayang,
+    required_min_spend: 60000,
+    special_price: 19900,
+    is_active: true,
+  });
+  const mayangPromos = await catalog.promotions(SEED_IDS.branches.oneMayang);
+  const uluPromos = await catalog.promotions(SEED_IDS.branches.ulu);
+  const uluCatalog = await catalog.catalog(SEED_IDS.branches.ulu);
+  const apelDiUlu = uluCatalog.items.find((item) => item.product_id === SEED_IDS.products.apel);
+
+  assert.equal(
+    mayangPromos.tebus_murah.some((item) => item.product_id === SEED_IDS.products.apel),
+    true,
+    'Tebus Murah cabang harus tampil pada cabang tujuan',
+  );
+  assert.equal(
+    uluPromos.tebus_murah.some((item) => item.product_id === SEED_IDS.products.apel),
+    false,
+    'Tebus Murah khusus cabang tidak boleh tampil di cabang lain',
+  );
+  assert.equal(
+    apelDiUlu?.is_tebus_murah,
+    false,
+    'flag global products.is_tebus_murah tidak boleh berubah akibat aturan khusus cabang',
+  );
+  await hq.deleteTebusMurah(branchTebus.item.id);
+
+  // Upsert Tebus Murah nasional (branch_id: null) dua kali harus update baris yang sama, bukan duplikat
+  const nat1 = await hq.upsertTebusMurah({
+    product_id: SEED_IDS.products.telur,
+    branch_id: null,
+    required_min_spend: 55000,
+    special_price: 22000,
+    is_active: true,
+  });
+  const nat2 = await hq.upsertTebusMurah({
+    product_id: SEED_IDS.products.telur,
+    branch_id: null,
+    required_min_spend: 65000,
+    special_price: 21000,
+    is_active: true,
+  });
+  assert.equal(nat1.item.id, nat2.item.id, 'upsert nasional harus memperbarui baris yang sama');
+  assert.equal(nat2.item.special_price, 21000);
+  await hq.deleteTebusMurah(nat2.item.id);
+});
+
+test('HQ Staff & Kurir: buat kurir baru, pindah cabang + reset sandi, blokir hapus diri sendiri, lalu hapus', async () => {
+  const initial = await hq.listStaff();
+  assert.ok(initial.staff.length >= 3, 'seed awal minimal memuat hq_admin, branch_admin, courier');
+
+  const created = await hq.createStaff({
+    full_name: 'Kurir Baru Palembang',
+    phone_number: '081299887766',
+    password: 'KurirPassword123',
+    role: 'courier',
+    assigned_branch_id: SEED_IDS.branches.ulu,
+  });
+  assert.equal(created.staff.role, 'courier');
+  assert.equal(created.staff.assigned_branch_id, SEED_IDS.branches.ulu);
+  assert.ok(created.staff.member_code.startsWith('FGC-'));
+
+  const updated = await hq.updateStaff(
+    created.staff.id,
+    {
+      full_name: 'Kurir Baru Jambi',
+      phone_number: '081299887766',
+      role: 'courier',
+      assigned_branch_id: SEED_IDS.branches.oneMayang,
+      new_password: 'KurirPassword456',
+    },
+    SEED_IDS.hqAdmin,
+  );
+  assert.equal(updated.staff.full_name, 'Kurir Baru Jambi');
+  assert.equal(updated.staff.assigned_branch_id, SEED_IDS.branches.oneMayang);
+
+  await assert.rejects(
+    () => hq.deleteStaff(SEED_IDS.hqAdmin, SEED_IDS.hqAdmin),
+    (error: unknown) => error instanceof HttpException && error.getStatus() === 400,
+  );
+
+  const deleted = await hq.deleteStaff(created.staff.id, SEED_IDS.hqAdmin);
+  assert.equal(deleted.deleted, true);
+
+  const after = await hq.listStaff();
+  assert.equal(
+    after.staff.some((item) => item.id === created.staff.id),
+    false,
+  );
+});
+
+test('E2E Proposal PoC: alur penuh HQ -> Pelanggan -> Admin Cabang -> Kurir -> Review -> Laporan HQ', async () => {
+  // 1. HQ membuat banner aktif, update ticker, dan mendaftarkan kurir baru untuk One Mayang
+  const now = Date.now();
+  const bannerRes = await hq.upsertBanner({
+    title: 'Promo Proposal Fresh Group',
+    subtitle: 'Uji integrasi end-to-end',
+    badge: 'Aktif',
+    image_url: '/assets/banners/banner-untukmu.webp',
+    target_path: '/promo',
+    starts_at: new Date(now - 60_000).toISOString(),
+    ends_at: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    sort_order: 1,
+    is_active: true,
+  });
+  await hq.updateSettings({
+    ticker_text: 'Uji PoC Fresh Group: katalog, pesanan, kurir, dan laporan terhubung live.',
+  });
+  const newCourier = await hq.createStaff({
+    full_name: 'Kurir Uji Proposal',
+    phone_number: '081288776655',
+    password: 'CourierDemo123',
+    role: 'courier',
+    assigned_branch_id: SEED_IDS.branches.oneMayang,
+  });
+
+  // 2. Pelanggan melihat banner, ticker, katalog, lalu checkout & simulasi bayar QRIS
+  const publicBanners = await catalog.listBanners();
+  assert.ok(publicBanners.banners.some((b) => b.id === bannerRes.banner.id));
+  const settings = await catalog.getStorefrontSettings();
+  assert.ok(settings.ticker_text.includes('Uji PoC Fresh Group'));
+
+  const ordersService = new OrdersService(db);
+  const courierService = new CourierService(db);
+  const customerUser: AuthUser = {
+    userId: SEED_IDS.memberBeta,
+    role: 'customer',
+    assignedBranchId: null,
+  };
+  const idempotencyKey = '99999999-9999-4999-8999-999999999991';
+  const createdOrder = await ordersService.create(customerUser, idempotencyKey, {
+    branch_id: SEED_IDS.branches.oneMayang,
+    fulfillment_type: 'delivery',
+    delivery_address: 'Jl. Soekarno Hatta No. 12, Mayang, Jambi',
+    delivery_slot: 'Hari ini 14:00-16:00',
+    delivery_schedule_type: 'instant',
+    payment_method: 'QRIS',
+    use_points: false,
+    items: [{ product_id: SEED_IDS.products.beras, qty: 2 }],
+  });
+  assert.equal(createdOrder.order.order_status, 'pending');
+  assert.equal(createdOrder.order.payment_status, 'pending');
+
+  const paidOrder = await ordersService.simulatePay(customerUser, createdOrder.order.id);
+  assert.equal(paidOrder.order.payment_status, 'paid');
+
+  // 3. Admin Cabang One Mayang memproses pesanan -> preparing & menugaskan kurir baru
+  const adminUser: AuthUser = {
+    userId: SEED_IDS.admin,
+    role: 'branch_admin',
+    assignedBranchId: SEED_IDS.branches.oneMayang,
+  };
+  const preparing = await admin.updateOrderStatus(adminUser, createdOrder.order.id, {
+    status: 'preparing',
+  });
+  assert.equal(preparing.order.order_status, 'preparing');
+
+  const assigned = await admin.assignCourier(adminUser, createdOrder.order.id, newCourier.staff.id);
+  assert.equal(assigned.courier_id, newCourier.staff.id);
+
+  // 4. Kurir baru menerima antrean, memulai pengantaran -> delivering, lalu menyelesaikan -> completed
+  const courierUser: AuthUser = {
+    userId: newCourier.staff.id,
+    role: 'courier',
+    assignedBranchId: SEED_IDS.branches.oneMayang,
+  };
+  const courierQueue = await courierService.listOrders(courierUser, 50);
+  assert.ok(
+    courierQueue.orders.some((o) => o.id === createdOrder.order.id),
+    'pesanan yang ditugaskan harus muncul di aplikasi kurir',
+  );
+
+  const delivering = await courierService.updateOrderStatus(courierUser, createdOrder.order.id, {
+    status: 'delivering',
+  });
+  assert.equal(delivering.order.order_status, 'delivering');
+
+  const completed = await courierService.updateOrderStatus(courierUser, createdOrder.order.id, {
+    status: 'completed',
+  });
+  assert.equal(completed.order.order_status, 'completed');
+
+  // 5. Pelanggan memberi ulasan dan HQ melihat transaksi di laporan omzet CSV
+  const reviewed = await ordersService.reviewOrder(customerUser, createdOrder.order.id, {
+    rating: 5,
+    comment: 'Pengantaran cepat dan barang segar.',
+  });
+  assert.equal(reviewed.review.rating, 5);
+
+  const revenueCsv = await hq.revenueReportCsv();
+  assert.ok(revenueCsv.summary.total_orders >= 1);
+  assert.ok(revenueCsv.summary.gross_revenue > 0);
+  assert.ok(revenueCsv.csv.includes('FG-JMB-01'));
+
+  await hq.deleteBanner(bannerRes.banner.id);
+});

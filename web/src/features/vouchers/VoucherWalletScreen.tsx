@@ -419,7 +419,11 @@ export default function VoucherWalletScreen({
                             }`}
                           >
                             <span className="fvch-stub-kicker">
-                              {voucher.kind === 'shipping' ? 'Ongkir' : voucher.kind === 'percentage' ? 'Diskon' : 'Potongan'}
+                              {voucher.kind === 'shipping'
+                                ? 'Ongkir'
+                                : voucher.kind === 'percentage'
+                                  ? 'Diskon'
+                                  : 'Potongan'}
                             </span>
                             <strong className="fvch-stub-val tabular-num">
                               {formatStubAmount(voucher)}
@@ -522,7 +526,11 @@ export default function VoucherWalletScreen({
                       }`}
                     >
                       <span className="fvch-stub-kicker">
-                        {voucher.kind === 'shipping' ? 'Ongkir' : voucher.kind === 'percentage' ? 'Diskon' : 'Potongan'}
+                        {voucher.kind === 'shipping'
+                          ? 'Ongkir'
+                          : voucher.kind === 'percentage'
+                            ? 'Diskon'
+                            : 'Potongan'}
                       </span>
                       <strong className="fvch-stub-val tabular-num">
                         {formatStubAmount(voucher)}

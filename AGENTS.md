@@ -11,18 +11,18 @@ Aturan kerja untuk semua AI agent dan developer di repo ini. Dokumen ini sengaja
 
 Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber kebenaran kedua.
 
-## Fase Saat Ini (2026-12-03)
+## Fase Saat Ini (2026-12-13)
 
-- Enam layar pelanggan sudah dimigrasikan ke PoC `web/` (Vite + React + TypeScript): Beranda → Belanja → Promo → Pesanan → Akun → Checkout, terverifikasi pada 390 px dan 1280 px. Sebelum katalog tampil, pelanggan wajib masuk (OTP) lalu memilih lokasi lewat gerbang **Pilih lokasi** (manual atau saran lokasi terdekat berizin); pilihan tersimpan per perangkat di `fresh-group.branch.v1`, dan cabang terkunci selama keranjang berisi.
-- Katalog PoC memakai 52 produk dalam tujuh kategori resmi. Sumbernya `web/src/data/product-catalog.ts`; backend memiliki salinan seed di `backend/src/database/product-catalog.ts`. Katalog API belum ada, seed baru belum diterapkan ke Azure, master tidak memuat barcode, dan stok awal bukan stok POS terverifikasi.
-- Mode peran untuk presentasi ada di `web/`: **Admin cabang** dapat mengganti ketersediaan lokal, tetapi antrean belum terhubung ke endpoint admin; **Owner HQ** read-only tanpa tombol kasir dan metrik omzet/SLA ditandai belum tersedia. Pengalih peran terpisah dari alur pelanggan; jangan menyebutnya portal operasional produksi.
-- Aplikasi lama tetap berjalan di `legacy/` (`npm run dev`) dan **tidak disentuh**; alur pesanan, kasir, dan owner lengkap masih di sana. PoC `web/` memakai API nyata untuk login OTP, keranjang akun (`GET/PUT /v1/cart`), checkout (`Idempotency-Key`), dan riwayat pesanan.
-- Fase 2 backend sudah berjalan di `backend/` **tanpa Docker**: NestJS 12 ESM, env & payload Zod, migrasi PostgreSQL 9 tabel inti + `otp_challenges` + `member_cart_items` + seed, `GET /v1/health`, auth OTP PostgreSQL (HMAC, TTL, rate limit per nomor dan per IP), `POST /v1/orders` atomik, `GET /v1/orders`, `GET/PUT /v1/cart`, dan CORS untuk SWA. API Azure App Service aktif; health check publik pada 3 Desember 2026 mengembalikan HTTP 200 dengan database `up`. Deploy API terakhir yang tercatat sukses pada 27 November 2026.
-- PoC web live di Azure Static Web Apps: <https://ambitious-pebble-058eff000.5.azurestaticapps.net/>. Commit `d1d8354` ter-deploy pada 3 Desember 2026 lewat workflow #42; status implementasi dan release tercatat di `docs/07_implementation_status.md`.
-- Fitur backend yang belum ada: Redis, katalog, endpoint admin/owner, payment gateway, pengiriman WhatsApp nyata (kode OTP masih ditampilkan sebagai simulasi), dan adapter POS. Jangan menambah endpoint atau modul tiruan.
+- Aplikasi pelanggan `web/` (Vite + React + TypeScript) mencakup alur lengkap: Beranda (4-tab stage), Belanja (termasuk daftar rutin), Promo, Pesanan (online & struk toko), Akun (profil, alamat, poin, misi, voucher, kartu member & scanner), Checkout, serta gerbang **Pilih lokasi** (manual atau saran lokasi terdekat berizin; pilihan tersimpan di `fresh-group.branch.v1`, cabang terkunci selama keranjang berisi).
+- Panel operasional peran di `web/` sudah terhubung ke API nyata: **Admin cabang** (`AdminScreen`), **Kurir** (`CourierScreen`), dan **HQ / CMS** (`HqScreen` + `CmsLoginScreen`).
+- Katalog & pengaturan storefront dilayani dari API `backend/` (`CatalogModule`, `HqModule`), dengan fallback seed lokal di `web/src/data/product-catalog.ts` dan `backend/src/database/product-catalog.ts`. Master produk memuat 52 SKU inti dalam tujuh kategori resmi; barcode opsional dan stok seed bukan stok POS terverifikasi.
+- Aplikasi lama tetap berjalan di `legacy/` (`npm run dev:legacy`) dan **tidak disentuh**.
+- Backend `backend/` berjalan **tanpa Docker**: NestJS 12 ESM, validasi env & payload Zod, global `JwtAuthGuard` + `RolesGuard`, 14 file migrasi PostgreSQL (`001_init.sql` s.d. `012_ensure_hq_cms_columns.sql`, diterapkan otomatis saat boot lewat advisory lock — catatan: `006_*` dan `007_*` memiliki dua file historis, jangan ubah nama migrasi yang sudah diterapkan dan pastikan penomoran unik mulai `013_` ke depan). Modul aktif: `Health`, `Auth` (password + JWT), `Catalog`, `Cart`, `Orders` (atomik + idempotensi + cancel/review/simulate-pay), `Account` (profil, alamat, voucher, poin, misi, struk, routine-items), `Admin`, `Courier`, dan `Hq` (CMS & laporan CSV).
+- PoC web live di Azure Static Web Apps (<https://ambitious-pebble-058eff000.5.azurestaticapps.net/>) dan API di Azure App Service melalui GitHub Actions. Status implementasi terkini tercatat di `docs/07_implementation_status.md`.
+- Fitur backend yang belum ada: Redis 7, payment gateway nyata (pembayaran masih `simulate-pay`), pengiriman WhatsApp Business API nyata, dan adapter Custom POS (`IPosAdapter`). Jangan menambah endpoint atau modul tiruan.
 - `mobile/` berisi README target saja; kodenya baru dibuat di Fase 4.
-- `docker-compose.yml` (PostgreSQL 16 + Redis 7) tetap tersedia untuk lokal, tetapi bukan prasyarat Fase 2 saat ini.
-- Prioritas teknis yang disarankan: katalog API per cabang (mengganti seed katalog web), endpoint admin dan guard isolasi cabang, lalu analytics owner. Berikutnya WhatsApp nyata, payment gateway, dan keputusan integrasi POS. Ini urutan usulan; pemilik repo memilih prioritas dan memberi sign-off sebelum implementasi.
+- `docker-compose.yml` (PostgreSQL 16 + Redis 7) tetap tersedia untuk lokal, tetapi bukan prasyarat saat ini.
+- Prioritas teknis berikutnya: integrasi WhatsApp Business API nyata, payment gateway QRIS/VA, Redis 7 untuk rate limit/cache/TTL idempotensi, dan keputusan integrasi Custom POS. Pemilik repo memilih prioritas dan memberi sign-off sebelum implementasi.
 
 ## Struktur Repo
 
@@ -43,8 +43,8 @@ Jika ada konflik, urutan di atas menang. Dokumen baru tidak boleh membuat sumber
 
 ## Seed Baku
 
-- Member: Beta Tester — `FGJ-2026-8841` — 12.500 poin.
-- 4 cabang nyata: Sentot Ali Basya (Jambi, pusat), One Mayang (Jambi), Ulu (Palembang), Jatiuwung (Tangerang). Cabang fiktif lama (mis. Kaliwungu) tidak dipakai.
+- Akun seed di `backend/src/database/seed-data.ts` & `migrations.ts`: member utama (12.500 poin), admin cabang (`FGA-JMB-01` / `branch_admin`), admin pusat (`FGH-2026-0001` / `hq_admin`), dan kurir (`FGC-JMB-01` / `courier`).
+- 9 cabang aktif pada seed backend (4 Jambi: One Mayang, Tugu Juang, Talang Bakung, Selincah; 4 Palembang: Ulu, Sekip, Sukabangun, Talang Keramat; 1 Tangerang: Jatiuwung). Cabang fiktif lama (mis. Kaliwungu) tidak dipakai.
 - Katalog master berisi 52 SKU dalam kategori Sembako, Makanan, Susu & Minum, Buah Segar, Sayuran, Perawatan Diri, dan Rumah Tangga. Jangan mengarang barcode atau menganggap stok seed sebagai stok POS aktual.
 - Harga, stok, ongkir, dan promo mengikuti cabang aktif.
 

@@ -36,6 +36,7 @@ import {
   Ticket,
   Trash2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -83,6 +84,7 @@ import './cms/cms.css';
 import HqBranchEditModal from './cms/HqBranchEditModal';
 import HqProductsPanel from './cms/HqProductsPanel';
 import HqPromotionsPanel from './cms/HqPromotionsPanel';
+import HqStaffPanel from './cms/HqStaffPanel';
 import SalesChart from './cms/SalesChart';
 import {
   downloadCsvFile,
@@ -103,13 +105,7 @@ interface HqScreenProps {
 }
 
 type CmsView =
-  | 'overview'
-  | 'products'
-  | 'branches'
-  | 'add-branch'
-  | 'promos'
-  | 'vouchers'
-  | 'orders';
+  'overview' | 'products' | 'branches' | 'add-branch' | 'promos' | 'vouchers' | 'orders' | 'staff';
 type ChartRange = keyof ApiHqSalesSeries;
 type OrderFilter = 'all' | 'pending' | 'preparing' | 'delivering' | 'completed' | 'cancelled';
 
@@ -1105,7 +1101,10 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
       onToast('Harga dasar harus > 0.');
       return;
     }
-    if (promoPrice !== null && (!Number.isFinite(promoPrice) || promoPrice <= 0 || promoPrice >= basePrice)) {
+    if (
+      promoPrice !== null &&
+      (!Number.isFinite(promoPrice) || promoPrice <= 0 || promoPrice >= basePrice)
+    ) {
       onToast('Harga promo harus lebih rendah dari harga dasar.');
       return;
     }
@@ -1255,9 +1254,15 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
     { id: 'products', label: 'Produk Master', icon: Package, badge: products.length },
     { id: 'branches', label: 'Detail Cabang', icon: Building2, badge: enrichedBranches.length },
     { id: 'add-branch', label: 'Tambah Cabang', icon: PlusCircle },
-    { id: 'promos', label: 'Promosi & Banner', icon: Megaphone, badge: banners.length + promotions.length },
+    {
+      id: 'promos',
+      label: 'Promosi & Banner',
+      icon: Megaphone,
+      badge: banners.length + promotions.length,
+    },
     { id: 'vouchers', label: 'Voucher & Poin', icon: Ticket, badge: vouchers.length },
     { id: 'orders', label: 'Pesanan & Stok', icon: ClipboardList, badge: pendingOrdersCount },
+    { id: 'staff', label: 'Staf & Kurir', icon: Users },
   ];
 
   const pageMeta: Record<CmsView, { title: string; subtitle: string }> = {
@@ -1294,6 +1299,11 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
     orders: {
       title: 'Ledger Pesanan Omnichannel',
       subtitle: 'Pantau seluruh transaksi lintas cabang dan perbarui status pemenuhan pesanan.',
+    },
+    staff: {
+      title: 'Manajemen Staf & Kurir',
+      subtitle:
+        'Kelola akun Admin Cabang, Kurir penerima pesanan, dan Admin Pusat HQ beserta cabang tugasnya.',
     },
   };
 
@@ -2001,7 +2011,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                                       type="number"
                                       min={100}
                                       step={100}
-                                      placeholder="—"
+                                      placeholder="-"
                                       className="cms-input cms-tabular"
                                       style={{ height: 32, fontSize: 12 }}
                                       value={invDraftPromoPrice}
@@ -2930,7 +2940,10 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                           <div className="cms-progress-track">
                             <div className="cms-progress-fill" style={{ width: `${pct}%` }} />
                           </div>
-                          <div className="cms-row" style={{ justifyContent: 'flex-end', gap: 6, marginTop: 10 }}>
+                          <div
+                            className="cms-row"
+                            style={{ justifyContent: 'flex-end', gap: 6, marginTop: 10 }}
+                          >
                             <button
                               type="button"
                               className="cms-btn-outline cms-btn-sm"
@@ -2962,7 +2975,10 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                               <button
                                 type="button"
                                 className="cms-btn-outline cms-btn-sm"
-                                style={{ color: 'var(--cms-danger)', borderColor: 'rgba(215, 25, 45, 0.25)' }}
+                                style={{
+                                  color: 'var(--cms-danger)',
+                                  borderColor: 'rgba(215, 25, 45, 0.25)',
+                                }}
                                 disabled={busyId === `vch-del-${voucher.id}`}
                                 onClick={() => setConfirmDeleteKey(`vch-${voucher.id}`)}
                               >
@@ -3038,7 +3054,10 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                             </td>
                             <td>{formatDateShortId(voucher.valid_until)}</td>
                             <td className="cms-right">
-                              <div className="cms-row" style={{ justifyContent: 'flex-end', gap: 6 }}>
+                              <div
+                                className="cms-row"
+                                style={{ justifyContent: 'flex-end', gap: 6 }}
+                              >
                                 <button
                                   type="button"
                                   className="cms-btn-outline cms-btn-sm"
@@ -3070,7 +3089,10 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                                   <button
                                     type="button"
                                     className="cms-btn-outline cms-btn-sm"
-                                    style={{ color: 'var(--cms-danger)', borderColor: 'rgba(215, 25, 45, 0.25)' }}
+                                    style={{
+                                      color: 'var(--cms-danger)',
+                                      borderColor: 'rgba(215, 25, 45, 0.25)',
+                                    }}
                                     disabled={busyId === `vch-del-${voucher.id}`}
                                     onClick={() => setConfirmDeleteKey(`vch-${voucher.id}`)}
                                   >
@@ -3096,6 +3118,16 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                 )}
               </section>
             </div>
+          ) : null}
+
+          {/* VIEW 7: STAF & KURIR */}
+          {view === 'staff' ? (
+            <HqStaffPanel
+              token={session.token}
+              currentUserId={session.member.id}
+              branches={overview?.branches ?? []}
+              onToast={onToast}
+            />
           ) : null}
 
           {/* VIEW 6: PESANAN & STOK */}

@@ -126,14 +126,14 @@ function isWeekendWibNow(now: Date = new Date()): boolean {
 const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof QrCode }> = [
   {
     id: 'qris',
-    label: 'QRIS (Semua E-Wallet & Mobile Banking)',
-    hint: 'Konfirmasi instan lewat pindai QRIS resmi',
+    label: 'QRIS (Simulasi PoC)',
+    hint: 'Simulasi pembayaran QRIS untuk uji alur pesanan (belum terhubung payment gateway)',
     Icon: QrCode,
   },
   {
     id: 'va',
-    label: 'Virtual Account (BCA / Mandiri)',
-    hint: 'Transfer nomor VA dengan verifikasi otomatis',
+    label: 'Virtual Account (Simulasi PoC)',
+    hint: 'Simulasi transfer nomor VA untuk uji alur pesanan (belum terhubung payment gateway)',
     Icon: CreditCard,
   },
   {
@@ -968,7 +968,8 @@ export default function CheckoutScreen({
                   </svg>
                 </div>
                 <p className="fco-qris-hint">
-                  Menerima semua aplikasi m-banking &amp; e-wallet berstandar QRIS
+                  Mode simulasi PoC: gunakan tombol konfirmasi di bawah untuk menyelesaikan uji
+                  pembayaran.
                 </p>
               </div>
             ) : (
