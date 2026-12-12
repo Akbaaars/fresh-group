@@ -49,6 +49,34 @@ interface ProductScannerSheetProps {
   onClose: () => void;
 }
 
+function playScanFeedback(): void {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(40);
+    }
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.09);
+    window.setTimeout(() => {
+      void ctx.close().catch(() => undefined);
+    }, 150);
+  } catch {
+    // Abaikan jika browser memblokir audio/haptic tanpa interaksi
+  }
+}
+
 function matchProductByCode(products: readonly Product[], rawQuery: string): Product | undefined {
   const needle = rawQuery.trim().toLowerCase();
   if (!needle) return undefined;
@@ -172,6 +200,7 @@ export default function ProductScannerSheet({
               if (!rawValue || rawValue === lastDetectedRef.current) return;
               lastDetectedRef.current = rawValue;
               setCode(rawValue);
+              playScanFeedback();
               onToast(`Kode ${rawValue} berhasil dipindai.`);
             })
             .catch(() => {

@@ -58,6 +58,15 @@ const PAYMENT_LABELS: Record<string, string> = {
   KASIR: 'Bayar di Kasir Toko',
 };
 
+function isSafePodUrl(raw: string | null | undefined): raw is string {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  return (
+    /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed) ||
+    /^https:\/\/\S+$/i.test(trimmed)
+  );
+}
+
 function stepIndexOf(status: string): number {
   if (status === 'pending' || status === 'confirmed') return 0;
   if (status === 'preparing') return 1;
@@ -553,6 +562,24 @@ export default function OnlineOrderDetailSheet({
             </div>
           </div>
         </section>
+
+        {isSafePodUrl(order.delivery_proof_url) ? (
+          <section
+            className="feature-order-card feature-order-pod"
+            aria-label="Bukti pengantaran kurir"
+          >
+            <h3 className="feature-order-sec-title">Bukti Pengantaran Kurir</h3>
+            <img
+              src={order.delivery_proof_url}
+              alt="Foto bukti pengantaran pesanan"
+              className="feature-order-pod-img"
+              width={320}
+              height={200}
+              loading="lazy"
+              decoding="async"
+            />
+          </section>
+        ) : null}
 
         <section className="feature-order-card" aria-label="Daftar barang dipesan">
           <h3 className="feature-order-sec-title">

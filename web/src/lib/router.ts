@@ -7,6 +7,17 @@ export const HOME_PATH = '/';
 
 const ROUTE_CHANGE_EVENT = 'fresh-group:route-change';
 
+export type AccountSubSheet =
+  | 'profile'
+  | 'address'
+  | 'points'
+  | 'missions'
+  | 'vouchers'
+  | 'member'
+  | 'help'
+  | 'settings'
+  | 'membership';
+
 export type ParsedRoute =
   | { kind: 'login' }
   | { kind: 'cms-login' }
@@ -15,6 +26,7 @@ export type ParsedRoute =
       role: Role;
       screen: Screen;
       productSlug?: string;
+      accountSheet?: AccountSubSheet;
     };
 
 export function normalizePathname(raw: string): string {
@@ -107,6 +119,26 @@ export function parseAppRoute(pathname: string): ParsedRoute {
   if (normalized === '/akun') {
     return { kind: 'protected', role: 'customer', screen: 'account' };
   }
+  const accountSubMap: Record<string, AccountSubSheet> = {
+    '/akun/profil': 'profile',
+    '/akun/alamat': 'address',
+    '/akun/poin': 'points',
+    '/akun/misi': 'missions',
+    '/akun/voucher': 'vouchers',
+    '/akun/member': 'member',
+    '/akun/bantuan': 'help',
+    '/akun/pengaturan': 'settings',
+    '/akun/tier': 'membership',
+  };
+  const matchedAccountSheet = accountSubMap[normalized];
+  if (matchedAccountSheet) {
+    return {
+      kind: 'protected',
+      role: 'customer',
+      screen: 'account',
+      accountSheet: matchedAccountSheet,
+    };
+  }
   if (normalized === '/search') {
     return { kind: 'protected', role: 'customer', screen: 'search' };
   }
@@ -133,6 +165,29 @@ export function parseAppRoute(pathname: string): ParsedRoute {
     return { kind: 'protected', role: 'customer', screen: 'belanja' };
   }
   return { kind: 'protected', role: 'customer', screen: 'home' };
+}
+
+export function pathForAccountSheet(sheet: AccountSubSheet): string {
+  switch (sheet) {
+    case 'profile':
+      return '/akun/profil';
+    case 'address':
+      return '/akun/alamat';
+    case 'points':
+      return '/akun/poin';
+    case 'missions':
+      return '/akun/misi';
+    case 'vouchers':
+      return '/akun/voucher';
+    case 'member':
+      return '/akun/member';
+    case 'help':
+      return '/akun/bantuan';
+    case 'settings':
+      return '/akun/pengaturan';
+    case 'membership':
+      return '/akun/tier';
+  }
 }
 
 export function pathForView(role: Role, screen: Screen): string {

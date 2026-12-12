@@ -67,11 +67,13 @@ import {
   isPublicPath,
   navigatePath,
   parseAppRoute,
+  pathForAccountSheet,
   pathForView,
   productPathFor,
   productSlugOf,
   sanitizeInternalPath,
   usePathname,
+  type AccountSubSheet,
 } from './lib/router';
 import {
   clearLegacyAccountCaches,
@@ -272,6 +274,7 @@ function CustomerApp({
   const role: Role = expectedRole;
   const screen: Screen = parsedRoute.kind === 'protected' ? parsedRoute.screen : 'home';
   const routeProductSlug = parsedRoute.kind === 'protected' ? parsedRoute.productSlug : undefined;
+  const routeAccountSheet = parsedRoute.kind === 'protected' ? parsedRoute.accountSheet : undefined;
 
   useEffect(() => {
     if (parsedRoute.kind === 'protected' && parsedRoute.role !== expectedRole) {
@@ -298,6 +301,7 @@ function CustomerApp({
   const [routineLists, setRoutineLists] = useState<RoutineList[]>([]);
   const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
+  const activeSheet: Sheet = sheet ?? routeAccountSheet ?? null;
   const [branchesState, setBranchesState] = useState<{
     key: string;
     branches: Branch[];
@@ -970,6 +974,7 @@ function CustomerApp({
   };
 
   const navigate = (next: Screen) => {
+    setSheet(null);
     if (next === 'belanja') {
       setCatalogQuery('');
       setCatalogCategory('Semua');
@@ -1439,8 +1444,20 @@ function CustomerApp({
     );
   };
 
+  const closeSheet = () => {
+    setSheet(null);
+    if (routeAccountSheet) {
+      navigatePath('/akun', { replace: true });
+    }
+  };
+
+  const openAccountSheet = (target: AccountSubSheet) => {
+    setSheet(null);
+    navigatePath(pathForAccountSheet(target));
+  };
+
   useDialogInteractions(
-    Boolean(sheet) || Boolean(pendingBranchSwitch) || Boolean(addressFormState),
+    Boolean(activeSheet) || Boolean(pendingBranchSwitch) || Boolean(addressFormState),
     () => {
       if (addressFormState) {
         setAddressFormState(null);
@@ -1450,18 +1467,18 @@ function CustomerApp({
         setPendingBranchSwitch(null);
         return;
       }
-      if (sheet === 'branch') {
+      if (activeSheet === 'branch') {
         pendingCartItemsRef.current = null;
         setPendingCartLabel(null);
       }
-      if (sheet === 'address' && returnToSettingsAfterAddress) {
+      if (activeSheet === 'address' && returnToSettingsAfterAddress) {
         setReturnToSettingsAfterAddress(false);
         setSheet('settings');
         return;
       }
-      setSheet(null);
+      closeSheet();
     },
-    addressFormState ? 'address-form' : sheet,
+    addressFormState ? 'address-form' : activeSheet,
   );
 
   const bootError = branchesError ?? cartLoadError;
@@ -1629,6 +1646,18 @@ function CustomerApp({
                   isSaved={
                     activeProductMatch ? savedIdSet.has(activeProductMatch.product.id) : false
                   }
+                  relatedProducts={
+                    activeProductMatch
+                      ? branchProducts
+                          .filter(
+                            (candidate) =>
+                              candidate.cat === activeProductMatch.product.cat &&
+                              candidate.id !== activeProductMatch.product.id,
+                          )
+                          .slice(0, 4)
+                      : []
+                  }
+                  onSelectProduct={openProduct}
                   onToggleSave={toggleSavedProduct}
                   onAddQty={addQtyToCart}
                   onBack={() => navigate(returnTo === 'product' ? 'belanja' : returnTo)}
@@ -1796,20 +1825,20 @@ function CustomerApp({
                   }
                   onOpenAddress={() => {
                     setReturnToSettingsAfterAddress(false);
-                    setSheet('address');
+                    openAccountSheet('address');
                   }}
-                  onOpenSettings={() => setSheet('settings')}
+                  onOpenSettings={() => openAccountSheet('settings')}
                   onOpenBranch={openBranchPicker}
                   onOpenNearbyStores={() => setSheet('stores')}
-                  onOpenProfile={() => setSheet('profile')}
-                  onOpenMembership={() => setSheet('membership')}
+                  onOpenProfile={() => openAccountSheet('profile')}
+                  onOpenMembership={() => openAccountSheet('membership')}
                   onOpenMissions={(tab = 'claim') => {
                     setMissionEntryTab(tab);
-                    setSheet('missions');
+                    openAccountSheet('missions');
                   }}
-                  onOpenMember={() => setSheet('member')}
-                  onOpenPoints={() => setSheet('points')}
-                  onOpenVouchers={() => setSheet('vouchers')}
+                  onOpenMember={() => openAccountSheet('member')}
+                  onOpenPoints={() => openAccountSheet('points')}
+                  onOpenVouchers={() => openAccountSheet('vouchers')}
                   onOpenPromo={openVouchers}
                   onOpenShop={() => navigate('belanja')}
                   onOpenOrders={() => {
@@ -1817,7 +1846,7 @@ function CustomerApp({
                     navigate('orders');
                   }}
                   onOpenStoreReceipts={openStoreReceipts}
-                  onOpenHelp={() => setSheet('help')}
+                  onOpenHelp={() => openAccountSheet('help')}
                   onNavigate={navigate}
                   onLogin={() => setSheet('login')}
                   onLogout={() => onLogout('manual')}
@@ -1828,7 +1857,7 @@ function CustomerApp({
             {screen !== 'checkout' &&
             screen !== 'product' &&
             screen !== 'search' &&
-            !FOCUS_SHEETS.has(sheet)
+            !FOCUS_SHEETS.has(activeSheet)
               ? (() => {
                   const runningOrder = recentOrders.find((order) => {
                     const st = order.order_status.toLowerCase();
@@ -1885,7 +1914,7 @@ function CustomerApp({
             {screen !== 'product' &&
             screen !== 'search' &&
             screen !== 'checkout' &&
-            !FOCUS_SHEETS.has(sheet) ? (
+            !FOCUS_SHEETS.has(activeSheet) ? (
               <BottomNav screen={screen} onNavigate={navigate} />
             ) : null}
           </>
@@ -1926,7 +1955,7 @@ function CustomerApp({
 
         <AnimatePresence>
           <Suspense fallback={<SheetFallback />}>
-            {role === 'customer' && sheet === 'branch' ? (
+            {role === 'customer' && activeSheet === 'branch' ? (
               <CaraBelanjaScreen
                 key="branch"
                 branches={branches}
@@ -1962,7 +1991,7 @@ function CustomerApp({
                 }}
               />
             ) : null}
-            {role === 'customer' && sheet === 'stores' ? (
+            {role === 'customer' && activeSheet === 'stores' ? (
               <NearbyStoresScreen
                 key="nearby-stores"
                 branches={branches}
@@ -1970,13 +1999,13 @@ function CustomerApp({
                 userCoords={userCoords}
                 onUserCoordsChange={setUserCoords}
                 onSelectBranch={(picked) => {
-                  setSheet(null);
+                  closeSheet();
                   confirmCaraBelanja(picked, fulfillment);
                 }}
-                onClose={() => setSheet(null)}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet !== 'branch' && pendingBranchSwitch ? (
+            {role === 'customer' && activeSheet !== 'branch' && pendingBranchSwitch ? (
               <BranchSwitchConflictDialog
                 key={`conflict-${pendingBranchSwitch.targetBranch.id}`}
                 currentBranch={branch}
@@ -1986,7 +2015,7 @@ function CustomerApp({
                 onCancel={cancelPendingBranchSwitch}
               />
             ) : null}
-            {role === 'customer' && sheet === 'scan' ? (
+            {role === 'customer' && activeSheet === 'scan' ? (
               <ProductScannerSheet
                 key="scanner-product"
                 branch={branch}
@@ -1997,10 +2026,10 @@ function CustomerApp({
                 onDec={dec}
                 onSelectProduct={openProduct}
                 onToast={showToast}
-                onClose={() => setSheet(null)}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'favorites' ? (
+            {role === 'customer' && activeSheet === 'favorites' ? (
               <FavoriteSheet
                 key="favorites"
                 branch={branch}
@@ -2015,13 +2044,13 @@ function CustomerApp({
                 onToggleSave={toggleSavedProduct}
                 onToast={showToast}
                 onBrowseCatalog={() => {
-                  setSheet(null);
+                  closeSheet();
                   navigate('belanja');
                 }}
-                onClose={() => setSheet(null)}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'notices' ? (
+            {role === 'customer' && activeSheet === 'notices' ? (
               <NoticeSheet
                 key="notices"
                 notifications={liveNotifications}
@@ -2030,35 +2059,31 @@ function CustomerApp({
                 onMarkRead={markNoticeRead}
                 onMarkAllRead={markAllNoticesRead}
                 onNavigateTarget={handleNotificationTarget}
-                onClose={() => setSheet(null)}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'member' ? (
+            {role === 'customer' && activeSheet === 'member' ? (
               <MemberCardScreen
                 key="member-card"
                 member={effectiveMember}
                 onToast={showToast}
-                onClose={() => setSheet(null)}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'help' ? (
-              <CustomerServiceScreen
-                key="help"
-                branchName={branch.name}
-                onClose={() => setSheet(null)}
-              />
+            {role === 'customer' && activeSheet === 'help' ? (
+              <CustomerServiceScreen key="help" branchName={branch.name} onClose={closeSheet} />
             ) : null}
-            {role === 'customer' && sheet === 'profile' ? (
+            {role === 'customer' && activeSheet === 'profile' ? (
               <UserProfileScreen
                 key="profile"
                 profile={userProfile}
                 memberCode={effectiveMember.memberCode}
                 tierLabel={memberTierLabel(effectiveMember.tier)}
                 onSave={handleSaveProfile}
-                onClose={() => setSheet(null)}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'settings' ? (
+            {role === 'customer' && activeSheet === 'settings' ? (
               <AccountSettingsScreen
                 key="settings"
                 addressCount={addresses.length}
@@ -2068,13 +2093,13 @@ function CustomerApp({
                 }}
                 onChangePassword={handleChangePassword}
                 onLogout={() => {
-                  setSheet(null);
+                  closeSheet();
                   onLogout('manual');
                 }}
-                onClose={() => setSheet(null)}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'address' ? (
+            {role === 'customer' && activeSheet === 'address' ? (
               <DaftarAlamatScreen
                 key="address"
                 addresses={addresses}
@@ -2088,7 +2113,7 @@ function CustomerApp({
                     setSheet('settings');
                     return;
                   }
-                  setSheet(null);
+                  closeSheet();
                 }}
               />
             ) : null}
@@ -2106,48 +2131,72 @@ function CustomerApp({
                 onClose={() => setAddressFormState(null)}
               />
             ) : null}
-            {role === 'customer' && sheet === 'vouchers' ? (
+            {role === 'customer' && activeSheet === 'vouchers' ? (
               <VoucherWalletScreen
                 key="vouchers"
                 branch={branch}
                 vouchers={walletVouchers}
                 appliedVoucherCode={appliedVoucherCode}
                 onApplyVoucher={handleApplyVoucher}
-                onOpenPointsExchange={() => setSheet('points')}
-                onClose={() => setSheet(null)}
+                onOpenPointsExchange={() => {
+                  if (routeAccountSheet) {
+                    openAccountSheet('points');
+                    return;
+                  }
+                  setSheet('points');
+                }}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'points' ? (
+            {role === 'customer' && activeSheet === 'points' ? (
               <LoyaltyPointsScreen
                 key="points"
                 pointsBalance={effectiveMember.points}
                 mutations={pointMutations}
                 onRedeem={handleRedeemPoints}
-                onOpenVouchers={() => setSheet('vouchers')}
-                onClose={() => setSheet(null)}
+                onOpenVouchers={() => {
+                  if (routeAccountSheet) {
+                    openAccountSheet('vouchers');
+                    return;
+                  }
+                  setSheet('vouchers');
+                }}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'membership' ? (
+            {role === 'customer' && activeSheet === 'membership' ? (
               <MembershipPage
                 key="membership"
-                onOpenMemberQr={() => setSheet('member')}
-                onOpenPoints={() => setSheet('points')}
-                onClose={() => setSheet(null)}
+                onOpenMemberQr={() => {
+                  if (routeAccountSheet) {
+                    openAccountSheet('member');
+                    return;
+                  }
+                  setSheet('member');
+                }}
+                onOpenPoints={() => {
+                  if (routeAccountSheet) {
+                    openAccountSheet('points');
+                    return;
+                  }
+                  setSheet('points');
+                }}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'missions' ? (
+            {role === 'customer' && activeSheet === 'missions' ? (
               <MissionPage
                 key={`missions-${missionEntryTab}`}
                 initialTab={missionEntryTab}
                 onStartShopping={() => {
-                  setSheet(null);
+                  closeSheet();
                   navigate('belanja');
                 }}
                 onToast={showToast}
-                onClose={() => setSheet(null)}
+                onClose={closeSheet}
               />
             ) : null}
-            {role === 'customer' && sheet === 'orderDetail' && createdOrderDetail ? (
+            {role === 'customer' && activeSheet === 'orderDetail' && createdOrderDetail ? (
               <OnlineOrderDetailSheet
                 key={`created-${createdOrderDetail.id}`}
                 order={(() => {
@@ -2173,10 +2222,10 @@ function CustomerApp({
                 onClose={() => setSheet(null)}
               />
             ) : null}
-            {role === 'customer' && sheet === 'login' ? (
-              <LoginSheet key="login" onClose={() => setSheet(null)} onSuccess={completeLogin} />
+            {role === 'customer' && activeSheet === 'login' ? (
+              <LoginSheet key="login" onClose={closeSheet} onSuccess={completeLogin} />
             ) : null}
-            {(role === 'admin' || role === 'courier') && sheet === 'adminBranch' ? (
+            {(role === 'admin' || role === 'courier') && activeSheet === 'adminBranch' ? (
               <BranchSheet
                 key="admin-branch"
                 branches={branches}
@@ -2185,13 +2234,13 @@ function CustomerApp({
                 variant="admin"
                 onFulfillment={setFulfillment}
                 onSelect={selectAdminBranch}
-                onClose={() => setSheet(null)}
+                onClose={closeSheet}
               />
             ) : null}
             {role === 'customer' &&
             screen === 'home' &&
             showWelcomeGuide &&
-            !sheet &&
+            !activeSheet &&
             !storefrontRefreshing ? (
               <WelcomeGuideSheet
                 key="welcome-guide"

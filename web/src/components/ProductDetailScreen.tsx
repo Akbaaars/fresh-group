@@ -40,6 +40,8 @@ interface ProductDetailScreenProps {
   soldOut: boolean;
   isTebusOnly?: boolean;
   isSaved?: boolean;
+  relatedProducts?: readonly Product[];
+  onSelectProduct?: (product: Product) => void;
   onToggleSave?: (product: Product) => void;
   onAddQty: (id: string, qty: number) => void;
   onBack: () => void;
@@ -65,6 +67,8 @@ export default function ProductDetailScreen({
   soldOut,
   isTebusOnly = false,
   isSaved = false,
+  relatedProducts = [],
+  onSelectProduct,
   onToggleSave,
   onAddQty,
   onBack,
@@ -467,6 +471,45 @@ export default function ProductDetailScreen({
               </span>
             </div>
           </section>
+
+          {relatedProducts.length > 0 && onSelectProduct ? (
+            <section className="pd-related-card" aria-labelledby="pd-related-title">
+              <div className="pd-related-head">
+                <h3 id="pd-related-title">Produk Serupa di {activeProduct.cat}</h3>
+                <span>{relatedProducts.length} pilihan</span>
+              </div>
+              <div className="pd-related-grid">
+                {relatedProducts.map((rel) => {
+                  const relPct = discountPercent(rel);
+                  return (
+                    <button
+                      key={rel.id}
+                      type="button"
+                      className="pd-related-item"
+                      onClick={() => onSelectProduct(rel)}
+                    >
+                      <div className="pd-related-media">
+                        <img
+                          src={rel.img}
+                          alt={rel.name}
+                          width={120}
+                          height={120}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        {rel.price < rel.base && relPct > 0 ? (
+                          <span className="p-disc tabular-num">-{relPct}%</span>
+                        ) : null}
+                      </div>
+                      <strong className="pd-related-name">{rel.name}</strong>
+                      <span className="pd-related-unit">{rel.unit}</span>
+                      <span className="pd-related-price tabular-num">{money(rel.price)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
         </div>
       </main>
 

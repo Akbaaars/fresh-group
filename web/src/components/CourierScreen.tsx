@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { motion } from 'framer-motion';
 import {
   Banknote,
+  Camera,
   CheckCircle2,
   Clock3,
   MapPin,
@@ -11,7 +12,9 @@ import {
   Store,
   Truck,
   UserRound,
+  X,
 } from 'lucide-react';
+import { resizeImageFileToDataUrl } from './cms/cmsUtils';
 import type { Branch } from '../data/seed';
 import {
   apiErrorMessage,
@@ -126,6 +129,7 @@ export default function CourierScreen({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [podByOrderId, setPodByOrderId] = useState<Record<string, string>>({});
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -233,16 +237,47 @@ export default function CourierScreen({
 
   const visibleOrders = tab === 'active' ? activeOrders : completedOrders;
 
+  const handlePodSelect = async (orderId: string, event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      onToast('Gunakan foto berformat JPG, PNG, atau WebP untuk bukti pengantaran.');
+      return;
+    }
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 800, 260_000);
+      setPodByOrderId((prev) => ({ ...prev, [orderId]: dataUrl }));
+      onToast('Foto bukti antar siap dikirim saat pengantaran diselesaikan.');
+    } catch (cause) {
+      onToast(cause instanceof Error ? cause.message : 'Gagal memproses foto bukti antar.');
+    }
+  };
+
   const handleAdvanceStatus = async (order: ApiCourierOrder) => {
     const nextStatus: 'delivering' | 'completed' =
       order.order_status === 'delivering' ? 'completed' : 'delivering';
+    const proofUrl = nextStatus === 'completed' ? podByOrderId[order.id] : undefined;
     setUpdatingId(order.id);
     try {
       if (isRealCourier) {
-        const result = await updateCourierOrderStatus(session.token, order.id, nextStatus);
+        const result = await updateCourierOrderStatus(
+          session.token,
+          order.id,
+          nextStatus,
+          undefined,
+          proofUrl,
+        );
         setRawCourierOrders((current) =>
           current.map((item) => (item.id === order.id ? result.order : item)),
         );
+        if (nextStatus === 'completed' && proofUrl) {
+          setPodByOrderId((prev) => {
+            const next = { ...prev };
+            delete next[order.id];
+            return next;
+          });
+        }
         onSyncOrderStatus(order.id, {
           status: nextStatus,
           paymentStatus: result.order.payment_status,
@@ -523,6 +558,68 @@ export default function CourierScreen({
                       </div>
                       <strong className="courier-total tabular">{money(order.grand_total)}</strong>
                     </div>
+
+                    {isDelivering && isRealCourier ? (
+                      <div className="courier-pod-box">
+                        {podByOrderId[order.id] ? (
+                          <div className="courier-pod-preview">
+                            <img
+                              src={podByOrderId[order.id]}
+                              alt={`Pratinjau bukti antar ${order.order_number}`}
+                              width={56}
+                              height={56}
+                            />
+                            <div className="courier-pod-copy">
+                              <strong>Foto bukti antar terlampir</strong>
+                              <span>Akan tersimpan untuk dilihat pelanggan.</span>
+                            </div>
+                            <button
+                              type="button"
+                              className="courier-pod-remove"
+                              aria-label="Hapus foto bukti antar"
+                              onClick={() =>
+                                setPodByOrderId((prev) => {
+                                  const next = { ...prev };
+                                  delete next[order.id];
+                                  return next;
+                                })
+                              }
+                            >
+                              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+                            </button>
+                          </div>
+                        ) : (
+                          <label className="courier-pod-btn">
+                            <Camera size={15} strokeWidth={1.75} aria-hidden="true" />
+                            <span>Foto Bukti Antar (Opsional)</span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              capture="environment"
+                              onChange={(event) => void handlePodSelect(order.id, event)}
+                              className="sr-only"
+                            />
+                          </label>
+                        )}
+                      </div>
+                    ) : isCompleted && order.delivery_proof_url ? (
+                      <div className="courier-pod-box">
+                        <div className="courier-pod-preview">
+                          <img
+                            src={order.delivery_proof_url}
+                            alt={`Bukti antar ${order.order_number}`}
+                            width={56}
+                            height={56}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                          <div className="courier-pod-copy">
+                            <strong>Bukti antar tersimpan</strong>
+                            <span>Sudah tercatat di detail pesanan pelanggan.</span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
 
                     <footer className="courier-card-actions">
                       {waUrl ? (

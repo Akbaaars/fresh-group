@@ -89,6 +89,7 @@ interface OrderRow {
   cancellation_reason?: string | null;
   cancellation_note?: string | null;
   cancelled_at?: Date | string | null;
+  delivery_proof_url?: string | null;
   created_at: Date | string;
 }
 
@@ -171,6 +172,7 @@ export interface OrderResponse {
     cancellation_reason?: string | null;
     cancellation_note?: string | null;
     cancelled_at?: string | null;
+    delivery_proof_url?: string | null;
     review?: OrderReviewInfo | null;
     created_at: string;
     items: OrderResponseItem[];
@@ -1060,6 +1062,7 @@ export class OrdersService {
           : order.cancelled_at
             ? new Date(order.cancelled_at).toISOString()
             : null,
+      delivery_proof_url: order.delivery_proof_url ?? null,
       review,
       created_at:
         order.created_at instanceof Date

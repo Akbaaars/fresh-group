@@ -1214,12 +1214,20 @@ test('E2E Proposal PoC: alur penuh HQ -> Pelanggan -> Admin Cabang -> Kurir -> R
   });
   assert.equal(delivering.order.order_status, 'delivering');
 
+  const samplePodDataUrl =
+    'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
   const completed = await courierService.updateOrderStatus(courierUser, createdOrder.order.id, {
     status: 'completed',
+    delivery_proof_url: samplePodDataUrl,
   });
   assert.equal(completed.order.order_status, 'completed');
+  assert.equal(completed.order.delivery_proof_url, samplePodDataUrl);
 
-  // 5. Pelanggan memberi ulasan dan HQ melihat transaksi di laporan omzet CSV
+  // 5. Pelanggan memberi ulasan, melihat bukti pengantaran, dan HQ melihat transaksi di laporan omzet CSV
+  const customerHistory = await ordersService.listForCustomer(customerUser, 10);
+  const completedInHistory = customerHistory.orders.find((o) => o.id === createdOrder.order.id);
+  assert.equal(completedInHistory?.delivery_proof_url, samplePodDataUrl);
+
   const reviewed = await ordersService.reviewOrder(customerUser, createdOrder.order.id, {
     rating: 5,
     comment: 'Pengantaran cepat dan barang segar.',

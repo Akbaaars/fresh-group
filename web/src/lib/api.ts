@@ -333,6 +333,7 @@ export interface ApiOrder {
   cancellation_reason?: string | null;
   cancellation_note?: string | null;
   cancelled_at?: string | null;
+  delivery_proof_url?: string | null;
   review?: ApiOrderReview | null;
   created_at: string;
   items: ApiOrderItem[];
@@ -356,6 +357,7 @@ export interface ApiCourierOrder {
   payment_method: string;
   payment_status: string;
   order_status: string;
+  delivery_proof_url?: string | null;
   created_at: string;
   items: ApiOrderItem[];
 }
@@ -875,13 +877,25 @@ export function updateCourierOrderStatus(
   orderId: string,
   status: 'delivering' | 'completed',
   note?: string,
+  deliveryProofUrl?: string,
 ): Promise<CourierStatusUpdateResult> {
+  const payload: {
+    status: 'delivering' | 'completed';
+    note?: string;
+    delivery_proof_url?: string;
+  } = { status };
+  if (note?.trim()) {
+    payload.note = note.trim();
+  }
+  if (deliveryProofUrl?.trim()) {
+    payload.delivery_proof_url = deliveryProofUrl.trim();
+  }
   return request<CourierStatusUpdateResult>(
     `/courier/orders/${encodeURIComponent(orderId)}/status`,
     {
       method: 'PATCH',
       token,
-      body: note?.trim() ? { status, note: note.trim() } : { status },
+      body: payload,
     },
   );
 }
@@ -972,6 +986,7 @@ export interface ApiAdminOrder {
   payment_method: string;
   payment_status: string;
   order_status: string;
+  delivery_proof_url?: string | null;
   created_at: string;
   items: Array<{
     product_id: string;
@@ -1167,6 +1182,7 @@ export interface ApiHqOrder {
   payment_method: string;
   payment_status: string;
   order_status: string;
+  delivery_proof_url?: string | null;
   created_at: string;
   items: ApiHqOrderItem[];
 }

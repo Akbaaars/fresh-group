@@ -39,6 +39,7 @@ export interface Product {
   base: number;
   price: number;
   points: number;
+  stockQty?: number;
   img: string;
   jsm?: boolean;
   soldOut?: boolean;

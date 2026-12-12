@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Heart, Lock, Minus, Plus, Truck } from 'lucide-react';
+import { Heart, Lock, Minus, Plus } from 'lucide-react';
 import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
 import { useCaptureFlyOrigin } from '../lib/flyToCart';
@@ -38,6 +38,11 @@ export default function ProductCard({
   const captureFlyOrigin = useCaptureFlyOrigin();
   const pct = discountPercent(product);
   const isPromo = product.price < product.base && pct > 0;
+  const isLowStock =
+    !soldOut &&
+    typeof product.stockQty === 'number' &&
+    product.stockQty > 0 &&
+    product.stockQty <= 5;
 
   return (
     <article
@@ -74,6 +79,12 @@ export default function ProductCard({
             </div>
           )}
 
+          {isPromo ? (
+            <span className="p-disc tabular-num" aria-label={`Diskon ${pct} persen`}>
+              -{pct}%
+            </span>
+          ) : null}
+
           {onToggleSave ? (
             <motion.button
               type="button"
@@ -108,6 +119,7 @@ export default function ProductCard({
             product.name
           )}
         </h3>
+        {product.unit ? <span className="p-unit-meta">{product.unit}</span> : null}
       </div>
 
       <div className="p-card-bottom">
@@ -121,10 +133,9 @@ export default function ProductCard({
           ) : null}
         </div>
 
-        <span className="p-instant-tag">
-          <Truck size={11} strokeWidth={1.75} aria-hidden="true" />
-          <span>Pengiriman instan</span>
-        </span>
+        {isLowStock ? (
+          <span className="p-low-stock-tag tabular-num">Sisa {product.stockQty}</span>
+        ) : null}
 
         {soldOut ? (
           <button className="btn-add is-soldout-btn" type="button" disabled>

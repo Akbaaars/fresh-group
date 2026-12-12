@@ -551,6 +551,27 @@ export default function CheckoutScreen({
     [products, availability],
   );
 
+  const bestEligibleVoucher = useMemo(() => {
+    let best: { voucher: Voucher; saving: number } | null = null;
+    for (const candidate of availableVouchers) {
+      const eligible =
+        candidate.kind === 'shipping'
+          ? !pickup && subtotal >= candidate.minSpend
+          : subtotal >= candidate.minSpend;
+      if (!eligible) continue;
+      const saving =
+        candidate.kind === 'fixed'
+          ? Math.min(subtotal, candidate.value)
+          : candidate.kind === 'percentage'
+            ? Math.min(subtotal, Math.round((subtotal * candidate.value) / 100))
+            : shipping;
+      if (saving > 0 && (!best || saving > best.saving)) {
+        best = { voucher: candidate, saving };
+      }
+    }
+    return best;
+  }, [availableVouchers, subtotal, pickup, shipping]);
+
   const voucherSummary = selectedVoucher
     ? selectedVoucher.kind === 'fixed'
       ? `${selectedVoucher.code} · −${money(voucherDiscount)}`
@@ -1202,6 +1223,16 @@ export default function CheckoutScreen({
                         ? `Kamu berhak tebus produk spesial mulai Rp 5.000`
                         : `Tambah ${money(tebusRemaining)} lagi untuk buka Tebus Murah`}
                     </p>
+                    {!tebusUnlocked && tebusMinSpend > 0 && regularSubtotal > 0 ? (
+                      <div className="fco-tebus-progress" aria-hidden="true">
+                        <span
+                          className="fco-tebus-progress-fill"
+                          style={{
+                            width: `${Math.min(100, Math.round((regularSubtotal / tebusMinSpend) * 100))}%`,
+                          }}
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
                 <button
@@ -1823,7 +1854,7 @@ export default function CheckoutScreen({
 
               <button
                 type="button"
-                className="fco-action-row"
+                className={`fco-action-row fco-voucher-row${selectedVoucher ? ' is-applied' : ''}`}
                 onClick={() => {
                   setVoucherFeedback(null);
                   setVoucherSheetOpen(true);
@@ -1833,7 +1864,7 @@ export default function CheckoutScreen({
                   <Ticket size={16} strokeWidth={1.75} />
                 </span>
                 <span className="fco-row-copy">
-                  <strong>Voucher</strong>
+                  <strong>{selectedVoucher ? 'Voucher Aktif' : 'Voucher'}</strong>
                   <small className={selectedVoucher ? 'is-applied' : ''}>{voucherSummary}</small>
                 </span>
                 <span className="fco-row-cta">
@@ -1841,6 +1872,26 @@ export default function CheckoutScreen({
                   <ChevronRight size={15} strokeWidth={1.75} aria-hidden="true" />
                 </span>
               </button>
+              {!selectedVoucher && bestEligibleVoucher ? (
+                <div className="fco-quick-voucher-bar">
+                  <button
+                    type="button"
+                    className="fco-quick-voucher-chip"
+                    onClick={() => {
+                      setVoucherCode(bestEligibleVoucher.voucher.code);
+                      setVoucherFeedback(
+                        `Voucher ${bestEligibleVoucher.voucher.code} diterapkan (hemat ${money(bestEligibleVoucher.saving)}).`,
+                      );
+                    }}
+                  >
+                    <Sparkles size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span className="tabular-num">
+                      Pakai {bestEligibleVoucher.voucher.code} (Hemat{' '}
+                      {money(bestEligibleVoucher.saving)})
+                    </span>
+                  </button>
+                </div>
+              ) : null}
 
               <button
                 type="button"

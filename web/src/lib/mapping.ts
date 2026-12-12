@@ -226,6 +226,7 @@ export function productFromApi(item: ApiCatalogItem, tebusOverride?: ApiTebusMur
     base: basePrice,
     img: normalizeProductImageUrl(item.image_url, item.sku),
     description: item.description,
+    stockQty: item.stock_qty,
     soldOut: !item.is_available || item.stock_qty <= 0,
     jsm: isPromo && !item.is_tebus_murah,
     tebusMinSpend: tebusOverride

@@ -32,6 +32,7 @@ interface CourierOrderRow {
   payment_method: string;
   payment_status: string;
   order_status: string;
+  delivery_proof_url: string | null;
   created_at: Date | string;
 }
 
@@ -62,6 +63,7 @@ export interface CourierOrder {
   payment_method: string;
   payment_status: string;
   order_status: string;
+  delivery_proof_url: string | null;
   created_at: string;
   items: Array<{
     product_id: string;
@@ -129,6 +131,7 @@ function toCourierOrder(row: CourierOrderRow, items: CourierOrder['items']): Cou
     payment_method: row.payment_method,
     payment_status: row.payment_status,
     order_status: row.order_status,
+    delivery_proof_url: row.delivery_proof_url ?? null,
     created_at: toIso(row.created_at),
     items,
   };
@@ -151,7 +154,7 @@ export class CourierService {
               o.fulfillment_type, o.delivery_address, o.delivery_slot,
               o.delivery_schedule_type, o.delivery_custom_time,
               o.shipping_fee, o.grand_total, o.points_earned,
-              o.payment_method, o.payment_status, o.order_status, o.created_at
+              o.payment_method, o.payment_status, o.order_status, o.delivery_proof_url, o.created_at
        FROM orders o
        JOIN branches b ON b.id = o.branch_id
        JOIN users u ON u.id = o.user_id
@@ -219,7 +222,7 @@ export class CourierService {
                 o.fulfillment_type, o.delivery_address, o.delivery_slot,
                 o.delivery_schedule_type, o.delivery_custom_time,
                 o.shipping_fee, o.grand_total, o.points_earned,
-                o.payment_method, o.payment_status, o.order_status, o.created_at
+                o.payment_method, o.payment_status, o.order_status, o.delivery_proof_url, o.created_at
          FROM orders o
          JOIN branches b ON b.id = o.branch_id
          JOIN users u ON u.id = o.user_id
@@ -272,13 +275,19 @@ export class CourierService {
           ? 'paid'
           : order.payment_status;
 
+      const nextProofUrl =
+        input.status === 'completed'
+          ? (input.delivery_proof_url ?? order.delivery_proof_url ?? null)
+          : (order.delivery_proof_url ?? null);
+
       await tx.query(
         `UPDATE orders
          SET order_status = $2,
              courier_id = $3,
-             payment_status = $4
+             payment_status = $4,
+             delivery_proof_url = COALESCE($5, delivery_proof_url)
          WHERE id = $1`,
-        [order.id, input.status, user.userId, nextPaymentStatus],
+        [order.id, input.status, user.userId, nextPaymentStatus, nextProofUrl],
       );
 
       const defaultNote =
@@ -348,6 +357,7 @@ export class CourierService {
           courier_id: user.userId,
           payment_status: nextPaymentStatus,
           order_status: input.status,
+          delivery_proof_url: nextProofUrl,
         },
         itemResult.rows.map((item) => ({
           product_id: item.product_id,

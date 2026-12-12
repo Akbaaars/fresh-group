@@ -22060,3 +22060,299 @@ body:has(.checkout-bar) [data-sonner-toaster].fresh-toaster,
     transition: opacity 120ms ease !important;
   }
 }
+
+/* ====================================================================
+   17. ALFAGIFT-INSPIRED RETAIL POLISH: UNIT, LOW STOCK, RELATED, VOUCHER SHIFT
+   ==================================================================== */
+.p-unit-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-low-stock-tag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--loyalty-50);
+  color: var(--brand-800);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pd-related-card {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: var(--radius-card, 14px);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.pd-related-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pd-related-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pd-related-head span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pd-related-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .pd-related-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.pd-related-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.pd-related-item:hover {
+  border-color: var(--fresh-600);
+  background: var(--bg-canvas);
+}
+
+.pd-related-item:focus-visible {
+  outline: 2px solid var(--fresh-600);
+  outline-offset: 2px;
+}
+
+.pd-related-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.pd-related-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+}
+
+.pd-related-name {
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pd-related-unit {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.pd-related-price {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fco-tebus-progress {
+  margin-top: 6px;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(46, 125, 30, 0.14);
+  overflow: hidden;
+}
+
+.fco-tebus-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--fresh-600);
+  transition: width 200ms ease;
+}
+
+.fco-voucher-row.is-applied {
+  background: var(--fresh-50);
+  border-left: 3px solid var(--fresh-600);
+}
+
+.fco-voucher-row.is-applied .fco-row-ico {
+  background: var(--fresh-600);
+  color: #ffffff;
+}
+
+.fco-voucher-row.is-applied .fco-row-copy strong,
+.fco-voucher-row.is-applied .fco-row-copy small.is-applied {
+  color: var(--fresh-800);
+}
+
+.fco-quick-voucher-bar {
+  padding: 0 14px 12px;
+  background: var(--bg-canvas);
+}
+
+.fco-quick-voucher-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 125, 30, 0.3);
+  background: var(--fresh-50);
+  color: var(--fresh-800);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.fco-quick-voucher-chip:hover {
+  background: var(--fresh-100);
+  border-color: var(--fresh-600);
+}
+
+.fco-quick-voucher-chip:focus-visible {
+  outline: 2px solid var(--fresh-600);
+  outline-offset: 2px;
+}
+
+.courier-pod-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-subtle);
+}
+
+.courier-pod-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(46, 125, 30, 0.28);
+  background: var(--fresh-50);
+  color: var(--fresh-800);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.courier-pod-btn:hover {
+  background: var(--fresh-100);
+}
+
+.courier-pod-btn:focus-within {
+  outline: 2px solid var(--fresh-600);
+  outline-offset: 2px;
+}
+
+.courier-pod-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.courier-pod-preview img {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+
+.courier-pod-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.courier-pod-copy strong {
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.courier-pod-copy span {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.courier-pod-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.courier-pod-remove:hover {
+  color: var(--promo-600);
+  border-color: var(--promo-200);
+  background: var(--promo-50);
+}
+
+.courier-pod-remove:focus-visible {
+  outline: 2px solid var(--fresh-600);
+  outline-offset: 2px;
+}
+
+.feature-order-pod-img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+}
