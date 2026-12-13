@@ -12,7 +12,6 @@ import {
   Power,
   RefreshCw,
   Search,
-  Store,
   Truck,
   X,
 } from 'lucide-react';
@@ -33,11 +32,14 @@ import {
   type ApiAdminOrder,
 } from '../lib/api';
 import type { Session } from '../lib/session';
+import BrandLogo from './BrandLogo';
 import './cms/cms.css';
+import '../styles/ops-wave4.css';
 import {
   downloadCsvFile,
   formatDateTimeId,
   formatRp,
+  isSafeImageUrl,
   orderStatusBadgeClass,
   orderStatusLabel,
 } from './cms/cmsUtils';
@@ -52,6 +54,22 @@ interface AdminScreenProps {
 type AdminView = 'overview' | 'orders' | 'inventory';
 type OrderStatusFilter = 'all' | 'pending' | 'preparing' | 'delivering' | 'completed' | 'cancelled';
 type StockFilter = 'all' | 'available' | 'out';
+
+function AdminSkeletonRows({ count = 4, label }: { count?: number; label: string }) {
+  return (
+    <div className="ops-skeleton-list" role="status" aria-label={label}>
+      {Array.from({ length: count }).map((_, idx) => (
+        <div className="ops-skeleton-row" key={idx} aria-hidden="true">
+          <div className="ops-skeleton-col">
+            <span className="ops-skeleton-bar ops-skeleton-bar--title" />
+            <span className="ops-skeleton-bar ops-skeleton-bar--sub" />
+          </div>
+          <span className="ops-skeleton-bar ops-skeleton-bar--pill" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function AdminScreen({ session, branch, onToast, onExit }: AdminScreenProps) {
   const [view, setView] = useState<AdminView>('overview');
@@ -373,8 +391,8 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
         <div className="cms-sidebar-top">
           <div className="cms-brand-row">
             <div className="cms-brand">
-              <div className="cms-brand-icon">
-                <Store size={16} strokeWidth={1.75} aria-hidden="true" />
+              <div className="cms-brand-icon cms-brand-icon--logo">
+                <BrandLogo variant="mark" size="sm" />
               </div>
               <div>
                 <div className="cms-brand-title">Fresh Swalayan</div>
@@ -613,7 +631,7 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
                   </div>
 
                   {loading ? (
-                    <div className="cms-empty">Memuat antrean pesanan...</div>
+                    <AdminSkeletonRows count={4} label="Memuat antrean pesanan" />
                   ) : activeOrders.length === 0 ? (
                     <div className="cms-empty">Tidak ada pesanan aktif saat ini.</div>
                   ) : (
@@ -682,7 +700,7 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
                   </div>
 
                   {loading ? (
-                    <div className="cms-empty">Memuat stok cabang...</div>
+                    <AdminSkeletonRows count={4} label="Memuat stok cabang" />
                   ) : outOfStockItems.length === 0 && lowStockItems.length === 0 ? (
                     <div className="cms-empty">Seluruh SKU cabang tersedia dengan stok aman.</div>
                   ) : (
@@ -748,7 +766,7 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
               </div>
 
               {loading ? (
-                <div className="cms-empty">Memuat pesanan cabang...</div>
+                <AdminSkeletonRows count={5} label="Memuat pesanan cabang" />
               ) : filteredOrders.length === 0 ? (
                 <div className="cms-empty">Tidak ada pesanan yang cocok dengan filter ini.</div>
               ) : (
@@ -916,7 +934,7 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
               </div>
 
               {loading ? (
-                <div className="cms-empty">Memuat katalog cabang...</div>
+                <AdminSkeletonRows count={5} label="Memuat katalog cabang" />
               ) : filteredInventory.length === 0 ? (
                 <div className="cms-empty">Tidak ada SKU yang cocok dengan pencarian Anda.</div>
               ) : (
@@ -1125,6 +1143,22 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
                   </strong>
                 </div>
               </div>
+
+              {selectedOrder.delivery_proof_url &&
+              isSafeImageUrl(selectedOrder.delivery_proof_url) ? (
+                <div className="cms-drawer-box">
+                  <div className="cms-h2">Bukti Pengantaran Kurir</div>
+                  <img
+                    src={selectedOrder.delivery_proof_url}
+                    alt={`Bukti pengantaran ${selectedOrder.order_number}`}
+                    className="cms-pod-img"
+                    width={320}
+                    height={180}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              ) : null}
             </div>
 
             <div className="cms-col" style={{ gap: 8 }}>

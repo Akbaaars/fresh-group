@@ -1,69 +1,79 @@
 # Fresh Group Omnichannel Platform
 
-Platform e-grocery omnichannel untuk jaringan **Fresh Group** — pusat di Kota Jambi, dengan cabang di Jambi, Palembang, dan Tangerang. Repositori ini memuat PoC pelanggan berarah **Clean Commerce**, backend API yang sudah berjalan di Azure, legacy app selama migrasi, serta roadmap menuju operasi toko, integrasi POS, dan aplikasi native.
+Platform e-grocery omnichannel untuk jaringan **Fresh Group** (pusat di Kota Jambi, dengan gerai di Jambi, Palembang, dan Tangerang). Repositori ini adalah **PoC pengajuan resmi** yang mencakup aplikasi pelanggan web responsif berarah **Clean Commerce**, panel operasional **Admin Cabang**, **Kurir (dengan Bukti Pengantaran / POD)**, serta **HQ / CMS** yang terhubung langsung ke API backend di Azure.
 
-UI pelanggan saat ini dikembangkan di [`web/`](web/) dan dipublikasikan di Azure Static Web Apps. [`legacy/`](legacy/) tetap tersedia sebagai aplikasi lama; backend Fase 2 berada di [`backend/`](backend/) (NestJS + PostgreSQL, tanpa Docker). Status implementasi dan prioritas berikutnya ada di [`docs/07`](docs/07_implementation_status.md) dan [`docs/06`](docs/06_development_roadmap.md).
+Karena masih berada pada tahap **PoC pengajuan ke pemilik Fresh Group**, alur pembayaran berjalan dalam mode **simulasi PoC (`simulate-pay`)**, pengiriman OTP WhatsApp disimulasikan di backend, dan stok awal menggunakan data seed. Integrasi payment gateway (QRIS/VA nyata), WhatsApp Business API, Redis 7, dan adapter **Custom POS (`IPosAdapter`)** disiapkan untuk tahap implementasi setelah persetujuan (_sign-off_).
 
-| Mobile 390 px | Desktop 1280 px |
-| :---: | :---: |
-| <img src="web/previews/home-mobile.png" alt="Beranda mobile" width="300" /> | <img src="web/previews/home-desktop.png" alt="Beranda desktop" width="640" /> |
-| <img src="web/previews/home-search-mobile.png" alt="Pencarian lengket Beranda mobile" width="300" /> | <img src="web/previews/home-search-desktop.png" alt="Pencarian lengket Beranda desktop" width="640" /> |
-| <img src="web/previews/belanja-routine-mobile.png" alt="Belanja rutin mobile" width="300" /> | <img src="web/previews/belanja-routine-desktop.png" alt="Belanja rutin desktop" width="640" /> |
+|                                              Mobile 390 px                                               |                                              Desktop 1280 px                                               |
+| :------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------: |
+|               <img src="web/previews/home-mobile.png" alt="Beranda mobile" width="300" />                |               <img src="web/previews/home-desktop.png" alt="Beranda desktop" width="640" />                |
+|   <img src="web/previews/home-search-mobile.png" alt="Pencarian lengket Beranda mobile" width="300" />   |   <img src="web/previews/home-search-desktop.png" alt="Pencarian lengket Beranda desktop" width="640" />   |
+|       <img src="web/previews/belanja-routine-mobile.png" alt="Belanja rutin mobile" width="300" />       |       <img src="web/previews/belanja-routine-desktop.png" alt="Belanja rutin desktop" width="640" />       |
 | <img src="web/previews/belanja-routine-sheet-mobile.png" alt="Buat daftar belanja mobile" width="300" /> | <img src="web/previews/belanja-routine-sheet-desktop.png" alt="Buat daftar belanja desktop" width="640" /> |
-| <img src="web/previews/promo-special-mobile.png" alt="Harga Spesial promo mobile" width="300" /> | <img src="web/previews/promo-special-desktop.png" alt="Harga Spesial promo desktop" width="640" /> |
-| <img src="web/previews/promo-voucher-mobile.png" alt="Voucher promo mobile" width="300" /> | <img src="web/previews/promo-tebus-desktop.png" alt="Tebus Murah desktop" width="640" /> |
-| <img src="web/previews/orders-app-mobile.png" alt="Pesanan aplikasi mobile" width="300" /> | <img src="web/previews/orders-app-desktop.png" alt="Pesanan aplikasi desktop" width="640" /> |
-| <img src="web/previews/orders-store-mobile.png" alt="Transaksi toko mobile" width="300" /> | <img src="web/previews/orders-store-desktop.png" alt="Transaksi toko desktop" width="640" /> |
-| <img src="web/previews/account-mobile.png" alt="Akun mobile" width="300" /> | <img src="web/previews/account-desktop.png" alt="Akun desktop" width="640" /> |
-| <img src="web/previews/checkout-mobile.png" alt="Checkout mobile" width="300" /> | <img src="web/previews/checkout-desktop.png" alt="Checkout desktop" width="640" /> |
-| <img src="web/previews/location-mobile.png" alt="Gerbang pilih lokasi mobile" width="300" /> | <img src="web/previews/location-desktop.png" alt="Gerbang pilih lokasi desktop" width="640" /> |
-| <img src="web/previews/admin-mobile.png" alt="Admin cabang mobile" width="300" /> | <img src="web/previews/admin-desktop.png" alt="Admin cabang desktop" width="640" /> |
-| <img src="web/previews/owner-mobile.png" alt="Owner HQ mobile" width="300" /> | <img src="web/previews/owner-desktop.png" alt="Owner HQ desktop" width="640" /> |
+|     <img src="web/previews/promo-special-mobile.png" alt="Harga Spesial promo mobile" width="300" />     |     <img src="web/previews/promo-special-desktop.png" alt="Harga Spesial promo desktop" width="640" />     |
+|        <img src="web/previews/promo-voucher-mobile.png" alt="Voucher promo mobile" width="300" />        |          <img src="web/previews/promo-tebus-desktop.png" alt="Tebus Murah desktop" width="640" />          |
+|        <img src="web/previews/orders-app-mobile.png" alt="Pesanan aplikasi mobile" width="300" />        |        <img src="web/previews/orders-app-desktop.png" alt="Pesanan aplikasi desktop" width="640" />        |
+|        <img src="web/previews/orders-store-mobile.png" alt="Transaksi toko mobile" width="300" />        |        <img src="web/previews/orders-store-desktop.png" alt="Transaksi toko desktop" width="640" />        |
+|               <img src="web/previews/account-mobile.png" alt="Akun mobile" width="300" />                |               <img src="web/previews/account-desktop.png" alt="Akun desktop" width="640" />                |
+|             <img src="web/previews/checkout-mobile.png" alt="Checkout mobile" width="300" />             |             <img src="web/previews/checkout-desktop.png" alt="Checkout desktop" width="640" />             |
+|       <img src="web/previews/location-mobile.png" alt="Gerbang pilih lokasi mobile" width="300" />       |       <img src="web/previews/location-desktop.png" alt="Gerbang pilih lokasi desktop" width="640" />       |
+|            <img src="web/previews/admin-mobile.png" alt="Admin cabang mobile" width="300" />             |            <img src="web/previews/admin-desktop.png" alt="Admin cabang desktop" width="640" />             |
+|              <img src="web/previews/owner-mobile.png" alt="Owner HQ mobile" width="300" />               |              <img src="web/previews/owner-desktop.png" alt="Owner HQ desktop" width="640" />               |
 
-## Status Proyek
+## Ringkasan Kemampuan PoC (13 Desember 2026)
 
-| Area | Status | Lokasi |
-| :--- | :--- | :--- |
-| PoC UI baru (arah A · Clean Commerce) | Enam layar pelanggan tersedia: Beranda, Belanja, Promo, Pesanan, Akun, dan Checkout. Katalog lokal berisi 52 produk dalam tujuh kategori; nama dan kategori mengikuti master yang diberikan. Login OTP dan pemilihan cabang wajib sebelum katalog; keranjang disimpan di akun (`GET/PUT /v1/cart`). Scan manual dapat mencocokkan SKU karena master tidak menyediakan barcode. Header Akun tetap lengket dan kini memiliki gradasi hijau yang memudar ke konten. Admin dapat mengubah ketersediaan lokal; antrean pesanan belum terhubung ke API admin. Owner bersifat read-only; omzet/SLA belum tersedia. **PDP, keranjang terpisah, struk toko, dan alur operasional penuh belum dibuat.** | [`web/`](web/) |
-| Prototipe legacy | PWA + API `/v1` simulasi berjalan: katalog, keranjang, Tebus Murah, checkout, pelacakan, dashboard kasir/owner, sinkronisasi POS. Status rinci: 41 hijau · 16 merah · 20 belum. | [`legacy/`](legacy/) |
-| Backend produksi | Fase 2 berjalan tanpa Docker: NestJS 12 ESM, migrasi PostgreSQL 9 tabel inti + `otp_challenges` + `member_cart_items`, `GET /v1/health`, `POST/GET /v1/orders`, OTP PostgreSQL, dan `GET/PUT /v1/cart`. Kode seed memuat 52 produk katalog ditambah 3 SKU Tebus Murah, tetapi endpoint katalog belum ada dan seed katalog baru belum diterapkan ke Azure; nilai stok awal bukan data POS terverifikasi. Redis, endpoint admin/owner, payment gateway, WhatsApp nyata, dan adapter POS belum dibuat. 59 test API lulus pada 3 Desember 2026. | [`backend/`](backend/) |
-| Web live | Deployment dipicu otomatis dari push ke `main` lewat workflow Azure Static Web Apps. Versi live diverifikasi melalui status workflow terakhir, bukan dari isi worktree lokal. | [Buka aplikasi](https://ambitious-pebble-058eff000.5.azurestaticapps.net/) · [Riwayat workflow deploy](https://github.com/Akbaaars/fresh-group/actions/workflows/azure-static-web-apps.yml) |
-| API live | Health check publik pada 3 Desember 2026 mengembalikan HTTP 200 (`status: ok`, `database: up`). Deploy API terakhir yang tercatat: workflow #21, 27 November 2026; commit web terbaru tidak mengubah backend. | [`/v1/health`](https://freshgroup-gkh0dmbxh3ewehhh.indonesiacentral-01.azurewebsites.net/v1/health) |
-| Aplikasi native | Belum dimulai. Target: React Native + Expo (Fase 4). | [`mobile/`](mobile/) |
+| Area                                 | Status & Cakupan Fitur                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Lokasi                                                                                                                                                                                                    |
+| :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Aplikasi Pelanggan (`web/`)**      | Arah **Clean Commerce**, responsif `390 px` hingga `1280 px`: Gerbang **Pilih Lokasi** (9 cabang lintas 3 kota, saran cabang terdekat berizin, kunci cabang saat keranjang berisi), **Beranda** (4-tab stage melengkung + carousel banner peek + kartu member + 7 kategori resmi), **Belanja** (Daftar Rutin terjadwal & Katalog), **Promo** (_Harga Spesial_ dengan urutan Rekomendasi/Diskon Terbesar/Termurah + filter kategori, _Tebus Murah_, klaim _Voucher_), **Detail Produk (PDP)** (_Promo pada Produk ini_, info gratis ongkir cabang, tombol Bagikan, _Produk Serupa_), **Checkout 4 Tahap** (Keranjang + Tebus Murah progress bar -> _Penawaran Terbatas!_ -> Ringkasan Pesanan dengan estimasi Fresh Poin + harga coret/hemat di bilah bawah -> Pembayaran Simulasi PoC), **Pesanan** (filter status dengan penghitung, tombol 1-klik _Beli Lagi_, lacak + _Bukti Pengantaran Kurir / POD_, pembatalan, ulasan, dan **Struk Thermal E-Receipt Toko** lengkap dengan DPP/PPN & unduh PNG), serta **Akun & Loyalty** dengan deep-link `/akun/...` (Profil, Alamat, Poin, _Detail Keanggotaan_ progres XP kontinu, Misi, Dompet Voucher, Kartu Member QR, Scanner Barcode kamera + suara/getar). | [`web/`](web/)                                                                                                                                                                                            |
+| **Panel Operasional Peran (`web/`)** | **Admin Cabang** (`/admin`: antrean pesanan per cabang, ubah status, ketersediaan stok, lihat foto POD kurir), **Kurir** (`/kurir`: daftar pengantaran cabang + unggah foto bukti pengantaran/POD terkompresi), dan **HQ / CMS** (`/cms`: manajemen produk + satuan/kemasan, promo, Tebus Murah, banner, cabang, manajemen staf/kurir, ringkasan analitik, detail order + POD, ekspor CSV).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | [`web/`](web/)                                                                                                                                                                                            |
+| **Backend API (`backend/`)**         | NestJS 12 ESM tanpa Docker, PostgreSQL eksternal + validasi Zod + JWT & RBAC (`JwtAuthGuard` + `RolesGuard`), 15 file migrasi SQL otomatis saat boot (advisory lock), dan **85 test API lulus**. Modul aktif: `Health`, `Auth` (password + JWT), `Catalog`, `Cart`, `Orders` (atomik + idempotensi UUID v4 + cancel/review/simulate-pay), `Account`, `Admin` (isolasi `branch_id`), `Courier` (status + POD `delivery_proof_url`), dan `Hq`. **Belum ada (target pasca-approval):** payment gateway nyata, WhatsApp Business API, Redis 7, adapter Custom POS (`IPosAdapter`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | [`backend/`](backend/)                                                                                                                                                                                    |
+| **Web Live (Azure SWA)**             | Deployment otomatis dari branch `main` ke Azure Static Web Apps (terbaru ter-deploy pada commit `775858a`, ditambah pemolesan UI PoC lokal yang siap di-push saat diminta).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | [Buka aplikasi](https://ambitious-pebble-058eff000.5.azurestaticapps.net/) · [Workflow deploy](https://github.com/Akbaaars/fresh-group/actions/workflows/azure-static-web-apps.yml)                       |
+| **API Live (Azure App Service)**     | Backend NestJS aktif melayani PoC melalui Azure App Service Linux + PostgreSQL Flexible Server.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | [`/v1/health`](https://freshgroup-gkh0dmbxh3ewehhh.indonesiacentral-01.azurewebsites.net/v1/health) · [Workflow API](https://github.com/Akbaaars/fresh-group/actions/workflows/azure-app-service-api.yml) |
+| **Prototipe Legacy (`legacy/`)**     | Aplikasi prototipe awal (Express + JSON store + PWA) tetap dipertahankan untuk referensi bisnis selama migrasi dan **tidak disentuh**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | [`legacy/`](legacy/)                                                                                                                                                                                      |
+| **Aplikasi Native (`mobile/`)**      | Berisi dokumentasi target React Native + Expo; baru dibangun pada **Fase 4** setelah persetujuan dan stabilisasi Fase 2–3.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | [`mobile/`](mobile/)                                                                                                                                                                                      |
 
-> `mobile/` masih berisi README target. Kode dibuat saat fasenya dimulai. Backend sudah berisi kode nyata; status rinci ada di [`backend/README.md`](backend/README.md).
+## Akun Demo & Data Simulasi (Untuk Uji Coba Owner)
 
-## Arsitektur
+PoC telah diisi akun demo untuk **4 peran utama** (seluruhnya menggunakan kata sandi demo **`Fresh12345`**):
 
-- **Web baru:** React 19 + TypeScript + Vite, CSS custom properties untuk design token, route dan sheet lazy-loaded. Ini tetap PoC yang berjalan di Azure Static Web Apps; migrasi ke Next.js hanya dilakukan jika disetujui dan direncanakan eksplisit.
-- **Backend Fase 2:** NestJS 12 (ESM) + `pg` + Zod 4, PostgreSQL eksternal (target Azure). Transaksi dan idempotensi dijaga di level database; Redis belum dipakai.
-- **Legacy:** Express 4 + React 19 + penyimpanan JSON lokal (`.data/`), PWA via Workbox. Menjadi acuan aturan bisnis selama migrasi.
-- **Produksi (target):** Next.js, NestJS, PostgreSQL 16, Redis 7, Expo. `docker-compose.yml` tetap tersedia untuk PostgreSQL/Redis lokal, tetapi Fase 2 saat ini memakai connection string Azure di luar repo.
-- **Integrasi POS:** adapter `IPosAdapter` non-intrusif — `StandaloneDashboardAdapter` (Fase 2) lalu `CustomPosRestAdapter`/staging table (Fase 3). Sistem POS internal Fresh Group tidak diganti.
+| Peran                  | Nomor HP / Login | ID / Kode                                       | Akses / Rute Utama                                                  |
+| :--------------------- | :--------------- | :---------------------------------------------- | :------------------------------------------------------------------ |
+| **Pelanggan (Member)** | `081274001122`   | `FGJ-2026-8841`                                 | Aplikasi belanja pelanggan (`/`), 12.500 poin awal                  |
+| **Admin Cabang**       | `081274002201`   | `FGA-JMB-01`                                    | Panel Admin Cabang One Mayang (`/admin` atau `/cms/login`)          |
+| **Kurir Gerai**        | `081274009901`   | `FGC-JMB-01`                                    | Panel Kurir Pengantaran & unggah POD (`/kurir` atau `/kurir/login`) |
+| **HQ / Pemilik (CMS)** | `081274000001`   | `FGO-2026-0001` (live) / `FGH-2026-0001` (seed) | Dasbor Pusat & CMS (`/cms` atau `/cms/login`)                       |
 
-## Struktur Repositori
+- **Cakupan Cabang Demo (9 Gerai Aktif):**
+  - **Jambi (4):** Fresh One Mayang, Tugu Juang, Talang Bakung, Selincah.
+  - **Palembang (4):** Fresh Ulu, Sekip, Sukabangun, Talang Keramat.
+  - **Tangerang (1):** Fresh Jatiuwung.
+- **Katalog & Voucher:** 52 SKU inti dalam 7 kategori resmi (_Sembako_, _Makanan_, _Susu & Minum_, _Buah Segar_, _Sayuran_, _Perawatan Diri_, _Rumah Tangga_), voucher **`FRESHHEMAT10`** (potongan Rp 10.000, min. belanja Rp 50.000) dan **`ONGKIRGRATIS`**.
+- **Catatan Simulasi:** Harga, stok awal, koordinat jarak (`±`), metode pembayaran (`simulate-pay`), dan struk kasir adalah data simulasi PoC sebelum terhubung dengan sistem POS dan payment gateway resmi Fresh Group.
+
+## Arsitektur & Struktur Repositori
+
+- **Frontend PoC (`web/`):** React 19 + TypeScript + Vite 8 + `framer-motion` + `lucide-react` + CSS tokens Warm Stone & Fresh Green, route/sheet lazy-loaded, tanpa ketergantungan Next.js dulu agar iterasi PoC cepat (migrasi Next.js menjadi opsi jangka panjang bila disetujui).
+- **Backend API (`backend/`):** NestJS 12 (ESM) + `pg` + Zod 4, PostgreSQL eksternal (Azure Flexible Server). Transaksi order, voucher, poin, dan idempotensi dijaga atomik di database.
+- **Integrasi POS Target:** Adapter `IPosAdapter` non-intrusif di Fase 3 agar sistem POS internal Fresh Group tetap berjalan tanpa diganti.
 
 ```text
 .
 ├── AGENTS.md                    # Konstitusi kerja agent & developer
 ├── DESIGN.md                    # Sistem desain kanonik (arah A · Clean Commerce)
-├── docker-compose.yml           # PostgreSQL 16 + Redis 7 (opsional; Fase 2 memakai Azure)
-├── .agents/skills/              # Skill project: anti-slop, UI/UX, backend-POS, roles
-├── .github/workflows/           # CI: deploy Static Web Apps dan App Service API
-├── docs/                        # Spesifikasi 00–07
-├── design/concepts/             # Konsep arah A/B, preview, arsip eksplorasi Stitch
-├── web/                         # PoC UI baru (Vite + React), satu layar per satu
-│   ├── src/                     # Shell, layar, komponen, seed, token CSS
-│   ├── public/images/           # Foto produk, hero, logo
-│   └── previews/                # Screenshot verifikasi 390/1280
+├── docker-compose.yml           # PostgreSQL 16 + Redis 7 (opsional untuk lokal)
+├── .agents/skills/              # Skill proyek: anti-slop, UI/UX, backend-POS, roles
+├── .github/workflows/           # CI/CD: Azure Static Web Apps & App Service API
+├── docs/                        # Spesifikasi teknis 00–07
+├── design/concepts/             # Konsep desain & eksplorasi awal
+├── web/                         # Aplikasi web 4-peran (Vite + React + TypeScript)
+│   ├── src/                     # Layar, fitur, komponen, API client, seed, token CSS
+│   ├── public/assets/           # Foto produk, hero, ikon kategori, maskot tier
+│   └── previews/                # Screenshot referensi 390 px & 1280 px
 ├── backend/                     # API NestJS Fase 2 (ESM)
-│   ├── db/migrations/           # Skema 9 tabel inti + constraint/index
-│   └── src/                     # auth, config, database, orders, health
+│   ├── db/migrations/           # 15 file migrasi PostgreSQL (001 s.d. 013)
+│   └── src/                     # health, auth, catalog, cart, orders, account, admin, courier, hq
 ├── mobile/                      # README target aplikasi Expo (Fase 4)
-└── legacy/                      # Prototipe lama yang masih berjalan
-    ├── server.ts                # Express: API /v1, webhook POS HMAC, Vite middleware
-    ├── src/                     # UI pelanggan, kasir, owner, seed, utilitas
-    └── public/                  # Aset PWA
+└── legacy/                      # Prototipe lama (tetap jalan, tidak disentuh)
 ```
 
 ## Menjalankan Secara Lokal
@@ -72,207 +82,109 @@ UI pelanggan saat ini dikembangkan di [`web/`](web/) dan dipublikasikan di Azure
 
 ```bash
 npm install
-```
-
-Jika npm melempar `ERESOLVE` terkait peer `esbuild` (Vite 8), gunakan:
-
-```bash
+# atau jika menemui konflik peer esbuild di Vite 8:
 npm install --legacy-peer-deps
 ```
 
-### PoC UI baru
-
-```bash
-npm run dev:web
-```
-
-Berjalan di `http://localhost:5180`. Master katalog 52 produk berada di [`web/src/data/product-catalog.ts`](web/src/data/product-catalog.ts), lalu dipetakan ke model UI di [`web/src/data/seed.ts`](web/src/data/seed.ts). Scan manual dapat mencari SKU; barcode tidak tersedia di master. Login OTP, keranjang akun, checkout, dan riwayat memakai API backend: secara default PoC memanggil API Azure yang sudah live, dan `VITE_API_URL` dapat diarahkan ke API lokal (`VITE_API_URL=http://localhost:3001 npm run dev:web` setelah `npm run dev:api`). Tanpa API terjangkau, layar masuk menampilkan pesan "Tidak dapat menghubungi server Fresh Group" — bukan sesi palsu.
-
-### Prototipe legacy
+### 1. Preview PoC Web (Pelanggan, Admin, Kurir, HQ CMS)
 
 ```bash
 npm run dev
 ```
 
-Berjalan di `http://localhost:3000` dan mendengarkan `0.0.0.0`, sehingga bisa dibuka dari perangkat lain di jaringan yang sama. Prototipe ini menyajikan API `/v1` dan UI lama dari `legacy/`.
+- Berjalan di `http://localhost:3000` dengan `--host 0.0.0.0` (dapat langsung dibuka dari ponsel di jaringan Wi-Fi/LAN yang sama untuk demo).
+- Secara default terhubung ke API live Azure, atau arahkan ke API lokal via `VITE_API_URL=http://localhost:3001`.
+- Alternatif port Vite default (`5173`/`5180` sesuai konfigurasi): `npm run dev:web`.
 
-> `.env` belum dimuat otomatis. Set variabel lewat shell, misalnya `PORT=3000 POS_WEBHOOK_SECRET=... npm run dev`. Nilai di [`.env.example`](.env.example) hanya untuk pengembangan lokal.
+### 2. Backend API Lokal (Opsional, Tanpa Docker)
 
-### Backend API (Fase 2)
-
-Tidak membutuhkan Docker. Siapkan database PostgreSQL (mis. Azure Flexible Server), lalu:
+Siapkan PostgreSQL (lokal atau Azure Flexible Server), lalu jalankan:
 
 ```bash
 cp backend/.env.example backend/.env   # isi DATABASE_URL, DATABASE_SSL=true, JWT_SECRET
 npm run db:migrate
-npm run db:seed                        # seed demo; jangan dijalankan di produksi
-npm run token:dev                      # token JWT untuk member FGJ-2026-8841
+npm run db:seed                        # seed demo 9 cabang & 52 SKU (jangan di produksi)
 npm run dev:api                        # http://localhost:3001/v1/health
 ```
 
-`backend/.env` tidak di-commit. Migrasi juga dijalankan otomatis saat API boot (advisory lock) sehingga App Service tidak bergantung pada langkah manual. Detail kontrak, contoh `curl` checkout, ID seed, dan daftar yang belum dibuat ada di [`backend/README.md`](backend/README.md).
+> `backend/.env` tidak di-commit ke Git. Migrasi PostgreSQL juga berjalan otomatis saat API boot menggunakan _advisory lock_. Rincian kontrak API tersedia di [`backend/README.md`](backend/README.md).
 
-## Script
-
-| Perintah | Fungsi |
-| :--- | :--- |
-| `npm run dev:web` | Dev server PoC baru (port 5180) |
-| `npm run dev` | Dev server prototipe legacy (port 3000) |
-| `npm run lint:web` | Typecheck ketat PoC (`tsc --noEmit`, `strict` + `noUncheckedIndexedAccess`) |
-| `npm run lint:code:web` | ESLint `web/` (larangan `any`, `alert`, variabel tak terpakai) |
-| `npm run format:web` | Rapikan format `web/` dengan Prettier |
-| `npm run format:check:web` | Cek format `web/` tanpa mengubah file |
-| `npm run lint` | Typecheck legacy |
-| `npm run dev:api` | Dev server backend NestJS (port 3001, butuh `backend/.env`) |
-| `npm run lint:api` | Typecheck ketat backend (termasuk test) |
-| `npm run lint:code:api` | ESLint `backend/src` |
-| `npm run test:api` | Test backend: pricing, Zod, dan integrasi PGlite |
-| `npm run verify:api` | Gate backend lengkap: lint + ESLint + format + test + build |
-| `npm run db:migrate` | Terapkan migrasi PostgreSQL |
-| `npm run db:seed` | Seed demo backend (4 cabang, member, produk, voucher) |
-| `npm run token:dev` | Cetak JWT dev untuk member seed |
-| `npm run build:api` | Build backend ke `backend/dist` |
-| `npm test` | Unit test legacy (order, analytics, HMAC, rate limiter) |
-| `npm run build:web` | Build produksi PoC |
-| `npm run build` | Build produksi legacy + service worker PWA |
-| `npm start` | Jalankan server legacy (set `NODE_ENV=production` setelah build) |
-| `npm run preview` | Preview build legacy |
-| `npm run clean` | Hapus artefak build |
-
-## Verifikasi
+### 3. Prototipe Legacy
 
 ```bash
+npm run dev:legacy
+```
+
+## Daftar Script
+
+| Perintah                   | Fungsi                                                                        |
+| :------------------------- | :---------------------------------------------------------------------------- |
+| `npm run dev`              | Menjalankan PoC `web/` di `http://localhost:3000` (akses jaringan LAN aktif)  |
+| `npm run dev:web`          | Menjalankan Vite dev server `web/`                                            |
+| `npm run build:web`        | Build produksi PoC ke `web/dist`                                              |
+| `npm run lint:web`         | Typecheck ketat `web/` (`strict` + `noUncheckedIndexedAccess`)                |
+| `npm run lint:code:web`    | ESLint `web/src` dan `web/vite.config.ts`                                     |
+| `npm run format:check:web` | Cek format Prettier `web/` tanpa mengubah berkas                              |
+| `npm run dev:api`          | Menjalankan NestJS API dalam mode watch (port 3001)                           |
+| `npm run verify:api`       | Gate lengkap backend: typecheck + ESLint + Prettier + **85 test API** + build |
+| `npm run test:api`         | Menjalankan seluruh unit & integration test backend (PGlite)                  |
+| `npm run db:migrate`       | Menerapkan migrasi SQL ke PostgreSQL                                          |
+| `npm run db:seed`          | Mengisi data demo 4 peran, 9 cabang, 52 SKU, promo, dan voucher               |
+| `npm run build:api`        | Kompilasi backend ke `backend/dist`                                           |
+| `npm run start:api`        | Menjalankan API hasil build (`node backend/dist/main.js`)                     |
+| `npm run dev:legacy`       | Menjalankan prototipe legacy                                                  |
+
+## Verifikasi Kualitas
+
+```bash
+# Kualitas & build web PoC
 npm run lint:web && npm run lint:code:web && npm run format:check:web && npm run build:web
-npm run lint && npm test && npm run build
+
+# Kualitas, 85 test & build backend
 npm run verify:api
 ```
 
-Verifikasi commit web `d1d8354` (3 Desember 2026): `npm run lint:web`, `npm run lint:code:web`, `npm run format:check:web`, dan `npm run build:web` lulus tanpa peringatan build. Login diperiksa di browser pada 390 px dan 1280 px; layar lain belum diaudit ulang secara visual pada perubahan ini. Hasil lengkap backend/legacy terakhir yang tercatat (59 test API, 8 test legacy) ada di [`docs/07`](docs/07_implementation_status.md).
+**Status verifikasi terakhir (13 Desember 2026):**
 
-> Tooling `web/` memakai TypeScript 7 untuk `tsc`. Karena typescript-eslint belum mendukung API TS 7, paket `typescript` di-alias ke `@typescript/typescript6` (resmi dari tim TypeScript) dan TS 7 dipasang sebagai `@typescript/native`. `npx tsc` tetap TS 7; `tsc6` tersedia untuk tooling.
+- **Web PoC:** TypeScript ketat (`tsc6`), ESLint, Prettier, dan `vite build` lulus tanpa error, serta diverifikasi langsung di browser pada ukuran mobile (`390x844`) dan desktop (`1280x800`) dengan 0 console error dan 0 overflow horizontal.
+- **Backend API:** `npm run verify:api` lulus (85/85 test API + build NestJS).
 
-## Deploy PoC (Azure Static Web Apps / Vercel)
+> Catatan tooling Windows: pada konfigurasi TS 7 (`@typescript/native`), gunakan `npx tsc6 -p web/tsconfig.json --noEmit` jika wrapper `tsc` lokal tidak memanggil binary Windows.
 
-PoC `web/` dibangun sebagai situs statis. Tidak ada secret yang dibundel; `VITE_API_URL` opsional dan tanpa nilai khusus aplikasi menggunakan origin API Azure bawaan. Dua jalur deploy tersedia; Azure Static Web Apps adalah jalur live saat ini.
+## Ringkasan API Backend (`/v1`)
 
-### Azure Static Web Apps (disarankan)
+Seluruh endpoint aktif di `backend/` dilindungi `JwtAuthGuard` + `RolesGuard` sesuai peran (`customer`, `branch_admin`, `courier`, `hq_admin`):
 
-Workflow [`.github/workflows/azure-static-web-apps.yml`](.github/workflows/azure-static-web-apps.yml) menjalankan quality gate, build, lalu mengunggah `web/dist` setiap push ke `main`. Konfigurasi SPA ada di [`web/staticwebapp.config.json`](web/staticwebapp.config.json).
+| Modul        | Endpoint Utama                                                                                                                                                                                                                                                               | Keterangan                                                                 |
+| :----------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| **Health**   | `GET /v1/health`                                                                                                                                                                                                                                                             | Status API dan koneksi PostgreSQL                                          |
+| **Auth**     | `POST /v1/auth/login`, `POST /v1/auth/register`                                                                                                                                                                                                                              | Login nomor HP/kode staf + password, terbitkan JWT                         |
+| **Catalog**  | `GET /v1/branches`, `GET /v1/catalog/branches/:branchId/products`, `GET /v1/catalog/banners`, `GET /v1/catalog/promotions`                                                                                                                                                   | Data cabang, katalog cabang, banner & promo aktif                          |
+| **Cart**     | `GET /v1/cart`, `PUT /v1/cart`                                                                                                                                                                                                                                               | Keranjang tersinkron akun member di database                               |
+| **Orders**   | `POST /v1/orders`, `GET /v1/orders`, `POST /v1/orders/:id/simulate-pay`, `POST /v1/orders/:id/cancel`, `POST /v1/orders/:id/review`                                                                                                                                          | Checkout atomik (`Idempotency-Key`), simulasi bayar PoC, batal, ulasan     |
+| **Account**  | `GET/PATCH /v1/account/profile`, `GET/POST/PATCH/DELETE /v1/account/addresses`, `GET /v1/account/vouchers`, `POST /v1/account/vouchers/claim`, `GET /v1/account/points`, `GET /v1/account/missions`, `GET /v1/account/receipts`, `GET/POST/DELETE /v1/account/routine-items` | Manajemen profil, alamat, voucher, poin, misi, struk toko, & belanja rutin |
+| **Admin**    | `GET /v1/admin/orders`, `PATCH /v1/admin/orders/:id/status`, `PATCH /v1/admin/inventory/:productId`                                                                                                                                                                          | Operasional admin cabang dengan isolasi ketat `branch_id`                  |
+| **Courier**  | `GET /v1/courier/orders`, `PATCH /v1/courier/orders/:id/status`                                                                                                                                                                                                              | Antrean kurir & unggah bukti pengantaran (`delivery_proof_url`)            |
+| **HQ / CMS** | `GET/POST/PATCH/DELETE` di `/v1/hq/products`, `/v1/hq/promotions`, `/v1/hq/tebus-murah`, `/v1/hq/banners`, `/v1/hq/branches`, `/v1/hq/staff`, serta `GET /v1/hq/orders`, `GET /v1/hq/analytics`, `GET /v1/hq/reports/export`                                                 | Kontrol CMS terpusat, manajemen staf/kurir, analitik, & laporan CSV        |
 
-1. Buat resource **Static Web App** dengan plan Free, deployment source **Other**, dan region terdekat (mis. Southeast Asia).
-2. Salin **deployment token** dari menu *Manage deployment token*, lalu simpan sebagai repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (Settings → Secrets and variables → Actions). Jika Azure sudah membuat secret otomatis saat menghubungkan GitHub, workflow juga menerimanya.
-3. Push ke `main` atau jalankan workflow secara manual. Tanpa secret, workflow tetap menjalankan quality gate dan melewati deploy dengan peringatan.
+## Roadmap Setelah Persetujuan (Sign-Off)
 
-**Status live (3 Desember 2026):** [aplikasi Fresh Swalayan](https://ambitious-pebble-058eff000.5.azurestaticapps.net/) menjalankan commit `d1d8354`. Workflow [Deploy PoC run #42](https://github.com/Akbaaars/fresh-group/actions/runs/47088249845) selesai sukses.
+PoC ini sengaja **belum** menyertakan transaksi uang nyata atau pembaruan stok POS agar aman diuji secara bebas oleh pemilik dan tim Fresh Group. Tahapan berikutnya setelah persetujuan proposal:
 
-Static Web Apps free tier tidak memakai kredit Azure for Students; simpan kredit untuk PostgreSQL/Redis/App Service di Fase 2.
+1. **Fase 2 Lanjutan (Produksi Awal):** Integrasi WhatsApp Business API (OTP & notifikasi status/POD), payment gateway QRIS & Virtual Account nyata menggantikan `simulate-pay`, serta Redis 7 untuk rate-limit & cache.
+2. **Fase 3 (Integrasi Custom POS):** Workshop teknis dengan tim IT Fresh Group, implementasi adapter `IPosAdapter` non-intrusif untuk sinkronisasi harga/stok cabang dan pencatatan poin belanja kasir offline secara real-time.
+3. **Fase 4 (Aplikasi Mobile Native):** Rilis aplikasi Android/iOS berbasis React Native + Expo (`mobile/`), notifikasi push pesanan, serta pemindai barcode & QR member native.
 
-### Vercel (alternatif)
+## Dokumentasi Terkait
 
-[`vercel.json`](vercel.json) mengatur build dari root repo: `npm install --legacy-peer-deps`, `npm run build:web`, output `web/dist`, dan fallback SPA.
-
-1. Buka [vercel.com/new](https://vercel.com/new) lalu impor repositori `Akbaaars/fresh-group`.
-2. Biarkan Root Directory di root repo; framework Vite dan perintah build diambil dari `vercel.json`.
-3. Deploy. Tidak ada env yang perlu diisi.
-
-Lewat CLI: `npx vercel login` lalu `npx vercel --prod`. Di Windows, deploy CLI membutuhkan Developer Mode untuk izin symlink; jika muncul `EPERM ... symlink`, gunakan rute dashboard atau aktifkan Developer Mode.
-
-PoC sudah dapat membuat pesanan di backend, tetapi OTP WhatsApp masih simulasi, pembayaran belum terhubung, dan data seed bukan data transaksi operasional POS. Jangan gunakan build ini untuk transaksi toko nyata sebelum pemilik menyetujui pilot dan semua dependensi operasional tersedia.
-
-## Deploy API (Azure App Service)
-
-API Fase 2 dideploy tanpa Docker ke **App Service Linux F1** melalui [`.github/workflows/azure-app-service-api.yml`](.github/workflows/azure-app-service-api.yml). Database tetap di PostgreSQL Flexible Server.
-
-1. Buat Web App: **Code**, **Node 22 LTS**, Linux, plan **Free F1**, region sama dengan database.
-2. Isi Application settings: `DATABASE_URL`, `DATABASE_SSL=true`, `JWT_SECRET`, `NODE_ENV=production`, `PORT=8080`, `SCM_DO_BUILD_DURING_DEPLOYMENT=false`.
-3. Set Startup Command: `node backend/dist/main.js`.
-4. Simpan publish profile App Service sebagai secret GitHub `AZURE_WEBAPP_PUBLISH_PROFILE`; opsional set variable `AZURE_WEBAPP_NAME`.
-5. Jalankan workflow **Deploy API (Azure App Service)**.
-
-Detail dan peringatan F1 ada di [`backend/README.md`](backend/README.md). Tanpa startup command, App Service akan menjalankan `npm start` root yang menyalakan prototipe legacy, bukan API baru.
-
-## Data Demo
-
-- **Member:** Beta Tester — `FGJ-2026-8841` — 12.500 poin.
-- **Cabang:** Sentot Ali Basya dan One Mayang (Jambi), Ulu (Palembang), Jatiuwung (Tangerang).
-- **Voucher:** `FRESHHEMAT10` (potongan Rp 10.000, min. Rp 50.000) dan `ONGKIRGRATIS`.
-
-Jarak, ongkir, dan stok pada data demo adalah estimasi yang wajar, bukan tarikan langsung dari POS. Koordinat cabang juga titik perkiraan untuk saran **lokasi terdekat**; karena itu jarak ditampilkan dengan awalan `±`. Cabang terkunci selama keranjang berisi agar harga dan total tidak tertukar antar cabang.
-
-## API Backend Fase 2
-
-Berjalan di `backend/` (NestJS, prefix `/v1`). Kontrak lengkap dan contoh request ada di [`backend/README.md`](backend/README.md); spesifikasi target tetap di [docs/04](docs/04_database_and_api_spec.md).
-
-| Method | Endpoint | Keterangan |
-| :--- | :--- | :--- |
-| `GET` | `/v1/health` | Status API dan koneksi PostgreSQL |
-| `POST` | `/v1/auth/request-otp` | Kirim OTP (simulasi WhatsApp); rate limit 3/nomor/10 menit + 10/IP/jam di PostgreSQL |
-| `POST` | `/v1/auth/verify-otp` | Verifikasi OTP (HMAC, TTL 5 menit), terbitkan JWT pelanggan |
-| `POST` | `/v1/orders` | Checkout atomik; Bearer JWT `customer` + `Idempotency-Key` UUID v4 |
-| `GET` | `/v1/orders` | Riwayat pesanan pelanggan (`limit` 1–50) |
-| `GET` | `/v1/cart` | Isi keranjang akun member |
-| `PUT` | `/v1/cart` | Ganti seluruh isi keranjang akun dalam satu transaksi |
-
-Endpoint katalog, admin cabang, owner, dan integrasi POS **belum dibuat** dan tidak disimulasikan di API baru. PoC `web/` masih memakai katalog seed sampai endpoint katalog tersedia.
-
-## API Prototipe Legacy
-
-API ini berjalan di `legacy/server.ts` dan dipakai oleh UI lama. Kontrak produksi yang ditargetkan ada di [docs/04](docs/04_database_and_api_spec.md).
-
-| Method | Endpoint | Keterangan |
-| :--- | :--- | :--- |
-| `GET` | `/v1/health` | Status server |
-| `GET` | `/v1/bootstrap` | Member, wilayah, cabang, voucher, pesanan, audit log |
-| `POST` | `/v1/auth/request-otp` | Permintaan OTP (rate limit 3x/10 menit, simulasi) |
-| `POST` | `/v1/auth/verify-otp` | Verifikasi OTP dan penerbitan token |
-| `GET` | `/v1/regions` | Daftar wilayah |
-| `GET` | `/v1/branches` | Cabang, koordinat, jam operasional |
-| `GET` | `/v1/branches/:branchId/products` | Katalog dan harga regional |
-| `POST` | `/v1/orders` | Buat pesanan (`Idempotency-Key`, kalkulasi server-side) |
-| `PATCH` | `/v1/admin/orders/:orderId/status` | Ubah status pesanan |
-| `PATCH` | `/v1/admin/branches/:branchId/inventory/:productId` | Ubah stok/ketersediaan cabang |
-| `POST` | `/v1/admin/vouchers` | Buat voucher |
-| `GET` | `/v1/hq/analytics/summary` | Agregasi omzet dan SLA lintas cabang |
-| `POST` | `/v1/integration/pos-sync/inventory` | Webhook stok POS (HMAC-SHA256 + anti-replay) |
-| `POST` | `/v1/integration/pos-sync/simulate` | Simulasi sinkronisasi POS |
-| `GET` | `/v1/member/export` | Ekspor data member |
-| `POST` | `/v1/member/anonymize` | Anonimisasi data member (UU PDP) |
-
-## Dokumentasi
-
-| Dokumen | Isi |
-| :--- | :--- |
-| [00 — Agents & Context](docs/00_agents_and_context.md) | Konteks bisnis, 3 peran, isolasi cabang, standar kualitas |
-| [01 — PRD](docs/01_prd.md) | Persona, fitur, KPI |
-| [02 — UI/UX Design System](docs/02_ui_ux_design_system.md) | Pointer ke `DESIGN.md` |
-| [03 — Arsitektur & Custom POS](docs/03_architecture_and_custom_pos.md) | Arsitektur target dan strategi integrasi POS |
-| [04 — Database & API](docs/04_database_and_api_spec.md) | Skema PostgreSQL dan kontrak REST `/v1` |
-| [05 — Security & Compliance](docs/05_security_and_compliance.md) | RBAC, HMAC, Redis lock, UU PDP |
-| [06 — Roadmap](docs/06_development_roadmap.md) | Fase 0–4 |
-| [07 — Status Implementasi](docs/07_implementation_status.md) | Status terpisah untuk legacy, PoC web, backend, deploy, dan gap menuju produksi |
-
-Aturan kerja agent dan developer ada di [`AGENTS.md`](AGENTS.md); pedoman visual kanonik ada di [`DESIGN.md`](DESIGN.md).
-
-## Arah Desain
-
-Arah **A · Clean Commerce**: kanvas putih, border 1 px, radius kecil, kepadatan ala Alfagift/Klik Indomaret dengan identitas Fresh. Palet brand asli — hijau `#2e7d1e`, oranye `#f5820b`, merah `#d7192d`, netral warm stone. Tipografi Plus Jakarta Sans + JetBrains Mono. Responsif nyata 390 px → 1280 px, tanpa bingkai ponsel 412 px.
-
-## Roadmap Ringkas
-
-1. **Fase 1 — PoC web.** Enam layar pelanggan dan mode peran dasar tersedia; live di Azure Static Web Apps. PDP, keranjang terpisah, struk toko dan proses pesanan admin masih gap.
-2. **Fase 2 — Backend & pilot.** API NestJS/PostgreSQL live; berikutnya disarankan katalog per cabang, API admin dengan isolasi cabang, lalu data analitik owner. WhatsApp nyata dan payment gateway belum ada.
-3. **Fase 3 — Integrasi Custom POS.** Workshop dengan tim IT, adapter yang disepakati, sinkronisasi stok/harga, injeksi order dan earn poin offline.
-4. **Fase 4 — Native Android/iOS.** Expo, kamera scan, push notification, rilis store setelah alur web/API stabil.
-
-Urutan berikutnya adalah usulan teknis, bukan komitmen tanggal; pemilik repo menentukan prioritas dan sign-off.
-
-## Keamanan & Kepatuhan
-
-- Webhook POS memakai HMAC-SHA256 + timestamp anti-replay; checkout memakai `Idempotency-Key` yang dijamin unique constraint database.
-- Target RBAC memisahkan `customer`, `branch_admin`, dan `owner`, dengan isolasi `branch_id` yang ketat. Endpoint backend saat ini baru menerima `customer`.
-- UU PDP: ekspor dan anonimisasi data member tersedia di prototipe legacy.
-- Tidak ada secret produksi di repositori. `DATABASE_URL` Azure dan `JWT_SECRET` hanya ada di `backend/.env` lokal; secret default di prototipe hanya untuk pengembangan dan wajib diganti di produksi.
-
-## Konvensi Kontribusi
-
-Baca [`AGENTS.md`](AGENTS.md) sebelum mengubah kode. Ringkasnya: desain dulu dan bangun satu layar per satu, tanpa TODO/stub/alert palsu, tanpa emoji di UI, verifikasi di layar nyata, dan commit hanya untuk file yang relevan.
+| Dokumen                                                                            | Isi                                                               |
+| :--------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
+| [`AGENTS.md`](AGENTS.md)                                                           | Konstitusi kerja, aturan kualitas, dan batasan proyek             |
+| [`DESIGN.md`](DESIGN.md)                                                           | Sistem desain kanonik **Clean Commerce**                          |
+| [`docs/00_agents_and_context.md`](docs/00_agents_and_context.md)                   | Konteks bisnis, pemisahan peran, dan isolasi cabang               |
+| [`docs/01_prd.md`](docs/01_prd.md)                                                 | Persona, daftar fitur, dan KPI                                    |
+| [`docs/03_architecture_and_custom_pos.md`](docs/03_architecture_and_custom_pos.md) | Target arsitektur dan strategi adapter Custom POS                 |
+| [`docs/04_database_and_api_spec.md`](docs/04_database_and_api_spec.md)             | Skema PostgreSQL dan kontrak REST `/v1`                           |
+| [`docs/05_security_and_compliance.md`](docs/05_security_and_compliance.md)         | RBAC, HMAC webhook, idempotensi, dan kepatuhan UU PDP             |
+| [`docs/06_development_roadmap.md`](docs/06_development_roadmap.md)                 | Tahapan pengembangan Fase 0–4                                     |
+| [`docs/07_implementation_status.md`](docs/07_implementation_status.md)             | Status implementasi terperinci PoC web, backend, dan gap produksi |

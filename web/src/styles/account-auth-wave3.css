@@ -1,0 +1,560 @@
+/* ==========================================================================
+   Fresh Group — Wave 3B: Account, Loyalty Cascade Fix, LocationGate & Auth UX
+   Canonical A · Clean Commerce (Warm Stone + Fresh Green, flat elevation)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+ * 1. AccountScreen — Unified Stage Wash, Floating Profile Card & 2-Col Desktop
+ * -------------------------------------------------------------------------- */
+.facc-main {
+  min-height: 100%;
+  background: var(--stone-50);
+  padding-bottom: 96px;
+}
+
+.facc-stage {
+  position: relative;
+  overflow: visible;
+  padding: 14px 0 0;
+  background: transparent;
+}
+
+/* Single smooth #2E7D1E -> #FAFAF9 wash (replaces double gradient + .facc-stage-tail) */
+.facc-stage::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 210px;
+  background: linear-gradient(180deg, #2e7d1e 0%, #2e7d1e 38%, #fafaf9 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.facc-stage-tail {
+  display: none;
+}
+
+.facc-stage-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.facc-desktop-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.facc-col-primary,
+.facc-col-secondary {
+  min-width: 0;
+}
+
+.facc-col-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Floating white profile card */
+.facc-main .facc-profile-card {
+  position: relative;
+  z-index: 1;
+  padding: var(--space-13);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  box-shadow: 0 4px 14px rgba(28, 25, 23, 0.08);
+  overflow: hidden;
+}
+
+.facc-main .facc-identity-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px 13px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-standard);
+}
+
+.facc-main .facc-identity-btn:hover {
+  background: var(--stone-50);
+}
+
+.facc-main .facc-avatar {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-pill);
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-200);
+  overflow: hidden;
+  flex: none;
+}
+
+.facc-main .facc-avatar-img {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  display: block;
+}
+
+.facc-main .facc-identity-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.facc-main .facc-identity-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.facc-member-code-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: var(--stone-100);
+  color: var(--stone-700);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+
+/* Tier Card + TierMedallion + circular white 28px arrow */
+.facc-main .facc-tier-card {
+  width: 100%;
+  margin: 0;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+}
+
+.facc-main .facc-tier-mascot {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: block;
+}
+
+.facc-main .facc-tier-arrow {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+  color: var(--fresh-600);
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.08);
+}
+
+/* 4-Metric Strip: Live Balances & Zero Ghost Vertical Dividers */
+.facc-main .facc-metrics.facc-metrics--clean {
+  margin-top: 13px;
+  padding: 10px 0 2px;
+  border-top: 1px solid var(--border-hairline);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--bg-canvas);
+}
+
+.facc-main .facc-metrics--clean .facc-metric-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 76px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-standard);
+}
+
+.facc-main .facc-metrics--clean .facc-metric-btn:hover {
+  background: var(--fresh-50);
+}
+
+/* Disable ghost ::after vertical dividers from loyalty.css:1284 */
+.facc-main .facc-metric-btn::after,
+.facc-main .facc-metric-btn:not(:last-child)::after {
+  content: none;
+  display: none;
+}
+
+.facc-main .facc-metrics--clean .facc-metric-ico {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+}
+
+.facc-main .facc-metrics--clean .facc-metric-val {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.facc-main .facc-metrics--clean .facc-metric-val--loyalty {
+  color: var(--loyalty-700, #b35400);
+}
+
+.facc-main .facc-metrics--clean .facc-metric-val--fresh {
+  color: var(--fresh-700);
+}
+
+.facc-main .facc-metrics--clean .facc-metric-lbl {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Mission Banner & Non-Interactive 3rd Card */
+.facc-main .facc-mission-wrap {
+  padding: 0;
+}
+
+.facc-main .facc-mission-mini--static {
+  cursor: default;
+  background: var(--stone-50);
+  border: 1px solid var(--border-hairline);
+  box-shadow: none;
+}
+
+.facc-main .facc-mission-mini--static:active {
+  transform: none;
+}
+
+/* Menu Groups: Single 1px Hairline Divider, Fresh Green Icons, 48px/64px Rhythm */
+.facc-main .facc-menu-group {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 0 16px;
+  overflow: hidden;
+}
+
+.facc-main .facc-menu-shell {
+  padding: 0;
+  max-width: none;
+}
+
+.facc-main .facc-menu-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-standard);
+}
+
+.facc-main .facc-menu-row--sub {
+  min-height: 64px;
+  padding: 14px 0;
+}
+
+.facc-main .facc-menu-row:last-child {
+  border-bottom: 0;
+}
+
+/* Kill duplicate ::before divider from index.css so only single 1px border-bottom renders */
+.facc-main .facc-menu-row + .facc-menu-row::before {
+  content: none;
+  display: none;
+}
+
+.facc-main .facc-menu-ico {
+  color: var(--fresh-600);
+}
+
+.facc-main .facc-menu-text strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.facc-main .facc-menu-text small {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.facc-main .facc-logout-row {
+  min-height: 48px;
+  border-radius: var(--radius-md);
+}
+
+.facc-main .facc-gutter {
+  display: none;
+}
+
+/* 2-Column Desktop Layout at >= 900px */
+@media (min-width: 900px) {
+  .facc-stage {
+    padding: 21px 0 24px;
+  }
+
+  .facc-stage::before {
+    height: 180px;
+  }
+
+  .facc-desktop-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .facc-col-primary {
+    position: sticky;
+    top: 72px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Loyalty & Branch Touch Target Hardening (>= 40px)
+ * -------------------------------------------------------------------------- */
+.fpts-btn-detail,
+.fpts-btn-redeem,
+.fmis-tab-btn,
+.cb-city-chip,
+.nst-pick-btn,
+.cb-address-add-btn,
+.loc-gate .city-chips .chip {
+  min-height: 40px;
+}
+
+.cb-city-chip,
+.nst-pick-btn,
+.cb-address-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Auth UX: Touch Targets >= 40px, BrandLogo Alignment & 6-Digit OTP Input
+ * -------------------------------------------------------------------------- */
+.authw-skip-btn,
+.authw-root .authw-skip-btn,
+.authw-link-btn,
+.authw-root .authw-link-btn,
+.authw-phone-chip-switch,
+.login-forgot-link,
+.login-switch-link {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.loc-gate .gate-brand {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.authw-brand {
+  display: flex;
+  align-items: center;
+}
+
+.cms-auth-logo-svg {
+  flex: none;
+  display: block;
+}
+
+/* 6-Digit OTP Verification Panel (input-otp) */
+.fotp-panel {
+  margin-top: 10px;
+  padding: 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--stone-50);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fotp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fotp-head strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fotp-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.fotp-input-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.fotp-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.fotp-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-canvas);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  transition:
+    border-color 150ms var(--ease-standard),
+    box-shadow 150ms var(--ease-standard),
+    background-color 150ms var(--ease-standard);
+}
+
+.fotp-slot.is-active {
+  border-color: var(--fresh-600);
+  box-shadow: 0 0 0 3px rgba(46, 125, 30, 0.14);
+}
+
+.fotp-slot.is-filled {
+  border-color: var(--fresh-600);
+  background: var(--fresh-50);
+  color: var(--fresh-800);
+}
+
+.fotp-caret {
+  width: 2px;
+  height: 20px;
+  border-radius: 1px;
+  background: var(--fresh-600);
+  animation: fotp-blink 1s step-end infinite;
+}
+
+@keyframes fotp-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.fotp-status {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fresh-700);
+  font-weight: 500;
+}
+
+.fotp-status--error {
+  color: var(--promo-600);
+}
+
+.fotp-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fotp-verify-btn {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--fresh-600);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fotp-verify-btn:disabled {
+  background: var(--stone-200);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.fotp-reset-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* E2E QA Polish: Daftar Alamat card inner padding & touch targets */
+.cb-saved-addr-card .cb-saved-addr-body {
+  padding: var(--space-13, 13px) var(--space-13, 13px) var(--space-8, 8px);
+}
+
+.cb-saved-addr-card .cb-saved-addr-edit,
+.cb-saved-addr-card .da-delete-link {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}

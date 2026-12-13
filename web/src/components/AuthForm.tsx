@@ -1,8 +1,15 @@
 import { useState, type FormEvent } from 'react';
+import { OTPInput, REGEXP_ONLY_DIGITS } from 'input-otp';
 import { Eye, EyeOff, MessageCircle } from 'lucide-react';
 import { z } from 'zod';
 import { apiErrorMessage, loginWithPassword, registerMember } from '../lib/api';
 import { memberFromProfile, type Session } from '../lib/session';
+import '../styles/account-auth-wave3.css';
+
+const otpCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Masukkan 6 digit kode verifikasi.');
 
 const phoneInputSchema = z
   .string()
@@ -64,6 +71,11 @@ export default function AuthForm({
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showForgotHelp, setShowForgotHelp] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpStatus, setOtpStatus] = useState<{ kind: 'idle' | 'ok' | 'error'; message: string }>({
+    kind: 'idle',
+    message: '',
+  });
 
   const [fullName, setFullName] = useState('');
   const [registerPhone, setRegisterPhone] = useState('');
@@ -82,8 +94,25 @@ export default function AuthForm({
       setInternalMode(next);
     }
     setShowForgotHelp(false);
+    setOtpCode('');
+    setOtpStatus({ kind: 'idle', message: '' });
     setError(null);
     setFieldErrors({});
+  };
+
+  const handleVerifyOtpPreview = () => {
+    const parsed = otpCodeSchema.safeParse(otpCode);
+    if (!parsed.success) {
+      setOtpStatus({
+        kind: 'error',
+        message: parsed.error.issues[0]?.message ?? 'Masukkan 6 digit kode verifikasi.',
+      });
+      return;
+    }
+    setOtpStatus({
+      kind: 'ok',
+      message: `Format kode ${parsed.data} valid. Verifikasi OTP WhatsApp otomatis sedang disiapkan; sementara hubungi ${activeBranchWhatsapp} untuk atur ulang kata sandi.`,
+    });
   };
 
   const handleLogin = async (event: FormEvent) => {
@@ -256,13 +285,79 @@ export default function AuthForm({
               </p>
             ) : null}
             {showForgotHelp ? (
-              <div className="login-forgot-box" role="status">
-                <MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />
-                <p>
-                  Hubungi layanan pelanggan {activeBranchName} via WhatsApp{' '}
-                  <strong className="tabular">{activeBranchWhatsapp}</strong> untuk bantuan atur
-                  ulang kata sandi akun Anda.
+              <div className="fotp-panel" role="region" aria-label="Verifikasi kode atur ulang">
+                <div className="login-forgot-box" role="status">
+                  <MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <p>
+                    Hubungi layanan pelanggan {activeBranchName} via WhatsApp{' '}
+                    <strong className="tabular">{activeBranchWhatsapp}</strong> untuk bantuan atur
+                    ulang kata sandi akun Anda.
+                  </p>
+                </div>
+                <div className="fotp-head">
+                  <strong>Kode verifikasi 6 digit</strong>
+                </div>
+                <p className="fotp-desc">
+                  Sudah menerima kode pemulihan dari layanan pelanggan? Masukkan 6 digit di bawah.
                 </p>
+                <OTPInput
+                  maxLength={6}
+                  pattern={REGEXP_ONLY_DIGITS}
+                  value={otpCode}
+                  onChange={(nextValue) => {
+                    setOtpCode(nextValue);
+                    if (otpStatus.kind !== 'idle') {
+                      setOtpStatus({ kind: 'idle', message: '' });
+                    }
+                  }}
+                  containerClassName="fotp-input-container"
+                  aria-label="Kode verifikasi 6 digit"
+                  render={({ slots }) => (
+                    <div className="fotp-slots">
+                      {slots.map((slot, idx) => (
+                        <div
+                          key={idx}
+                          className={`fotp-slot${slot.isActive ? ' is-active' : ''}${slot.char ? ' is-filled' : ''}`}
+                        >
+                          {slot.char ?? ''}
+                          {slot.hasFakeCaret ? (
+                            <span className="fotp-caret" aria-hidden="true" />
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                />
+                {otpStatus.kind !== 'idle' ? (
+                  <p
+                    className={`fotp-status${otpStatus.kind === 'error' ? ' fotp-status--error' : ''}`}
+                    role={otpStatus.kind === 'error' ? 'alert' : 'status'}
+                  >
+                    {otpStatus.message}
+                  </p>
+                ) : null}
+                <div className="fotp-actions">
+                  <button
+                    type="button"
+                    className="fotp-verify-btn"
+                    onClick={handleVerifyOtpPreview}
+                    disabled={otpCode.length < 6}
+                  >
+                    Periksa kode
+                  </button>
+                  {otpCode ? (
+                    <button
+                      type="button"
+                      className="fotp-reset-btn"
+                      onClick={() => {
+                        setOtpCode('');
+                        setOtpStatus({ kind: 'idle', message: '' });
+                      }}
+                    >
+                      Hapus
+                    </button>
+                  ) : null}
+                </div>
               </div>
             ) : null}
           </div>

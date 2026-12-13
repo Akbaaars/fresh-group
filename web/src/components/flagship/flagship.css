@@ -39,7 +39,7 @@
 }
 
 .fstage-top-bg.fstage--segar-hari-ini {
-  background: linear-gradient(180deg, var(--stage-sky-top) 0%, var(--stage-sky-mid) 100%);
+  background: linear-gradient(180deg, #1f6b2a 0%, #e2f4d8 100%);
 }
 
 /* Band 2: Hero Stage Band below Sub-Tabs (Holds Stage Art + Headline + 4 Floating Cards) */
@@ -88,12 +88,7 @@
 }
 
 .fstage-hero-bg.fstage--segar-hari-ini {
-  background: linear-gradient(
-    180deg,
-    var(--stage-sky-mid) 0%,
-    var(--stage-sky-soft) 64%,
-    var(--bg-canvas) 100%
-  );
+  background: linear-gradient(180deg, #e2f4d8 0%, #f2faee 64%, var(--bg-canvas) 100%);
 }
 
 .fstage-hero-art {
@@ -527,9 +522,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 14px;
-  background: rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #1b4d12;
   color: #ffffff;
 }
 
@@ -703,10 +696,8 @@
   position: absolute;
   inset: 0;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   border: 1px solid rgba(255, 255, 255, 0.45);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
   z-index: 0;
 }
@@ -806,9 +797,7 @@
   gap: 4px;
   padding: 5px 10px;
   border-radius: var(--radius-btn);
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(20, 58, 16, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.35);
   color: #ffffff;
   font-size: 11.5px;
@@ -3634,9 +3623,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-pill);
-  background: rgba(20, 58, 16, 0.48);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(20, 58, 16, 0.78);
   color: var(--bg-canvas);
   transition: background-color 140ms var(--ease-standard);
 }

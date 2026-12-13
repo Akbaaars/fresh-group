@@ -478,14 +478,17 @@ export default function HqProductsPanel({
                 />
               </label>
               <label className="cms-form-group">
-                <span className="cms-label">Satuan</span>
+                <span className="cms-label">Satuan / Kemasan</span>
                 <input
                   className="cms-input"
                   value={draft.unit}
                   onChange={(e) => setDraft((p) => ({ ...p, unit: e.target.value }))}
-                  placeholder="1 kg / 500 ml / 1 pack"
+                  placeholder="Contoh: 1 kg, 5 kg, 2 L, 250 ml"
                   required
                 />
+                <span className="cms-muted-text">
+                  Tampil di bawah nama produk pada kartu belanja pelanggan.
+                </span>
               </label>
             </div>
 

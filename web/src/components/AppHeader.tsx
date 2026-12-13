@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Bell, ChevronDown, Heart, ScanLine, Search } from 'lucide-react';
+import { ArrowLeft, Bell, ChevronDown, Heart, Lock, ScanLine, Search } from 'lucide-react';
 import { getBranchDisplayDistance, getBranchOperationalStatus } from '../core/branch-logic';
 import type { Branch } from '../data/seed';
-import { LOGO_IMAGE } from '../data/seed';
 import type { Coordinates } from '../lib/geo';
 import { quick, spring, tap } from '../lib/motion';
 import type { Screen } from '../types';
+import { BrandLogo } from './BrandLogo';
 
 const NAV: Array<{ id: Screen; label: string }> = [
   { id: 'home', label: 'Beranda' },
@@ -130,6 +130,7 @@ function StickySearch({ anchorRef, onOpenSearch, onOpenNotices }: StickySearchPr
 interface AppHeaderProps {
   branch: Branch;
   userCoords?: Coordinates | null;
+  cartCount?: number;
   screen: Screen;
   onBack?: () => void;
   onOpenSearch: () => void;
@@ -143,6 +144,7 @@ interface AppHeaderProps {
 export default function AppHeader({
   branch,
   userCoords = null,
+  cartCount = 0,
   screen,
   onBack,
   onOpenSearch,
@@ -154,6 +156,7 @@ export default function AppHeader({
 }: AppHeaderProps) {
   const isHome = screen === 'home';
   const isAccount = screen === 'account';
+  const isBranchLocked = cartCount > 0;
   const searchRowRef = useRef<HTMLDivElement>(null);
   const status = getBranchOperationalStatus(branch);
   const distanceLabel = getBranchDisplayDistance(branch, userCoords);
@@ -165,20 +168,35 @@ export default function AppHeader({
       <div className="app-container head-row">
         {isHome ? (
           <motion.button
-            className="branch-btn"
+            className={`branch-btn${isBranchLocked ? ' is-branch-locked' : ''}`}
             type="button"
             onClick={onOpenBranch}
-            aria-label={`Ganti cabang. Aktif ${branch.name}, ${branch.city}, ${distanceLabel}, ${status.label} ${status.hoursLabel}`}
+            title={
+              isBranchLocked
+                ? `Cabang terkunci karena keranjang berisi ${cartCount} item. Ketuk untuk melihat opsi ganti cabang.`
+                : `Ganti cabang aktif (${branch.name})`
+            }
+            aria-label={
+              isBranchLocked
+                ? `Cabang terkunci karena keranjang berisi ${cartCount} item. Aktif ${branch.name}, ${branch.city}, ${distanceLabel}, ${status.label} ${status.hoursLabel}`
+                : `Ganti cabang. Aktif ${branch.name}, ${branch.city}, ${distanceLabel}, ${status.label} ${status.hoursLabel}`
+            }
             whileTap={{ scale: 0.98 }}
             transition={quick}
           >
-            <img className="brand-logo" src={LOGO_IMAGE} alt="" width={36} height={36} />
+            <span className="head-brand-badge" aria-hidden="true">
+              <BrandLogo variant="lockup" size="sm" className="head-brand-logo" />
+            </span>
             <span className="branch-txt">
               <span className="branch-top">
                 <span className="branch-name">{branch.name}</span>
                 <span className="branch-switch-pill">
-                  <span>Ganti</span>
-                  <ChevronDown size={12} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{isBranchLocked ? 'Terkunci' : 'Ganti'}</span>
+                  {isBranchLocked ? (
+                    <Lock size={12} strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={12} strokeWidth={1.75} aria-hidden="true" />
+                  )}
                 </span>
               </span>
               <span className="branch-sub">

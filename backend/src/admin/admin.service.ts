@@ -33,6 +33,7 @@ interface OrderRow {
   payment_method: string;
   payment_status: string;
   order_status: string;
+  delivery_proof_url?: string | null;
   created_at: Date | string;
 }
 
@@ -75,6 +76,7 @@ export interface AdminOrder {
   payment_method: string;
   payment_status: string;
   order_status: string;
+  delivery_proof_url: string | null;
   created_at: string;
   items: Array<{
     product_id: string;
@@ -170,7 +172,7 @@ export class AdminService {
               o.fulfillment_type, o.delivery_address, o.delivery_slot,
               o.delivery_schedule_type, o.delivery_custom_time, o.subtotal,
               o.discount_amount, o.shipping_fee, o.grand_total, o.payment_method,
-              o.payment_status, o.order_status, o.created_at
+              o.payment_status, o.order_status, o.delivery_proof_url, o.created_at
        FROM orders o
        JOIN branches b ON b.id = o.branch_id
        JOIN users u ON u.id = o.user_id
@@ -226,6 +228,7 @@ export class AdminService {
         payment_method: row.payment_method,
         payment_status: row.payment_status,
         order_status: row.order_status,
+        delivery_proof_url: row.delivery_proof_url ?? null,
         created_at: toIso(row.created_at),
         items: itemsByOrder.get(row.id) ?? [],
       })),
@@ -247,7 +250,7 @@ export class AdminService {
                 o.fulfillment_type, o.delivery_address, o.delivery_slot,
                 o.delivery_schedule_type, o.delivery_custom_time, o.subtotal,
                 o.discount_amount, o.shipping_fee, o.grand_total, o.payment_method,
-                o.payment_status, o.order_status, o.created_at
+                o.payment_status, o.order_status, o.delivery_proof_url, o.created_at
          FROM orders o
          JOIN branches b ON b.id = o.branch_id
          JOIN users u ON u.id = o.user_id
@@ -333,6 +336,7 @@ export class AdminService {
         payment_method: order.payment_method,
         payment_status: order.payment_status,
         order_status: input.status,
+        delivery_proof_url: order.delivery_proof_url ?? null,
         created_at: toIso(order.created_at),
         items: itemResult.rows.map((item) => ({
           product_id: item.product_id,

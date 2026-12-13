@@ -55,7 +55,6 @@ import {
 } from './lib/api';
 import { branchApiId, branchFromApi, productFromApi, resolveBranchById } from './lib/mapping';
 import { clearBranchPref, readBranchPref, saveBranchPref } from './lib/branchPref';
-import { triggerCelebration } from './lib/confetti';
 import { FlyToCartProvider, useFlyToCart } from './lib/flyToCart';
 import type { Coordinates } from './lib/geo';
 import {
@@ -1216,7 +1215,6 @@ function CustomerApp({
         },
       });
 
-      triggerCelebration('points');
       showToast(`Voucher ${createdVoucher.code} berhasil ditukar dan siap dipakai.`);
       return { ok: true, voucherCode: createdVoucher.code };
     } catch (cause) {
@@ -1557,6 +1555,7 @@ function CustomerApp({
               <AppHeader
                 branch={branch}
                 userCoords={userCoords}
+                cartCount={cartCount}
                 screen={screen}
                 onOpenSearch={openSearch}
                 onOpenBranch={openBranchPicker}
@@ -1595,6 +1594,7 @@ function CustomerApp({
                   shoppingMethodConfirmed={shoppingMethodConfirmed}
                   primaryAddress={primaryAddress ?? null}
                   cart={cart}
+                  cartCount={cartCount}
                   availability={availability}
                   savedIds={savedIdSet}
                   savedCount={savedCount}
@@ -2377,8 +2377,8 @@ export default function App() {
         position="top-center"
         visibleToasts={1}
         gap={0}
-        offset={12}
-        mobileOffset={12}
+        offset={16}
+        mobileOffset={64}
         className="fresh-toaster"
         icons={{
           success: (

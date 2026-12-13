@@ -175,7 +175,7 @@ export default function LoyaltyPointsScreen({
           <div className="floy-hero-texture stage-wave-texture" aria-hidden="true" />
           <img
             className="floy-hero-art3d"
-            src="/assets/headers/coins-fresh-poin.webp"
+            src="/assets/headers/coin-fresh.png"
             alt=""
             width={164}
             height={164}

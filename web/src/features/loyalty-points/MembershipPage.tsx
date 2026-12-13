@@ -139,6 +139,25 @@ export default function MembershipPage({
   const activeTier = TIERS[selectedIndex] ?? TIERS[3]!;
   const isUserCurrentTier = selectedIndex === userTierIndex;
   const isUnlockedForUser = selectedIndex <= userTierIndex;
+  const currentXp = store.user.xp;
+
+  let xpLinePct = 100;
+  for (let i = 0; i < TIERS.length - 1; i += 1) {
+    const startTier = TIERS[i]!;
+    const endTier = TIERS[i + 1]!;
+    if (currentXp <= startTier.minXp) {
+      xpLinePct = (i / (TIERS.length - 1)) * 100;
+      break;
+    }
+    if (currentXp < endTier.minXp) {
+      const segRatio = (currentXp - startTier.minXp) / Math.max(1, endTier.minXp - startTier.minXp);
+      xpLinePct = ((i + segRatio) / (TIERS.length - 1)) * 100;
+      break;
+    }
+  }
+
+  const nextTier = TIERS.find((tier) => currentXp < tier.minXp) ?? null;
+  const xpToNextTier = nextTier ? Math.max(0, nextTier.minXp - currentXp) : 0;
 
   return (
     <motion.div
@@ -193,6 +212,21 @@ export default function MembershipPage({
               </span>
             </div>
 
+            <div className="fmem-xp-callout-row">
+              <div className="fmem-xp-callout tabular-num" role="status">
+                {nextTier ? (
+                  <>
+                    Tambah <strong>{xpToNextTier.toLocaleString('id-ID')} XP</strong> lagi jadi{' '}
+                    <strong>{nextTier.shortName}</strong>
+                  </>
+                ) : (
+                  <>
+                    Level tertinggi <strong>{store.user.tierLabel}</strong> aktif
+                  </>
+                )}
+              </div>
+            </div>
+
             <div
               className="fmem-progress-dots fmem-progress-dots--aligned"
               aria-label="Progres tingkatan XP"
@@ -201,7 +235,7 @@ export default function MembershipPage({
                 <span
                   className="fmem-progress-fill"
                   style={{
-                    width: `${Math.min(100, Math.round((userTierIndex / Math.max(1, TIERS.length - 1)) * 100))}%`,
+                    width: `${Math.min(100, Math.max(0, Math.round(xpLinePct)))}%`,
                   }}
                 />
               </div>

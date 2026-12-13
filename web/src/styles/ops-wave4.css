@@ -1,0 +1,433 @@
+/* Operational Wave 4A Polish — Admin Cabang, HQ CMS, Recharts SalesChart & CourierScreen */
+/* Harmonized strictly to Warm Stone + Fresh Green tokens (DESIGN.md §3–§5), flat solid surfaces */
+
+/* ============================================================================
+ * 1. Brand Logo Header in Admin / HQ Sidebar
+ * ========================================================================= */
+.cms-brand-icon.cms-brand-icon--logo {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--bg-canvas, #ffffff);
+  border: 1px solid var(--stone-200, #e7e5e4);
+  box-shadow: var(--elev-card, 0 1px 2px rgba(28, 25, 23, 0.05));
+  padding: 3px;
+}
+
+/* ============================================================================
+ * 2. Touch Targets (>= 40px) & Single-Row Horizontal Scroll Segmented Tabs
+ * ========================================================================= */
+.cms-shell .cms-toggle {
+  min-height: 40px;
+  height: auto;
+  padding: 0 var(--space-13, 13px);
+  border-radius: var(--radius-sm, 8px);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cms-shell .cms-seg {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  background: var(--stone-100, #f5f5f4);
+  border: 1px solid var(--stone-200, #e7e5e4);
+  padding: 3px;
+  border-radius: var(--radius-sm, 8px);
+  gap: 3px;
+}
+
+.cms-shell .cms-seg::-webkit-scrollbar {
+  display: none;
+}
+
+.cms-shell .cms-seg-btn {
+  min-height: 40px;
+  padding: 0 var(--space-13, 13px);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.cms-shell .cms-seg-btn.is-active {
+  background: var(--bg-canvas, #ffffff);
+  color: var(--stone-900, #1c1917);
+  font-weight: 600;
+  border-color: var(--stone-200, #e7e5e4);
+  box-shadow: var(--elev-card, 0 1px 2px rgba(28, 25, 23, 0.05));
+}
+
+.cms-shell .cms-qty-input {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm, 8px);
+  font-size: 13px;
+}
+
+.cms-shell .cms-select-compact {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm, 8px);
+  font-size: 12.5px;
+}
+
+.cms-shell .cms-inline-inv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: var(--space-8, 8px);
+  align-items: end;
+  padding: var(--space-13, 13px);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--stone-100, #f5f5f4);
+  border: 1px solid var(--stone-200, #e7e5e4);
+}
+
+.cms-shell .cms-inline-inv-input {
+  min-height: 40px;
+  height: 40px;
+  font-size: 13px;
+}
+
+.cms-shell .cms-inline-inv-btn {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 14px;
+}
+
+@media (max-width: 639px) {
+  .cms-shell .cms-inline-inv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cms-shell .cms-inline-inv-btn {
+    width: 100%;
+  }
+}
+
+/* ============================================================================
+ * 3. Recharts SalesChart Warm Stone Styling
+ * ========================================================================= */
+.cms-recharts-box {
+  width: 100%;
+  height: 240px;
+  min-width: 0;
+}
+
+.cms-chart-tooltip {
+  background: var(--stone-900, #1c1917);
+  color: var(--stone-50, #fafaf9);
+  border: 1px solid var(--stone-700, #44403c);
+  border-radius: var(--radius-sm, 8px);
+  padding: 10px 12px;
+  box-shadow: var(--elev-float, 0 4px 14px rgba(28, 25, 23, 0.08));
+  min-width: 184px;
+}
+
+.cms-chart-tooltip-head {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--stone-400, #a8a29e);
+  margin-bottom: 4px;
+}
+
+.cms-chart-tooltip-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.cms-chart-tooltip-prev {
+  font-size: 11.5px;
+  color: var(--stone-300, #d6d3d1);
+  font-variant-numeric: tabular-nums;
+  margin-top: 3px;
+}
+
+/* ============================================================================
+ * 4. Shimmer Skeleton Rows (AdminScreen Loading States)
+ * ========================================================================= */
+.ops-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8, 8px);
+}
+
+.ops-skeleton-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-13, 13px);
+  padding: var(--space-13, 13px);
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--stone-200, #e7e5e4);
+  background: var(--stone-50, #fafaf9);
+}
+
+.ops-skeleton-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ops-skeleton-bar {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--stone-200, #e7e5e4) 25%,
+    var(--stone-100, #f5f5f4) 50%,
+    var(--stone-200, #e7e5e4) 75%
+  );
+  background-size: 200% 100%;
+  animation: ops-shimmer 1.35s ease-in-out infinite;
+}
+
+.ops-skeleton-bar--title {
+  height: 14px;
+  width: 58%;
+}
+
+.ops-skeleton-bar--sub {
+  height: 11px;
+  width: 38%;
+}
+
+.ops-skeleton-bar--pill {
+  height: 26px;
+  width: 84px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+@keyframes ops-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-skeleton-bar {
+    animation: none;
+    background: var(--stone-200, #e7e5e4);
+  }
+}
+
+/* ============================================================================
+ * 5. CourierScreen Operational Polish (Warm Stone + Fresh Green, Weight <= 700)
+ * ========================================================================= */
+.courier-main {
+  background: var(--stone-50, #fafaf9);
+  color: var(--stone-900, #1c1917);
+  padding-top: var(--space-21, 21px);
+  padding-bottom: var(--space-55, 55px);
+}
+
+.courier-main .courier-hero {
+  background: var(--bg-canvas, #ffffff);
+  border: 1px solid var(--stone-200, #e7e5e4);
+  border-radius: var(--radius-md, 13px);
+  padding: var(--space-21, 21px);
+  gap: var(--space-13, 13px);
+  margin-bottom: var(--space-13, 13px);
+  box-shadow: var(--elev-card, 0 1px 2px rgba(28, 25, 23, 0.05));
+}
+
+.courier-main .courier-branch-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--fresh-50, #f2faee);
+  border: 1px solid var(--fresh-200, #c6e9b2);
+  color: var(--fresh-700, #26661a);
+}
+
+.courier-main .courier-branch h1 {
+  font-weight: 700;
+  color: var(--stone-900, #1c1917);
+}
+
+.courier-main .courier-branch p {
+  color: var(--stone-600, #57534e);
+}
+
+.courier-main .courier-btn-ghost {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 var(--space-13, 13px);
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--stone-300, #d6d3d1);
+  background: var(--bg-canvas, #ffffff);
+  color: var(--stone-900, #1c1917);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.courier-main .courier-btn-ghost:hover {
+  background: var(--stone-50, #fafaf9);
+  border-color: var(--stone-400, #a8a29e);
+}
+
+/* Equal-height Fibonacci 3-column stat cards with single-line labels */
+.courier-main .courier-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8, 8px);
+  align-items: stretch;
+}
+
+.courier-main .courier-stat {
+  min-height: 76px;
+  padding: var(--space-13, 13px);
+  border-radius: var(--radius-md, 13px);
+  border: 1px solid var(--stone-200, #e7e5e4);
+  background: var(--stone-50, #fafaf9);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5, 5px);
+  min-width: 0;
+}
+
+.courier-main .courier-stat strong {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--stone-900, #1c1917);
+  font-variant-numeric: tabular-nums;
+}
+
+.courier-main .courier-stat span {
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--stone-600, #57534e);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.courier-main .courier-stat.is-delivering {
+  border-color: var(--brand-200, #ffd48a);
+  background: var(--brand-50, #fff7eb);
+}
+
+.courier-main .courier-stat.is-delivering strong {
+  color: var(--brand-700, #b35400);
+}
+
+.courier-main .courier-stat.is-done {
+  border-color: var(--fresh-200, #c6e9b2);
+  background: var(--fresh-50, #f2faee);
+}
+
+.courier-main .courier-stat.is-done strong {
+  color: var(--fresh-700, #26661a);
+}
+
+@media (min-width: 900px) {
+  .courier-main .courier-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-13, 13px);
+  }
+}
+
+.courier-main .courier-card {
+  background: var(--bg-canvas, #ffffff);
+  border: 1px solid var(--stone-200, #e7e5e4);
+  border-radius: var(--radius-md, 13px);
+  padding: var(--space-21, 21px);
+  gap: var(--space-13, 13px);
+  box-shadow: var(--elev-card, 0 1px 2px rgba(28, 25, 23, 0.05));
+}
+
+.courier-main .courier-card-head strong,
+.courier-main .courier-info-row strong,
+.courier-main .courier-pod-copy strong,
+.courier-main .courier-total,
+.courier-main .courier-pay-badge,
+.courier-main .courier-custom-badge,
+.courier-main .courier-wa-btn {
+  font-weight: 700;
+}
+
+.courier-main .courier-total {
+  font-size: 15px;
+  color: var(--stone-900, #1c1917);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp static 8x8px status dot (zero pulsing) */
+.courier-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill, 9999px);
+  background: currentColor;
+  flex-shrink: 0;
+  animation: none;
+}
+
+.courier-main .courier-schedule-row {
+  border-color: var(--stone-200, #e7e5e4);
+  background: var(--stone-50, #fafaf9);
+  color: var(--stone-700, #44403c);
+  border-radius: var(--radius-sm, 8px);
+}
+
+.courier-main .courier-pay-badge.is-paid {
+  background: var(--fresh-50, #f2faee);
+  border-color: var(--fresh-200, #c6e9b2);
+  color: var(--fresh-800, #215318);
+}
+
+.courier-main .courier-pay-badge.is-cod {
+  background: var(--brand-50, #fff7eb);
+  border-color: var(--brand-200, #ffd48a);
+  color: var(--brand-800, #8f4300);
+}
+
+.courier-main .courier-pay-badge.is-pending {
+  background: var(--stone-100, #f5f5f4);
+  border-color: var(--stone-300, #d6d3d1);
+  color: var(--stone-700, #44403c);
+}
+
+.courier-main .courier-wa-btn {
+  min-height: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm, 8px);
+  border-color: var(--fresh-200, #c6e9b2);
+  background: var(--fresh-50, #f2faee);
+  color: var(--fresh-800, #215318);
+}
+
+.courier-main .courier-wa-btn:hover {
+  background: var(--fresh-100, #e2f4d8);
+}
+
+.courier-main .courier-pod-remove {
+  width: 40px;
+  height: 40px;
+}

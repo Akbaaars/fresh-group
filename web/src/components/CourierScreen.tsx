@@ -28,6 +28,7 @@ import { longDateLabel, money } from '../lib/format';
 import { branchApiId } from '../lib/mapping';
 import { quick, spring, tap } from '../lib/motion';
 import type { Session } from '../lib/session';
+import '../styles/ops-wave4.css';
 
 export interface CourierStatusOverride {
   status: 'delivering' | 'completed';
@@ -361,15 +362,15 @@ export default function CourierScreen({
           <div className="courier-stats" role="group" aria-label="Jumlah pengantaran">
             <div className="courier-stat">
               <strong className="tabular">{readyCount}</strong>
-              <span>Siap Diantar</span>
+              <span>Siap Antar</span>
             </div>
             <div className="courier-stat is-delivering">
               <strong className="tabular">{deliveringCount}</strong>
-              <span>Dalam Pengantaran</span>
+              <span>Di Jalan</span>
             </div>
             <div className="courier-stat is-done">
               <strong className="tabular">{completedOrders.length}</strong>
-              <span>Selesai Hari Ini</span>
+              <span>Selesai</span>
             </div>
           </div>
         </section>
@@ -491,7 +492,7 @@ export default function CourierScreen({
                       </div>
                       <span className={`order-status is-${order.order_status}`}>
                         {!isCompleted ? (
-                          <span className="order-status-pulse" aria-hidden="true" />
+                          <span className="courier-status-dot" aria-hidden="true" />
                         ) : null}
                         <span>{statusLabelOf(order.order_status)}</span>
                       </span>

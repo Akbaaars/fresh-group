@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pitch Deck Fresh Swalayan Omnichannel - 3D Keynote Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --green: #2e7d1e;
+      --green-deep: #1b4f11;
+      --green-soft: #e9f4e6;
+      --orange: #f5820b;
+      --orange-soft: #fff3e5;
+      --dark: #14191e;
+      --dark-card: #1c232a;
+      --dark-border: rgba(255, 255, 255, 0.11);
+      --stone: #f7f5f0;
+      --stone-border: #e5e0d5;
+      --ink: #171c19;
+      --ink-muted: #56605a;
+      --ink-soft: #7d8680;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    @page {
+      size: 13.333in 7.5in;
+      margin: 0;
+    }
+
+    html, body {
+      width: 1280px;
+      background: #0d1114;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    .slide {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+      padding: 46px 60px 40px;
+    }
+
+    .slide:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .slide-dark {
+      background: var(--dark);
+      color: #ffffff;
+    }
+
+    .slide-stone {
+      background: var(--stone);
+      color: var(--ink);
+    }
+
+    .slide-white {
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .studio-glow-dark {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(46, 125, 30, 0.22) 0%, transparent 48%),
+        radial-gradient(circle at 10% 88%, rgba(245, 130, 11, 0.14) 0%, transparent 42%);
+    }
+
+    .studio-glow-light {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 82% 24%, rgba(46, 125, 30, 0.07) 0%, transparent 46%),
+        radial-gradient(circle at 14% 88%, rgba(245, 130, 11, 0.05) 0%, transparent 40%);
+    }
+
+    .dot-grid {
+      position: absolute;
+      width: 240px;
+      height: 160px;
+      background-image: radial-gradient(rgba(46, 125, 30, 0.14) 1.5px, transparent 1.5px);
+      background-size: 16px 16px;
+      pointer-events: none;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .section-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--green-deep);
+    }
+
+    .slide-dark .section-tag {
+      color: #cbe3c8;
+    }
+
+    .tag-bar {
+      width: 18px;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--green);
+    }
+
+    .tag-bar-orange {
+      background: var(--orange);
+    }
+
+    .slide-num {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--ink-soft);
+    }
+
+    .slide-dark .slide-num {
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    h1, h2, h3 {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      letter-spacing: -0.03em;
+    }
+
+    .slide-title {
+      font-size: 36px;
+      line-height: 1.14;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .slide-dark .slide-title {
+      color: #ffffff;
+    }
+
+    .accent-green {
+      color: var(--green);
+    }
+
+    .slide-dark .accent-green {
+      color: #6fd45b;
+    }
+
+    .lead-copy {
+      font-size: 15.5px;
+      line-height: 1.56;
+      color: var(--ink-muted);
+      margin-top: 10px;
+    }
+
+    .slide-dark .lead-copy {
+      color: rgba(255, 255, 255, 0.76);
+    }
+
+    .footer {
+      position: relative;
+      z-index: 2;
+      margin-top: auto;
+      padding-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      border-top: 1px solid rgba(23, 28, 25, 0.08);
+    }
+
+    .slide-dark .footer {
+      color: rgba(255, 255, 255, 0.48);
+      border-top-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .art-3d-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .art-3d {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .feather-mask {
+      -webkit-mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 58%, transparent 95%);
+      mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 58%, transparent 95%);
+    }
+
+    .blend-light {
+      mix-blend-mode: multiply;
+    }
+
+    .bento-card {
+      background: #ffffff;
+      border: 1px solid rgba(23, 28, 25, 0.07);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow:
+        0 14px 34px -12px rgba(20, 25, 30, 0.09),
+        0 2px 6px rgba(20, 25, 30, 0.04);
+    }
+
+    .bento-card-green {
+      background: linear-gradient(145deg, #2e7d1e 0%, #1d5612 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 40px -14px rgba(46, 125, 30, 0.42);
+    }
+
+    .bento-num {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: var(--green);
+    }
+
+    .bento-card-green .bento-num {
+      color: #ffffff;
+    }
+
+    .bento-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 6px;
+    }
+
+    .bento-card-green .bento-label {
+      color: #e6f6e2;
+    }
+
+    .bento-desc {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    .bento-card-green .bento-desc {
+      color: rgba(255, 255, 255, 0.84);
+    }
+
+    .float-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      background: #ffffff;
+      border: 1px solid rgba(23, 28, 25, 0.08);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      box-shadow: 0 14px 30px -8px rgba(20, 25, 30, 0.16);
+    }
+
+    .chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .chip-dot-orange {
+      background: var(--orange);
+    }
+
+    .stage-bg {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 28px;
+      background: radial-gradient(circle at 50% 45%, #edf5eb 0%, #f6f4ef 62%, #ece8df 100%);
+      border: 1px solid rgba(46, 125, 30, 0.1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+    }
+
+    .stage-bg-dark {
+      background: radial-gradient(circle at 50% 42%, #223523 0%, #171e1a 68%, #121714 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .phone-3d {
+      position: relative;
+      background: linear-gradient(145deg, #2b3137 0%, #111519 48%, #262c32 100%);
+      padding: 10px;
+      border-radius: 34px;
+      box-shadow:
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.22),
+        0 30px 58px -14px rgba(15, 22, 18, 0.34),
+        0 12px 24px -8px rgba(15, 22, 18, 0.2);
+    }
+
+    .phone-3d::before {
+      content: "";
+      position: absolute;
+      top: 17px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 56px;
+      height: 11px;
+      border-radius: 999px;
+      background: #0b0e11;
+      z-index: 4;
+      box-shadow: 0 1px 2px rgba(255, 255, 255, 0.08);
+    }
+
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 25px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .phone-screen img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #ffffff;
+    }
+
+    .laptop-3d {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .laptop-lid {
+      position: relative;
+      width: 650px;
+      height: 416px;
+      background: linear-gradient(145deg, #282e34 0%, #101418 55%, #22282d 100%);
+      padding: 12px 12px 14px;
+      border-radius: 22px 22px 8px 8px;
+      box-shadow:
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.18),
+        0 30px 60px -18px rgba(14, 20, 16, 0.38);
+    }
+
+    .laptop-cam {
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #3b444d;
+    }
+
+    .laptop-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .laptop-screen img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #f8f9fa;
+    }
+
+    .laptop-base {
+      width: 724px;
+      height: 16px;
+      background: linear-gradient(180deg, #e2e5e8 0%, #c1c6cb 60%, #9ca3aa 100%);
+      border-radius: 2px 2px 14px 14px;
+      position: relative;
+      box-shadow: 0 18px 34px -8px rgba(15, 22, 18, 0.28);
+    }
+
+    .laptop-base::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 96px;
+      height: 5px;
+      background: #9fa6ad;
+      border-radius: 0 0 6px 6px;
+    }
+
+    .feat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .feat-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: #ffffff;
+      border: 1px solid rgba(23, 28, 25, 0.07);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 10px 24px -14px rgba(20, 25, 30, 0.12);
+    }
+
+    .slide-white .feat-item {
+      background: var(--stone);
+      border-color: var(--stone-border);
+      box-shadow: none;
+    }
+
+    .feat-dot {
+      flex-shrink: 0;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      margin-top: 6px;
+    }
+
+    .feat-dot-orange {
+      background: var(--orange);
+    }
+
+    .feat-badge {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--green-soft);
+      color: var(--green-deep);
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .feat-badge-orange {
+      background: var(--orange-soft);
+      color: #b85c00;
+    }
+
+    .feat-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.32;
+    }
+
+    .feat-text {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    .proof-callout {
+      margin-top: 16px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: var(--green-soft);
+      border: 1px solid rgba(46, 125, 30, 0.16);
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--green-deep);
+      font-weight: 600;
+    }
+
+    .cover-grid {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .cover-h1 {
+      font-size: 52px;
+      line-height: 1.07;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 14px;
+    }
+
+    .cover-sub {
+      font-size: 16px;
+      line-height: 1.56;
+      color: rgba(255, 255, 255, 0.78);
+      margin-top: 18px;
+      max-width: 550px;
+    }
+
+    .cover-meta-bar {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 32px;
+      padding: 16px 20px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      max-width: 540px;
+    }
+
+    .qr-mini-box {
+      background: #ffffff;
+      padding: 7px;
+      border-radius: 12px;
+      flex-shrink: 0;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+    }
+
+    .qr-mini-box img {
+      display: block;
+      width: 68px;
+      height: 68px;
+    }
+
+    .cover-art-stage {
+      position: relative;
+      height: 520px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cover-art-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .cred-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+    }
+
+    .cred-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.55);
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .cred-table td {
+      padding: 13px 14px;
+      font-size: 13px;
+      color: #f0f4f1;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      vertical-align: middle;
+    }
+
+    .cred-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .cred-role {
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .cred-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: #d7f3d1;
+      white-space: nowrap;
+    }
+
+    .cred-link {
+      color: #7ee369;
+      text-decoration: underline;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SLIDE 1: COVER -->
+  <section class="slide slide-dark">
+    <div class="studio-glow-dark"></div>
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar"></span>Fresh Swalayan · Ekspansi Kanal Digital</div>
+      <div class="slide-num">01 / 13</div>
+    </div>
+
+    <div class="cover-grid">
+      <div>
+        <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #f5820b;">
+          Presentasi untuk Jajaran Manajemen &amp; Pemilik Fresh Group
+        </div>
+        <h1 class="cover-h1">
+          Membawa Kepercayaan Gerai <span class="accent-green">Fresh</span> ke Genggaman Pelanggan
+        </h1>
+        <p class="cover-sub">
+          Langkah naik kelas menuju layanan belanja online bagi jaringan gerai Fresh Group yang luas dan terus berkembang di banyak kota, lengkap dengan panel cabang, kurir gerai, dan HQ CMS.
+        </p>
+
+        <div class="cover-meta-bar">
+          <div class="qr-mini-box">
+            <img src="assets/qr-poc.png" alt="QR Code PoC Live Fresh Swalayan" />
+          </div>
+          <div>
+            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #7ee369;">
+              Prototipe aktif dengan 9 cabang sampel asli
+            </div>
+            <div style="font-size: 13.5px; font-weight: 600; color: #ffffff; margin-top: 3px;">
+              Disusun oleh M Akbar Saputra
+            </div>
+            <div style="font-size: 12px; color: rgba(255,255,255,0.68); margin-top: 2px;">
+              WhatsApp 0851 8054 3490 · makbarsaputra16@gmail.com
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cover-art-stage">
+        <img class="art-3d feather-mask" src="assets/3d-01-cover.jpg" alt="Ilustrasi 3D Belanja Online Fresh Swalayan" />
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Inisiatif Ekspansi Kanal Digital Fresh Group</span>
+      <span>Sampel PoC: Jambi · Palembang · Tangerang</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: FONDASI KUAT FRESH GROUP -->
+  <section class="slide slide-stone">
+    <div class="studio-glow-light"></div>
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar"></span>Fondasi Fresh Group</div>
+      <div class="slide-num">02 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 38px; align-items: center;">
+      <div>
+        <h2 class="slide-title">
+          Kekuatan Nyata yang Sudah <span class="accent-green">Dipercaya Pelanggan</span>
+        </h2>
+        <p class="lead-copy">
+          Fresh Group sudah memiliki jaringan gerai luas di berbagai kota yang terus berekspansi, harga harian bersahabat, pelanggan rutin, dan sistem POS mandiri yang berjalan rapi setiap hari.
+        </p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px;">
+          <div class="bento-card-green">
+            <div class="bento-num">Multi-Kota</div>
+            <div class="bento-label">Jaringan cabang terus tumbuh</div>
+            <div class="bento-desc">Tersebar di banyak kota; pada PoC ini 9 cabang asli ditampilkan sebagai sampel uji coba.</div>
+          </div>
+          <div class="bento-card">
+            <div class="bento-num">Harga Harian</div>
+            <div class="bento-label">Bersahabat dan dipercaya</div>
+            <div class="bento-desc">Reputasi harga terjangkau membuat pelanggan terus kembali berbelanja kebutuhan rumah tangga.</div>
+          </div>
+          <div class="bento-card">
+            <div class="bento-num" style="color: var(--orange);">POS Mandiri</div>
+            <div class="bento-label">Operasional kasir stabil</div>
+            <div class="bento-desc">Sistem kasir harian sudah matang dan siap didampingi kanal belanja online.</div>
+          </div>
+          <div class="bento-card">
+            <div class="bento-num">52 SKU</div>
+            <div class="bento-label">Sampel katalog siap uji</div>
+            <div class="bento-desc">Tujuh kategori kebutuhan pokok sudah tersusun rapi dalam prototipe aktif.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="art-3d-wrap" style="height: 510px; flex-direction: column;">
+        <img class="art-3d blend-light" src="assets/3d-02-storefront.jpg" alt="Ilustrasi 3D Gerai Modern Fresh Swalayan" style="max-height: 445px;" />
+        <div style="display: flex; gap: 10px; margin-top: -8px; z-index: 3;">
+          <div class="float-chip"><span class="chip-dot"></span>Sampel PoC: 9 Cabang Asli</div>
+          <div class="float-chip"><span class="chip-dot chip-dot-orange"></span>Siap Tambah Kota &amp; Gerai Baru</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Fondasi gerai fisik Fresh Group adalah modal kuat untuk tumbuh di kanal digital</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: LANGKAH NAIK KELAS KE LINI ONLINE -->
+  <section class="slide slide-white">
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar tag-bar-orange"></span>Peluang Kanal Online</div>
+      <div class="slide-num">03 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 36px; align-items: center;">
+      <div>
+        <h2 class="slide-title">
+          Langkah Naik Kelas Menuju <span class="accent-green">Lini Belanja Online</span>
+        </h2>
+        <p class="lead-copy">
+          Pelanggan tetap bisa berbelanja di Fresh saat sibuk bekerja, hujan, atau menyusun stok mingguan dari rumah. Kanal online memperluas layanan tiap cabang tanpa mengubah pola kerja toko.
+        </p>
+
+        <div class="feat-list">
+          <div class="feat-item">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">Tangkap transaksi di luar jam kunjungan fisik</div>
+              <div class="feat-text">Pelanggan dapat menyusun keranjang kapan saja dari ponsel, lalu gerai menyiapkan saat jam operasional.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-dot feat-dot-orange"></span>
+            <div>
+              <div class="feat-title">Naikkan nilai keranjang lewat promo terarah</div>
+              <div class="feat-text">Tebus Murah, harga grosir per SKU, dan target gratis ongkir mendorong belanja bulanan lebih lengkap.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">Jaga loyalitas member tetap di ekosistem Fresh</div>
+              <div class="feat-text">Poin, level keanggotaan, dan riwayat belanja menyatukan pengalaman gerai fisik dengan aplikasi online.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="art-3d-wrap" style="height: 500px; flex-direction: column;">
+        <img class="art-3d" src="assets/3d-03-bridge.jpg" alt="Ilustrasi 3D Transformasi Gerai Fisik ke Kanal Online" style="max-height: 440px;" />
+        <div class="float-chip" style="margin-top: -6px;">
+          <span class="chip-dot"></span>Gerai Fisik Ramai &nbsp;+&nbsp; Kanal Online 24 Jam
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Kanal online memperluas jangkauan layanan gerai fisik yang sudah berjalan</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: SATU EKOSISTEM, EMPAT PERAN AKTIF -->
+  <section class="slide slide-stone">
+    <div class="studio-glow-light"></div>
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar"></span>Ekosistem 4 Peran</div>
+      <div class="slide-num">04 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 34px; align-items: center;">
+      <div class="art-3d-wrap" style="height: 510px; flex-direction: column;">
+        <img class="art-3d blend-light" src="assets/3d-04-ecosystem.jpg" alt="Ilustrasi 3D Hub 4 Peran Ekosistem Fresh" style="max-height: 465px;" />
+        <div class="float-chip" style="margin-top: -10px;">
+          <span class="chip-dot"></span>Satu Basis Data · Isolasi Data Otomatis per Cabang
+        </div>
+      </div>
+
+      <div>
+        <h2 class="slide-title">
+          Satu Ekosistem, <span class="accent-green">Empat Peran</span> Saling Terhubung
+        </h2>
+        <p class="lead-copy">
+          Seluruh alur dari pelanggan memilih produk hingga manajemen memantau performa seluruh cabang sudah berjalan dalam satu platform terpadu.
+        </p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 22px;">
+          <div class="bento-card" style="padding: 16px 18px;">
+            <div style="font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: 0.06em; text-transform: uppercase;">Peran 01</div>
+            <div class="bento-label" style="font-size: 15px;">Aplikasi Pelanggan</div>
+            <div class="bento-desc">Pilih cabang terdekat, katalog promo, keranjang dengan hitungan hemat, poin member, dan tombol 1-klik Beli Lagi.</div>
+          </div>
+          <div class="bento-card" style="padding: 16px 18px;">
+            <div style="font-size: 11px; font-weight: 800; color: var(--orange); letter-spacing: 0.06em; text-transform: uppercase;">Peran 02</div>
+            <div class="bento-label" style="font-size: 15px;">Admin Cabang</div>
+            <div class="bento-desc">Antrean pesanan khusus gerai sendiri, peringatan stok rak, serta pembaruan status pengemasan.</div>
+          </div>
+          <div class="bento-card" style="padding: 16px 18px;">
+            <div style="font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: 0.06em; text-transform: uppercase;">Peran 03</div>
+            <div class="bento-label" style="font-size: 15px;">Kurir Gerai</div>
+            <div class="bento-desc">Daftar tugas pengantaran aktif, alamat tujuan jelas, hingga konfirmasi paket diterima pelanggan.</div>
+          </div>
+          <div class="bento-card-green" style="padding: 16px 18px;">
+            <div style="font-size: 11px; font-weight: 800; color: #ffd4a3; letter-spacing: 0.06em; text-transform: uppercase;">Peran 04</div>
+            <div class="bento-label" style="font-size: 15px;">HQ &amp; Owner CMS</div>
+            <div class="bento-desc">Pantau performa seluruh cabang, tambah gerai dan kota baru, kelola katalog master, promo, dan ekspor laporan.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Keempat peran sudah aktif dan dapat dicoba langsung pada prototipe live</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: PELANGGAN - BERANDA & PROMO (2 HIGHLIGHT CARDS FOR RHYTHM) -->
+  <section class="slide slide-white">
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar"></span>Pelanggan · Beranda &amp; Promo</div>
+      <div class="slide-num">05 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 0.86fr 1.14fr; gap: 34px; align-items: center;">
+      <div>
+        <h2 class="slide-title">
+          Etalase Mobile yang <span class="accent-green">Akrab &amp; Cepat</span>
+        </h2>
+        <p class="lead-copy">
+          Tampilan ringkas dan akrab bagi pelanggan ritel harian, membawa identitas hijau segar Fresh Swalayan langsung ke layar ponsel.
+        </p>
+
+        <div class="feat-list">
+          <div class="feat-item">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">Harga, stok, dan ongkir mengikuti cabang aktif</div>
+              <div class="feat-text">Pelanggan memilih gerai terdekat di kotanya sehingga ketersediaan barang, promo lokal, dan tarif antar selalu sesuai.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-dot feat-dot-orange"></span>
+            <div>
+              <div class="feat-title">Banner promo, 7 kategori inti, dan poin member terlihat langsung</div>
+              <div class="feat-text">Pencarian cepat, filter kategori, sortir Diskon Terbesar, serta ringkasan Fresh Poin tampil rapi sejak halaman pertama.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-callout">
+          Cabang aktif terkunci otomatis saat keranjang terisi agar harga dan ketersediaan barang tetap konsisten hingga selesai pesan.
+        </div>
+      </div>
+
+      <div class="stage-bg" style="height: 525px; padding: 24px;">
+        <div class="dot-grid" style="top: 18px; right: 18px;"></div>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 26px; position: relative; z-index: 2;">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div class="phone-3d" style="width: 262px; height: 448px; transform: translateY(-10px);">
+              <div class="phone-screen">
+                <img src="assets/01-beranda-mobile.png" alt="Tampilan Beranda Pelanggan Fresh" />
+              </div>
+            </div>
+            <div class="float-chip" style="margin-top: 12px; padding: 6px 14px; font-size: 11.5px;">
+              <span class="chip-dot"></span>Beranda Cabang Aktif
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div class="phone-3d" style="width: 252px; height: 432px; transform: translateY(12px);">
+              <div class="phone-screen">
+                <img src="assets/02-promo-mobile.png" alt="Tampilan Halaman Promo Fresh" />
+              </div>
+            </div>
+            <div class="float-chip" style="margin-top: 22px; padding: 6px 14px; font-size: 11.5px;">
+              <span class="chip-dot chip-dot-orange"></span>Halaman Promo &amp; Filter
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Tangkapan layar asli dari aplikasi pelanggan Fresh Swalayan yang berjalan live</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: KERANJANG & CHECKOUT (2 HIGHLIGHT CARDS + CALLOUT) -->
+  <section class="slide slide-stone">
+    <div class="studio-glow-light"></div>
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar tag-bar-orange"></span>Pelanggan · Keranjang &amp; Checkout</div>
+      <div class="slide-num">06 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 38px; align-items: center;">
+      <div class="stage-bg stage-bg-dark" style="height: 525px; padding: 20px;">
+        <div style="position: relative; z-index: 2; display: flex; align-items: center; justify-content: center;">
+          <div class="phone-3d" style="width: 288px; height: 472px;">
+            <div class="phone-screen">
+              <img src="assets/03-checkout-mobile.png" alt="Tampilan Keranjang dan Checkout Fresh" />
+            </div>
+          </div>
+        </div>
+        <div class="float-chip" style="position: absolute; top: 28px; left: 22px; z-index: 4;">
+          <span class="chip-dot chip-dot-orange"></span>Tebus Murah Otomatis
+        </div>
+        <div class="float-chip" style="position: absolute; bottom: 28px; right: 22px; z-index: 4;">
+          <span class="chip-dot"></span>Hemat Dihitung Otomatis
+        </div>
+      </div>
+
+      <div>
+        <h2 class="slide-title">
+          Keranjang dengan <span class="accent-green">Hitungan Hemat</span> yang Jelas
+        </h2>
+        <p class="lead-copy">
+          Setiap detail di halaman keranjang menampilkan keuntungan belanja di Fresh secara transparan, sekaligus mendorong pelanggan melengkapi kebutuhan bulanannya.
+        </p>
+
+        <div class="feat-list">
+          <div class="feat-item">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">Harga coret, total hemat, dan target gratis ongkir</div>
+              <div class="feat-text">Penghematan tampil jelas di bar bawah bersama peluang promo Tebus Murah serta potongan grosir per SKU.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-dot feat-dot-orange"></span>
+            <div>
+              <div class="feat-title">Pilihan Pesan Antar atau Ambil di Toko</div>
+              <div class="feat-text">Pelanggan bebas memilih pengantaran kurir dari gerai terdekat atau mengambil langsung di toko tanpa antre kasir.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-callout">
+          Alur checkout terbagi dalam 4 langkah singkat agar mudah diikuti pelanggan baru maupun pelanggan harian.
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Alur checkout terstruktur 4 tahap yang ringkas dan ramah pengguna harian</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: LOYALITAS MEMBER & REPEAT ORDER -->
+  <section class="slide slide-white">
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar"></span>Retensi · Member &amp; Beli Lagi</div>
+      <div class="slide-num">07 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 0.86fr 1.14fr; gap: 34px; align-items: center;">
+      <div>
+        <h2 class="slide-title">
+          Loyalitas Member &amp; <span class="accent-green">Repeat Order 1-Klik</span>
+        </h2>
+        <p class="lead-copy">
+          Belanja kebutuhan rumah tangga berulang setiap pekan. Poin member dan riwayat pesanan memudahkan pelanggan belanja ulang di Fresh.
+        </p>
+
+        <div class="feat-list">
+          <div class="feat-item">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">4 level keanggotaan dari Fresh Starter hingga Priority Gold</div>
+              <div class="feat-text">Progres XP tampil jelas bersama manfaat poin, voucher rutin, dan akses promo khusus member.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-dot feat-dot-orange"></span>
+            <div>
+              <div class="feat-title">Tombol 1-klik Beli Lagi dan arsip struk toko</div>
+              <div class="feat-text">Pelanggan cukup menekan satu tombol pada riwayat untuk mengisi ulang keranjang, sambil memantau pesanan aktif dan struk gerai.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-callout">
+          Kartu QR Member tersedia langsung di aplikasi untuk menyatukan poin belanja gerai fisik dan kanal online.
+        </div>
+      </div>
+
+      <div class="stage-bg" style="height: 525px; padding: 24px;">
+        <div class="dot-grid" style="bottom: 18px; left: 18px;"></div>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 26px; position: relative; z-index: 2;">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div class="phone-3d" style="width: 262px; height: 448px; transform: translateY(-10px);">
+              <div class="phone-screen">
+                <img src="assets/04-loyalty-mobile.png" alt="Tampilan Detail Keanggotaan Fresh" />
+              </div>
+            </div>
+            <div class="float-chip" style="margin-top: 12px; padding: 6px 14px; font-size: 11.5px;">
+              <span class="chip-dot"></span>Detail Keanggotaan &amp; XP
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div class="phone-3d" style="width: 252px; height: 432px; transform: translateY(12px);">
+              <div class="phone-screen">
+                <img src="assets/05-orders-mobile.png" alt="Tampilan Riwayat Pesanan dan Beli Lagi" />
+              </div>
+            </div>
+            <div class="float-chip" style="margin-top: 22px; padding: 6px 14px; font-size: 11.5px;">
+              <span class="chip-dot chip-dot-orange"></span>Riwayat &amp; 1-Klik Beli Lagi
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Retensi kuat berarti pertumbuhan omzet berulang dari pelanggan setia</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: ADMIN CABANG -->
+  <section class="slide slide-stone">
+    <div class="studio-glow-light"></div>
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar"></span>Operasional · Panel Admin Cabang</div>
+      <div class="slide-num">08 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 0.72fr 1.28fr; gap: 28px; align-items: center;">
+      <div>
+        <h2 class="slide-title" style="font-size: 32px;">
+          Kendali Penuh untuk <span class="accent-green">Admin Setiap Cabang</span>
+        </h2>
+        <p class="lead-copy" style="font-size: 14.5px;">
+          Setiap kepala toko dan admin hanya melihat pesanan serta stok gerainya sendiri. Ringkas dioperasikan di sela kesibukan toko.
+        </p>
+
+        <div class="feat-list" style="margin-top: 18px; gap: 12px;">
+          <div class="feat-item" style="padding: 14px 16px;">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">Pemisahan data ketat per cabang</div>
+              <div class="feat-text">Admin gerai hanya mengelola transaksi dan inventori cabangnya sendiri, tanpa tercampur cabang lain.</div>
+            </div>
+          </div>
+          <div class="feat-item" style="padding: 14px 16px;">
+            <span class="feat-dot feat-dot-orange"></span>
+            <div>
+              <div class="feat-title">Peringatan stok rak dan serah terima kurir</div>
+              <div class="feat-text">SKU menipis langsung ditandai agar barang kosong tidak dipesan, lalu satu klik pengemasan meneruskan tugas ke kurir gerai.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-callout">
+          Tombol Tutup Belanja Online tersedia di panel cabang jika gerai sedang sibuk atau di luar jam layanan.
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+        <div class="laptop-3d">
+          <div class="laptop-lid">
+            <div class="laptop-cam"></div>
+            <div class="laptop-screen">
+              <img src="assets/06-admin-desktop.png" alt="Tampilan Dashboard Admin Cabang Fresh One Mayang" />
+            </div>
+          </div>
+          <div class="laptop-base"></div>
+        </div>
+        <div class="float-chip" style="margin-top: 16px;">
+          <span class="chip-dot"></span>Tampilan Live · Panel Operasional Admin Fresh One Mayang (Sampel)
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Operasional gerai tetap ringan dan fokus pada kecepatan layanan pelanggan</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: KURIR GERAI -->
+  <section class="slide slide-white">
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar tag-bar-orange"></span>Pengantaran · Aplikasi Kurir Gerai</div>
+      <div class="slide-num">09 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 38px; align-items: center;">
+      <div class="stage-bg stage-bg-dark" style="height: 525px; padding: 20px;">
+        <div style="position: relative; z-index: 2; display: flex; align-items: center; justify-content: center;">
+          <div class="phone-3d" style="width: 288px; height: 472px;">
+            <div class="phone-screen">
+              <img src="assets/07-kurir-mobile.png" alt="Tampilan Aplikasi Kurir Pengantaran Fresh" />
+            </div>
+          </div>
+        </div>
+        <div class="float-chip" style="position: absolute; top: 28px; left: 22px; z-index: 4;">
+          <span class="chip-dot"></span>Tugas Aktif per Cabang
+        </div>
+        <div class="float-chip" style="position: absolute; bottom: 28px; right: 22px; z-index: 4;">
+          <span class="chip-dot chip-dot-orange"></span>Status Langsung Diperbarui
+        </div>
+      </div>
+
+      <div>
+        <h2 class="slide-title">
+          Pengantaran Gerai yang <span class="accent-green">Rapi &amp; Terpantau</span>
+        </h2>
+        <p class="lead-copy">
+          Armada kurir internal gerai bekerja dengan antarmuka khusus ponsel yang ringan dan tersinkron langsung ke layar pelanggan serta admin cabang.
+        </p>
+
+        <div class="feat-list">
+          <div class="feat-item">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">Ringkasan tugas harian di satu layar</div>
+              <div class="feat-text">Kurir langsung melihat jumlah paket siap antar, sedang di jalan, selesai hari ini, beserta alamat dan kontak penerima.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-dot feat-dot-orange"></span>
+            <div>
+              <div class="feat-title">Status pengantaran otomatis tercatat ke pelanggan</div>
+              <div class="feat-text">Setiap perubahan status dari kurir langsung memperbarui lini masa pesanan di ponsel pelanggan dan panel admin.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-callout">
+          Pengantaran dari gerai terdekat menjaga kesegaran buah, sayur, dan produk dingin hingga tiba di rumah pelanggan.
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Pengantaran dari cabang terdekat menjaga kesegaran produk dan kecepatan tiba</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: HQ & OWNER CMS -->
+  <section class="slide slide-stone">
+    <div class="studio-glow-light"></div>
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar"></span>Pusat Kendali · HQ &amp; Owner CMS</div>
+      <div class="slide-num">10 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 0.72fr 1.28fr; gap: 28px; align-items: center;">
+      <div>
+        <h2 class="slide-title" style="font-size: 32px;">
+          Pantau <span class="accent-green">Seluruh Cabang</span> dari Satu Layar
+        </h2>
+        <p class="lead-copy" style="font-size: 14.5px;">
+          Manajemen dan Owner mengendalikan seluruh cabang aktif sekaligus dapat menambah gerai atau kota baru langsung dari CMS. Pada PoC ini, 9 cabang asli ditampilkan sebagai sampel.
+        </p>
+
+        <div class="feat-list" style="margin-top: 18px; gap: 12px;">
+          <div class="feat-item" style="padding: 14px 16px;">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">Grafik tren, performa cabang, dan tombol Tambah Cabang</div>
+              <div class="feat-text">Bandingkan omzet antar gerai di berbagai kota dan daftarkan cabang baru Fresh Group tanpa membangun ulang aplikasi.</div>
+            </div>
+          </div>
+          <div class="feat-item" style="padding: 14px 16px;">
+            <span class="feat-dot feat-dot-orange"></span>
+            <div>
+              <div class="feat-title">Kendali katalog, banner promo, dan ekspor CSV</div>
+              <div class="feat-text">Ubah harga master, sorotan promo, serta unduh laporan CSV kapan saja untuk bahan rapat evaluasi manajemen.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-callout">
+          Arsitektur multi-cabang dirancang agar penambahan puluhan cabang baru cukup dilakukan dari menu Tambah Cabang.
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+        <div class="laptop-3d">
+          <div class="laptop-lid">
+            <div class="laptop-cam"></div>
+            <div class="laptop-screen">
+              <img src="assets/08-hq-desktop.png" alt="Tampilan Dashboard HQ dan Owner CMS Fresh Group" />
+            </div>
+          </div>
+          <div class="laptop-base"></div>
+        </div>
+        <div class="float-chip" style="margin-top: 16px;">
+          <span class="chip-dot chip-dot-orange"></span>Tampilan Live · Ringkasan Operasional HQ &amp; CMS (Sampel 9 Cabang)
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Manajemen pusat tetap memegang kendali penuh atas merek, katalog, dan ekspansi cabang</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: HARMONI DENGAN SISTEM POS EKSISTING -->
+  <section class="slide slide-stone">
+    <div class="studio-glow-light"></div>
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar"></span>Integrasi POS Eksisting</div>
+      <div class="slide-num">11 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 0.96fr 1.04fr; gap: 36px; align-items: center;">
+      <div>
+        <h2 class="slide-title">
+          Harmoni Penuh dengan <span class="accent-green">Sistem POS Eksisting</span>
+        </h2>
+        <p class="lead-copy">
+          Sistem kasir yang sudah berjalan stabil di seluruh gerai Fresh tetap menjadi tulang punggung operasional. Kanal online bekerja berdampingan tanpa mengganggu antrean kasir.
+        </p>
+
+        <div class="feat-list">
+          <div class="feat-item">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">Nol gangguan pada antrean kasir</div>
+              <div class="feat-text">Tidak perlu mengganti perangkat kasir atau melatih ulang seluruh tim gerai dari awal.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-dot feat-dot-orange"></span>
+            <div>
+              <div class="feat-title">Sinkronisasi bertahap lewat adapter khusus</div>
+              <div class="feat-text">Katalog, stok, dan harga dapat dihubungkan bertahap sesuai kesiapan sistem POS Fresh.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <span class="feat-dot"></span>
+            <div>
+              <div class="feat-title">Pemisahan hak akses per peran dan cabang</div>
+              <div class="feat-text">Setiap akun hanya mengakses data sesuai peran dan cabang tugasnya, sehingga kontrol operasional tetap rapi.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="art-3d-wrap" style="height: 500px; flex-direction: column;">
+        <img class="art-3d blend-light" src="assets/3d-11-pos-sync.jpg" alt="Ilustrasi 3D Sinkronisasi POS Eksisting dengan Platform Digital" style="max-height: 440px;" />
+        <div class="float-chip" style="margin-top: -8px;">
+          <span class="chip-dot"></span>POS Eksisting Stabil &nbsp;↔&nbsp; Ekosistem Online Terpadu
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Pendekatan pendamping menjaga transisi digital tetap tenang dan terkendali</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: TAHAPAN PELUNCURAN TERUKUR (NUMBERED SEQUENCE) -->
+  <section class="slide slide-white">
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar tag-bar-orange"></span>Peta Jalan Peluncuran</div>
+      <div class="slide-num">12 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 0.98fr 1.02fr; gap: 36px; align-items: center;">
+      <div class="art-3d-wrap" style="height: 500px; flex-direction: column;">
+        <img class="art-3d" src="assets/3d-12-roadmap.jpg" alt="Ilustrasi 3D Tahapan Peluncuran 3 Fase" style="max-height: 445px;" />
+        <div class="float-chip" style="margin-top: -10px;">
+          <span class="chip-dot"></span>Terukur · Bertahap · Siap Tambah Cabang
+        </div>
+      </div>
+
+      <div>
+        <h2 class="slide-title">
+          Tahapan Peluncuran yang <span class="accent-green">Tenang &amp; Terukur</span>
+        </h2>
+        <p class="lead-copy">
+          Dimulai dari evaluasi langsung terhadap prototipe yang sudah aktif hari ini, lalu meluas secara bertahap mengikuti kesiapan dan ekspansi cabang Fresh Group.
+        </p>
+
+        <div class="feat-list">
+          <div class="feat-item">
+            <div class="feat-badge">01</div>
+            <div>
+              <div class="feat-title">Tahap 1 · Evaluasi dan penyesuaian internal</div>
+              <div class="feat-text">Jajaran manajemen mencoba langsung 4 peran pada PoC live, lalu menyelaraskan katalog, visual, dan SOP cabang.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <div class="feat-badge feat-badge-orange">02</div>
+            <div>
+              <div class="feat-title">Tahap 2 · Pilot cabang prioritas</div>
+              <div class="feat-text">Aktivasi pada 1 hingga 2 gerai unggulan untuk mematangkan alur pengemasan admin dan pengantaran kurir.</div>
+            </div>
+          </div>
+          <div class="feat-item">
+            <div class="feat-badge">03</div>
+            <div>
+              <div class="feat-title">Tahap 3 · Aktivasi penuh seluruh cabang &amp; ekspansi</div>
+              <div class="feat-text">Peluncuran bertahap ke seluruh jaringan cabang Fresh Group di berbagai kota, siap mengikuti pembukaan gerai baru dan aplikasi mobile native.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Setiap tahapan divalidasi langsung oleh tim manajemen sebelum melangkah ke fase berikutnya</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: PENUTUP & UJI COBA LANGSUNG -->
+  <section class="slide slide-dark">
+    <div class="studio-glow-dark"></div>
+    <div class="topbar">
+      <div class="section-tag"><span class="tag-bar"></span>Uji Coba Prototipe Live</div>
+      <div class="slide-num">13 / 13</div>
+    </div>
+
+    <div style="position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: 1.48fr 0.52fr; gap: 28px; align-items: center;">
+      <div>
+        <h2 class="slide-title" style="font-size: 38px;">
+          Silakan Coba Langsung <span class="accent-green">Keempat Peran</span> Hari Ini
+        </h2>
+        <p class="lead-copy" style="max-width: 700px;">
+          Keempat peran sudah aktif online dengan 9 cabang asli sebagai sampel uji. Silakan buka tautan di bawah atau pindai QR Code untuk mencoba langsung dari ponsel maupun laptop.
+        </p>
+
+        <div style="margin-top: 22px; background: var(--dark-card); border: 1px solid var(--dark-border); border-radius: 22px; padding: 16px 20px; box-shadow: 0 24px 48px rgba(0,0,0,0.34);">
+          <table class="cred-table">
+            <thead>
+              <tr>
+                <th>Peran</th>
+                <th>Nomor</th>
+                <th>Kata Sandi</th>
+                <th>Link Akses</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="cred-role">1. Pelanggan</td>
+                <td class="cred-mono">081274001122</td>
+                <td class="cred-mono">Fresh12345</td>
+                <td><a class="cred-link" href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/">ambitious-pebble-058eff000.5.azurestaticapps.net/</a></td>
+              </tr>
+              <tr>
+                <td class="cred-role">2. Admin Cabang</td>
+                <td class="cred-mono">081274002201</td>
+                <td class="cred-mono">Fresh12345</td>
+                <td><a class="cred-link" href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/admin">ambitious-pebble-058eff000.5.azurestaticapps.net/admin</a></td>
+              </tr>
+              <tr>
+                <td class="cred-role">3. Kurir Gerai</td>
+                <td class="cred-mono">081274009901</td>
+                <td class="cred-mono">Fresh12345</td>
+                <td><a class="cred-link" href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/kurir">ambitious-pebble-058eff000.5.azurestaticapps.net/kurir</a></td>
+              </tr>
+              <tr>
+                <td class="cred-role">4. HQ / Owner CMS</td>
+                <td class="cred-mono">081274000001</td>
+                <td class="cred-mono">Fresh12345</td>
+                <td><a class="cred-link" href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/cms">ambitious-pebble-058eff000.5.azurestaticapps.net/cms</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; align-items: center;">
+        <div style="background: #ffffff; border-radius: 26px; padding: 22px; text-align: center; box-shadow: 0 28px 60px rgba(0,0,0,0.45); width: 276px;">
+          <img src="assets/qr-poc.png" alt="QR Code Live PoC Fresh Swalayan" style="width: 204px; height: 204px; display: block; margin: 0 auto;" />
+          <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 800; color: var(--ink); margin-top: 12px;">
+            Pindai dari Ponsel
+          </div>
+          <div style="font-size: 11.5px; color: var(--ink-muted); margin-top: 3px;">
+            Buka langsung Aplikasi Pelanggan Fresh
+          </div>
+        </div>
+
+        <div style="margin-top: 18px; text-align: center;">
+          <div style="font-size: 13px; font-weight: 700; color: #ffffff;">M Akbar Saputra</div>
+          <div style="font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 3px;">WhatsApp: 0851 8054 3490</div>
+          <div style="font-size: 12px; color: #7ee369; margin-top: 2px;">makbarsaputra16@gmail.com</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Terima kasih atas waktu dan kepercayaan Jajaran Manajemen Fresh Group</span>
+      <span>Fresh Swalayan Omnichannel</span>
+    </div>
+  </section>
+
+</body>
+</html>

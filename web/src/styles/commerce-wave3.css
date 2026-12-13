@@ -1,0 +1,794 @@
+/* ==========================================================================
+   Gelombang 3A — Checkout 4 Stages, PDP, Orders & Detail Sheets
+   Canonical Fresh Group Clean Commerce overrides (zero backdrop-filter)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. CheckoutScreen (390px spacing, >=900px 2-col 1200px layout, Stage 2 & 3)
+   -------------------------------------------------------------------------- */
+
+.fco-page {
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+.fco-stage-layout {
+  width: 100%;
+}
+
+/* Mobile 390px: keep rounded bordered cards clear of viewport edges */
+.fco-sections {
+  padding: var(--space-8) var(--space-13) 0;
+  gap: var(--space-13);
+}
+
+.fco-sections > .fco-sec {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.fco-sec--flush {
+  overflow: hidden;
+}
+
+.fco-stage-back {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.fco-sections--waiting {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+/* Raise fulfillment segmented control to >=40px tap target */
+.fco-seg {
+  height: auto;
+  min-height: 44px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.fco-seg-btn {
+  min-height: 40px;
+  border-radius: 6px;
+}
+
+/* Stage 1: Cart alignment, Fresh Green links/checkboxes & >=40px tap targets */
+.fco-select-all-bar {
+  min-height: 40px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.fco-select-all-label {
+  min-height: 40px;
+}
+
+.fco-select-all-label .fco-item-check {
+  margin-top: 0;
+}
+
+.fco-item-check {
+  accent-color: var(--fresh-600);
+}
+
+.fco-inline-link {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  color: var(--fresh-700);
+}
+
+.fco-inline-link:hover {
+  color: var(--fresh-800);
+}
+
+.fco-item-trash {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  margin: -6px -8px 0 0;
+}
+
+.fco-stepper {
+  height: 40px;
+  min-height: 40px;
+}
+
+.fco-stepper button {
+  width: 36px;
+  min-width: 36px;
+  height: 40px;
+}
+
+.fco-stepper span {
+  min-width: 28px;
+}
+
+.fco-savings-nudge-pill {
+  min-height: 40px;
+  padding: 6px 12px;
+}
+
+.fco-note-trigger {
+  min-height: 40px;
+  padding: 0 2px;
+}
+
+.fco-note-input {
+  min-height: 40px;
+  height: 40px;
+}
+
+.fco-cart-freeship-nudge {
+  min-height: 40px;
+}
+
+/* Stage 3: Clean Fresh Green info callout (replaces off-palette sky-blue) */
+.fco-area-info-box {
+  background: #f2faee;
+  border: 1px solid #cfe4cb;
+  color: #1b4f11;
+}
+
+.fco-area-info-box svg {
+  color: #2e7d1e;
+}
+
+/* Stage 3 locked pickup branch indicator (no branch switch while cart has items) */
+.fco-branch-locked-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fco-addr-detail-btn {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+.fco-sec .fco-addr-row.fbox-recessed {
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 420px) {
+  .fco-sec .fco-addr-row.fbox-recessed {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .fco-sec .fco-addr-row.fbox-recessed .fco-addr-detail-btn {
+    margin-left: 28px;
+  }
+}
+
+.fco-order-note-input-wrap.fbox-recessed {
+  padding: 4px 4px 4px 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.fco-order-note-input-wrap .fco-note-input--order {
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.fco-note-clear {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.fco-ship-trigger {
+  min-height: 52px;
+}
+
+.fco-ship-toggle,
+.fco-row-cta {
+  color: var(--fresh-700);
+}
+
+.fco-summary-item-img {
+  object-fit: contain;
+  padding: 3px;
+  background: var(--bg-canvas);
+}
+
+.fco-summary-item-row + .fco-summary-item-row {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.fco-collapse-toggle {
+  min-height: 40px;
+  color: var(--fresh-700);
+}
+
+.fco-collapse-toggle:hover {
+  background: var(--fresh-50);
+  border-color: var(--fresh-200);
+}
+
+.fco-action-row {
+  min-height: 56px;
+}
+
+.fco-quick-voucher-chip {
+  min-height: 40px;
+}
+
+.fco-voucher-recommend-btn {
+  min-height: 44px;
+  color: var(--brand-700);
+}
+
+.fco-voucher-wallet-btn {
+  min-height: 44px;
+  height: auto;
+}
+
+/* Stage 4: Payment & waiting-payment polish */
+.fco-pay-card > .pay-row,
+.fco-pay-card > .pay-row.is-active {
+  min-height: 60px;
+  padding: 14px;
+}
+
+.fco-pay-instructions {
+  padding: 12px 14px 14px;
+  line-height: 1.5;
+}
+
+.fco-va-copy-btn,
+.fco-howto-trigger {
+  min-height: 40px;
+}
+
+.fco-page .trust-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Fix undefined --brand-800/--brand-900 references in checkout badges/banners */
+.fco-tebus-banner-ico,
+.fco-tebus-banner-cta,
+.fco-price-changed-warn {
+  color: var(--brand-700);
+}
+
+.fco-tebus-banner-cta {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: var(--brand-700);
+}
+
+.fco-tebus-banner-cta:hover {
+  background: var(--bg-subtle);
+}
+
+.fco-tebus-pill {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Stage 2: 2-column grid on 390px mobile so Indonesian prices & CTAs never truncate */
+.fco-offers-grid3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-13);
+}
+
+.fco-offer-mini-card {
+  min-width: 0;
+  padding: 10px;
+}
+
+.fco-offer-mini-prices {
+  min-height: 34px;
+  justify-content: flex-end;
+}
+
+.fco-offer-mini-prices strong {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.fco-offer-mini-card .fco-offer-add-btn,
+.fco-offer-mini-card .fco-tebus-stepper {
+  min-height: 40px;
+  height: 40px;
+}
+
+.fco-offer-mini-card .fco-offer-add-btn {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.fco-offer-mini-card .fco-tebus-stepper {
+  grid-template-columns: 36px 1fr 36px;
+}
+
+.fco-offer-mini-card .fco-tebus-stepper button {
+  width: 36px;
+}
+
+/* Desktop summary breakdown inside checkout rail: hidden on mobile */
+.fco-rail-breakdown {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .fco-offers-grid3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .fco-sections {
+    padding: var(--space-13) 16px 0;
+  }
+}
+
+/* Canonical >=900px 2-column 1200px desktop layout */
+@media (min-width: 900px) {
+  .fco-page {
+    padding-top: 0;
+    padding-bottom: var(--space-55);
+  }
+
+  .fco-stage-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: var(--space-21);
+    align-items: start;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: var(--space-21) 16px 0;
+  }
+
+  .fco-stage-layout .fco-sections {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    gap: var(--space-13);
+  }
+
+  .fco-stage-layout .checkout-bar {
+    position: sticky;
+    top: 76px;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: 10;
+    padding: var(--space-21);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: var(--bg-canvas);
+    box-shadow: var(--elev-card);
+  }
+
+  .fco-stage-layout .checkout-bar-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-13);
+    max-width: none;
+  }
+
+  .fco-stage-layout .checkout-bar .btn-primary {
+    width: 100%;
+    margin-left: 0;
+    min-height: 46px;
+    height: 46px;
+  }
+
+  .fco-rail-breakdown {
+    display: grid;
+    gap: var(--space-8);
+    padding-bottom: var(--space-13);
+    margin-bottom: var(--space-13);
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .fco-rail-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .fco-rail-meta {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .fco-rail-rows {
+    margin: 4px 0 0;
+    display: grid;
+    gap: 6px;
+    font-size: 12.5px;
+  }
+
+  .fco-rail-rows > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .fco-rail-rows dt {
+    color: var(--text-secondary);
+  }
+
+  .fco-rail-rows dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .fco-rail-rows dd.is-free {
+    color: var(--fresh-700);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. ProductDetailScreen (Sticky Topbar, >=900px 2-col 1200px, Solid Footer)
+   -------------------------------------------------------------------------- */
+
+.pd-sticky-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-header);
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+  pointer-events: none;
+}
+
+.pd-sticky-topbar.is-solid {
+  background: var(--bg-canvas);
+  border-bottom-color: var(--border-hairline);
+  pointer-events: auto;
+}
+
+.pd-sticky-topbar-inner {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 56px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pd-sticky-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pd-sticky-topbar-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+
+.pd-sticky-topbar.is-solid .pd-sticky-topbar-title {
+  opacity: 1;
+}
+
+.pd-sticky-topbar .pd-float-circle-btn {
+  pointer-events: auto;
+  background: var(--bg-canvas);
+  box-shadow: var(--elev-card);
+}
+
+.pd-sticky-topbar.is-solid .pd-float-circle-btn {
+  box-shadow: none;
+}
+
+.pd-share-pill--top {
+  position: fixed;
+  top: 62px;
+  right: 16px;
+  z-index: calc(var(--z-header) + 1);
+}
+
+/* Remove forbidden backdrop-filter from sticky footer bar */
+.pd-sticky-bar {
+  background: var(--bg-canvas);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-top: 1px solid var(--border-hairline);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Fix undefined --brand-900 token in PDP promo callout */
+.pd-promo-callout-head {
+  color: var(--brand-700);
+}
+
+.pd-promo-callout {
+  margin-top: 0;
+}
+
+.pd-promo-grosir-line {
+  margin: 4px 0 0;
+  padding-top: 6px;
+  border-top: 1px dashed var(--loyalty-200);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-700);
+}
+
+.pd-shipping-card {
+  margin-top: 0;
+  align-items: center;
+}
+
+.pd-stock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--primary-200);
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.pd-stock-pill.is-out {
+  border-color: var(--promo-border);
+  background: var(--promo-soft);
+  color: var(--promo-700);
+}
+
+/* Raise PDP sticky stepper buttons to >=44px */
+.pd-stepper {
+  height: 44px;
+  min-height: 44px;
+}
+
+.pd-stepper button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+
+.pd-stepper span {
+  min-width: 32px;
+}
+
+.pd-layout-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pd-detail-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Split 2-column 1200px desktop layout at >=900px */
+@media (min-width: 900px) {
+  .pd-sticky-topbar {
+    position: sticky;
+    background: var(--bg-canvas);
+    border-bottom-color: var(--border-hairline);
+    pointer-events: auto;
+  }
+
+  .pd-sticky-topbar-inner {
+    padding: 0 16px;
+  }
+
+  .pd-sticky-topbar-title {
+    opacity: 1;
+  }
+
+  .pd-main {
+    padding: var(--space-21) 16px var(--space-34);
+  }
+
+  .pd-shell {
+    max-width: 1200px;
+    gap: var(--space-21);
+  }
+
+  .pd-layout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.45fr) minmax(0, 0.55fr);
+    gap: var(--space-21);
+    align-items: start;
+  }
+
+  .pd-media-col {
+    position: sticky;
+    top: 76px;
+  }
+
+  .pd-hero-media {
+    max-height: none;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+  }
+
+  .pd-disc-badge {
+    top: 16px;
+  }
+
+  .pd-info-card,
+  .pd-desc-card {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: var(--space-21) 24px;
+  }
+
+  .pd-sticky-inner {
+    max-width: 1200px;
+    justify-content: flex-end;
+  }
+
+  .pd-add-btn {
+    flex: 0 1 380px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. OrdersScreen, OnlineOrderDetailSheet & StoreEReceiptDetailSheet
+   -------------------------------------------------------------------------- */
+
+/* Static crisp 8x8px dot for active order status */
+.order-status-pulse {
+  width: 8px;
+  height: 8px;
+  animation: none;
+}
+
+.order-status-pulse::before,
+.order-status-pulse::after {
+  display: none;
+  animation: none;
+}
+
+/* Branded empty illustration wrapper */
+.fbrand-empty-art {
+  display: block;
+  margin: 0 auto 4px;
+  max-width: 100%;
+  height: auto;
+}
+
+/* OnlineOrderDetailSheet: 1-tap Copy Order Number button */
+.ford-detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ford-copy-order-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  color: var(--fresh-700);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+.ford-copy-order-btn:hover {
+  background: var(--fresh-50);
+  border-color: var(--fresh-200);
+}
+
+/* OnlineOrderDetailSheet: differentiate .is-active vs .is-done stepper dot */
+.feature-step.is-done .feature-step-dot {
+  border-color: var(--fresh-600);
+  background: var(--fresh-600);
+  color: var(--bg-canvas);
+}
+
+.feature-step.is-active .feature-step-dot {
+  border: 2px solid var(--fresh-600);
+  background: var(--bg-canvas);
+  color: var(--fresh-600);
+  box-shadow: 0 0 0 3px var(--fresh-100);
+}
+
+.feature-step-active-core {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fresh-600);
+}
+
+/* OnlineOrderDetailSheet: sticky footer for primary actions */
+.feature-sheet-footer {
+  flex: none;
+  background: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  padding: var(--space-13) 16px calc(var(--space-13) + env(safe-area-inset-bottom, 0px));
+}
+
+.feature-sheet-footer .feature-order-actions {
+  padding-top: 0;
+}
+
+/* StoreEReceiptDetailSheet: token fix & >=40px tap targets */
+.fthermal-retention-ribbon {
+  color: var(--brand-700);
+}
+
+.fthermal-appbar-inner {
+  min-height: 56px;
+  height: auto;
+  padding-block: 6px;
+}
+
+.fthermal-close-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.fthermal-reorder-link {
+  min-height: 40px;
+  padding: 0 12px;
+}

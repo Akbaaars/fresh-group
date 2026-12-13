@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { z } from 'zod';
-import { LOGO_IMAGE } from '../../data/seed';
 import { apiErrorMessage, loginWithPassword } from '../../lib/api';
 import { LOGIN_PATH, navigatePath } from '../../lib/router';
 import { memberFromProfile, type Session } from '../../lib/session';
+import { BrandLogo } from '../BrandLogo';
 import './cms.css';
 
 const MEMBER_CODE_PATTERN = /^FG[A-Z0-9-]{4,18}$/;
@@ -99,13 +99,7 @@ export default function CmsLoginScreen({ notice, onSuccess }: CmsLoginScreenProp
       <main className="cms-auth-container">
         <div className="cms-auth-card">
           <div className="cms-auth-brand">
-            <img
-              src={LOGO_IMAGE}
-              alt="Logo Fresh Swalayan"
-              className="cms-auth-logo"
-              width={36}
-              height={36}
-            />
+            <BrandLogo variant="mark" size="md" className="cms-auth-logo-svg" />
             <div>
               <div className="cms-brand-title">Fresh Group CMS</div>
               <div className="cms-brand-sub">Portal HQ Pusat, Admin Cabang &amp; Kurir</div>
@@ -227,7 +221,7 @@ export default function CmsLoginScreen({ notice, onSuccess }: CmsLoginScreenProp
           <div className="cms-auth-divider" />
 
           <div className="cms-auth-meta">
-            <span>Akses internal khusus HQ Pusat dan Admin Cabang.</span>
+            <span>Akses internal untuk HQ Pusat, Admin Cabang, dan Kurir.</span>
           </div>
         </div>
 

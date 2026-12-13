@@ -16,9 +16,9 @@ export interface HomeStageTheme {
   stageClass: string;
   stickyClass: string;
   fullBgImage?: string;
-  wordmarkSrc?: string;
-  wordmarkAlt?: string;
-  wordmarkHeight?: number;
+  stageEyebrow?: string;
+  stageHeading?: string;
+  stageSubheading?: string;
   isLightStage: boolean;
   miniCardVariant?: 'super' | 'brand' | 'segar';
   miniCards?: readonly [StageMiniCardItem, StageMiniCardItem, StageMiniCardItem, StageMiniCardItem];
@@ -47,9 +47,9 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     stageClass: 'fstage--harga-super',
     stickyClass: 'fstage-sticky--harga-super',
     fullBgImage: '/assets/bg-stage-super.webp',
-    wordmarkSrc: '/assets/title-harga-super.webp',
-    wordmarkAlt: 'Harga Super Fresh Swalayan',
-    wordmarkHeight: 54,
+    stageEyebrow: 'PROMO HEMAT HARIAN',
+    stageHeading: 'Harga Super Hari Ini',
+    stageSubheading: 'Potongan langsung untuk kebutuhan pokok dan rumah tangga',
     isLightStage: false,
     miniCardVariant: 'super',
     miniCards: [
@@ -90,9 +90,9 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     stageClass: 'fstage--brand-pilihan',
     stickyClass: 'fstage-sticky--brand-pilihan',
     fullBgImage: '/assets/bg-stage-brand.webp',
-    wordmarkSrc: '/assets/title-brand-pilihan.webp',
-    wordmarkAlt: 'Brand Pilihan Fresh Swalayan',
-    wordmarkHeight: 46,
+    stageEyebrow: 'KOLEKSI TERKURASI',
+    stageHeading: 'Brand Pilihan Keluarga',
+    stageSubheading: 'Produk favorit dengan bonus Fresh Poin di cabang aktif',
     isLightStage: false,
     miniCardVariant: 'brand',
     miniCards: [
@@ -132,10 +132,9 @@ export const HOME_STAGE_THEMES: Record<HomeStageId, HomeStageTheme> = {
     iconSrc: '/assets/subtabs/tab-segar.webp',
     stageClass: 'fstage--segar-hari-ini',
     stickyClass: 'fstage-sticky--segar-hari-ini',
-    fullBgImage: '/assets/bg-stage-segar.webp',
-    wordmarkSrc: '/assets/title-segar-hari-ini.webp',
-    wordmarkAlt: 'Segar Hari Ini Fresh Swalayan',
-    wordmarkHeight: 46,
+    stageEyebrow: 'PANEN PAGI CABANG',
+    stageHeading: 'Segar Hari Ini',
+    stageSubheading: 'Buah, sayur, dan bahan dapur dipilih langsung setiap pagi',
     isLightStage: true,
     miniCardVariant: 'segar',
     miniCards: [

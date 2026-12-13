@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, LocateFixed, MapPin, ShieldCheck, Store, Truck } from 'lucide-react';
 import type { Branch, City } from '../data/seed';
-import { LOGO_IMAGE } from '../data/seed';
 import { firstOf } from '../lib/collections';
 import { money } from '../lib/format';
 import {
@@ -17,6 +16,8 @@ import {
 } from '../lib/geo';
 import { quick, spring, tap } from '../lib/motion';
 import type { Fulfillment } from '../types';
+import { BrandLogo } from './BrandLogo';
+import '../styles/account-auth-wave3.css';
 
 interface LocationGateProps {
   branches: readonly Branch[];
@@ -137,8 +138,7 @@ export default function LocationGate({
         transition={spring}
       >
         <div className="gate-brand">
-          <img className="gate-logo" src={LOGO_IMAGE} alt="" width={34} height={34} />
-          <span>Fresh Group</span>
+          <BrandLogo variant="lockup" size="md" />
         </div>
         <span className="eyebrow">Pilih lokasi</span>
         <h1 className="gate-title">Belanja dari cabang mana?</h1>
@@ -311,7 +311,7 @@ export default function LocationGate({
 
         <p className="gate-foot">
           <ShieldCheck size={13} strokeWidth={1.75} aria-hidden="true" />
-          Cabang aktif dapat Anda ganti kapan saja dari beranda maupun checkout.
+          Cabang aktif dapat diganti dari beranda selama keranjang masih kosong.
         </p>
       </motion.div>
     </div>

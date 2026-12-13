@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -46,7 +46,6 @@ import {
   type DeliveryScheduleType,
 } from '../lib/api';
 import { firstOf } from '../lib/collections';
-import { triggerCelebration } from '../lib/confetti';
 import { discountPercent, money } from '../lib/format';
 import { distanceKm, type Coordinates } from '../lib/geo';
 import { branchApiId, productApiId } from '../lib/mapping';
@@ -56,6 +55,8 @@ import type { Session } from '../lib/session';
 import { useMemberStore } from '../state/MemberStore';
 import type { Fulfillment } from '../types';
 import AnimatedNumber from './AnimatedNumber';
+import { EmptyCartArt } from './FreshIllustrations';
+import '../styles/commerce-wave3.css';
 
 type Payment = 'qris' | 'va' | 'cod' | 'store';
 type FunnelStage = 'cart' | 'offers' | 'summary' | 'payment' | 'waiting_payment';
@@ -297,7 +298,6 @@ export default function CheckoutScreen({
   session,
   primaryAddress,
   onEditAddress,
-  onOpenBranch,
   onToggleItem,
   onAdd,
   onDec,
@@ -417,6 +417,11 @@ export default function CheckoutScreen({
 
   const totalQty = items.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
+  const baseSubtotal = items.reduce(
+    (sum, item) => sum + item.qty * Math.max(item.product.base, item.product.price),
+    0,
+  );
+  const promoCatalogSavings = Math.max(0, baseSubtotal - subtotal);
   const regularSubtotal = items.reduce(
     (sum, item) => (tebusIds.has(item.product.id) ? sum : sum + item.qty * item.product.price),
     0,
@@ -470,6 +475,33 @@ export default function CheckoutScreen({
   );
   const pointsDiscount = usePoints ? pointsRedeemable : 0;
   const total = Math.max(0, subtotal - voucherDiscount - pointsDiscount + effectiveShipping);
+  const totalCheckoutSavings =
+    promoCatalogSavings + voucherDiscount + shippingDiscount + pointsDiscount;
+  const originalPayableTotal = baseSubtotal + shipping;
+
+  const renderBarTotal = (
+    label: string,
+    finalAmount: number,
+    strikeAmount: number,
+    savingAmount: number,
+  ) => (
+    <div className="checkout-bar-total">
+      <div className="checkout-bar-meta">
+        <span>{label}</span>
+        {savingAmount > 0 ? (
+          <span className="checkout-bar-saving tabular-num">Hemat {money(savingAmount)}</span>
+        ) : null}
+      </div>
+      <div className="checkout-bar-price-row">
+        <strong className="tabular-num">
+          <AnimatedNumber value={finalAmount} variant="currency" />
+        </strong>
+        {savingAmount > 0 && strikeAmount > finalAmount ? (
+          <s className="checkout-bar-strike tabular-num">{money(strikeAmount)}</s>
+        ) : null}
+      </div>
+    </div>
+  );
 
   const basePointsEarned = Math.floor(total / 100);
   const weekendBonusPoints = total >= 50000 && isWeekendWibNow() ? basePointsEarned : 0;
@@ -485,25 +517,6 @@ export default function CheckoutScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cartFingerprint, activePayment, voucherCode, usePoints, fulfillment, branch.id, note],
   );
-
-  const thresholdFreeShip = !pickup && items.length > 0 && subtotal >= branch.freeShip;
-  const freeShipTrackRef = useRef<{ contextKey: string; reached: boolean }>({
-    contextKey: `${branch.id}:${fulfillment}`,
-    reached: thresholdFreeShip,
-  });
-
-  useEffect(() => {
-    const contextKey = `${branch.id}:${fulfillment}`;
-    const prev = freeShipTrackRef.current;
-    if (prev.contextKey !== contextKey) {
-      freeShipTrackRef.current = { contextKey, reached: thresholdFreeShip };
-      return;
-    }
-    if (!prev.reached && thresholdFreeShip) {
-      triggerCelebration('freeship');
-    }
-    freeShipTrackRef.current = { contextKey, reached: thresholdFreeShip };
-  }, [branch.id, fulfillment, thresholdFreeShip]);
 
   useEffect(() => {
     if (stage !== 'waiting_payment') return;
@@ -767,7 +780,6 @@ export default function CheckoutScreen({
         window.scrollTo(0, 0);
       } else {
         setCreatedOrder(result.order);
-        triggerCelebration('checkout');
         window.scrollTo(0, 0);
       }
     } catch (cause) {
@@ -789,7 +801,6 @@ export default function CheckoutScreen({
         order_status: res.order_status,
       });
       setPendingPaymentOrder(null);
-      triggerCelebration('checkout');
       window.scrollTo(0, 0);
     } catch (cause) {
       setSubmitError(apiErrorMessage(cause));
@@ -803,13 +814,46 @@ export default function CheckoutScreen({
     [pendingPaymentOrder?.order_number],
   );
 
+  const renderDesktopRailSummary = () => (
+    <div className="fco-rail-breakdown">
+      <h2 className="fco-rail-title">Ringkasan Belanja</h2>
+      <p className="fco-rail-meta">
+        {branch.name} · {pickup ? 'Ambil di Toko' : 'Pesan Antar'}
+      </p>
+      <dl className="fco-rail-rows">
+        <div>
+          <dt>Total Harga ({totalQty} barang)</dt>
+          <dd className="tabular-num">{money(subtotal)}</dd>
+        </div>
+        <div>
+          <dt>Ongkos Kirim</dt>
+          <dd className={`tabular-num${effectiveShipping === 0 ? ' is-free' : ''}`}>
+            {pickup ? 'Rp 0' : effectiveShipping === 0 ? 'Gratis' : money(effectiveShipping)}
+          </dd>
+        </div>
+        {voucherDiscount > 0 ? (
+          <div>
+            <dt>Diskon Voucher</dt>
+            <dd className="tabular-num is-free">−{money(voucherDiscount)}</dd>
+          </div>
+        ) : null}
+        {pointsDiscount > 0 ? (
+          <div>
+            <dt>Tukar Fresh Poin</dt>
+            <dd className="tabular-num is-free">−{money(pointsDiscount)}</dd>
+          </div>
+        ) : null}
+      </dl>
+    </div>
+  );
+
   if (createdOrder) {
     return (
       <main className="app-main checkout-main">
         <div className="app-container">
           <section className="checkout-card checkout-success" aria-labelledby="success-title">
             <span className="cs-ico">
-              <CheckCircle2 size={26} aria-hidden="true" />
+              <CheckCircle2 size={26} strokeWidth={1.75} aria-hidden="true" />
             </span>
             <span className="eyebrow">
               {createdOrder.payment_status === 'paid'
@@ -890,7 +934,7 @@ export default function CheckoutScreen({
               ) : null}
               <button className="text-link" type="button" onClick={onShop}>
                 Belanja lagi
-                <ArrowRight size={14} aria-hidden="true" />
+                <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
           </section>
@@ -939,7 +983,7 @@ export default function CheckoutScreen({
       </header>
 
       {stage === 'waiting_payment' && pendingPaymentOrder ? (
-        <div className="fco-sections">
+        <div className="fco-sections fco-sections--waiting">
           <section className="fco-sec fco-sandbox-card" aria-labelledby="waiting-pay-heading">
             <div className="fco-sandbox-top">
               <div>
@@ -1110,13 +1154,11 @@ export default function CheckoutScreen({
       ) : cartEntries.length === 0 ? (
         <div className="app-container">
           <section className="fbrand-empty checkout-empty">
-            <img
-              src="/assets/empty/staff-fresh-empty.webp"
-              alt="Keranjang belanja kosong"
-              className="fbrand-empty-img"
-              width={148}
-              height={148}
-              decoding="async"
+            <EmptyCartArt
+              width={180}
+              height={120}
+              className="fbrand-empty-art"
+              label="Keranjang belanja kosong"
             />
             <h3>Keranjang belanja masih kosong</h3>
             <p>
@@ -1129,7 +1171,7 @@ export default function CheckoutScreen({
         </div>
       ) : stage === 'cart' ? (
         /* ==================== STAGE 1: KERANJANG ==================== */
-        <>
+        <div className="fco-stage-layout">
           <div className="fco-sections">
             <section className="fco-sec" aria-label="Layanan dan tujuan pengantaran">
               <div className="fco-seg" role="radiogroup" aria-label="Metode layanan pesanan">
@@ -1168,11 +1210,10 @@ export default function CheckoutScreen({
                       </div>
                       <p className="fco-addr-sub">{branch.address}</p>
                     </div>
-                    {onOpenBranch ? (
-                      <button type="button" className="fco-inline-link" onClick={onOpenBranch}>
-                        Ganti
-                      </button>
-                    ) : null}
+                    <span className="fco-branch-locked-badge">
+                      <Lock size={12} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Terkunci</span>
+                    </span>
                   </div>
                 ) : (
                   <div className="fco-addr-row">
@@ -1268,7 +1309,6 @@ export default function CheckoutScreen({
                   const isDiscounted = product.price < product.base;
                   const noteValue = itemNotes[product.id] ?? '';
                   const showItemNoteInput = Boolean(openNoteIds[product.id] || noteValue);
-                  const needForFreeShip = Math.max(0, branch.freeShip - subtotal);
 
                   return (
                     <div
@@ -1360,16 +1400,15 @@ export default function CheckoutScreen({
                           )}
                         </div>
 
-                        {isAvailableItem && (!tebusUnlocked || (!pickup && needForFreeShip > 0)) ? (
+                        {isAvailableItem && product.grosir && qty < product.grosir.qty && onAdd ? (
                           <button
                             type="button"
                             className="fco-savings-nudge-pill"
-                            onClick={proceedFromCartToOffers}
+                            onClick={() => onAdd(product.id)}
                           >
                             <span className="tabular-num">
-                              {!tebusUnlocked
-                                ? `Tambah ${money(tebusRemaining)} lagi buka Tebus Murah`
-                                : `Tambah ${money(needForFreeShip)} lagi gratis ongkir`}
+                              Tambah {product.grosir.qty - qty} lagi: harga grosir{' '}
+                              {money(product.grosir.price)}/pcs
                             </span>
                             <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
                           </button>
@@ -1411,17 +1450,28 @@ export default function CheckoutScreen({
                   );
                 })}
               </div>
+
+              {!pickup && items.length > 0 && branch.freeShip > subtotal ? (
+                <button type="button" className="fco-cart-freeship-nudge" onClick={onShop}>
+                  <Truck size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="tabular-num">
+                    Tambah belanja {money(branch.freeShip - subtotal)} lagi untuk gratis ongkir
+                  </span>
+                  <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              ) : null}
             </section>
           </div>
 
           <div className="checkout-bar">
+            {renderDesktopRailSummary()}
             <div className="checkout-bar-inner">
-              <div className="checkout-bar-total">
-                <span>Subtotal ({totalQty} barang)</span>
-                <strong className="tabular-num">
-                  <AnimatedNumber value={subtotal} variant="currency" />
-                </strong>
-              </div>
+              {renderBarTotal(
+                `Subtotal (${totalQty} barang)`,
+                subtotal,
+                baseSubtotal,
+                promoCatalogSavings,
+              )}
               <motion.button
                 className="btn-primary"
                 type="button"
@@ -1434,10 +1484,10 @@ export default function CheckoutScreen({
               </motion.button>
             </div>
           </div>
-        </>
+        </div>
       ) : stage === 'offers' ? (
         /* ==================== STAGE 2: PENAWARAN TERBATAS! ==================== */
-        <>
+        <div className="fco-stage-layout">
           <div className="fco-sections">
             <section className="fco-sec fco-offers-tebus" aria-label="Tebus Murah">
               <div className="fco-offers-tebus-head">
@@ -1504,7 +1554,7 @@ export default function CheckoutScreen({
                           className="fco-offer-add-btn"
                           onClick={() => onAdd(tebusItem.id)}
                         >
-                          <Plus size={12} strokeWidth={2.2} aria-hidden="true" />
+                          <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
                           <span>Tebus</span>
                         </button>
                       ) : (
@@ -1570,7 +1620,7 @@ export default function CheckoutScreen({
                           className="fco-offer-add-btn"
                           onClick={() => onAdd?.(promoItem.id)}
                         >
-                          <Plus size={12} strokeWidth={2.2} aria-hidden="true" />
+                          <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
                           <span>Keranjang</span>
                         </button>
                       )}
@@ -1582,13 +1632,14 @@ export default function CheckoutScreen({
           </div>
 
           <div className="checkout-bar">
+            {renderDesktopRailSummary()}
             <div className="checkout-bar-inner">
-              <div className="checkout-bar-total">
-                <span>Total Belanja ({totalQty} barang)</span>
-                <strong className="tabular-num">
-                  <AnimatedNumber value={subtotal} variant="currency" />
-                </strong>
-              </div>
+              {renderBarTotal(
+                `Total Belanja (${totalQty} barang)`,
+                subtotal,
+                baseSubtotal,
+                promoCatalogSavings,
+              )}
               <motion.button
                 className="btn-primary"
                 type="button"
@@ -1600,10 +1651,10 @@ export default function CheckoutScreen({
               </motion.button>
             </div>
           </div>
-        </>
+        </div>
       ) : stage === 'summary' ? (
         /* ==================== STAGE 3: RINGKASAN PESANAN ==================== */
-        <>
+        <div className="fco-stage-layout">
           <div className="fco-sections">
             <section className="fco-sec" aria-label="Jadwal pengiriman atau pengambilan">
               <button
@@ -1643,29 +1694,14 @@ export default function CheckoutScreen({
                   ) : null}
                 </div>
 
-                <div className="fco-addr-header-right">
-                  {!pickup ? (
-                    <span className="fco-courier-lane" aria-hidden="true">
-                      <img
-                        src="/assets/auth/auth-hero-delivery.webp"
-                        alt=""
-                        width={36}
-                        height={20}
-                        decoding="async"
-                        className="fco-courier-scooter"
-                      />
+                {pickup ? (
+                  <div className="fco-addr-header-right">
+                    <span className="fco-branch-locked-badge">
+                      <Lock size={12} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Gerai Terkunci</span>
                     </span>
-                  ) : null}
-                  {pickup && onOpenBranch ? (
-                    <button type="button" className="fco-inline-link" onClick={onOpenBranch}>
-                      Ganti Gerai
-                    </button>
-                  ) : !pickup && onEditAddress ? (
-                    <button type="button" className="fco-inline-link" onClick={onEditAddress}>
-                      {effectiveAddress ? 'Ganti Alamat' : 'Tambah Alamat'}
-                    </button>
-                  ) : null}
-                </div>
+                  </div>
+                ) : null}
               </div>
 
               <div className="fco-addr-row fbox-recessed">
@@ -1704,25 +1740,14 @@ export default function CheckoutScreen({
                     </>
                   )}
                 </div>
-                {pickup && onOpenBranch ? (
-                  <button
-                    type="button"
-                    className="fco-addr-detail-btn"
-                    onClick={onOpenBranch}
-                    aria-label="Ubah gerai pengambilan"
-                  >
-                    Ubah
-                  </button>
-                ) : !pickup && onEditAddress ? (
+                {!pickup && onEditAddress ? (
                   <button
                     type="button"
                     className="fco-addr-detail-btn"
                     onClick={onEditAddress}
-                    aria-label={
-                      effectiveAddress ? 'Lihat detail atau ubah alamat' : 'Tambah alamat'
-                    }
+                    aria-label={effectiveAddress ? 'Ubah alamat pengantaran' : 'Tambah alamat'}
                   >
-                    {effectiveAddress ? 'Detail' : 'Tambah'}
+                    {effectiveAddress ? 'Ubah Alamat' : 'Tambah Alamat'}
                   </button>
                 ) : null}
               </div>
@@ -1988,6 +2013,7 @@ export default function CheckoutScreen({
           </div>
 
           <div className="checkout-bar">
+            {renderDesktopRailSummary()}
             {isFarFromBranch ? (
               <div className="fco-cta-distance-warning" role="alert">
                 <AlertTriangle size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -1999,12 +2025,12 @@ export default function CheckoutScreen({
               </div>
             ) : null}
             <div className="checkout-bar-inner">
-              <div className="checkout-bar-total">
-                <span>Total Pembayaran</span>
-                <strong className="tabular-num">
-                  <AnimatedNumber value={total} variant="currency" />
-                </strong>
-              </div>
+              {renderBarTotal(
+                'Total Pembayaran',
+                total,
+                originalPayableTotal,
+                totalCheckoutSavings,
+              )}
               <motion.button
                 className="btn-primary"
                 type="button"
@@ -2016,10 +2042,10 @@ export default function CheckoutScreen({
               </motion.button>
             </div>
           </div>
-        </>
+        </div>
       ) : (
         /* ==================== STAGE 4: PEMBAYARAN ==================== */
-        <>
+        <div className="fco-stage-layout">
           <div className="fco-sections">
             <section className="fco-sec" aria-label="Pilih metode pembayaran">
               <div className="fco-sec-head">
@@ -2135,13 +2161,9 @@ export default function CheckoutScreen({
           </div>
 
           <div className="checkout-bar">
+            {renderDesktopRailSummary()}
             <div className="checkout-bar-inner">
-              <div className="checkout-bar-total">
-                <span>Total Bayar</span>
-                <strong className="tabular-num">
-                  <AnimatedNumber value={total} variant="currency" />
-                </strong>
-              </div>
+              {renderBarTotal('Total Bayar', total, originalPayableTotal, totalCheckoutSavings)}
               <motion.button
                 className="btn-primary"
                 type="button"
@@ -2154,7 +2176,7 @@ export default function CheckoutScreen({
               </motion.button>
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {/* MODALS / SHEETS FOR SCHEDULE, REWARD BREAKDOWN, AND VOUCHER PICKER */}

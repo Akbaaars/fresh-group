@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Copy, Lock, QrCode, ScanBarcode, Sun, X } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { quick, spring, tap } from '../../lib/motion';
 import type { SessionMember } from '../../lib/session';
 import { useMemberStore } from '../../state/MemberStore';
@@ -34,49 +35,6 @@ function writePointGuard(enabled: boolean): void {
   }
 }
 
-function buildDeterministicMatrix(seedText: string, size = 21): boolean[][] {
-  let hash = 2166136261;
-  for (let i = 0; i < seedText.length; i += 1) {
-    hash ^= seedText.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  const grid: boolean[][] = Array.from({ length: size }, () =>
-    Array.from({ length: size }, () => false),
-  );
-
-  const drawFinder = (r0: number, c0: number) => {
-    for (let r = 0; r < 7; r += 1) {
-      for (let c = 0; c < 7; c += 1) {
-        const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
-        const isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        const row = grid[r0 + r];
-        if (row) row[c0 + c] = isBorder || isInner;
-      }
-    }
-  };
-
-  drawFinder(0, 0);
-  drawFinder(0, size - 7);
-  drawFinder(size - 7, 0);
-
-  for (let r = 0; r < size; r += 1) {
-    for (let c = 0; c < size; c += 1) {
-      const inTopLeft = r < 8 && c < 8;
-      const inTopRight = r < 8 && c >= size - 8;
-      const inBottomLeft = r >= size - 8 && c < 8;
-      if (inTopLeft || inTopRight || inBottomLeft) continue;
-
-      hash ^= (r * 31 + c * 17) & 0xff;
-      hash = Math.imul(hash, 16777619);
-      const row = grid[r];
-      if (row) row[c] = (Math.abs(hash) + r + c) % 3 !== 0;
-    }
-  }
-
-  return grid;
-}
-
 function buildBarcodeBars(seedText: string): Array<{ width: number; dark: boolean }> {
   const bars: Array<{ width: number; dark: boolean }> = [
     { width: 3, dark: true },
@@ -95,7 +53,7 @@ function buildBarcodeBars(seedText: string): Array<{ width: number; dark: boolea
   return bars;
 }
 
-export default function MemberCardScreen({ onToast, onClose }: MemberCardScreenProps) {
+export default function MemberCardScreen({ member, onToast, onClose }: MemberCardScreenProps) {
   const store = useMemberStore();
   const [mode, setMode] = useState<CodeMode>('qr');
   const [copied, setCopied] = useState(false);
@@ -106,6 +64,10 @@ export default function MemberCardScreen({ onToast, onClose }: MemberCardScreenP
   const phoneDisplay = rawPhone && rawPhone !== '-' ? rawPhone : 'Belum diatur';
   const rawMemberCode = store.user.memberCode.trim();
   const memberCode = rawMemberCode && rawMemberCode !== '-' ? rawMemberCode : 'Belum diatur';
+  const qrPayload =
+    rawMemberCode && rawMemberCode !== '-'
+      ? rawMemberCode
+      : member?.memberCode?.trim() || member?.id?.trim() || 'FRESH-MEMBER';
   const pointsBalance = store.pointsBalance;
 
   useEffect(() => {
@@ -116,10 +78,6 @@ export default function MemberCardScreen({ onToast, onClose }: MemberCardScreenP
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const qrMatrix = useMemo(
-    () => buildDeterministicMatrix(`${memberCode}:${pointGuard ? 'LOCK' : 'OPEN'}`, 21),
-    [memberCode, pointGuard],
-  );
   const barcodeBars = useMemo(() => buildBarcodeBars(memberCode), [memberCode]);
 
   const handleCopyMemberCode = async () => {
@@ -242,28 +200,16 @@ export default function MemberCardScreen({ onToast, onClose }: MemberCardScreenP
             <div className="fmcard-code-canvas">
               {mode === 'qr' ? (
                 <div className="fmcard-qr-wrap" role="img" aria-label={`QR Code ${memberCode}`}>
-                  <svg
-                    viewBox="0 0 21 21"
-                    width="152"
-                    height="152"
-                    shapeRendering="crispEdges"
+                  <QRCodeSVG
+                    value={qrPayload}
+                    size={168}
+                    level="M"
+                    bgColor="#FFFFFF"
+                    fgColor="#1C1917"
+                    includeMargin={false}
                     className="fmcard-qr-svg"
-                  >
-                    {qrMatrix.map((row, rIdx) =>
-                      row.map((cell, cIdx) =>
-                        cell ? (
-                          <rect
-                            key={`${rIdx}-${cIdx}`}
-                            x={cIdx}
-                            y={rIdx}
-                            width={1}
-                            height={1}
-                            fill="currentColor"
-                          />
-                        ) : null,
-                      ),
-                    )}
-                  </svg>
+                    title={`QR Code ${memberCode}`}
+                  />
                 </div>
               ) : (
                 <div

@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
   Clock3,
   Coins,
+  Copy,
   MapPin,
   MessageCircle,
   Package,
@@ -81,7 +83,6 @@ export default function OnlineOrderDetailSheet({
   activeBranch,
   products = [],
   availability,
-  customerWhatsapp,
   cancellation,
   review,
   onCancelOrder,
@@ -99,6 +100,18 @@ export default function OnlineOrderDetailSheet({
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [contactNotice, setContactNotice] = useState<string | null>(null);
   const [reorderNotice, setReorderNotice] = useState<string | null>(null);
+  const [copiedOrderNo, setCopiedOrderNo] = useState(false);
+
+  const handleCopyOrderNumber = async () => {
+    try {
+      await navigator.clipboard.writeText(order.order_number);
+    } catch {
+      // Clipboard API may be unavailable in restricted contexts
+    }
+    setCopiedOrderNo(true);
+    toast.success(`Nomor pesanan ${order.order_number} disalin`);
+    window.setTimeout(() => setCopiedOrderNo(false), 2000);
+  };
 
   useEffect(() => {
     if (!subModal) return;
@@ -428,11 +441,31 @@ export default function OnlineOrderDetailSheet({
       <div className="sheet-head">
         <div>
           <span className="feature-eyebrow">Detail Pesanan Aplikasi</span>
-          <SheetTitle asChild>
-            <h2 className="tabular-num" id="online-order-detail-title">
-              {order.order_number}
-            </h2>
-          </SheetTitle>
+          <div className="ford-detail-title-row">
+            <SheetTitle asChild>
+              <h2 className="tabular-num" id="online-order-detail-title">
+                {order.order_number}
+              </h2>
+            </SheetTitle>
+            <button
+              type="button"
+              className="ford-copy-order-btn"
+              onClick={() => void handleCopyOrderNumber()}
+              aria-label={`Salin nomor pesanan ${order.order_number}`}
+            >
+              {copiedOrderNo ? (
+                <>
+                  <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Tersalin</span>
+                </>
+              ) : (
+                <>
+                  <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Salin</span>
+                </>
+              )}
+            </button>
+          </div>
           <SheetDescription asChild>
             <p className="tabular">
               {formatOrderDateTime(order.created_at)} · {branchLabel}
@@ -494,7 +527,13 @@ export default function OnlineOrderDetailSheet({
                     className={`feature-step${done ? ' is-done' : ''}${active ? ' is-active' : ''}`}
                   >
                     <span className="feature-step-dot" aria-hidden="true">
-                      {done || active ? <Check size={12} strokeWidth={2.25} /> : index + 1}
+                      {done ? (
+                        <Check size={12} strokeWidth={2.25} />
+                      ) : active ? (
+                        <span className="feature-step-active-core" />
+                      ) : (
+                        index + 1
+                      )}
                     </span>
                     <div className="feature-step-copy">
                       <strong>{step.title}</strong>
@@ -508,20 +547,10 @@ export default function OnlineOrderDetailSheet({
         )}
 
         <div className="feature-wa-banner" role="note">
-          <MessageCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+          <Clock3 size={16} strokeWidth={1.75} aria-hidden="true" />
           <span>
-            {(() => {
-              const waClean = customerWhatsapp.trim();
-              const hasWa = Boolean(waClean && waClean !== '-' && waClean !== '.');
-              return hasWa ? (
-                <>
-                  Pembaruan status pesanan dikirim otomatis ke WhatsApp{' '}
-                  <strong className="tabular">{waClean}</strong>
-                </>
-              ) : (
-                'Pembaruan status pesanan dikirim otomatis ke WhatsApp Anda'
-              );
-            })()}
+            Pantau pembaruan status pesanan secara langsung di halaman Pesanan aplikasi Fresh
+            Swalayan.
           </span>
         </div>
 
@@ -698,7 +727,9 @@ export default function OnlineOrderDetailSheet({
             {reorderNotice}
           </div>
         ) : null}
+      </div>
 
+      <footer className="feature-sheet-footer">
         {!isCancelled && effectiveStatus !== 'completed' ? (
           <div className="feature-order-actions feature-order-actions--active">
             {waUrl ? (
@@ -764,11 +795,11 @@ export default function OnlineOrderDetailSheet({
               transition={quick}
             >
               <RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Pesan Lagi</span>
+              <span>Beli Lagi</span>
             </motion.button>
           </div>
         )}
-      </div>
+      </footer>
     </DraggableBottomSheet>
   );
 }

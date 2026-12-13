@@ -4,6 +4,7 @@ import type { Product } from '../data/seed';
 import { discountPercent, money } from '../lib/format';
 import { useCaptureFlyOrigin } from '../lib/flyToCart';
 import { quick, spring, tap } from '../lib/motion';
+import '../styles/catalog-wave2.css';
 
 interface ProductCardProps {
   product: Product;
@@ -79,12 +80,6 @@ export default function ProductCard({
             </div>
           )}
 
-          {isPromo ? (
-            <span className="p-disc tabular-num" aria-label={`Diskon ${pct} persen`}>
-              -{pct}%
-            </span>
-          ) : null}
-
           {onToggleSave ? (
             <motion.button
               type="button"
@@ -101,7 +96,7 @@ export default function ProductCard({
               transition={quick}
             >
               <Heart
-                size={13}
+                size={16}
                 strokeWidth={1.75}
                 fill={isSaved ? 'currentColor' : 'none'}
                 aria-hidden="true"
@@ -128,7 +123,9 @@ export default function ProductCard({
           {isPromo ? (
             <span className="p-price-old-row">
               <s className="tabular-num">{money(product.base)}</s>
-              <span className="p-disc-inline tabular-num">-{pct}%</span>
+              <span className="p-disc-inline tabular-num" aria-label={`Diskon ${pct} persen`}>
+                -{pct}%
+              </span>
             </span>
           ) : null}
         </div>
@@ -139,7 +136,7 @@ export default function ProductCard({
 
         {soldOut ? (
           <button className="btn-add is-soldout-btn" type="button" disabled>
-            Habis
+            Stok habis
           </button>
         ) : locked && qty === 0 ? (
           <motion.button

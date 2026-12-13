@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Proposal Ekspansi Digital &amp; Omnichannel - Fresh Swalayan (Fresh Group)</title>
+    <style>
+      :root {
+        --ink: #1c1917;
+        --ink-muted: #57534e;
+        --ink-subtle: #78716c;
+        --paper: #ffffff;
+        --surface-soft: #fafaf9;
+        --surface-tint: #f1f8ee;
+        --line: #e7e5e4;
+        --line-strong: #d6d3d1;
+        --fresh: #2e7d1e;
+        --fresh-dark: #26661a;
+        --brand-gold: #c98617;
+        --brand-orange: #b35400;
+        --promo: #d7192d;
+        --cover-bg: #14191e;
+        --cover-line: rgba(255, 255, 255, 0.14);
+        --cover-muted: #cbd5e1;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #eceae6;
+        color: var(--ink);
+        font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        font-size: 9.6pt;
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .page {
+        position: relative;
+        width: 210mm;
+        height: 296.8mm;
+        margin: 10mm auto;
+        padding: 15mm 16mm 17mm;
+        background: var(--paper);
+        box-shadow: 0 8px 28px rgba(28, 25, 23, 0.12);
+        overflow: hidden;
+        page-break-after: always;
+        break-after: page;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      @media print {
+        html,
+        body {
+          background: #ffffff;
+        }
+        .page {
+          margin: 0;
+          box-shadow: none;
+        }
+      }
+
+      .page-body {
+        flex: 1;
+        min-height: 0;
+      }
+
+      .page-footer {
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 7.8pt;
+        color: var(--ink-subtle);
+      }
+
+      /* Cover Box */
+      .cover-card {
+        background: var(--cover-bg);
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 20px 22px 18px;
+        margin-bottom: 18px;
+      }
+
+      .cover-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .cover-copy {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .cover-eyebrow {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 4px;
+        border: 1px solid rgba(201, 134, 23, 0.55);
+        background: rgba(201, 134, 23, 0.12);
+        color: #f3c46b;
+        font-size: 7.5pt;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+
+      .cover-card h1 {
+        margin: 0 0 8px;
+        font-size: 19pt;
+        line-height: 1.22;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+      }
+
+      .cover-subtitle {
+        margin: 0;
+        font-size: 9.5pt;
+        line-height: 1.48;
+        color: var(--cover-muted);
+      }
+
+      .cover-qr-box {
+        flex: none;
+        background: #ffffff;
+        color: var(--cover-bg);
+        border-radius: 8px;
+        padding: 7px 7px 6px;
+        text-align: center;
+        width: 112px;
+      }
+
+      .cover-qr-box svg {
+        display: block;
+        width: 96px;
+        height: 96px;
+        margin: 0 auto 4px;
+      }
+
+      .cover-qr-caption {
+        display: block;
+        font-size: 6.8pt;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--cover-bg);
+      }
+
+      .cover-accent {
+        width: 48px;
+        height: 3px;
+        background: var(--fresh);
+        margin: 14px 0 12px;
+        border-radius: 2px;
+      }
+
+      .meta-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .meta-table td {
+        padding: 5.5px 0;
+        border-top: 1px solid var(--cover-line);
+        vertical-align: top;
+        font-size: 8.8pt;
+      }
+
+      .meta-table tr:first-child td {
+        border-top: 0;
+      }
+
+      .meta-label {
+        width: 31%;
+        color: var(--cover-muted);
+        font-weight: 500;
+      }
+
+      .meta-val {
+        color: #ffffff;
+        font-weight: 700;
+      }
+
+      .meta-url {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 8.1pt;
+        color: #dcf0d7;
+        word-break: break-all;
+      }
+
+      .meta-url-link {
+        color: #dcf0d7;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .table-link {
+        font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+        font-size: 7.1pt;
+        font-weight: 700;
+        color: var(--fresh-dark);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        white-space: nowrap;
+      }
+
+      .cred-note {
+        margin: -4px 0 10px;
+        font-size: 7.9pt;
+        color: var(--ink-muted);
+      }
+
+      /* Headings */
+      .sec-eyebrow {
+        margin: 0 0 4px;
+        font-size: 7.8pt;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--brand-gold);
+      }
+
+      h2.sec-title {
+        margin: 0 0 8px;
+        padding-bottom: 6px;
+        border-bottom: 1.5px solid var(--ink);
+        font-size: 13.5pt;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+
+      h3.sub-title {
+        margin: 12px 0 6px;
+        font-size: 10.2pt;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      p {
+        margin: 0 0 8px;
+        color: var(--ink);
+      }
+
+      /* Callout */
+      .callout {
+        padding: 10px 13px;
+        border-left: 3.5px solid var(--fresh);
+        background: var(--surface-soft);
+        border-top: 1px solid var(--line);
+        border-right: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        border-radius: 0 6px 6px 0;
+        margin: 0 0 12px;
+      }
+
+      .callout strong.callout-head {
+        display: block;
+        font-size: 9.2pt;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 3px;
+      }
+
+      .callout p {
+        margin: 0;
+        font-size: 8.7pt;
+        line-height: 1.45;
+        color: var(--ink-muted);
+      }
+
+      .callout--warn {
+        border-left-color: var(--brand-orange);
+        background: #fffaf3;
+      }
+
+      /* Tables */
+      table.data-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0 12px;
+        border: 1px solid var(--line-strong);
+        font-size: 8.4pt;
+      }
+
+      table.data-table thead th {
+        background: var(--cover-bg);
+        color: #ffffff;
+        text-align: left;
+        padding: 7px 9px;
+        font-weight: 700;
+        font-size: 8.2pt;
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      table.data-table thead th:last-child {
+        border-right: 0;
+      }
+
+      table.data-table tbody td {
+        padding: 7px 9px;
+        border-top: 1px solid var(--line);
+        border-right: 1px solid var(--line);
+        vertical-align: top;
+        line-height: 1.42;
+      }
+
+      table.data-table tbody td:last-child {
+        border-right: 0;
+      }
+
+      table.data-table tbody tr:nth-child(even) td {
+        background: var(--surface-soft);
+      }
+
+      .mono {
+        font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+        font-size: 8pt;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 1.5px 6px;
+        border-radius: 4px;
+        font-size: 7.4pt;
+        font-weight: 700;
+        background: var(--surface-tint);
+        color: var(--fresh-dark);
+        border: 1px solid #c6e9b2;
+        white-space: nowrap;
+      }
+
+      .badge--gold {
+        background: #fff7eb;
+        color: var(--brand-orange);
+        border-color: #ffd48a;
+      }
+
+      /* URL Box */
+      .url-box {
+        padding: 8px 12px;
+        border: 1px solid #c6e9b2;
+        background: var(--surface-tint);
+        border-radius: 6px;
+        margin: 6px 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .url-box a {
+        font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+        font-size: 8.8pt;
+        font-weight: 700;
+        color: var(--fresh-dark);
+        text-decoration: none;
+      }
+
+      /* Lists */
+      ul.clean-list,
+      ol.clean-list {
+        margin: 4px 0 10px;
+        padding-left: 16px;
+      }
+
+      ul.clean-list li,
+      ol.clean-list li {
+        margin-bottom: 5.5px;
+        font-size: 8.8pt;
+        line-height: 1.45;
+      }
+
+      /* KPI Strip */
+      .poc-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin: 10px 0 12px;
+      }
+
+      .poc-stat {
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        padding: 8px 10px;
+        background: var(--surface-soft);
+      }
+
+      .poc-stat strong {
+        display: block;
+        font-size: 11.5pt;
+        font-weight: 800;
+        color: var(--fresh-dark);
+        line-height: 1.2;
+      }
+
+      .poc-stat span {
+        display: block;
+        margin-top: 2px;
+        font-size: 7.7pt;
+        color: var(--ink-muted);
+      }
+
+      /* Signatures */
+      .sig-grid {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      .sig-box {
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 106px;
+      }
+
+      .sig-box:first-child {
+        border-right: 1px solid var(--line-strong);
+      }
+
+      .sig-role {
+        font-size: 8.5pt;
+        font-weight: 700;
+        color: var(--ink-muted);
+      }
+
+      .sig-person {
+        margin-top: 38px;
+        font-size: 8.6pt;
+        line-height: 1.42;
+      }
+
+      .sig-person strong {
+        display: block;
+        font-size: 9.2pt;
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ==================== HALAMAN 1 ==================== -->
+    <section class="page">
+      <div class="page-body">
+        <div class="cover-card">
+          <div class="cover-top">
+            <div class="cover-copy">
+              <span class="cover-eyebrow">Proposal Pengajuan Strategis · Ekspansi Kanal Digital</span>
+              <h1>Ekosistem Omnichannel &amp; Loyalitas Pelanggan Fresh Swalayan</h1>
+              <p class="cover-subtitle">
+                Memperluas kekuatan jaringan gerai fisik Fresh Group ke dalam kanal belanja mandiri
+                24/7, kartu member terpadu lintas kota, serta kendali operasional 4 peran yang
+                bersinergi aman tanpa mengganggu sistem POS internal.
+              </p>
+            </div>
+            <div class="cover-qr-box">
+              <svg height="96" width="96" viewBox="0 0 37 37" role="img" aria-label="QR Code Prototipe Aktif Fresh Swalayan">
+                <path fill="#ffffff" d="M0,0 h37v37H0z" shape-rendering="crispEdges"></path>
+                <path
+                  fill="#14191e"
+                  d="M2 2h7v1H2zM11 2h2v1H11zM14 2h1v1H14zM18 2h6v1H18zM25 2h1v1H25zM28,2 h7v1H28zM2 3h1v1H2zM8 3h1v1H8zM11 3h1v1H11zM13 3h2v1H13zM17 3h3v1H17zM23 3h1v1H23zM26 3h1v1H26zM28 3h1v1H28zM34,3 h1v1H34zM2 4h1v1H2zM4 4h3v1H4zM8 4h1v1H8zM10 4h5v1H10zM16 4h3v1H16zM20 4h2v1H20zM23 4h2v1H23zM28 4h1v1H28zM30 4h3v1H30zM34,4 h1v1H34zM2 5h1v1H2zM4 5h3v1H4zM8 5h1v1H8zM10 5h4v1H10zM17 5h1v1H17zM19 5h1v1H19zM24 5h1v1H24zM26 5h1v1H26zM28 5h1v1H28zM30 5h3v1H30zM34,5 h1v1H34zM2 6h1v1H2zM4 6h3v1H4zM8 6h1v1H8zM10 6h1v1H10zM13 6h2v1H13zM16 6h3v1H16zM20 6h2v1H20zM24 6h2v1H24zM28 6h1v1H28zM30 6h3v1H30zM34,6 h1v1H34zM2 7h1v1H2zM8 7h1v1H8zM10 7h1v1H10zM12 7h1v1H12zM14 7h3v1H14zM19 7h2v1H19zM22 7h2v1H22zM26 7h1v1H26zM28 7h1v1H28zM34,7 h1v1H34zM2 8h7v1H2zM10 8h1v1H10zM12 8h1v1H12zM14 8h1v1H14zM16 8h1v1H16zM18 8h1v1H18zM20 8h1v1H20zM22 8h1v1H22zM24 8h1v1H24zM26 8h1v1H26zM28,8 h7v1H28zM10 9h1v1H10zM18 9h1v1H18zM20 9h2v1H20zM23 9h2v1H23zM2 10h1v1H2zM4 10h5v1H4zM13 10h1v1H13zM15 10h2v1H15zM19 10h1v1H19zM24 10h1v1H24zM28 10h5v1H28zM2 11h1v1H2zM4 11h1v1H4zM6 11h2v1H6zM11 11h1v1H11zM13 11h1v1H13zM15 11h1v1H15zM18 11h6v1H18zM25 11h1v1H25zM28 11h2v1H28zM31,11 h4v1H31zM2 12h4v1H2zM8 12h3v1H8zM13 12h1v1H13zM15 12h3v1H15zM19 12h1v1H19zM22 12h3v1H22zM28 12h1v1H28zM30 12h1v1H30zM32 12h1v1H32zM2 13h6v1H2zM11 13h3v1H11zM15 13h1v1H15zM17 13h1v1H17zM20 13h1v1H20zM22 13h2v1H22zM26 13h1v1H26zM28 13h1v1H28zM30 13h3v1H30zM6 14h1v1H6zM8 14h5v1H8zM16 14h1v1H16zM18 14h2v1H18zM22 14h1v1H22zM24 14h2v1H24zM27 14h1v1H27zM30 14h2v1H30zM2 15h2v1H2zM5 15h2v1H5zM11 15h3v1H11zM17 15h1v1H17zM19 15h4v1H19zM25 15h1v1H25zM27 15h2v1H27zM32,15 h3v1H32zM6 16h1v1H6zM8 16h1v1H8zM11 16h1v1H11zM13 16h1v1H13zM16 16h3v1H16zM24 16h1v1H24zM27 16h2v1H27zM32 16h2v1H32zM3 17h1v1H3zM7 17h1v1H7zM9 17h2v1H9zM14 17h2v1H14zM17 17h1v1H17zM20 17h1v1H20zM23 17h7v1H23zM32 17h1v1H32zM2 18h1v1H2zM5 18h1v1H5zM8 18h7v1H8zM17 18h3v1H17zM24 18h1v1H24zM26 18h2v1H26zM29 18h2v1H29zM34,18 h1v1H34zM2 19h3v1H2zM12 19h2v1H12zM20 19h3v1H20zM24 19h2v1H24zM28 19h2v1H28zM31,19 h4v1H31zM3 20h1v1H3zM7 20h2v1H7zM12 20h1v1H12zM14 20h5v1H14zM23 20h1v1H23zM26 20h2v1H26zM29 20h2v1H29zM32 20h1v1H32zM2 21h1v1H2zM4 21h4v1H4zM10 21h1v1H10zM12 21h7v1H12zM23 21h5v1H23zM29 21h4v1H29zM4 22h2v1H4zM7 22h2v1H7zM11 22h1v1H11zM13 22h1v1H13zM15 22h1v1H15zM17 22h1v1H17zM19 22h1v1H19zM22 22h1v1H22zM24 22h1v1H24zM27 22h1v1H27zM29 22h3v1H29zM2 23h2v1H2zM7 23h1v1H7zM9 23h1v1H9zM11 23h1v1H11zM14 23h1v1H14zM16 23h3v1H16zM21 23h3v1H21zM25 23h1v1H25zM27 23h2v1H27zM31 23h1v1H31zM34,23 h1v1H34zM2 24h1v1H2zM4 24h1v1H4zM7 24h3v1H7zM13 24h1v1H13zM15 24h2v1H15zM23 24h2v1H23zM29 24h2v1H29zM33 24h1v1H33zM2 25h1v1H2zM6 25h2v1H6zM12 25h3v1H12zM16 25h1v1H16zM18 25h1v1H18zM23 25h2v1H23zM27 25h1v1H27zM30 25h1v1H30zM32 25h2v1H32zM2 26h1v1H2zM4 26h2v1H4zM8 26h1v1H8zM10 26h1v1H10zM13 26h4v1H13zM18 26h3v1H18zM22 26h1v1H22zM24 26h1v1H24zM26 26h6v1H26zM34,26 h1v1H34zM10 27h2v1H10zM15 27h2v1H15zM20 27h5v1H20zM26 27h1v1H26zM30 27h1v1H30zM32,27 h3v1H32zM2 28h7v1H2zM12 28h4v1H12zM17 28h1v1H17zM22 28h1v1H22zM25 28h2v1H25zM28 28h1v1H28zM30 28h1v1H30zM32 28h1v1H32zM2 29h1v1H2zM8 29h1v1H8zM10 29h6v1H10zM17 29h1v1H17zM20 29h1v1H20zM22 29h5v1H22zM30 29h3v1H30zM34,29 h1v1H34zM2 30h1v1H2zM4 30h3v1H4zM8 30h1v1H8zM10 30h1v1H10zM13 30h1v1H13zM15 30h3v1H15zM19 30h4v1H19zM24 30h1v1H24zM26 30h6v1H26zM33 30h1v1H33zM2 31h1v1H2zM4 31h3v1H4zM8 31h1v1H8zM10 31h1v1H10zM12 31h2v1H12zM15 31h1v1H15zM17 31h1v1H17zM19 31h5v1H19zM25 31h3v1H25zM30,31 h5v1H30zM2 32h1v1H2zM4 32h3v1H4zM8 32h1v1H8zM10 32h1v1H10zM14 32h1v1H14zM16 32h3v1H16zM22 32h1v1H22zM25 32h1v1H25zM28 32h2v1H28zM31 32h2v1H31zM2 33h1v1H2zM8 33h1v1H8zM12 33h1v1H12zM14 33h1v1H14zM18 33h1v1H18zM23 33h2v1H23zM30 33h1v1H30zM32 33h1v1H32zM2 34h7v1H2zM10 34h3v1H10zM15 34h2v1H15zM18 34h3v1H18zM25 34h2v1H25zM28 34h2v1H28zM33 34h1v1H33z"
+                  shape-rendering="crispEdges"
+                ></path>
+              </svg>
+              <span class="cover-qr-caption">Pindai QR untuk buka PoC langsung</span>
+            </div>
+          </div>
+
+          <div class="cover-accent"></div>
+
+          <table class="meta-table">
+            <tr>
+              <td class="meta-label">Ditujukan Kepada</td>
+              <td class="meta-val">Jajaran Manajemen &amp; Pemilik (Owner) Fresh Group</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Disusun Oleh</td>
+              <td class="meta-val">M AKBAR SAPUTRA</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Kontak Resmi</td>
+              <td class="meta-val">WhatsApp: 0851 8054 3490 · Email: makbarsaputra16@gmail.com</td>
+            </tr>
+            <tr>
+              <td class="meta-label">Prototipe Aktif</td>
+              <td class="meta-val meta-url">
+                <a
+                  class="meta-url-link"
+                  href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/"
+                >
+                  https://ambitious-pebble-058eff000.5.azurestaticapps.net/
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td class="meta-label">Periode Pengajuan</td>
+              <td class="meta-val">Desember 2026 (Tahap PoC Pengajuan Sebelum Pilot)</td>
+            </tr>
+          </table>
+        </div>
+
+        <p class="sec-eyebrow">Bagian 01 · Ringkasan Eksekutif</p>
+        <h2 class="sec-title">1. Ringkasan Eksekutif</h2>
+
+        <p>
+          Fresh Group telah membuktikan daya tarik model bisnis ritel swalayan harga terjangkau
+          melalui tingginya trafik kunjungan di setiap gerai serta ekspansi cabang yang terus
+          bertumbuh di berbagai kota. Fondasi operasional toko fisik dan sistem kasir (POS) mandiri
+          yang sudah berjalan saat ini merupakan aset utama perusahaan.
+        </p>
+
+        <p>
+          Proposal ini mengajukan pengembangan <strong>Ekosistem Omnichannel Fresh Swalayan</strong>
+          sebagai langkah ekspansi digital untuk menangkap potensi omzet tambahan di luar kunjungan
+          fisik langsung. Pendekatan ini selaras dengan langkah jaringan ritel modern nasional dalam
+          menghadirkan kanal aplikasi milik sendiri guna mengikat basis pelanggan ke dalam satu
+          ekosistem loyalitas jangka panjang.
+        </p>
+
+        <p>
+          Berbeda dari sekadar rancangan statis, pengajuan ini dilengkapi
+          <strong>prototipe sistem aktif 4 peran secara menyeluruh (end-to-end)</strong> yang
+          telah berjalan di atas basis data cloud: <strong>Aplikasi Pelanggan</strong>,
+          <strong>Panel Admin Cabang</strong>, <strong>Panel Kurir dengan Bukti Pengantaran (POD)</strong>,
+          serta <strong>Dashboard Pusat (HQ / CMS)</strong>. Seluruh ekosistem ini sudah aktif dan
+          dapat langsung diuji oleh jajaran manajemen dari sisi pengalaman belanja pelanggan,
+          operasional cabang, pengantaran kurir, hingga kendali pusat sebelum melangkah ke tahap
+          pilot.
+        </p>
+
+        <div class="poc-stats" aria-label="Cakupan prototipe aktif">
+          <div class="poc-stat">
+            <strong>4 Peran Aktif</strong>
+            <span>Pelanggan, Admin, Kurir, HQ CMS</span>
+          </div>
+          <div class="poc-stat">
+            <strong>9 Gerai Demo</strong>
+            <span>Jambi, Palembang, Tangerang</span>
+          </div>
+          <div class="poc-stat">
+            <strong>52 SKU Master</strong>
+            <span>7 kategori ritel kebutuhan harian</span>
+          </div>
+          <div class="poc-stat">
+            <strong>Siap Uji Langsung</strong>
+            <span>Akses live cloud lintas perangkat</span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="page-footer">
+        <span>Proposal Ekspansi Digital &amp; Omnichannel · Fresh Swalayan (Fresh Group)</span>
+        <span>Halaman 1 dari 6</span>
+      </footer>
+    </section>
+
+    <!-- ==================== HALAMAN 2 ==================== -->
+    <section class="page">
+      <div class="page-body">
+        <div class="callout">
+          <strong class="callout-head">Inti Nilai Tambah bagi Fresh Group</strong>
+          <p>
+            <strong>Non-Intrusif terhadap POS Internal:</strong> Sistem dirancang melengkapi perangkat
+            lunak kasir mandiri milik Fresh Group tanpa membongkar operasional toko yang sedang
+            ramai. Seluruh ekosistem 4 peran (Aplikasi Pelanggan, Panel Admin Cabang, Panel Kurir
+            dengan Bukti Pengantaran/POD, dan Dashboard HQ/CMS) sudah aktif untuk diuji langsung
+            oleh manajemen sebelum tahap penyambungan ke POS internal.
+          </p>
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 26%">Pilar Ekspansi</th>
+              <th>Manfaat Strategis bagi Manajemen Fresh Group</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Kanal Belanja 24/7</strong></td>
+              <td>
+                Melengkapi layanan pemesanan WhatsApp dengan etalase digital mandiri untuk layanan
+                <em>Pesan Antar</em> (slot jadwal) dan <em>Ambil di Toko</em> yang dapat diakses
+                pelanggan kapan saja tanpa antre balasan admin.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Loyalitas Omnichannel</strong></td>
+              <td>
+                Menghubungkan pembeli di kasir toko fisik maupun pembeli daring ke satu saldo
+                <em>Fresh Poin</em>, tingkat keanggotaan (XP), dompet voucher, dan arsip struk
+                digital (<em>E-Receipt Thermal</em> lengkap DPP/PPN) lewat Kartu Member QR/Barcode.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Skala Lintas Cabang</strong></td>
+              <td>
+                Arsitektur basis data terpusat dengan pemisahan hak akses ketat per
+                <code>branch_id</code>. Prototipe sudah memuat simulasi
+                <strong>9 cabang lintas 3 kota</strong> (Jambi, Palembang, Tangerang) beserta kendali
+                HQ CMS untuk ribuan SKU.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="sec-eyebrow" style="margin-top: 14px">Bagian 02 · Analisis Peluang</p>
+        <h2 class="sec-title">2. Peluang Ekspansi Digital di Atas Fondasi Ritel yang Kuat</h2>
+
+        <p>
+          Ketika sebuah jaringan ritel memiliki arus kunjungan harian yang ramai dan reputasi harga
+          bersahabat, tantangan berikutnya adalah memaksimalkan nilai dari setiap pelanggan yang
+          sudah datang berbelanja sekaligus menjangkau konsumen yang belum sempat berkunjung ke toko
+          fisik.
+        </p>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 24%">Area Pertumbuhan</th>
+              <th style="width: 37%">Potensi Saat Ini di Jaringan Gerai</th>
+              <th>Peluang Akselerasi Melalui Kanal Digital</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Konversi Trafik Kasir Fisik</strong></td>
+              <td>
+                Ribuan transaksi harian terjadi langsung di kasir gerai fisik dengan tingkat
+                perputaran barang yang cepat.
+              </td>
+              <td>
+                Setiap pengunjung kasir dapat dipindai Kartu Member digitalnya untuk mengumpulkan
+                poin dan menerima struk digital (<em>E-Receipt</em>) yang terarsip otomatis di akun.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Kapasitas Layanan Pesan Antar</strong></td>
+              <td>
+                Pemesanan jarak jauh yang mengandalkan percakapan manual memiliki batas kapasitas
+                balas pesan pada jam sibuk.
+              </td>
+              <td>
+                Katalog mandiri berbasis stok gerai memungkinkan pelanggan memilih produk promo,
+                mengisi catatan item, mengatur jadwal antar, dan memantau bukti foto kurir (POD).
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Nilai Keranjang &amp; Repeat Order</strong></td>
+              <td>
+                Pembeli kebutuhan pokok cenderung berbelanja rutin setiap pekan atau setiap awal
+                bulan.
+              </td>
+              <td>
+                Bilah penghematan, <em>Tebus Murah</em> berbasis batas belanja, harga grosir bertingkat,
+                daftar <em>Belanja Rutin</em> terjadwal, dan tombol 1-klik <em>Beli Lagi</em>
+                mendorong kenaikan nilai keranjang.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout--warn" style="margin-top: 12px">
+          <strong class="callout-head">Siap Ditinjau Langsung Sebelum Pilot</strong>
+          <p>
+            Sesuai tahap pengajuan, prototipe berfokus membuktikan kekuatan pengalaman belanja
+            pelanggan, pengendalian harga dan promo terpusat dari HQ CMS, serta eksekusi pesanan
+            hingga kurir (POD). Integrasi notifikasi WhatsApp resmi dan jembatan ke sistem POS
+            internal disiapkan setelah manajemen memilih cabang percontohan.
+          </p>
+        </div>
+      </div>
+
+      <footer class="page-footer">
+        <span>Proposal Ekspansi Digital &amp; Omnichannel · Fresh Swalayan (Fresh Group)</span>
+        <span>Halaman 2 dari 6</span>
+      </footer>
+    </section>
+
+    <!-- ==================== HALAMAN 3 ==================== -->
+    <section class="page">
+      <div class="page-body">
+        <p class="sec-eyebrow">Bagian 03 · Arsitektur Produk &amp; Akses Kredensial</p>
+        <h2 class="sec-title">3. Rincian Ekosistem Solusi &amp; Pemisahan Hak Akses</h2>
+
+        <p>
+          Ekosistem Fresh Swalayan dibangun di atas satu basis data PostgreSQL dengan sistem
+          autentikasi berbasis kredensial dan JWT per akun (Nomor WhatsApp dan Kata Sandi). Setiap
+          kredensial membawa peran (<code>role</code>) serta penugasan cabang sehingga wewenang dan
+          antarmuka tiap pengguna terpisah secara aman.
+        </p>
+
+        <h3 class="sub-title">3.1 Aplikasi Pelanggan — Etalase, Promo &amp; Loyalitas (Aktif pada PoC)</h3>
+        <ul class="clean-list">
+          <li>
+            <strong>Pemilihan Gerai &amp; Pemenuhan Cerdas:</strong> Gerbang pilih lokasi (manual
+            atau saran lokasi terdekat berizin GPS) mengunci cabang saat keranjang berisi untuk
+            mencegah selisih harga antar gerai. Tersedia layanan <em>Pesan Antar</em> dan
+            <em>Ambil di Toko</em>.
+          </li>
+          <li>
+            <strong>Beranda Panggung &amp; Eksplorasi Promo Lengkap:</strong> Beranda 4-tab
+            panggung, carousel banner promo, halaman <em>Detail Produk (PDP)</em> lengkap info
+            ongkir &amp; <em>Produk Serupa</em>, serta tab <em>Promo</em> dengan urutan
+            (<em>Rekomendasi</em>, <em>Diskon Terbesar</em>, <em>Termurah</em>) dan filter kategori.
+          </li>
+          <li>
+            <strong>Checkout 4 Tahap &amp; Pengungkit Nilai Belanja:</strong> Alur terstruktur
+            (<em>Keranjang</em>, rak <em>Penawaran Terbatas / Tebus Murah</em>,
+            <em>Ringkasan Pesanan</em> dengan rekomendasi voucher 1-klik dan estimasi Fresh Poin,
+            serta bilah bawah yang menampilkan harga coret + nominal hemat).
+          </li>
+          <li>
+            <strong>Kartu Member, E-Receipt Thermal &amp; POD Kurir:</strong> QR Code &amp; Barcode
+            1D siap pindai kasir, <em>Detail Keanggotaan</em> dengan progres XP kontinu, riwayat
+            pesanan dengan filter status, tombol 1-klik <em>Beli Lagi</em>, foto
+            <strong>Bukti Pengantaran Kurir (POD)</strong>, serta <strong>Struk Thermal Toko</strong>
+            lengkap rincian DPP/PPN dan tombol unduh PNG.
+          </li>
+        </ul>
+
+        <h3 class="sub-title">3.2 Dashboard Operasional &amp; Pusat (Aktif End-to-End pada PoC)</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 22%">Peran / Rute</th>
+              <th style="width: 20%">Batasan Akses</th>
+              <th>Cakupan Fungsi Operasional yang Sudah Aktif</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Admin Cabang</strong><br /><span class="mono">/admin</span></td>
+              <td>Terkunci per cabang<br />(<code>branch_id</code>)</td>
+              <td>
+                Memantau antrean pesanan masuk secara real-time, memperbarui status
+                (<em>Diterima</em>, <em>Disiapkan</em>, <em>Dikirim/Siap Diambil</em>,
+                <em>Selesai</em>), mengatur ketersediaan stok gerai, dan memeriksa foto bukti
+                pengantaran (POD) kurir.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Kurir Gerai</strong><br /><span class="mono">/kurir</span></td>
+              <td>Terkunci per cabang &amp; status kurir</td>
+              <td>
+                Melihat daftar pesanan pengantaran cabang, memperbarui status pengiriman ke pelanggan,
+                serta mengunggah foto <strong>Bukti Pengantaran (POD)</strong> yang langsung tampil
+                di layar Pelanggan, Admin Cabang, dan HQ.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>HQ / CMS Pusat</strong><br /><span class="mono">/cms</span></td>
+              <td>Lintas cabang<br />(Nasional / Kota)</td>
+              <td>
+                Kendali terpusat: mengelola Master Produk + satuan/kemasan, jadwal promo &amp;
+                <em>Tebus Murah</em>, <em>Hero Banner</em>, pengaturan cabang, manajemen akun
+                <strong>Staf Admin &amp; Kurir</strong>, analitik ringkas, serta ekspor CSV.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub-title">3.3 Skalabilitas Tanpa Batas Jumlah Cabang &amp; Katalog</h3>
+        <p>
+          Basis data memisahkan <strong>Katalog Induk Terpusat (Master Product)</strong> dari
+          <strong>Inventaris &amp; Harga per Cabang (Branch Inventory)</strong>. Penambahan gerai
+          baru di kota mana pun maupun pengelolaan ribuan SKU dapat dilakukan langsung dari HQ CMS
+          tanpa membangun ulang aplikasi.
+        </p>
+      </div>
+
+      <footer class="page-footer">
+        <span>Proposal Ekspansi Digital &amp; Omnichannel · Fresh Swalayan (Fresh Group)</span>
+        <span>Halaman 3 dari 6</span>
+      </footer>
+    </section>
+
+    <!-- ==================== HALAMAN 4 ==================== -->
+    <section class="page">
+      <div class="page-body">
+        <p class="sec-eyebrow">Bagian 04 · Simulasi Interaktif</p>
+        <h2 class="sec-title">4. Panduan Uji Coba Prototipe Aktif (End-to-End 4 Peran)</h2>
+
+        <p>
+          Untuk memudahkan jajaran manajemen meninjau ekosistem secara langsung dari ponsel maupun
+          komputer, seluruh 4 peran sudah ditayangkan dan dapat diuji pada tautan berikut:
+        </p>
+
+        <div class="url-box">
+          <a href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/">
+            https://ambitious-pebble-058eff000.5.azurestaticapps.net/
+          </a>
+          <span class="badge">Live Cloud PoC</span>
+        </div>
+
+        <div class="callout">
+          <strong class="callout-head">Catatan Transparansi Data Simulasi</strong>
+          <p>
+            Basis data prototipe memuat <strong>9 gerai sampel</strong> (Jambi, Palembang, Tangerang)
+            dan <strong>52 produk contoh</strong> dalam 7 kategori dengan stok simulasi untuk
+            mendemonstrasikan seluruh alur kerja 4 peran secara end-to-end dari aplikasi pelanggan
+            hingga operasional kurir dan HQ CMS.
+          </p>
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 19%">Peran</th>
+              <th style="width: 14%">Nomor</th>
+              <th style="width: 12%">Kata Sandi</th>
+              <th>Link Akses</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Pelanggan</strong></td>
+              <td class="mono">081274001122</td>
+              <td class="mono">Fresh12345</td>
+              <td>
+                <a
+                  class="table-link"
+                  href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/"
+                >
+                  https://ambitious-pebble-058eff000.5.azurestaticapps.net/
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>2. Admin Cabang</strong></td>
+              <td class="mono">081274002201</td>
+              <td class="mono">Fresh12345</td>
+              <td>
+                <a
+                  class="table-link"
+                  href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/admin"
+                >
+                  https://ambitious-pebble-058eff000.5.azurestaticapps.net/admin
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>3. Kurir Gerai</strong></td>
+              <td class="mono">081274009901</td>
+              <td class="mono">Fresh12345</td>
+              <td>
+                <a
+                  class="table-link"
+                  href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/kurir"
+                >
+                  https://ambitious-pebble-058eff000.5.azurestaticapps.net/kurir
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>4. HQ / Owner CMS</strong></td>
+              <td class="mono">081274000001</td>
+              <td class="mono">Fresh12345</td>
+              <td>
+                <a
+                  class="table-link"
+                  href="https://ambitious-pebble-058eff000.5.azurestaticapps.net/cms"
+                >
+                  https://ambitious-pebble-058eff000.5.azurestaticapps.net/cms
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="cred-note">
+          Voucher uji coba Pelanggan: <span class="mono">FRESHHEMAT10</span> (min. Rp 50.000) &amp;
+          <span class="mono">ONGKIRGRATIS</span>. Cabang operasional demo Admin &amp; Kurir: Fresh One
+          Mayang.
+        </p>
+
+        <h3 class="sub-title">Skenario Uji Coba Terpadu (5 Langkah Singkat)</h3>
+        <table class="data-table" style="margin-top: 4px">
+          <thead>
+            <tr>
+              <th style="width: 15%">Tahap</th>
+              <th style="width: 24%">Fokus Pengujian</th>
+              <th>Langkah Simulasi di Layar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Langkah 01</strong></td>
+              <td>Masuk &amp; Eksplorasi</td>
+              <td>
+                Masuk dengan akun Pelanggan (<span class="mono">081274001122</span>), pilih cabang
+                One Mayang, lalu tinjau Beranda, filter kategori Promo, Detail Produk, dan Detail
+                Keanggotaan.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Langkah 02</strong></td>
+              <td>Belanja, Promo &amp; Checkout</td>
+              <td>
+                Tambahkan barang hingga syarat <em>Tebus Murah</em> terbuka, pakai rekomendasi
+                voucher 1-klik di Checkout, periksa estimasi <em>Fresh Poin</em> serta total hemat,
+                lalu kirim pesanan simulasi hingga selesai.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Langkah 03</strong></td>
+              <td>Proses Admin Cabang</td>
+              <td>
+                Buka <span class="mono">/admin</span> dengan akun Admin (<span class="mono">081274002201</span>).
+                Lihat pesanan baru masuk secara real-time, lalu ubah status ke <em>Disiapkan</em>
+                hingga siap diantar.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Langkah 04</strong></td>
+              <td>Antar Kurir &amp; Bukti POD</td>
+              <td>
+                Masuk <span class="mono">/kurir</span> (<span class="mono">081274009901</span>),
+                unggah foto Bukti Pengantaran (POD), selesaikan pesanan, lalu cek hasil foto &amp;
+                tombol <em>Beli Lagi</em> serta <em>Struk Thermal</em> di akun Pelanggan.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Langkah 05</strong></td>
+              <td>Kendali Pusat (HQ CMS)</td>
+              <td>
+                Masuk <span class="mono">/cms</span> (<span class="mono">081274000001</span>), uji
+                ubah harga/kemasan produk, buat promo atau banner, tambah akun staf/kurir, dan
+                ekspor rekap pesanan CSV.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="page-footer">
+        <span>Proposal Ekspansi Digital &amp; Omnichannel · Fresh Swalayan (Fresh Group)</span>
+        <span>Halaman 4 dari 6</span>
+      </footer>
+    </section>
+
+    <!-- ==================== HALAMAN 5 ==================== -->
+    <section class="page">
+      <div class="page-body">
+        <p class="sec-eyebrow">Bagian 05 · Integrasi &amp; Keamanan</p>
+        <h2 class="sec-title">5. Strategi Sinergi dengan Sistem POS Internal &amp; Keamanan Data</h2>
+
+        <p>
+          Menyadari bahwa Fresh Group telah mengoperasikan sistem kasir (POS) buatan sendiri yang
+          mapan di seluruh gerai fisik, arsitektur integrasi dirancang secara
+          <strong>non-intrusif</strong> melalui pola adapter (<code>IPosAdapter</code>) agar
+          operasional kasir toko tidak pernah terganggu.
+        </p>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 26%">Tahap Koneksi POS</th>
+              <th>Mekanisme Kerja &amp; Dampak Operasional</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>Tahap 1: Mode Mandiri</strong><br />
+                <em>(Standalone Pilot)</em>
+              </td>
+              <td>
+                Aplikasi langsung dapat dioperasikan di cabang percontohan tanpa menunggu perubahan
+                kode pada mesin kasir internal. Pesanan daring dikelola lewat panel Admin Cabang
+                dan Kurir yang sudah aktif, lalu dicatat ke kasir seperti transaksi reguler.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Tahap 2: Jembatan Integrasi</strong><br />
+                <em>(Integration Bridge)</em>
+              </td>
+              <td>
+                Setelah sesi sinkronisasi teknis bersama tim IT POS internal Fresh Group, sistem
+                disambungkan dua arah melalui jembatan REST API atau
+                <em>Tabel Perantara (Staging Table)</em> untuk sinkronisasi stok/harga real-time,
+                pemindaian barcode member di kasir, dan penerbitan <em>E-Receipt</em> otomatis.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub-title">Standar Keamanan &amp; Keandalan Sistem</h3>
+        <ul class="clean-list">
+          <li>
+            <strong>Penyangga Stok Aman (Safety Stock Buffer):</strong> Sistem mendukung batas
+            cadangan stok per barang guna mencegah selisih ketersediaan antara pembeli daring dan
+            antrean kasir toko fisik pada jam ramai.
+          </li>
+          <li>
+            <strong>Isolasi Hak Akses Berbasis Kredensial (RBAC):</strong> Setiap akun staf dikunci
+            berdasarkan peran (<code>branch_admin</code>, <code>courier</code>, <code>hq_admin</code>)
+            serta <code>branch_id</code> tugasnya melalui <em>Guard</em> di level API sehingga data
+            antar cabang tidak pernah tercampur.
+          </li>
+          <li>
+            <strong>Transaksi Atomik, Idempotensi &amp; Kepatuhan UU PDP:</strong> Pembuatan
+            pesanan memakai <code>Idempotency-Key</code> unik dan transaksi atomik di PostgreSQL
+            untuk mencegah pemotongan ganda, disertai prinsip perlindungan data pribadi pelanggan
+            sesuai UU PDP.
+          </li>
+          <li>
+            <strong>Notifikasi Status &amp; Kesiapan Ekspansi Cabang:</strong> Pada tahap pilot
+            Fase 1 setelah disetujui, sistem disambungkan dengan WhatsApp Business API untuk
+            pengiriman notifikasi status pesanan otomatis serta siap diperluas ke seluruh cabang
+            tanpa membangun ulang aplikasi.
+          </li>
+        </ul>
+
+        <p class="sec-eyebrow" style="margin-top: 14px">Bagian 06 · Peta Jalan Kerja</p>
+        <h2 class="sec-title">6. Peta Jalan Implementasi &amp; Pembagian Peran</h2>
+
+        <p>
+          Penerapan dilakukan secara bertahap dimulai dari gerai percontohan
+          (<em>Pilot-First Rollout</em>) untuk memastikan kesiapan tim cabang sebelum dibuka ke
+          seluruh jaringan.
+        </p>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 24%">Tahapan</th>
+              <th style="width: 48%">Ruang Lingkup Pekerjaan</th>
+              <th>Keluaran Utama</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Tahap Persiapan</strong><br /><span class="badge badge--gold">Prasyarat</span></td>
+              <td>
+                Penetapan cabang percontohan, pengumpulan aset foto/logo resmi, daftar harga &amp; SKU
+                cabang pilot, kebijakan poin/ongkir, serta diskusi teknis awal dengan tim IT POS.
+              </td>
+              <td>Kesepakatan data cabang pilot &amp; arsitektur koneksi POS.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="page-footer">
+        <span>Proposal Ekspansi Digital &amp; Omnichannel · Fresh Swalayan (Fresh Group)</span>
+        <span>Halaman 5 dari 6</span>
+      </footer>
+    </section>
+
+    <!-- ==================== HALAMAN 6 ==================== -->
+    <section class="page">
+      <div class="page-body">
+        <table class="data-table" style="margin-top: 0">
+          <thead>
+            <tr>
+              <th style="width: 24%">Tahapan (Lanjutan)</th>
+              <th style="width: 48%">Ruang Lingkup Pekerjaan</th>
+              <th>Keluaran Utama</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Fase 1: Pilot Digital &amp; Operasional Cabang</strong></td>
+              <td>
+                Memasukkan katalog, harga, promo, dan aset resmi cabang pilot lewat
+                <strong>HQ CMS yang sudah aktif</strong>; aktivasi notifikasi WhatsApp Business API;
+                serta pelatihan singkat Admin Cabang, kasir, dan kurir untuk peluncuran mode
+                mandiri.
+              </td>
+              <td>
+                Ekosistem belanja &amp; operasional cabang pilot aktif berjalan lancar.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Fase 2: Skala Penuh &amp; Integrasi POS</strong></td>
+              <td>
+                Penyambungan dua arah dengan sistem POS internal Fresh Group via
+                <code>IPosAdapter</code>, optimasi performa skala tinggi (Redis 7), perluasan ke
+                seluruh cabang lintas kota, serta rilis aplikasi resmi ke Google Play Store &amp;
+                Apple App Store.
+              </td>
+              <td>
+                Ekosistem omnichannel penuh lintas kota terhubung POS &amp; aplikasi native.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p style="margin-top: 10px">
+          <strong>Kebutuhan Dukungan dari Manajemen Fresh Group:</strong>
+          (1) Penunjukan koordinator proyek dan 1–2 cabang percontohan awal, (2) penyediaan aset
+          logo resmi serta daftar harga/promo cabang pilot, (3) penetapan aturan nilai poin serta
+          tarif pengantaran gerai, dan (4) penjadwalan sesi diskusi teknis singkat dengan tim IT POS
+          internal.
+        </p>
+
+        <p class="sec-eyebrow" style="margin-top: 16px">Bagian 07 · Langkah Selanjutnya</p>
+        <h2 class="sec-title">7. Rencana Tindak Lanjut &amp; Penutup</h2>
+
+        <p>
+          Sebagai langkah awal kolaborasi tanpa komitmen berat di muka, kami mengusulkan tiga
+          tahapan peninjauan berikut:
+        </p>
+
+        <ol class="clean-list">
+          <li>
+            <strong>Peninjauan Prototipe 4 Peran:</strong> Manajemen menguji alur belanja
+            pelanggan, Admin Cabang (<span class="mono">/admin</span>), Kurir &amp; Bukti
+            Pengantaran (<span class="mono">/kurir</span>), hingga HQ CMS (<span class="mono">/cms</span>)
+            pada tautan prototipe menggunakan tabel kredensial di Halaman 4.
+          </li>
+          <li>
+            <strong>Diskusi Penyelarasan Cabang Pilot:</strong> Pertemuan singkat untuk menentukan
+            gerai percontohan pertama, menyelaraskan struktur katalog serta promo, dan menyepakati
+            jadwal peluncuran cabang pilot.
+          </li>
+          <li>
+            <strong>Sinkronisasi Teknis POS:</strong> Sesi koordinasi dengan tim IT internal Fresh
+            Group untuk memetakan jalur integrasi data tahap lanjutan serta target waktu peluncuran
+            pilot cabang.
+          </li>
+        </ol>
+
+        <p>
+          Demikian proposal pengajuan ini kami sampaikan. Besar harapan kami dapat berdiskusi lebih
+          lanjut dan berkontribusi dalam mendukung babak ekspansi digital Fresh Group.
+        </p>
+
+        <div class="sig-grid">
+          <div class="sig-box">
+            <div class="sig-role">Hormat Kami, Pengaju Proposal</div>
+            <div class="sig-person">
+              <strong>M AKBAR SAPUTRA</strong>
+              WhatsApp: 0851 8054 3490<br />
+              Email: makbarsaputra16@gmail.com
+            </div>
+          </div>
+          <div class="sig-box">
+            <div class="sig-role">Mengetahui, Manajemen Fresh Group</div>
+            <div class="sig-person">
+              <strong>[ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ]</strong>
+              Jabatan:<br />
+              Tanggal:
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="page-footer">
+        <span>Proposal Ekspansi Digital &amp; Omnichannel · Fresh Swalayan (Fresh Group)</span>
+        <span>Halaman 6 dari 6</span>
+      </footer>
+    </section>
+  </body>
+</html>

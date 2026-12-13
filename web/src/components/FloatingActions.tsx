@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronRight, PackageCheck, Percent, ShoppingBag } from 'lucide-react';
+import { ChevronRight, PackageCheck, Percent, ShoppingCart } from 'lucide-react';
 import { fetchStorefrontSettings } from '../lib/api';
 import { money } from '../lib/format';
 import { useFlyToCart } from '../lib/flyToCart';
@@ -90,7 +90,7 @@ export default function FloatingActions({
           transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
           whileTap={tap}
         >
-          <ShoppingBag size={22} strokeWidth={1.9} aria-hidden="true" />
+          <ShoppingCart size={22} strokeWidth={1.75} aria-hidden="true" />
           {cartCount > 0 ? (
             <motion.span
               key={cartCount}
@@ -115,7 +115,7 @@ export default function FloatingActions({
               aria-label={`Pantau pesanan aktif ${activeOrder.orderNumber}, ${activeOrder.statusLabel}`}
             >
               <span className="sticky-promo-ticker-icon" aria-hidden="true">
-                <PackageCheck size={18} strokeWidth={1.9} />
+                <PackageCheck size={18} strokeWidth={1.75} />
               </span>
               <span className="sticky-promo-ticker-copy">
                 <strong className="sticky-promo-ticker-title">
@@ -125,7 +125,7 @@ export default function FloatingActions({
               </span>
               <span className="sticky-promo-ticker-cta sticky-order-strip-cta">
                 <span>Lacak</span>
-                <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+                <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
               </span>
             </button>
           </div>
@@ -136,7 +136,7 @@ export default function FloatingActions({
             <div className="sticky-promo-ticker" role="region" aria-label="Info promo gerai">
               <div className="sticky-promo-ticker-inner">
                 <span className="sticky-promo-ticker-icon" aria-hidden="true">
-                  <Percent size={18} strokeWidth={1.9} />
+                  <Percent size={18} strokeWidth={1.75} />
                 </span>
                 <div className="sticky-promo-ticker-copy">
                   <strong className="sticky-promo-ticker-title">

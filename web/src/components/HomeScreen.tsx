@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clock,
   Heart,
+  Lock,
   MapPin,
   ScanBarcode,
   Search,
@@ -23,23 +24,192 @@ import { getBranchOperationalStatus } from '../core/branch-logic';
 import type { Branch, Product } from '../data/seed';
 import { fetchPublicBanners } from '../lib/api';
 import { PRODUCT_CATEGORIES } from '../data/product-catalog';
-import { CATEGORY_ASSETS } from '../lib/assets';
 import { money } from '../lib/format';
 import { quick, tap } from '../lib/motion';
 import type { SessionMember } from '../lib/session';
 import { useMemberStore } from '../state/MemberStore';
 import type { SavedAddress } from '../features/user-settings/schema';
 import type { Fulfillment, Screen } from '../types';
+import BrandLogo from './BrandLogo';
+import CategoryBadgeArt from './CategoryBadgeArt';
 import ProductCard from './ProductCard';
 import type { PromoTab } from './PromoScreen';
 import StaggeredProductGrid from './StaggeredProductGrid';
+import '../styles/beranda-wave2.css';
 
 interface OfficialCategory {
   key: string;
   label: string;
   subtitle: string;
-  imageSrc: string;
   spotlight?: boolean;
+}
+
+interface StageParticleSpec {
+  id: string;
+  left: string;
+  top: string;
+  size: string;
+  duration: string;
+  delay: string;
+  drift: string;
+  alpha: number;
+}
+
+type CssVarStyle = CSSProperties & Record<`--${string}`, string | number>;
+
+const STAGE_PARTICLES: readonly StageParticleSpec[] = [
+  {
+    id: 'p-01',
+    left: '6%',
+    top: '8%',
+    size: '5px',
+    duration: '6.2s',
+    delay: '-0.8s',
+    drift: '12px',
+    alpha: 0.72,
+  },
+  {
+    id: 'p-02',
+    left: '14%',
+    top: '26%',
+    size: '7px',
+    duration: '7.4s',
+    delay: '-2.1s',
+    drift: '-10px',
+    alpha: 0.62,
+  },
+  {
+    id: 'p-03',
+    left: '22%',
+    top: '12%',
+    size: '4px',
+    duration: '5.8s',
+    delay: '-3.5s',
+    drift: '14px',
+    alpha: 0.78,
+  },
+  {
+    id: 'p-04',
+    left: '31%',
+    top: '34%',
+    size: '6px',
+    duration: '6.8s',
+    delay: '-1.4s',
+    drift: '-8px',
+    alpha: 0.56,
+  },
+  {
+    id: 'p-05',
+    left: '39%',
+    top: '10%',
+    size: '5px',
+    duration: '7.1s',
+    delay: '-4.2s',
+    drift: '10px',
+    alpha: 0.7,
+  },
+  {
+    id: 'p-06',
+    left: '47%',
+    top: '28%',
+    size: '8px',
+    duration: '8.0s',
+    delay: '-2.7s',
+    drift: '-12px',
+    alpha: 0.52,
+  },
+  {
+    id: 'p-07',
+    left: '54%',
+    top: '14%',
+    size: '4px',
+    duration: '5.5s',
+    delay: '-0.4s',
+    drift: '11px',
+    alpha: 0.8,
+  },
+  {
+    id: 'p-08',
+    left: '62%',
+    top: '36%',
+    size: '6px',
+    duration: '6.6s',
+    delay: '-3.1s',
+    drift: '-9px',
+    alpha: 0.64,
+  },
+  {
+    id: 'p-09',
+    left: '69%',
+    top: '9%',
+    size: '5px',
+    duration: '7.2s',
+    delay: '-1.9s',
+    drift: '13px',
+    alpha: 0.74,
+  },
+  {
+    id: 'p-10',
+    left: '76%',
+    top: '24%',
+    size: '7px',
+    duration: '6.4s',
+    delay: '-4.8s',
+    drift: '-11px',
+    alpha: 0.6,
+  },
+  {
+    id: 'p-11',
+    left: '83%',
+    top: '16%',
+    size: '4px',
+    duration: '5.9s',
+    delay: '-2.3s',
+    drift: '9px',
+    alpha: 0.76,
+  },
+  {
+    id: 'p-12',
+    left: '89%',
+    top: '32%',
+    size: '6px',
+    duration: '7.6s',
+    delay: '-0.9s',
+    drift: '-10px',
+    alpha: 0.58,
+  },
+  {
+    id: 'p-13',
+    left: '94%',
+    top: '11%',
+    size: '5px',
+    duration: '6.1s',
+    delay: '-3.8s',
+    drift: '8px',
+    alpha: 0.7,
+  },
+  {
+    id: 'p-14',
+    left: '27%',
+    top: '20%',
+    size: '5px',
+    duration: '6.9s',
+    delay: '-5.1s',
+    drift: '12px',
+    alpha: 0.66,
+  },
+];
+
+function buildParticleStyle(particle: StageParticleSpec): CssVarStyle {
+  return {
+    '--p-left': particle.left,
+    '--p-top': particle.top,
+    '--p-size': particle.size,
+    '--p-dur': particle.duration,
+    '--p-delay': particle.delay,
+    '--p-drift': particle.drift,
+    '--p-alpha': particle.alpha,
+  };
 }
 
 const DESKTOP_NAV: ReadonlyArray<{ id: Screen; label: string }> = [
@@ -55,11 +225,10 @@ const SPOTLIGHT_SUBTITLES: Record<string, string> = {
   'Buah Segar': 'Segar harian',
 };
 
-const OFFICIAL_CATEGORIES: OfficialCategory[] = PRODUCT_CATEGORIES.map(({ code, name, label }) => ({
+const OFFICIAL_CATEGORIES: OfficialCategory[] = PRODUCT_CATEGORIES.map(({ name, label }) => ({
   key: name,
   label,
   subtitle: SPOTLIGHT_SUBTITLES[label] ?? 'Pilihan harian',
-  imageSrc: CATEGORY_ASSETS[code],
   spotlight: label === 'Sembako' || label === 'Buah Segar',
 }));
 
@@ -72,28 +241,28 @@ interface HomeBannerSlide {
 
 const HOME_PROMO_BANNERS: readonly HomeBannerSlide[] = [
   {
-    id: 'banner-untukmu',
-    title: 'Promo pilihan untukmu di Fresh Swalayan',
-    imageSrc: '/assets/banners/banner-untukmu.webp',
-    actionType: 'special',
-  },
-  {
     id: 'banner-harga-super',
-    title: 'Harga super hemat kebutuhan pokok harian',
-    imageSrc: '/assets/banners/banner-harga-super.webp',
+    title: 'Harga Super: Belanja Hemat Tiap Hari hingga 25%',
+    imageSrc: '/assets/banners/banner-fresh-harga-super.jpg',
     actionType: 'special',
   },
   {
-    id: 'banner-brand-pilihan',
-    title: 'Bonus poin dan promo khusus brand pilihan',
-    imageSrc: '/assets/banners/banner-brand-pilihan.webp',
+    id: 'banner-fresh-poin',
+    title: 'Fresh Poin: Kumpulkan Poin Tukar Voucher Belanja',
+    imageSrc: '/assets/banners/banner-fresh-poin.jpg',
     actionType: 'points',
   },
   {
     id: 'banner-segar-hari-ini',
-    title: 'Buah dan sayur segar dipetik setiap pagi',
-    imageSrc: '/assets/banners/banner-segar-hari-ini.webp',
+    title: 'Panen Pagi: Buah dan Sayur Segar Hari Ini',
+    imageSrc: '/assets/banners/banner-fresh-panen-pagi.jpg',
     actionType: 'fresh',
+  },
+  {
+    id: 'banner-untukmu',
+    title: 'Promo pilihan untukmu di Fresh Swalayan',
+    imageSrc: '/assets/banners/banner-untukmu.webp',
+    actionType: 'special',
   },
 ];
 
@@ -102,6 +271,7 @@ interface FolderTabCurveOverlayProps {
   activeButtonRef: RefObject<HTMLButtonElement | null>;
   activeKey: string;
   variant: HomeStageId | 'sticky';
+  stageAccent?: HomeStageId;
 }
 
 interface MeasuredTabBounds {
@@ -116,6 +286,7 @@ function FolderTabCurveOverlay({
   activeButtonRef,
   activeKey,
   variant,
+  stageAccent = 'untukmu',
 }: FolderTabCurveOverlayProps) {
   const [bounds, setBounds] = useState<MeasuredTabBounds | null>(null);
 
@@ -195,13 +366,31 @@ function FolderTabCurveOverlay({
   ].join(' ');
 
   const isDarkStage = variant === 'harga-super' || variant === 'brand-pilihan';
-  const isLightSkyStage = variant === 'segar-hari-ini';
-  const strokeColor = isDarkStage
-    ? 'rgba(255, 255, 255, 0.78)'
-    : isLightSkyStage
-      ? 'rgba(255, 255, 255, 0.92)'
-      : 'var(--border-strong)';
-  const gradId = `fstage-tab-fill-${variant}`;
+  const isBotanicalStage = variant === 'segar-hari-ini';
+  const isStickyVariant = variant === 'sticky';
+
+  const stickyAccentStroke: Record<HomeStageId, string> = {
+    untukmu: 'var(--fresh-600)',
+    'harga-super': 'var(--promo-600)',
+    'brand-pilihan': 'var(--fresh-900)',
+    'segar-hari-ini': 'var(--fresh-700)',
+  };
+
+  const stickyAccentFillTop: Record<HomeStageId, string> = {
+    untukmu: 'var(--fresh-50)',
+    'harga-super': 'var(--promo-50)',
+    'brand-pilihan': 'var(--fresh-50)',
+    'segar-hari-ini': 'var(--fresh-100)',
+  };
+
+  const strokeColor = isStickyVariant
+    ? stickyAccentStroke[stageAccent]
+    : isDarkStage
+      ? 'rgba(255, 255, 255, 0.78)'
+      : isBotanicalStage
+        ? 'rgba(31, 107, 42, 0.34)'
+        : 'var(--border-strong)';
+  const gradId = `fstage-tab-fill-${variant}-${isStickyVariant ? stageAccent : 'stage'}`;
 
   return (
     <svg aria-hidden="true" className="fstage-tab-curve-svg" viewBox={`0 0 ${w} ${h}`}>
@@ -213,11 +402,17 @@ function FolderTabCurveOverlay({
               <stop offset="75%" stopColor="var(--bg-canvas)" stopOpacity="0.06" />
               <stop offset="100%" stopColor="var(--bg-canvas)" stopOpacity="0" />
             </>
-          ) : isLightSkyStage ? (
+          ) : isBotanicalStage ? (
             <>
-              <stop offset="0%" stopColor="var(--bg-canvas)" stopOpacity="0.65" />
-              <stop offset="80%" stopColor="var(--bg-canvas)" stopOpacity="0.46" />
-              <stop offset="100%" stopColor="var(--bg-canvas)" stopOpacity="0.26" />
+              <stop offset="0%" stopColor="var(--bg-canvas)" stopOpacity="0.88" />
+              <stop offset="76%" stopColor="var(--fresh-50)" stopOpacity="0.92" />
+              <stop offset="100%" stopColor="var(--fresh-50)" stopOpacity="0.98" />
+            </>
+          ) : isStickyVariant ? (
+            <>
+              <stop offset="0%" stopColor={stickyAccentFillTop[stageAccent]} stopOpacity="0.94" />
+              <stop offset="74%" stopColor="var(--bg-canvas)" stopOpacity="0.98" />
+              <stop offset="100%" stopColor="var(--bg-canvas)" stopOpacity="1" />
             </>
           ) : (
             <>
@@ -252,6 +447,7 @@ interface HomeScreenProps {
   error?: string | null;
   onRetry?: () => void;
   cart: Record<string, number>;
+  cartCount?: number;
   availability: Record<string, boolean>;
   savedIds: ReadonlySet<string>;
   savedCount: number;
@@ -289,6 +485,7 @@ export default function HomeScreen({
   error = null,
   onRetry,
   cart,
+  cartCount,
   availability,
   savedIds,
   savedCount,
@@ -344,6 +541,13 @@ export default function HomeScreen({
   const theme = HOME_STAGE_THEMES[activeStage];
   const branchStatus = getBranchOperationalStatus(branch);
   const isRedStage = activeStage === 'harga-super';
+  const activeCartCount = useMemo(
+    () => cartCount ?? Object.values(cart).reduce((sum, qty) => sum + qty, 0),
+    [cart, cartCount],
+  );
+  const isBranchLocked = activeCartCount > 0;
+  const particleVariant =
+    activeStage === 'harga-super' || activeStage === 'brand-pilihan' ? 'glint' : 'dew';
   const pointsDisplay = member ? store.pointsBalance.toLocaleString('id-ID') : '0';
   const missionDisplay = `${member ? store.missions.completedStamps : 0}/${store.missions.totalStamps}`;
 
@@ -724,7 +928,7 @@ export default function HomeScreen({
         <div className="fstage-sticky-tabs-clip">
           <div
             ref={stickyTabsWrapRef}
-            className={`fstage-sticky-tabs-row fstage-sticky-subtabs fstage-sticky-folder-bar${stickyTabsActive ? ' is-active' : ''}`}
+            className={`fstage-sticky-tabs-row fstage-sticky-subtabs fstage-sticky-folder-bar fstage-sticky-folder-bar--${activeStage}${stickyTabsActive ? ' is-active' : ''}`}
             role="tablist"
             aria-label="Pintasan tema beranda"
             aria-hidden={!stickyTabsActive}
@@ -735,6 +939,7 @@ export default function HomeScreen({
               activeButtonRef={activeStickyBtnRef}
               activeKey={activeStage}
               variant="sticky"
+              stageAccent={activeStage}
             />
             <div className="fstage-sticky-folder-grid">
               {HOME_STAGE_ORDER.map((stageId) => {
@@ -773,30 +978,61 @@ export default function HomeScreen({
         className={`fstage fstage-unified fstage-unified--${activeStage}${theme.isLightStage ? ' is-light-stage' : ''}`}
         aria-label="Panggung utama Fresh Swalayan"
       >
-        <div className="fstage-unified-bg" aria-hidden="true">
-          {theme.fullBgImage ? (
-            <img
+        <div className="fstage-unified-bg-stage" aria-hidden="true">
+          <AnimatePresence mode="sync" initial={false}>
+            <motion.div
               key={activeStage}
-              className="fstage-unified-bg-img"
-              src={theme.fullBgImage}
-              alt=""
-              width={780}
-              height={1040}
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
+              className={`fstage-unified-bg fstage-unified-bg--${activeStage}`}
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={
+                prefersReducedMotion ? { duration: 0 } : { duration: 0.32, ease: [0.2, 0, 0, 1] }
+              }
+            >
+              {theme.fullBgImage ? (
+                <img
+                  className="fstage-unified-bg-img"
+                  src={theme.fullBgImage}
+                  alt=""
+                  width={780}
+                  height={1040}
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                />
+              ) : null}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <div className={`fstage-particles fstage-particles--${particleVariant}`} aria-hidden="true">
+          {STAGE_PARTICLES.map((particle) => (
+            <span
+              key={particle.id}
+              className="fstage-particle"
+              style={buildParticleStyle(particle)}
             />
-          ) : null}
+          ))}
         </div>
 
         <div className="app-container fstage-unified-inner">
-          {/* Baris 1: Gerai & Notifikasi (Padat 3 baris) */}
+          {/* Baris 1: Brand Desktop, Gerai & Notifikasi (Padat 3 baris) */}
           <header className="fstage-topbar fstage-topbar--compact">
+            <button
+              type="button"
+              className="fstage-brand-slot"
+              onClick={() => onNavigate('home')}
+              aria-label="Fresh Swalayan Group Beranda"
+            >
+              <BrandLogo variant="on-dark" size="sm" />
+            </button>
+
             <button
               type="button"
               className={`fstage-loc-btn${theme.isLightStage ? ' is-on-light' : ''}${tourHighlight === 'header' ? ' is-tour-focus' : ''}`}
               onClick={onOpenBranch}
-              aria-label={`Ubah cara belanja dan lokasi, ${branch.name}, ${branchStatus.label} ${branchStatus.hoursLabel}`}
+              aria-label={`Ubah cara belanja dan lokasi, ${branch.name}, ${branchStatus.label} ${branchStatus.hoursLabel}${isBranchLocked ? ', cabang terkunci selama keranjang berisi' : ''}`}
             >
               <span className="fstage-loc-pin" aria-hidden="true">
                 <MapPin size={17} strokeWidth={1.75} />
@@ -815,6 +1051,15 @@ export default function HomeScreen({
                       ? primaryAddress.label
                       : branch.name}
                   </span>
+                  {isBranchLocked ? (
+                    <span
+                      className="fstage-loc-lock"
+                      title="Cabang terkunci selama keranjang berisi"
+                      aria-hidden="true"
+                    >
+                      <Lock size={11} strokeWidth={1.75} />
+                    </span>
+                  ) : null}
                   <ChevronDown size={15} strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <span className="fstage-loc-address">
@@ -899,45 +1144,48 @@ export default function HomeScreen({
             </motion.button>
           </div>
 
-          {/* Baris 3: Compact Loyalty Card (~84px) dengan Label di Atas + [Ikon Angka] di Bawah */}
+          {/* Baris 3: Member / Wallet Card dengan Pita Stage-Tinted & Tray Warm Stone */}
           <section
             className={`fwallet-card fwallet-card--compact${tourHighlight === 'loyalty' ? ' is-tour-focus' : ''}`}
             aria-label="Ringkasan member dan pintasan cepat"
           >
-            <div className="fwallet-top fwallet-top--glass">
-              <span className="fwallet-greeting">
-                Hai, {member ? store.user.fullName : 'Member Fresh'}
-              </span>
-              <div className="fwallet-top-right">
-                {member ? (
-                  <button
-                    type="button"
-                    className="fwallet-tier-btn"
-                    onClick={onOpenMembership ?? (() => onNavigate('account'))}
-                    aria-label={`Status keanggotaan ${store.user.tierLabel}`}
-                  >
-                    <img
-                      className="fwallet-tier-img"
-                      src={store.user.tierMascotSrc}
-                      alt=""
-                      width={18}
-                      height={18}
-                      loading="eager"
-                      decoding="async"
-                      fetchPriority="high"
-                    />
-                    <span>{store.user.tierLabel}</span>
-                    <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                ) : (
+            {member ? (
+              <button
+                type="button"
+                className={`fwallet-top fwallet-top--ribbon fwallet-top--stage-${activeStage}`}
+                onClick={onOpenMembership ?? (() => onNavigate('account'))}
+                aria-label={`Buka profil dan status keanggotaan ${store.user.fullName}, tingkat ${store.user.tierLabel}`}
+              >
+                <span className="fwallet-greeting-wrap">
+                  <span className="fwallet-greeting">Hai, {store.user.fullName}</span>
+                </span>
+                <span className="fwallet-tier-pill">
+                  <img
+                    className="fwallet-tier-img"
+                    src={store.user.tierMascotSrc}
+                    alt=""
+                    width={18}
+                    height={18}
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
+                  />
+                  <span>{store.user.tierLabel}</span>
+                  <ChevronRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                </span>
+              </button>
+            ) : (
+              <div className={`fwallet-top fwallet-top--ribbon fwallet-top--stage-${activeStage}`}>
+                <div className="fwallet-guest-bar">
+                  <span className="fwallet-guest-copy">Masuk untuk kumpulkan Fresh Poin</span>
                   <button type="button" className="fwallet-guest-btn" onClick={onLogin}>
                     Masuk / Daftar
                   </button>
-                )}
+                </div>
               </div>
-            </div>
+            )}
 
-            <div className="fwallet-metrics fwallet-metrics--dense">
+            <div className="fwallet-metrics fwallet-metrics--tray">
               <button
                 type="button"
                 className="fwallet-metric-cell"
@@ -947,14 +1195,16 @@ export default function HomeScreen({
                 <span className="fwallet-metric-top-lbl">Fresh Poin</span>
                 <span className="fwallet-metric-val-row">
                   <img
-                    src="/assets/headers/coins-fresh-poin.webp"
+                    src="/assets/headers/coin-fresh.png"
                     alt=""
                     width={17}
                     height={17}
                     decoding="async"
                     className="fwallet-metric-sm-ico"
                   />
-                  <strong className="fwallet-metric-num tabular-num">{pointsDisplay}</strong>
+                  <strong className="fwallet-metric-num fwallet-metric-num--points tabular-num">
+                    {pointsDisplay}
+                  </strong>
                 </span>
               </button>
 
@@ -1073,6 +1323,36 @@ export default function HomeScreen({
                 <p className="fstage-courier-text">
                   <span>Bebas Ongkir, Voucher Berlimpah,</span>
                   <span>Fresh Poin Terus Bertambah</span>
+                  <svg
+                    aria-hidden="true"
+                    className="fstage-courier-glint fstage-courier-glint--1"
+                    width={11}
+                    height={11}
+                    viewBox="0 0 12 12"
+                    fill="currentColor"
+                  >
+                    <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5Z" />
+                  </svg>
+                  <svg
+                    aria-hidden="true"
+                    className="fstage-courier-glint fstage-courier-glint--2"
+                    width={9}
+                    height={9}
+                    viewBox="0 0 12 12"
+                    fill="currentColor"
+                  >
+                    <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5Z" />
+                  </svg>
+                  <svg
+                    aria-hidden="true"
+                    className="fstage-courier-glint fstage-courier-glint--3"
+                    width={10}
+                    height={10}
+                    viewBox="0 0 12 12"
+                    fill="currentColor"
+                  >
+                    <path d="M6 0L7.5 4.5L12 6L7.5 7.5L6 12L4.5 7.5L0 6L4.5 4.5Z" />
+                  </svg>
                 </p>
               </div>
               <img
@@ -1087,46 +1367,64 @@ export default function HomeScreen({
               />
             </div>
           </div>
-        ) : theme.wordmarkSrc && theme.miniCards ? (
-          <div className="app-container fstage-promo-body">
-            <div className="fstage-wordmark-wrap">
-              <img
-                src={theme.wordmarkSrc}
-                alt={theme.wordmarkAlt ?? theme.label}
-                height={theme.wordmarkHeight ?? 46}
-                loading="eager"
-                decoding="async"
-                fetchPriority="high"
-                className={`fstage-wordmark-img fstage-wordmark-img--${activeStage}`}
-              />
-            </div>
+        ) : theme.stageHeading && theme.miniCards ? (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeStage}
+              className="app-container fstage-promo-body"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={
+                prefersReducedMotion ? { duration: 0 } : { duration: 0.24, ease: [0.2, 0, 0, 1] }
+              }
+            >
+              <div className={`fstage-live-heading-wrap fstage-live-heading-wrap--${activeStage}`}>
+                {theme.stageEyebrow ? (
+                  <span className="fstage-live-eyebrow">{theme.stageEyebrow}</span>
+                ) : null}
+                <h2 className={`fstage-live-title fstage-live-title--${activeStage}`}>
+                  {theme.stageHeading}
+                </h2>
+                {theme.stageSubheading ? (
+                  <p className="fstage-live-sub">{theme.stageSubheading}</p>
+                ) : null}
+              </div>
 
-            <div className="fstage-pastel-grid">
-              {theme.miniCards.map((card) => (
-                <button
-                  key={card.id}
-                  type="button"
-                  className={`fstage-pastel-card fstage-pastel-card--${theme.miniCardVariant ?? 'super'}`}
-                  onClick={() => handleMiniCardClick(card)}
-                  aria-label={`${card.title}, ${card.ribbon}`}
-                >
-                  <span className="fstage-pastel-title">{card.title}</span>
-                  <span className="fstage-pastel-media">
-                    <img
-                      src={card.imageSrc}
-                      alt=""
-                      width={120}
-                      height={104}
-                      loading="eager"
-                      decoding="async"
-                      className="fstage-pastel-img"
-                    />
-                  </span>
-                  <span className="fstage-pastel-ribbon">{card.ribbon}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+              <div className="fstage-pastel-grid">
+                {theme.miniCards.map((card, idx) => (
+                  <motion.button
+                    key={card.id}
+                    type="button"
+                    className={`fstage-pastel-card fstage-pastel-card--${theme.miniCardVariant ?? 'super'}`}
+                    onClick={() => handleMiniCardClick(card)}
+                    aria-label={`${card.title}, ${card.ribbon}`}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.24, delay: idx * 0.04, ease: [0.2, 0, 0, 1] }
+                    }
+                  >
+                    <span className="fstage-pastel-title">{card.title}</span>
+                    <span className="fstage-pastel-media">
+                      <img
+                        src={card.imageSrc}
+                        alt=""
+                        width={120}
+                        height={104}
+                        loading="eager"
+                        decoding="async"
+                        className="fstage-pastel-img"
+                      />
+                    </span>
+                    <span className="fstage-pastel-ribbon">{card.ribbon}</span>
+                  </motion.button>
+                ))}
+              </div>
+            </motion.div>
+          </AnimatePresence>
         ) : null}
       </section>
 
@@ -1222,7 +1520,7 @@ export default function HomeScreen({
 
           <div className="fcat-wrap">
             <div className="fcat-spot-grid">
-              {spotlightCats.map(({ key, label, subtitle, imageSrc }) => (
+              {spotlightCats.map(({ key, label, subtitle }) => (
                 <button
                   key={key}
                   type="button"
@@ -1230,16 +1528,8 @@ export default function HomeScreen({
                   onClick={() => onCategory(key)}
                   aria-label={`Kategori ${label}`}
                 >
-                  <span className="fcat-ico-box fcat-ico-box--uniform">
-                    <img
-                      src={imageSrc}
-                      alt=""
-                      width={36}
-                      height={36}
-                      loading="lazy"
-                      decoding="async"
-                      className="fcat-img"
-                    />
+                  <span className="fcat-ico-box fcat-ico-box--art">
+                    <CategoryBadgeArt category={key} size={44} className="fcat-art-svg" />
                   </span>
                   <span className="fcat-spot-copy">
                     <span className="fcat-spot-name">{label}</span>
@@ -1250,7 +1540,7 @@ export default function HomeScreen({
             </div>
 
             <div className="fcat-compact-grid">
-              {compactCats.map(({ key, label, imageSrc }) => (
+              {compactCats.map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
@@ -1258,16 +1548,8 @@ export default function HomeScreen({
                   onClick={() => onCategory(key)}
                   aria-label={`Kategori ${label}`}
                 >
-                  <span className="fcat-ico-box fcat-ico-box--uniform">
-                    <img
-                      src={imageSrc}
-                      alt=""
-                      width={36}
-                      height={36}
-                      loading="lazy"
-                      decoding="async"
-                      className="fcat-img"
-                    />
+                  <span className="fcat-ico-box fcat-ico-box--art">
+                    <CategoryBadgeArt category={key} size={44} className="fcat-art-svg" />
                   </span>
                   <span className="fcat-compact-label">{label}</span>
                 </button>
@@ -1275,7 +1557,7 @@ export default function HomeScreen({
             </div>
 
             <div className="fcat-desktop-grid">
-              {OFFICIAL_CATEGORIES.map(({ key, label, imageSrc }) => (
+              {OFFICIAL_CATEGORIES.map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
@@ -1283,16 +1565,8 @@ export default function HomeScreen({
                   onClick={() => onCategory(key)}
                   aria-label={`Kategori ${label}`}
                 >
-                  <span className="fcat-ico-box fcat-ico-box--uniform">
-                    <img
-                      src={imageSrc}
-                      alt=""
-                      width={36}
-                      height={36}
-                      loading="lazy"
-                      decoding="async"
-                      className="fcat-img"
-                    />
+                  <span className="fcat-ico-box fcat-ico-box--art">
+                    <CategoryBadgeArt category={key} size={44} className="fcat-art-svg" />
                   </span>
                   <span className="fcat-compact-label">{label}</span>
                 </button>

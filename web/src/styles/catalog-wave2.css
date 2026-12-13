@@ -1,0 +1,258 @@
+/* Gelombang 2B: AppHeader BrandLogo + BranchLock, ProductCard Refactor,
+ * BelanjaScreen & PromoScreen Canonical 900px Grid */
+
+/* 1. AppHeader BrandLogo & Branch Lock */
+.head-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 3px var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+}
+
+.head-brand-logo {
+  display: block;
+  height: 24px;
+  width: auto;
+  flex: none;
+}
+
+.branch-btn.is-branch-locked .branch-switch-pill {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* 2. Canonical Single-Breakpoint Product Grid (<900px: 2-col, >=900px: 4-col) */
+.p-grid,
+.p-grid.p-grid--two,
+.p-grid.promo-grid,
+.p-grid.promo-grid.p-grid--two,
+.fhome-main .p-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+@media (min-width: 640px) {
+  .p-grid,
+  .p-grid.p-grid--two,
+  .p-grid.promo-grid,
+  .p-grid.promo-grid.p-grid--two,
+  .fhome-main .p-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+}
+
+@media (min-width: 900px) {
+  .p-grid,
+  .p-grid.p-grid--two,
+  .p-grid.promo-grid,
+  .p-grid.promo-grid.p-grid--two,
+  .fhome-main .p-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-13);
+  }
+}
+
+@media (min-width: 1024px) {
+  .p-grid,
+  .p-grid.p-grid--two,
+  .p-grid.promo-grid,
+  .p-grid.promo-grid.p-grid--two,
+  .fhome-main .p-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-13);
+  }
+}
+
+/* 3. ProductCard: Fibonacci Spacing, Concentric Radii & >=40px Touch Targets */
+.p-card,
+.fhome-main .p-card {
+  padding: var(--space-8);
+  gap: var(--space-8);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  box-shadow: none;
+}
+
+@media (min-width: 900px) {
+  .p-card,
+  .fhome-main .p-card {
+    padding: var(--space-13);
+    gap: var(--space-8);
+  }
+}
+
+.p-media,
+.fhome-main .p-media {
+  border-radius: var(--radius-sm);
+}
+
+.p-fav-btn,
+.fhome-main .p-fav-btn {
+  top: var(--space-5);
+  right: var(--space-5);
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p-price strong,
+.p-price s,
+.p-price-old-row s,
+.p-disc-inline {
+  font-variant-numeric: tabular-nums;
+}
+
+.p-disc-inline {
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-xs);
+}
+
+.p-card .btn-add,
+.p-card .cart-morph-slot > .btn-add,
+.p-card--compact .btn-add,
+.p-card--compact .cart-morph-slot > .btn-add {
+  min-height: 40px;
+  height: 40px;
+  margin-top: var(--space-8);
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.p-card .stepper.p-stepper,
+.p-card--compact .stepper.p-stepper {
+  min-height: 40px;
+  height: 40px;
+  margin-top: var(--space-8);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  grid-template-columns: 36px 1fr 36px;
+  gap: var(--space-2);
+}
+
+.p-card .p-stepper-dec,
+.p-card .p-stepper-inc {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: var(--radius-xs);
+}
+
+.p-card .p-stepper-qty {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 4. BelanjaScreen Routine Cards & Empty Illustration */
+.freq-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+}
+
+.freq-media {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.freq-times {
+  border-radius: var(--radius-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.freq-body {
+  padding: var(--space-8);
+  gap: var(--space-5);
+}
+
+.freq-price strong,
+.freq-price s {
+  font-variant-numeric: tabular-nums;
+}
+
+.freq-body .btn-add {
+  width: 100%;
+  min-height: 40px;
+  height: 40px;
+  margin-top: var(--space-8);
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--fresh-600);
+  background: var(--bg-canvas);
+  color: var(--fresh-600);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.freq-body .btn-add:not(:disabled):hover {
+  background: var(--fresh-50);
+  border-color: var(--fresh-600);
+  color: var(--fresh-600);
+}
+
+.freq-body .btn-add.is-soldout-btn,
+.freq-body .btn-add:disabled {
+  border-color: var(--border-hairline);
+  background: var(--stone-100);
+  color: var(--text-muted);
+}
+
+.freq-body .stepper {
+  width: 100%;
+  min-height: 40px;
+  height: 40px;
+  margin-top: var(--space-8);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--fresh-600);
+  background: var(--fresh-50);
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.freq-body .stepper button {
+  min-width: 36px;
+  min-height: 36px;
+  height: 100%;
+  border-radius: var(--radius-xs);
+  display: grid;
+  place-items: center;
+}
+
+.freq-body .stepper span {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.fbrand-empty-art {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto var(--space-8);
+}
+
+/* 5. PromoScreen Spacing & >=40px Voucher Touch Targets */
+.promo-vouchers-list {
+  margin-bottom: var(--space-13);
+}
+
+.fvch-btn-ghost,
+.fvch-empty-strip-btn,
+.fvch-btn-use {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 var(--space-13);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

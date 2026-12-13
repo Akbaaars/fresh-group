@@ -1,0 +1,1013 @@
+/* ==========================================================================
+   Fresh Swalayan — Beranda Gelombang 2A
+   Sticky Searchbar, 320ms Upper-Stage Theming, Botanical Segar Hari Ini,
+   14 Upper-Stage Particles, 7.2s Courier + Text Bling-Bling,
+   Upgraded Member Wallet Card, Brand Kit & Branch Lock
+   ========================================================================== */
+
+/* ---------- 1. Consolidated Scroll-Linked Sticky Bar ---------- */
+.fhome-main .fstage-sticky-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-header, 40);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border-bottom: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.fhome-main .fstage-sticky-search-row {
+  position: relative;
+  z-index: 2;
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+  will-change: opacity, transform;
+}
+
+.fhome-main .fstage-sticky-inner {
+  width: 100%;
+  max-width: 1200px;
+  height: 54px;
+  margin: 0 auto;
+  padding: 6px 16px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.fhome-main .fstage-search-box--sticky {
+  height: 38px;
+  min-height: 38px;
+  background: var(--stone-100);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  box-shadow: none;
+  transition:
+    background-color 180ms var(--ease-standard),
+    border-color 180ms var(--ease-standard);
+}
+
+.fhome-main .fstage-search-box--sticky:hover {
+  background: var(--stone-50);
+  border-color: var(--border-strong);
+}
+
+.fhome-main .fstage-search-box--sticky:focus-visible {
+  outline: 2px solid var(--fresh-600);
+  outline-offset: 2px;
+}
+
+.fhome-main .fstage-sticky-bell {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  transition:
+    background-color 180ms var(--ease-standard),
+    border-color 180ms var(--ease-standard),
+    color 180ms var(--ease-standard);
+}
+
+.fhome-main .fstage-sticky-bell:hover {
+  background: var(--stone-100);
+}
+
+.fhome-main .fstage-sticky-tabs-clip {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  width: 100%;
+}
+
+.fhome-main .fstage-sticky-tabs-row.fstage-sticky-subtabs.fstage-sticky-folder-bar {
+  position: relative;
+  width: 100%;
+  padding-top: 8px;
+  padding-bottom: 6px;
+  padding-left: 0;
+  padding-right: 0;
+  margin: 0;
+  background: var(--bg-canvas);
+  border-top: 0;
+  border-bottom: 0;
+  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.06);
+  will-change: opacity, transform;
+}
+
+.fhome-main .fstage-sticky-folder-grid {
+  padding: 0 10px;
+}
+
+.fhome-main .fstage-sticky-folder-tab {
+  min-height: 46px;
+  padding: 6px 4px 7px;
+  color: var(--text-secondary);
+  transition:
+    color 240ms var(--ease-standard),
+    background-color 240ms var(--ease-standard),
+    border-color 240ms var(--ease-standard);
+}
+
+.fhome-main .fstage-sticky-folder-bar--untukmu .fstage-sticky-folder-tab.is-active {
+  color: var(--fresh-700);
+}
+
+.fhome-main .fstage-sticky-folder-bar--harga-super .fstage-sticky-folder-tab.is-active {
+  color: var(--promo-600);
+}
+
+.fhome-main .fstage-sticky-folder-bar--brand-pilihan .fstage-sticky-folder-tab.is-active {
+  color: var(--fresh-950);
+}
+
+.fhome-main .fstage-sticky-folder-bar--segar-hari-ini .fstage-sticky-folder-tab.is-active {
+  color: var(--fresh-700);
+}
+
+/* ---------- 2. 320ms Upper-Stage Theming & Botanical Segar Hari Ini ---------- */
+.fhome-main .fstage.fstage-unified {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  background: var(--bg-canvas);
+}
+
+.fhome-main .fstage-unified-bg-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fhome-main .fstage-unified-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fhome-main .fstage-unified .fstage-unified-bg--untukmu,
+.fhome-main .fstage-unified--untukmu .fstage-unified-bg {
+  background: linear-gradient(
+    180deg,
+    var(--fresh-600) 0%,
+    #3d912a 32%,
+    var(--fresh-50) 64%,
+    var(--bg-canvas) 84%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-unified .fstage-unified-bg--harga-super,
+.fhome-main .fstage-unified--harga-super .fstage-unified-bg {
+  background: linear-gradient(180deg, #9f1222 0%, var(--promo-600) 48%, #e12b3d 100%);
+}
+
+.fhome-main .fstage-unified .fstage-unified-bg--brand-pilihan,
+.fhome-main .fstage-unified--brand-pilihan .fstage-unified-bg {
+  background: linear-gradient(180deg, var(--fresh-950) 0%, var(--fresh-900) 50%, #225418 100%);
+}
+
+/* Fresh Botanical Mint / Morning Dew: rich #1B5E20 -> #2E7D1E across top 0..42% (>=7:1 white header contrast), fading to #E2F4D8 -> #F2FAEE behind dark-ink tabs */
+.fhome-main .fstage-unified .fstage-unified-bg--segar-hari-ini,
+.fhome-main .fstage-unified--segar-hari-ini .fstage-unified-bg {
+  background: linear-gradient(
+    180deg,
+    #1b5e20 0%,
+    #1b5e20 20%,
+    #2e7d1e 42%,
+    #e2f4d8 58%,
+    #f2faee 84%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.fhome-main .fstage-unified-bg--harga-super::after,
+.fhome-main .fstage-unified-bg--brand-pilihan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 25, 23, 0.26) 0%,
+    rgba(28, 25, 23, 0.08) 34%,
+    transparent 62%
+  );
+}
+
+.fhome-main .fstage-unified-inner,
+.fhome-main .fstage-promo-body {
+  position: relative;
+  z-index: 2;
+}
+
+/* Smooth 240ms transitions across header controls, folder tabs, and SVG curve stroke */
+.fhome-main .fstage-topbar--compact .fstage-loc-btn,
+.fhome-main .fstage-desktop-nav button,
+.fhome-main .fstage-bell-btn,
+.fhome-main .fstage-icon-btn.fstage-icon-btn--box,
+.fhome-main .fstage-folder-tab {
+  transition:
+    color 240ms var(--ease-standard),
+    background-color 240ms var(--ease-standard),
+    border-color 240ms var(--ease-standard),
+    opacity 240ms var(--ease-standard),
+    transform 140ms var(--ease-standard);
+}
+
+.fhome-main .fstage-tab-curve-svg path {
+  transition:
+    stroke 240ms var(--ease-standard),
+    fill 240ms var(--ease-standard);
+}
+
+/* Top bar stays crisp white on #1B5E20 upper wash of segar-hari-ini (>=7:1 contrast, zero #0f2942) */
+.fhome-main .fstage-unified--segar-hari-ini .fstage-topbar--compact .fstage-loc-btn,
+.fhome-main .fstage-unified--segar-hari-ini .fstage-topbar--compact .fstage-loc-btn.is-on-light,
+.fhome-main .fstage-unified--segar-hari-ini .fstage-desktop-nav button,
+.fhome-main .fstage-unified--segar-hari-ini .fstage-desktop-nav.is-on-light button,
+.fhome-main
+  .fstage-unified.fstage-unified--segar-hari-ini.is-light-stage
+  .fstage-desktop-nav.is-on-light
+  button,
+.fhome-main .fstage-unified--segar-hari-ini .fstage-bell-btn,
+.fhome-main .fstage-unified--segar-hari-ini .fstage-bell-btn.fstage-icon-btn--on-light {
+  color: #ffffff;
+}
+
+.fhome-main
+  .fstage-unified--segar-hari-ini
+  .fstage-topbar--compact
+  .fstage-loc-btn.is-on-light
+  .fstage-loc-eyebrow,
+.fhome-main
+  .fstage-unified--segar-hari-ini
+  .fstage-topbar--compact
+  .fstage-loc-btn.is-on-light
+  .fstage-loc-address {
+  color: rgba(255, 255, 255, 0.95);
+  opacity: 1;
+}
+
+.fhome-main .fstage-unified--segar-hari-ini .fstage-icon-btn.fstage-icon-btn--box,
+.fhome-main
+  .fstage-unified--segar-hari-ini
+  .fstage-icon-btn.fstage-icon-btn--box.fstage-icon-btn--on-light {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+.fhome-main .fstage-unified--segar-hari-ini .fstage-icon-btn.fstage-icon-btn--box:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Botanical folder tabs over #E2F4D8 -> #F2FAEE use var(--text-primary) #1C1917 */
+.fhome-main .fstage-folder-tabs--segar-hari-ini .fstage-folder-tab {
+  color: var(--text-primary);
+  opacity: 0.78;
+}
+
+.fhome-main .fstage-folder-tabs--segar-hari-ini .fstage-folder-tab.is-active {
+  color: var(--text-primary);
+  opacity: 1;
+}
+
+/* Live Plus Jakarta Sans 700 display headings for Tabs 2–4 */
+@keyframes fstageHeadingSheen {
+  0% {
+    background-position: 130% 0;
+  }
+  45%,
+  100% {
+    background-position: -30% 0;
+  }
+}
+
+.fhome-main .fstage-live-heading-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  padding: 10px 8px 12px;
+}
+
+.fhome-main .fstage-live-eyebrow {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.fhome-main .fstage-live-heading-wrap--segar-hari-ini .fstage-live-eyebrow {
+  color: var(--fresh-700);
+}
+
+.fhome-main .fstage-live-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.25rem, 4.6vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.fhome-main .fstage-live-heading-wrap--segar-hari-ini .fstage-live-title {
+  color: var(--text-primary);
+}
+
+@supports (-webkit-background-clip: text) {
+  .fhome-main .fstage-live-title--harga-super,
+  .fhome-main .fstage-live-title--brand-pilihan {
+    background-image: linear-gradient(
+      115deg,
+      #ffffff 0%,
+      #ffffff 40%,
+      #ffd48a 50%,
+      #ffffff 60%,
+      #ffffff 100%
+    );
+    background-size: 240% 100%;
+    background-position: 130% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: fstageHeadingSheen 4.4s var(--ease-standard) infinite;
+  }
+
+  .fhome-main .fstage-live-title--segar-hari-ini {
+    background-image: linear-gradient(
+      115deg,
+      var(--text-primary) 0%,
+      var(--text-primary) 40%,
+      var(--fresh-600) 50%,
+      var(--text-primary) 60%,
+      var(--text-primary) 100%
+    );
+    background-size: 240% 100%;
+    background-position: 130% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: fstageHeadingSheen 4.8s var(--ease-standard) infinite;
+  }
+}
+
+.fhome-main .fstage-live-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  max-width: 440px;
+}
+
+.fhome-main .fstage-live-heading-wrap--segar-hari-ini .fstage-live-sub {
+  color: var(--text-secondary);
+}
+
+/* Botanical mint mini-cards for segar-hari-ini (replaces off-palette #ecfeff) */
+.fhome-main .fstage-pastel-card--segar {
+  background: var(--fresh-50);
+  border: 1px solid var(--fresh-200);
+}
+
+.fhome-main .fstage-pastel-card--segar .fstage-pastel-ribbon {
+  background: var(--fresh-700);
+  color: #ffffff;
+}
+
+/* ---------- 3. Adaptive Upper-Stage Snow/Glint Particles (14 Pure-CSS) ---------- */
+.fhome-main .fstage-particles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@keyframes fstageDewDrift {
+  0% {
+    transform: translate3d(0, -10px, 0) scale(0.85);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--p-alpha, 0.72);
+  }
+  82% {
+    opacity: var(--p-alpha, 0.72);
+  }
+  100% {
+    transform: translate3d(var(--p-drift, 14px), 78px, 0) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes fstageWarmGlint {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.55) rotate(0deg);
+    opacity: 0.14;
+  }
+  50% {
+    transform: translate3d(var(--p-drift, 6px), -8px, 0) scale(1.15) rotate(24deg);
+    opacity: var(--p-alpha, 0.84);
+  }
+}
+
+.fhome-main .fstage-particle {
+  position: absolute;
+  left: var(--p-left);
+  top: var(--p-top);
+  width: var(--p-size);
+  height: var(--p-size);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.fhome-main .fstage-particles--dew .fstage-particle {
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
+  animation: fstageDewDrift var(--p-dur) linear var(--p-delay) infinite;
+}
+
+.fhome-main .fstage-particles--glint .fstage-particle {
+  background: #ffd48a;
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  animation: fstageWarmGlint var(--p-dur) ease-in-out var(--p-delay) infinite;
+}
+
+/* ---------- 4. Exact 7.2s Courier Scooter + Text-Only Bling-Bling Cycle ---------- */
+@keyframes freshCourierMasterScooter {
+  0% {
+    transform: translate3d(calc(-100cqi - 24px), 0, 0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  16% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  72% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  88% {
+    transform: translate3d(calc(100% + 48px), 0, 0);
+    opacity: 1;
+  }
+  90% {
+    transform: translate3d(calc(100% + 48px), 0, 0);
+    opacity: 0;
+  }
+  90.1%,
+  100% {
+    transform: translate3d(calc(-100cqi - 24px), 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes freshCourierMasterText {
+  0% {
+    clip-path: inset(-10px 100% -10px 0);
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  16% {
+    clip-path: inset(-10px -14px -10px 0);
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  72% {
+    clip-path: inset(-10px -14px -10px 0);
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  90% {
+    clip-path: inset(-10px -14px -10px 0);
+    transform: translate3d(32px, 0, 0);
+    opacity: 0;
+  }
+  90.1%,
+  100% {
+    clip-path: inset(-10px 100% -10px 0);
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes freshCourierTextShimmer {
+  0%,
+  17% {
+    background-position: 120% 0;
+  }
+  44% {
+    background-position: -20% 0;
+  }
+  52% {
+    background-position: 120% 0;
+  }
+  71%,
+  100% {
+    background-position: -20% 0;
+  }
+}
+
+@keyframes freshCourierGlintA {
+  0%,
+  19% {
+    opacity: 0;
+    transform: scale(0.35) rotate(0deg);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.1) rotate(22deg);
+  }
+  38% {
+    opacity: 0.2;
+    transform: scale(0.5) rotate(45deg);
+  }
+  54% {
+    opacity: 0.95;
+    transform: scale(1) rotate(68deg);
+  }
+  68% {
+    opacity: 0.25;
+    transform: scale(0.55) rotate(90deg);
+  }
+  72% {
+    opacity: 0.25;
+    transform: scale(0.55) rotate(90deg);
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: scale(0.25) rotate(110deg);
+  }
+}
+
+@keyframes freshCourierGlintB {
+  0%,
+  26% {
+    opacity: 0;
+    transform: scale(0.35) rotate(0deg);
+  }
+  36% {
+    opacity: 0.95;
+    transform: scale(1.05) rotate(18deg);
+  }
+  48% {
+    opacity: 0.15;
+    transform: scale(0.45) rotate(40deg);
+  }
+  61% {
+    opacity: 1;
+    transform: scale(1.12) rotate(64deg);
+  }
+  72% {
+    opacity: 0.3;
+    transform: scale(0.6) rotate(80deg);
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: scale(0.25) rotate(100deg);
+  }
+}
+
+.fhome-main .fstage-courier-strip {
+  position: relative;
+  z-index: 2;
+  height: 76px;
+  background: linear-gradient(180deg, var(--stone-100) 0%, var(--bg-canvas) 100%);
+  border-bottom: 1px solid var(--border-hairline);
+  overflow: hidden;
+  container-type: inline-size;
+  contain: layout style paint;
+  display: flex;
+  align-items: center;
+}
+
+.fhome-main .fstage-courier-inner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding-top: 6px;
+  padding-bottom: 6px;
+  overflow: visible !important;
+}
+
+.fhome-main .fstage-courier-copy {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  overflow: visible;
+}
+
+.fhome-main .fstage-courier-text {
+  position: relative;
+  margin: 0;
+  display: inline-flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 100%;
+  padding-right: 12px;
+  overflow: visible;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.32;
+  font-weight: 700;
+  color: var(--fresh-950);
+  will-change: clip-path, transform, opacity;
+  animation: freshCourierMasterText 7.2s infinite;
+}
+
+.fhome-main .fstage-courier-text > span {
+  display: block;
+  color: var(--fresh-950);
+}
+
+@supports (-webkit-background-clip: text) {
+  .fhome-main .fstage-courier-text > span {
+    background-image: linear-gradient(
+      115deg,
+      var(--fresh-950) 0%,
+      var(--fresh-950) 36%,
+      #4caf2c 45%,
+      #fff7eb 50%,
+      #f5820b 55%,
+      var(--fresh-950) 64%,
+      var(--fresh-950) 100%
+    );
+    background-size: 260% 100%;
+    background-position: 120% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: freshCourierTextShimmer 7.2s linear infinite;
+  }
+}
+
+.fhome-main .fstage-courier-glint {
+  position: absolute;
+  pointer-events: none;
+  color: var(--brand-500);
+  will-change: transform, opacity;
+}
+
+.fhome-main .fstage-courier-glint--1 {
+  top: -5px;
+  left: 18%;
+  animation: freshCourierGlintA 7.2s ease-in-out infinite;
+}
+
+.fhome-main .fstage-courier-glint--2 {
+  top: 4px;
+  right: -10px;
+  color: var(--fresh-500);
+  animation: freshCourierGlintB 7.2s ease-in-out infinite;
+}
+
+.fhome-main .fstage-courier-glint--3 {
+  bottom: -4px;
+  left: 56%;
+  animation: freshCourierGlintA 7.2s ease-in-out 0.35s infinite;
+}
+
+.fhome-main .fstage-courier-img {
+  height: 62px;
+  width: auto;
+  max-width: 132px;
+  object-fit: contain;
+  flex: none;
+  display: block;
+  will-change: transform, opacity;
+  animation: freshCourierMasterScooter 7.2s infinite;
+}
+
+/* ---------- 5. Beranda Member / Wallet Card Upgrade ---------- */
+.fhome-main .fwallet-card.fwallet-card--compact {
+  margin: 0 0 var(--space-8);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--stone-100);
+  box-shadow: var(--elev-card);
+  overflow: hidden;
+}
+
+.fhome-main .fwallet-top.fwallet-top--ribbon {
+  width: 100%;
+  min-height: 40px;
+  height: auto;
+  padding: 8px 13px;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  color: #ffffff;
+  text-align: left;
+  transition:
+    background 240ms var(--ease-standard),
+    opacity 150ms var(--ease-standard);
+}
+
+.fhome-main button.fwallet-top.fwallet-top--ribbon {
+  cursor: pointer;
+}
+
+.fhome-main button.fwallet-top.fwallet-top--ribbon:hover {
+  opacity: 0.96;
+}
+
+.fhome-main button.fwallet-top.fwallet-top--ribbon:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -3px;
+}
+
+.fhome-main .fwallet-top--stage-untukmu {
+  background: linear-gradient(90deg, #1b4d12 0%, #26661a 100%);
+}
+
+.fhome-main .fwallet-top--stage-harga-super {
+  background: linear-gradient(90deg, #9f1222 0%, #b31122 100%);
+}
+
+.fhome-main .fwallet-top--stage-brand-pilihan {
+  background: linear-gradient(90deg, #143a10 0%, #1d4517 100%);
+}
+
+.fhome-main .fwallet-top--stage-segar-hari-ini {
+  background: linear-gradient(90deg, #26661a 0%, #2e7d1e 100%);
+}
+
+.fhome-main .fwallet-greeting-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fhome-main .fwallet-greeting {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fhome-main .fwallet-tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 5px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  flex: none;
+}
+
+.fhome-main .fwallet-guest-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+}
+
+.fhome-main .fwallet-guest-copy {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fhome-main .fwallet-metrics.fwallet-metrics--tray {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5);
+  padding: var(--space-5);
+  background: var(--stone-100);
+  min-height: 58px;
+}
+
+.fhome-main .fwallet-metrics--tray .fwallet-metric-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 4px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-standard),
+    border-color 150ms var(--ease-standard),
+    transform 120ms var(--ease-standard);
+}
+
+.fhome-main .fwallet-metrics--tray .fwallet-metric-cell:hover {
+  background: var(--fresh-50);
+  border-color: var(--fresh-200);
+}
+
+.fhome-main .fwallet-metrics--tray .fwallet-metric-cell:active {
+  transform: scale(0.97);
+}
+
+.fhome-main .fwallet-metrics--tray .fwallet-metric-cell:focus-visible {
+  outline: 2px solid var(--fresh-600);
+  outline-offset: 1px;
+}
+
+.fhome-main .fwallet-metric-num--points {
+  color: var(--loyalty-700, #b35400);
+}
+
+@media (min-width: 900px) {
+  .fhome-main .fwallet-card.fwallet-card--compact {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .fhome-main .fwallet-top.fwallet-top--ribbon {
+    flex: 1 1 38%;
+    width: auto;
+    min-height: 62px;
+    padding: 10px 16px;
+  }
+
+  .fhome-main .fwallet-metrics.fwallet-metrics--tray {
+    flex: 0 0 62%;
+    max-width: 62%;
+    padding: var(--space-8);
+    gap: var(--space-8);
+  }
+}
+
+/* ---------- 6. Brand Kit Slot, Branch Lock & Category Art ---------- */
+.fhome-main .fstage-brand-slot {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px 2px 0;
+  margin-right: 4px;
+  border: 0;
+  background: transparent;
+  flex: none;
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .fhome-main .fstage-brand-slot {
+    display: inline-flex;
+  }
+
+  /* Harga super hari ini: full-width 4-column desktop grid matching grids below */
+  .fhome-main .p-rail.fhome-shelf-rail {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-13, 13px);
+    overflow-x: visible;
+    margin-inline: 0;
+    padding: 2px 0 6px;
+    scroll-snap-type: none;
+  }
+
+  .fhome-main .p-rail-item.fhome-shelf-item {
+    flex: initial;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+.fhome-main .fstage-loc-lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-xs);
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  flex: none;
+}
+
+.fhome-main .fcat-ico-box.fcat-ico-box--art {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.fhome-main .fcat-art-svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+}
+
+/* ---------- Reduced Motion Safety ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .fhome-main .fstage-particles {
+    display: none;
+  }
+
+  .fhome-main .fstage-live-title--harga-super,
+  .fhome-main .fstage-live-title--brand-pilihan,
+  .fhome-main .fstage-live-title--segar-hari-ini {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .fhome-main .fstage-courier-img,
+  .fhome-main .fstage-courier-text,
+  .fhome-main .fstage-courier-text > span {
+    animation: none !important;
+    transform: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+  }
+
+  .fhome-main .fstage-courier-text > span {
+    background-image: none;
+    -webkit-text-fill-color: var(--fresh-950);
+    color: var(--fresh-950);
+  }
+
+  .fhome-main .fstage-courier-glint {
+    display: none;
+  }
+
+  .fhome-main .fstage-topbar--compact .fstage-loc-btn,
+  .fhome-main .fstage-desktop-nav button,
+  .fhome-main .fstage-bell-btn,
+  .fhome-main .fstage-icon-btn.fstage-icon-btn--box,
+  .fhome-main .fstage-folder-tab,
+  .fhome-main .fstage-sticky-folder-tab,
+  .fhome-main .fstage-tab-curve-svg path,
+  .fhome-main .fwallet-top.fwallet-top--ribbon,
+  .fhome-main .fwallet-metrics--tray .fwallet-metric-cell {
+    transition: none;
+  }
+}
+
+/* E2E QA Polish: Floating Cart FAB clearance above sticky promo strip */
+.floating-cart-fab.is-above-ticker {
+  bottom: calc(var(--bottom-nav-h, 58px) + 74px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 900px) {
+  .floating-cart-fab.is-above-ticker {
+    bottom: 86px;
+  }
+}

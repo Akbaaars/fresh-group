@@ -94,13 +94,11 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: var(--radius-btn);
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(20, 58, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.36);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
@@ -111,7 +109,7 @@
 }
 
 .floy-glass-pill:hover {
-  background: rgba(0, 0, 0, 0.34);
+  background: rgba(20, 58, 16, 0.88);
 }
 
 .floy-glass-pill:active {
@@ -155,7 +153,7 @@
   object-fit: contain;
   z-index: 2;
   pointer-events: none;
-  filter: drop-shadow(0 12px 18px rgba(15, 23, 42, 0.18));
+  filter: drop-shadow(0 12px 18px rgba(28, 25, 23, 0.14));
 }
 
 @media (min-width: 768px) {
@@ -238,7 +236,31 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
+}
+
+.fmem-xp-callout-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.fmem-xp-callout {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: var(--radius-btn);
+  background: var(--stone-900);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.fmem-xp-callout strong {
+  font-weight: 700;
 }
 
 .fmem-xp-copy h2 {
@@ -304,7 +326,7 @@
   background: var(--bg-canvas);
   border-color: var(--bg-canvas);
   color: var(--text-primary);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 8px 20px rgba(28, 25, 23, 0.12);
 }
 
 .fmem-grade-pill {
@@ -671,12 +693,13 @@
 }
 
 .fpts-btn-detail {
-  height: 32px;
+  min-height: 40px;
+  height: 40px;
   border-radius: var(--radius-btn);
   border: 1px solid var(--loyalty-200);
   background: var(--bg-canvas);
   color: var(--loyalty-700);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   transition: transform 150ms var(--ease-standard);
 }
@@ -686,11 +709,12 @@
 }
 
 .fpts-btn-redeem {
-  height: 32px;
+  min-height: 40px;
+  height: 40px;
   border-radius: var(--radius-btn);
   background: var(--fresh-600);
   color: #ffffff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   transition: transform 150ms var(--ease-standard);
 }
@@ -1087,7 +1111,7 @@
   border: 1px solid var(--border-hairline);
   background: var(--bg-canvas);
   overflow: hidden;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 14px rgba(28, 25, 23, 0.08);
 }
 
 .facc-identity-btn {
@@ -1233,7 +1257,7 @@
   background: var(--bg-canvas);
   color: var(--fresh-600);
   flex: none;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.08);
 }
 
 /* Synced 4-Metric Strip inside Profile Card */
@@ -1535,7 +1559,7 @@
   place-items: center;
   font-size: 26px;
   font-weight: 700;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.08);
 }
 
 .fprof-camera-btn {
@@ -1786,7 +1810,8 @@
 
 .fmis-tab-btn {
   position: relative;
-  height: 36px;
+  min-height: 40px;
+  height: 40px;
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 600;

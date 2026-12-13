@@ -20,7 +20,7 @@ import { useMemberStore } from '../state/MemberStore';
 import StaggeredProductGrid from './StaggeredProductGrid';
 
 export type PromoTab = 'special' | 'tebus' | 'voucher';
-type PromoSort = 'biggest_discount' | 'cheapest';
+type PromoSort = 'recommended' | 'biggest_discount' | 'cheapest';
 
 const TABS = [
   { id: 'special', label: 'Harga Spesial', Icon: Percent },
@@ -86,7 +86,8 @@ export default function PromoScreen({
 }: PromoScreenProps) {
   const memberStore = useMemberStore();
   const [tab, setTab] = useState<PromoTab>(initialTab);
-  const [sortBy, setSortBy] = useState<PromoSort>('biggest_discount');
+  const [sortBy, setSortBy] = useState<PromoSort>('recommended');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [claimingCode, setClaimingCode] = useState<string | null>(null);
   const [termsOpen, setTermsOpen] = useState(false);
@@ -97,13 +98,37 @@ export default function PromoScreen({
     [products],
   );
 
-  const promoProducts = useMemo(() => {
-    const copy = [...rawPromoProducts];
-    if (sortBy === 'cheapest') {
-      return copy.sort((a, b) => a.price - b.price);
+  const promoCategories = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const product of rawPromoProducts) {
+      if (!seen.has(product.cat)) {
+        seen.set(product.cat, product.catLabel || product.cat);
+      }
     }
-    return copy.sort((a, b) => discountPercent(b) - discountPercent(a));
-  }, [rawPromoProducts, sortBy]);
+    return Array.from(seen.entries()).map(([cat, label]) => ({ cat, label }));
+  }, [rawPromoProducts]);
+
+  const promoProducts = useMemo(() => {
+    const activeCat =
+      selectedCategory === 'all' || promoCategories.some((item) => item.cat === selectedCategory)
+        ? selectedCategory
+        : 'all';
+    const filtered =
+      activeCat === 'all'
+        ? [...rawPromoProducts]
+        : rawPromoProducts.filter((product) => product.cat === activeCat);
+    if (sortBy === 'cheapest') {
+      return filtered.sort((a, b) => a.price - b.price);
+    }
+    if (sortBy === 'biggest_discount') {
+      return filtered.sort((a, b) => discountPercent(b) - discountPercent(a));
+    }
+    return filtered.sort((a, b) => {
+      const jsmDiff = Number(Boolean(b.jsm)) - Number(Boolean(a.jsm));
+      if (jsmDiff !== 0) return jsmDiff;
+      return discountPercent(b) - discountPercent(a);
+    });
+  }, [rawPromoProducts, promoCategories, selectedCategory, sortBy]);
 
   const maxDiscount =
     rawPromoProducts.length > 0 ? Math.max(...rawPromoProducts.map(discountPercent)) : 0;
@@ -248,7 +273,7 @@ export default function PromoScreen({
           </button>
 
           {promotions.length > 0 ? (
-            <div className="fvch-list" style={{ marginBottom: 14 }}>
+            <div className="fvch-list promo-vouchers-list">
               {promotions.map((promo) => (
                 <article className="fvch-ticket" key={promo.id}>
                   <div className="fvch-stub fvch-stub--store">
@@ -287,7 +312,19 @@ export default function PromoScreen({
             </div>
           ) : null}
 
-          <div className="search-sort-pills" role="group" aria-label="Urutkan produk Harga Spesial">
+          <div
+            className="search-sort-pills no-scrollbar"
+            role="group"
+            aria-label="Urutkan produk Harga Spesial"
+          >
+            <button
+              type="button"
+              className={`search-sort-pill${sortBy === 'recommended' ? ' is-active' : ''}`}
+              aria-pressed={sortBy === 'recommended'}
+              onClick={() => setSortBy('recommended')}
+            >
+              Rekomendasi
+            </button>
             <button
               type="button"
               className={`search-sort-pill${sortBy === 'biggest_discount' ? ' is-active' : ''}`}
@@ -306,6 +343,34 @@ export default function PromoScreen({
             </button>
           </div>
 
+          {promoCategories.length > 1 ? (
+            <div
+              className="promo-cat-pills no-scrollbar"
+              role="group"
+              aria-label="Filter kategori promo"
+            >
+              <button
+                type="button"
+                className={`promo-cat-pill${selectedCategory === 'all' ? ' is-active' : ''}`}
+                aria-pressed={selectedCategory === 'all'}
+                onClick={() => setSelectedCategory('all')}
+              >
+                Semua ({rawPromoProducts.length})
+              </button>
+              {promoCategories.map(({ cat, label }) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`promo-cat-pill${selectedCategory === cat ? ' is-active' : ''}`}
+                  aria-pressed={selectedCategory === cat}
+                  onClick={() => setSelectedCategory(cat)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           {error ? (
             <div className="fapi-error-card" role="alert">
               <h3>Promo {branch.name} belum dapat dimuat</h3>
@@ -318,7 +383,7 @@ export default function PromoScreen({
             </div>
           ) : loading || promoProducts.length > 0 ? (
             <StaggeredProductGrid
-              gridKey={`${branch.id}:promo:special:${sortBy}`}
+              gridKey={`${branch.id}:promo:special:${sortBy}:${selectedCategory}`}
               className={`p-grid promo-grid${useTwoColSpecial ? ' p-grid--two' : ''}`}
               products={promoProducts}
               cart={cart}

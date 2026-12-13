@@ -18,6 +18,7 @@ import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { money } from '../lib/format';
 import { useCaptureFlyOrigin } from '../lib/flyToCart';
 import { quick, spring, tap } from '../lib/motion';
+import { EmptySearchArt } from './FreshIllustrations';
 import RoutineListCard from './RoutineListCard';
 import RoutineSheet from './RoutineSheet';
 import StaggeredProductGrid from './StaggeredProductGrid';
@@ -348,7 +349,7 @@ export default function BelanjaScreen({
                               </strong>
                             </div>
                             {isOut ? (
-                              <button className="btn-add" type="button" disabled>
+                              <button className="btn-add is-soldout-btn" type="button" disabled>
                                 Stok habis
                               </button>
                             ) : qty > 0 ? (
@@ -362,7 +363,7 @@ export default function BelanjaScreen({
                                   onClick={() => onDec(product.id)}
                                   aria-label={`Kurangi ${product.name}`}
                                 >
-                                  <Minus size={13} aria-hidden="true" />
+                                  <Minus size={13} strokeWidth={1.75} aria-hidden="true" />
                                 </button>
                                 <span className="tabular">{qty}</span>
                                 <button
@@ -373,7 +374,7 @@ export default function BelanjaScreen({
                                   }}
                                   aria-label={`Tambah ${product.name}`}
                                 >
-                                  <Plus size={13} aria-hidden="true" />
+                                  <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
                                 </button>
                               </div>
                             ) : (
@@ -388,8 +389,7 @@ export default function BelanjaScreen({
                                 whileTap={tap}
                                 transition={quick}
                               >
-                                <Plus size={13} aria-hidden="true" />
-                                Tambah
+                                <span>+ Keranjang</span>
                               </motion.button>
                             )}
                           </div>
@@ -540,13 +540,11 @@ export default function BelanjaScreen({
             />
           ) : (
             <div className="fbrand-empty" role="status">
-              <img
-                src="/assets/empty/staff-fresh-empty.webp"
-                alt="Produk tidak ditemukan"
-                className="fbrand-empty-img"
-                width={148}
-                height={148}
-                decoding="async"
+              <EmptySearchArt
+                width={180}
+                height={120}
+                className="fbrand-empty-art"
+                label="Produk tidak ditemukan"
               />
               <h3>Produk tidak ditemukan</h3>
               <p>

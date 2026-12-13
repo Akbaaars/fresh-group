@@ -141,6 +141,7 @@ export interface HqOrder {
   payment_method: string;
   payment_status: string;
   order_status: string;
+  delivery_proof_url: string | null;
   created_at: string;
   items: HqOrderItem[];
 }
@@ -731,6 +732,7 @@ export class HqService {
       payment_method: string;
       payment_status: string;
       order_status: string;
+      delivery_proof_url: string | null;
       created_at: Date | string;
     }>(
       `SELECT o.id, o.order_number, o.branch_id, b.branch_code, b.name AS branch_name,
@@ -739,7 +741,8 @@ export class HqService {
               o.fulfillment_type, o.delivery_address, o.delivery_slot,
               o.subtotal::text AS subtotal, o.discount_amount::text AS discount_amount,
               o.shipping_fee::text AS shipping_fee, o.grand_total::text AS grand_total,
-              o.points_earned, o.payment_method, o.payment_status, o.order_status, o.created_at
+              o.points_earned, o.payment_method, o.payment_status, o.order_status,
+              o.delivery_proof_url, o.created_at
        FROM orders o
        JOIN branches b ON b.id = o.branch_id
        JOIN users u ON u.id = o.user_id
@@ -802,6 +805,7 @@ export class HqService {
         payment_method: r.payment_method,
         payment_status: r.payment_status,
         order_status: r.order_status,
+        delivery_proof_url: r.delivery_proof_url ?? null,
         created_at: toIso(r.created_at),
         items: itemsByOrder.get(r.id) ?? [],
       })),
@@ -834,6 +838,7 @@ export class HqService {
         payment_method: string;
         payment_status: string;
         order_status: string;
+        delivery_proof_url: string | null;
         created_at: Date | string;
       }>(
         `SELECT o.id, o.user_id, o.order_number, o.branch_id, b.branch_code, b.name AS branch_name,
@@ -842,7 +847,8 @@ export class HqService {
                 o.fulfillment_type, o.delivery_address, o.delivery_slot,
                 o.subtotal::text AS subtotal, o.discount_amount::text AS discount_amount,
                 o.shipping_fee::text AS shipping_fee, o.grand_total::text AS grand_total,
-                o.points_earned, o.payment_method, o.payment_status, o.order_status, o.created_at
+                o.points_earned, o.payment_method, o.payment_status, o.order_status,
+                o.delivery_proof_url, o.created_at
          FROM orders o
          JOIN branches b ON b.id = o.branch_id
          JOIN users u ON u.id = o.user_id
@@ -923,6 +929,7 @@ export class HqService {
         payment_method: order.payment_method,
         payment_status: order.payment_status,
         order_status: input.status,
+        delivery_proof_url: order.delivery_proof_url ?? null,
         created_at: toIso(order.created_at),
         items: itemRes.rows.map((item) => ({
           product_id: item.product_id,

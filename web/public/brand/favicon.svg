@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="fg-fav-leaf" x1="32" y1="8" x2="50" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4CAF2C" />
+      <stop offset="65%" stop-color="#2E7D1E" />
+      <stop offset="100%" stop-color="#1B4F11" />
+    </linearGradient>
+    <linearGradient id="fg-fav-red" x1="12" y1="20" x2="26" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D7192D" />
+      <stop offset="100%" stop-color="#B31122" />
+    </linearGradient>
+    <linearGradient id="fg-fav-orange" x1="40" y1="18" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5820B" />
+      <stop offset="100%" stop-color="#D96A00" />
+    </linearGradient>
+    <linearGradient id="fg-fav-sprout" x1="28" y1="24" x2="36" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4CAF2C" />
+      <stop offset="55%" stop-color="#2E7D1E" />
+      <stop offset="100%" stop-color="#1B4F11" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#FAFAF9" stroke="#E7E5E4" stroke-width="1.5" />
+  <path
+    d="M31.6 18.6C32.6 12.1 38.2 9.4 48.2 8.2C46.5 15.2 42.1 19.2 35.1 18.2C33.6 18 32.5 18.2 31.6 18.6Z"
+    fill="url(#fg-fav-leaf)"
+  />
+  <path
+    d="M30.2 21.8C22.4 18.2 13 23.6 12.6 34.8C12.2 45.8 20.4 51.6 28.4 49.4C22.6 48.6 16.9 43.7 17.2 34.8C17.5 26.2 23.4 21.2 30.2 21.8Z"
+    fill="url(#fg-fav-red)"
+  />
+  <path
+    d="M32.6 21.8C40.4 18.2 49.8 23.6 50.2 34.8C50.6 45.8 42.4 51.6 34.4 49.4C40.2 48.6 45.9 43.7 45.6 34.8C45.3 26.2 39.4 21.2 32.6 21.8Z"
+    fill="url(#fg-fav-orange)"
+  />
+  <path
+    d="M34.2 23.4C35.8 27.2 34.6 31.6 31 33.8C29.4 34.8 28.8 36 28.6 37.2C26.8 33.8 28.4 29.8 31.6 27.6C32.8 26.8 33.6 25.4 34.2 23.4Z"
+    fill="url(#fg-fav-sprout)"
+  />
+  <path
+    d="M37.4 33.8C38.6 37 37.3 40.4 34.4 42.2C33.3 42.9 32.8 43.7 32.6 44.6C31.4 41.8 32.8 38.8 35.4 37C36.3 36.3 37 35.2 37.4 33.8Z"
+    fill="url(#fg-fav-leaf)"
+  />
+  <path
+    d="M25.6 33.2C30.4 37.4 33.1 44.2 35.1 55.2C31.2 51.8 29.1 46.8 28.4 40.4C28 37.5 27.1 35.2 25.6 33.2Z"
+    fill="url(#fg-fav-sprout)"
+  />
+</svg>

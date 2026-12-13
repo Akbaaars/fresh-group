@@ -32,7 +32,6 @@ import {
   Power,
   RefreshCw,
   Search,
-  Store,
   Ticket,
   Trash2,
   Upload,
@@ -80,7 +79,9 @@ import {
 } from '../lib/api';
 import { normalizeProductImageUrl } from '../lib/mapping';
 import type { Session } from '../lib/session';
+import BrandLogo from './BrandLogo';
 import './cms/cms.css';
+import '../styles/ops-wave4.css';
 import HqBranchEditModal from './cms/HqBranchEditModal';
 import HqProductsPanel from './cms/HqProductsPanel';
 import HqPromotionsPanel from './cms/HqPromotionsPanel';
@@ -1322,8 +1323,8 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
         <div className="cms-sidebar-top">
           <div className="cms-brand-row">
             <div className="cms-brand">
-              <div className="cms-brand-icon">
-                <Store size={16} strokeWidth={1.75} aria-hidden="true" />
+              <div className="cms-brand-icon cms-brand-icon--logo">
+                <BrandLogo variant="mark" size="sm" />
               </div>
               <div>
                 <div className="cms-brand-title">Fresh Swalayan</div>
@@ -1970,58 +1971,44 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                               </div>
 
                               {isEditing ? (
-                                <div
-                                  style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr)) auto',
-                                    gap: 6,
-                                    alignItems: 'end',
-                                    padding: 8,
-                                    borderRadius: 8,
-                                    background: 'var(--cms-surface-subtle)',
-                                  }}
-                                >
-                                  <label className="cms-form-group" style={{ gap: 2 }}>
+                                <div className="cms-inline-inv-grid">
+                                  <label className="cms-form-group" style={{ gap: 4 }}>
                                     <span className="cms-muted-text">Stok</span>
                                     <input
                                       type="number"
                                       min={0}
                                       max={100000}
-                                      className="cms-input cms-tabular"
-                                      style={{ height: 32, fontSize: 12 }}
+                                      className="cms-input cms-tabular cms-inline-inv-input"
                                       value={invDraftQty}
                                       onChange={(e) => setInvDraftQty(e.target.value)}
                                     />
                                   </label>
-                                  <label className="cms-form-group" style={{ gap: 2 }}>
+                                  <label className="cms-form-group" style={{ gap: 4 }}>
                                     <span className="cms-muted-text">Harga (Rp)</span>
                                     <input
                                       type="number"
                                       min={100}
                                       step={100}
-                                      className="cms-input cms-tabular"
-                                      style={{ height: 32, fontSize: 12 }}
+                                      className="cms-input cms-tabular cms-inline-inv-input"
                                       value={invDraftBasePrice}
                                       onChange={(e) => setInvDraftBasePrice(e.target.value)}
                                     />
                                   </label>
-                                  <label className="cms-form-group" style={{ gap: 2 }}>
+                                  <label className="cms-form-group" style={{ gap: 4 }}>
                                     <span className="cms-muted-text">Promo (Rp)</span>
                                     <input
                                       type="number"
                                       min={100}
                                       step={100}
                                       placeholder="-"
-                                      className="cms-input cms-tabular"
-                                      style={{ height: 32, fontSize: 12 }}
+                                      className="cms-input cms-tabular cms-inline-inv-input"
                                       value={invDraftPromoPrice}
                                       onChange={(e) => setInvDraftPromoPrice(e.target.value)}
                                     />
                                   </label>
                                   <button
                                     type="button"
-                                    className="cms-btn-primary cms-btn-sm"
-                                    style={{ height: 32 }}
+                                    className="cms-btn-primary cms-inline-inv-btn"
                                     disabled={busyId === `inv-${item.product_id}`}
                                     onClick={() => void handleSaveBranchInventoryItem(item)}
                                   >
@@ -2569,6 +2556,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                           >
                             <option value="/promo">Halaman Promo (/promo)</option>
                             <option value="/belanja">Katalog Belanja (/belanja)</option>
+                            <option value="/voucher">Dompet Voucher (/voucher)</option>
                             <option value="/checkout">Keranjang &amp; Checkout (/checkout)</option>
                           </select>
                         </label>
@@ -3371,6 +3359,22 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                   </strong>
                 </div>
               </div>
+
+              {selectedOrder.delivery_proof_url &&
+              isSafeImageUrl(selectedOrder.delivery_proof_url) ? (
+                <div className="cms-drawer-box">
+                  <div className="cms-h2">Bukti Pengantaran Kurir</div>
+                  <img
+                    src={selectedOrder.delivery_proof_url}
+                    alt={`Bukti pengantaran ${selectedOrder.order_number}`}
+                    className="cms-pod-img"
+                    width={320}
+                    height={180}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              ) : null}
             </div>
 
             <div className="cms-col" style={{ gap: 8 }}>

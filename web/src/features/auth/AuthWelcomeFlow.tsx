@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { OTPInput, REGEXP_ONLY_DIGITS } from 'input-otp';
 import {
   ArrowLeft,
   Eye,
@@ -12,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { z } from 'zod';
-import { LOGO_IMAGE } from '../../data/seed';
+import { BrandLogo } from '../../components/BrandLogo';
 import {
   apiErrorMessage,
   checkAuthAccount,
@@ -25,6 +26,12 @@ import { displayMemberName, memberFromProfile, type Session } from '../../lib/se
 import NearbyStoresScreen from '../branch-selector/NearbyStoresScreen';
 import CustomerServiceScreen from '../help/CustomerServiceScreen';
 import GuestPromoScreen from './GuestPromoScreen';
+import '../../styles/account-auth-wave3.css';
+
+const otpPreviewSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Masukkan 6 digit kode verifikasi.');
 
 export interface AuthWelcomeFlowProps {
   notice?: string | null;
@@ -184,9 +191,14 @@ export default function AuthWelcomeFlow({
   const [authChoiceOpen, setAuthChoiceOpen] = useState(false);
   const [authChoiceMessage, setAuthChoiceMessage] = useState<string | null>(null);
 
-  // Support WhatsApp sheet
+  // Support WhatsApp sheet & 6-digit OTP reset verification UI
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportReason, setSupportReason] = useState<'general' | 'forgot'>('general');
+  const [resetOtpCode, setResetOtpCode] = useState('');
+  const [resetOtpStatus, setResetOtpStatus] = useState<{
+    kind: 'idle' | 'ok' | 'error';
+    message: string;
+  }>({ kind: 'idle', message: '' });
 
   // Login stage state (used by both Returning User mode and Step 2 login)
   const [loginPassword, setLoginPassword] = useState('');
@@ -433,15 +445,7 @@ export default function AuthWelcomeFlow({
           <section className="authw-stage" aria-label="Pengenalan Fresh Swalayan">
             <header className="authw-topbar">
               <div className="authw-brand">
-                <img
-                  className="authw-brand-logo"
-                  src={LOGO_IMAGE}
-                  alt=""
-                  width={32}
-                  height={32}
-                  decoding="async"
-                />
-                <span>Fresh Swalayan</span>
+                <BrandLogo variant="on-dark" size="sm" />
               </div>
 
               <div className="authw-guest-pills">
@@ -1309,6 +1313,90 @@ export default function AuthWelcomeFlow({
                 <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
                 <span className="tabular-num">{activeBranchWhatsapp}</span>
               </div>
+              {supportReason === 'forgot' ? (
+                <div className="fotp-panel" role="region" aria-label="Verifikasi kode pemulihan">
+                  <div className="fotp-head">
+                    <strong>Kode verifikasi 6 digit</strong>
+                  </div>
+                  <p className="fotp-desc">
+                    Jika Anda sudah menerima kode pemulihan dari staf {activeBranchName}, masukkan 6
+                    digit kode di bawah ini.
+                  </p>
+                  <OTPInput
+                    maxLength={6}
+                    pattern={REGEXP_ONLY_DIGITS}
+                    value={resetOtpCode}
+                    onChange={(nextValue) => {
+                      setResetOtpCode(nextValue);
+                      if (resetOtpStatus.kind !== 'idle') {
+                        setResetOtpStatus({ kind: 'idle', message: '' });
+                      }
+                    }}
+                    containerClassName="fotp-input-container"
+                    aria-label="Kode verifikasi 6 digit"
+                    render={({ slots }) => (
+                      <div className="fotp-slots">
+                        {slots.map((slot, idx) => (
+                          <div
+                            key={idx}
+                            className={`fotp-slot${slot.isActive ? ' is-active' : ''}${slot.char ? ' is-filled' : ''}`}
+                          >
+                            {slot.char ?? ''}
+                            {slot.hasFakeCaret ? (
+                              <span className="fotp-caret" aria-hidden="true" />
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  />
+                  {resetOtpStatus.kind !== 'idle' ? (
+                    <p
+                      className={`fotp-status${resetOtpStatus.kind === 'error' ? ' fotp-status--error' : ''}`}
+                      role={resetOtpStatus.kind === 'error' ? 'alert' : 'status'}
+                    >
+                      {resetOtpStatus.message}
+                    </p>
+                  ) : null}
+                  <div className="fotp-actions">
+                    <button
+                      type="button"
+                      className="fotp-verify-btn"
+                      disabled={resetOtpCode.length < 6}
+                      onClick={() => {
+                        const parsed = otpPreviewSchema.safeParse(resetOtpCode);
+                        if (!parsed.success) {
+                          setResetOtpStatus({
+                            kind: 'error',
+                            message:
+                              parsed.error.issues[0]?.message ??
+                              'Masukkan 6 digit kode verifikasi.',
+                          });
+                          return;
+                        }
+                        setResetOtpStatus({
+                          kind: 'ok',
+                          message: `Format kode ${parsed.data} valid. Verifikasi OTP WhatsApp otomatis sedang disiapkan; hubungi ${activeBranchWhatsapp} untuk penyelesaian atur ulang.`,
+                        });
+                      }}
+                    >
+                      Periksa kode
+                    </button>
+                    {resetOtpCode ? (
+                      <button
+                        type="button"
+                        className="fotp-reset-btn"
+                        onClick={() => {
+                          setResetOtpCode('');
+                          setResetOtpStatus({ kind: 'idle', message: '' });
+                        }}
+                      >
+                        Hapus
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
               <div className="authw-modal-actions">
                 <a
                   className="authw-primary-btn is-ready authw-link-cta"

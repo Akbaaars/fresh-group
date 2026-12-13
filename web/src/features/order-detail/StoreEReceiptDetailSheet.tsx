@@ -22,6 +22,7 @@ interface StoreEReceiptDetailSheetProps {
 function downloadThermalReceiptPng(
   receipt: ApiReceipt,
   branchName: string,
+  branchCode: string,
   branchAddress: string,
   memberCode: string,
   dppAmount: number,
@@ -68,7 +69,7 @@ function downloadThermalReceiptPng(
   };
 
   drawRow('Bon', receipt.receipt_number);
-  drawRow('Kasir', 'KASIR-01 / POS UTAMA');
+  drawRow('Gerai', `${branchName} (${branchCode})`);
   drawRow('Tanggal', formatOrderDateTime(receipt.purchased_at));
   drawRow('Member', memberCode);
   ctx.textAlign = 'center';
@@ -157,6 +158,7 @@ export default function StoreEReceiptDetailSheet({
     downloadThermalReceiptPng(
       receipt,
       receipt.branch_name,
+      branchCode,
       branchAddress,
       memberCode,
       dppAmount,
@@ -231,8 +233,10 @@ export default function StoreEReceiptDetailSheet({
                 <dd className="tabular-num">{receipt.receipt_number}</dd>
               </div>
               <div>
-                <dt>Kasir</dt>
-                <dd>KASIR-01 / POS UTAMA</dd>
+                <dt>Gerai</dt>
+                <dd>
+                  {receipt.branch_name} ({branchCode})
+                </dd>
               </div>
               <div>
                 <dt>Tanggal</dt>
@@ -315,7 +319,7 @@ export default function StoreEReceiptDetailSheet({
             ) : (
               <>
                 <Share2 size={16} strokeWidth={1.75} aria-hidden="true" />
-                <span>Share</span>
+                <span>Bagikan</span>
               </>
             )}
           </motion.button>
@@ -327,7 +331,7 @@ export default function StoreEReceiptDetailSheet({
             transition={quick}
           >
             <Download size={16} strokeWidth={1.75} aria-hidden="true" />
-            <span>Download</span>
+            <span>Unduh Struk</span>
           </motion.button>
         </div>
       </footer>

@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   CheckCircle2,
-  Clock,
   Coins,
   Heart,
   Minus,
@@ -28,7 +27,7 @@ import { discountPercent, money } from '../lib/format';
 import { useCaptureFlyOrigin } from '../lib/flyToCart';
 import { branchApiId, productFromApi } from '../lib/mapping';
 import { quick, tap } from '../lib/motion';
-import { BentoGrid, BentoTile } from './bento/BentoPrimitives';
+import '../styles/commerce-wave3.css';
 
 interface ProductDetailScreenProps {
   product: Product | null;
@@ -76,12 +75,35 @@ export default function ProductDetailScreen({
   onBrowseCatalog,
 }: ProductDetailScreenProps) {
   const captureFlyOrigin = useCaptureFlyOrigin();
-  const [draftQty, setDraftQty] = useState(1);
+  const syncKey = `${slug}:${cartQty}`;
+  const defaultDraftQty = cartQty > 0 ? cartQty : 1;
+  const [draftState, setDraftState] = useState<{ key: string; qty: number }>(() => ({
+    key: syncKey,
+    qty: defaultDraftQty,
+  }));
+  const draftQty = draftState.key === syncKey ? draftState.qty : defaultDraftQty;
+  const setDraftQty = (updater: number | ((current: number) => number)) => {
+    setDraftState((prev) => {
+      const baseQty = prev.key === syncKey ? prev.qty : defaultDraftQty;
+      const nextQty = typeof updater === 'function' ? updater(baseQty) : updater;
+      return { key: syncKey, qty: nextQty };
+    });
+  };
+  const [scrolled, setScrolled] = useState(false);
   const [remote, setRemote] = useState<RemoteEnrichment | null>(null);
   const [loading, setLoading] = useState(!product && Boolean(slug));
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [shareNote, setShareNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 36);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (!slug) return;
@@ -231,246 +253,254 @@ export default function ProductDetailScreen({
     remote?.description && remote.description.length > 0
       ? remote.description
       : activeProduct.description;
-  const lineTotal = activeProduct.price * draftQty;
+  const minStepperQty = cartQty > 0 ? cartQty : 1;
+  const qtyDelta = cartQty > 0 ? Math.max(0, draftQty - cartQty) : draftQty;
+  const lineTotal = activeProduct.price * (qtyDelta > 0 ? qtyDelta : draftQty);
 
   const handleAddToCart = (triggerEl: HTMLElement | null) => {
     if (effectiveSoldOut || effectiveIsTebus) return;
+    if (cartQty > 0 && qtyDelta === 0) {
+      onOpenCart();
+      return;
+    }
     captureFlyOrigin(activeProduct.id, triggerEl, activeProduct.img);
-    onAddQty(activeProduct.id, draftQty);
-    setDraftQty(1);
+    onAddQty(activeProduct.id, qtyDelta > 0 ? qtyDelta : draftQty);
+    if (cartQty === 0) {
+      setDraftQty(1);
+    }
   };
 
   return (
     <div className="pd-page">
+      <header className={`pd-sticky-topbar${scrolled ? ' is-solid' : ''}`}>
+        <div className="pd-sticky-topbar-inner">
+          <div className="pd-sticky-topbar-left">
+            <button
+              type="button"
+              className="pd-float-circle-btn"
+              onClick={onBack}
+              aria-label="Kembali"
+            >
+              <ArrowLeft size={19} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <span className="pd-sticky-topbar-title">{activeProduct.name}</span>
+          </div>
+          <div className="pd-floating-right">
+            <button
+              type="button"
+              className="pd-float-circle-btn"
+              onClick={() => void handleShareProduct(activeProduct.name)}
+              aria-label={`Bagikan ${activeProduct.name}`}
+            >
+              <Share2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="pd-float-circle-btn pd-cart-btn"
+              onClick={onOpenCart}
+              aria-label={`Buka keranjang, ${cartCount} item`}
+            >
+              <ShoppingCart size={18} strokeWidth={1.75} aria-hidden="true" />
+              {cartCount > 0 ? <span className="pd-cart-badge tabular">{cartCount}</span> : null}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {shareNote ? (
+        <div className="pd-share-pill pd-share-pill--top" role="status">
+          {shareNote}
+        </div>
+      ) : null}
+
       <main className="pd-main">
         <div className="pd-shell">
-          <section className="pd-hero-media" aria-label={`Foto ${activeProduct.name}`}>
-            <div className="pd-floating-controls">
-              <button
-                type="button"
-                className="pd-float-circle-btn"
-                onClick={onBack}
-                aria-label="Kembali"
-              >
-                <ArrowLeft size={19} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-              <div className="pd-floating-right">
-                <button
-                  type="button"
-                  className="pd-float-circle-btn"
-                  onClick={() => void handleShareProduct(activeProduct.name)}
-                  aria-label={`Bagikan ${activeProduct.name}`}
-                >
-                  <Share2 size={18} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="pd-float-circle-btn pd-cart-btn"
-                  onClick={onOpenCart}
-                  aria-label={`Buka keranjang, ${cartCount} item`}
-                >
-                  <ShoppingCart size={18} strokeWidth={1.75} aria-hidden="true" />
-                  {cartCount > 0 ? (
-                    <span className="pd-cart-badge tabular">{cartCount}</span>
+          <div className="pd-layout-grid">
+            <div className="pd-media-col">
+              <section className="pd-hero-media" aria-label={`Foto ${activeProduct.name}`}>
+                <img
+                  src={activeProduct.img}
+                  alt={activeProduct.name}
+                  width={400}
+                  height={400}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+                {isPromo ? <span className="pd-disc-badge tabular">-{pct}%</span> : null}
+                <div className="pd-cat-ribbon">
+                  <Tag size={12} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{activeProduct.catLabel}</span>
+                  {activeProduct.jsm ? (
+                    <span className="pd-ribbon-sep">· Promo Pilihan</span>
                   ) : null}
-                </button>
-              </div>
-            </div>
-
-            {shareNote ? (
-              <div className="pd-share-pill" role="status">
-                {shareNote}
-              </div>
-            ) : null}
-
-            <img
-              src={activeProduct.img}
-              alt={activeProduct.name}
-              width={400}
-              height={400}
-              decoding="async"
-            />
-            {isPromo ? <span className="pd-disc-badge tabular">-{pct}%</span> : null}
-            <div className="pd-cat-ribbon">
-              <Tag size={12} strokeWidth={1.75} aria-hidden="true" />
-              <span>{activeProduct.catLabel}</span>
-              {activeProduct.jsm ? <span className="pd-ribbon-sep">· Promo Pilihan</span> : null}
-              {effectiveIsTebus ? <span className="pd-ribbon-sep">· Tebus Murah Kasir</span> : null}
-            </div>
-          </section>
-
-          <section className="pd-info-card" aria-labelledby="pd-product-name">
-            <div className="pd-price-block">
-              <div className="pd-price-row">
-                <strong className={`pd-price tabular${isPromo ? ' is-promo' : ''}`}>
-                  {money(activeProduct.price)}
-                </strong>
-                {isPromo ? (
-                  <s className="pd-price-base tabular">{money(activeProduct.base)}</s>
-                ) : null}
-              </div>
-              {isPromo ? (
-                <span className="pd-saving-badge tabular">Hemat {money(saving)}</span>
-              ) : null}
-            </div>
-
-            <div className="pd-title-row">
-              <h2 id="pd-product-name" className="pd-title">
-                {activeProduct.name}
-              </h2>
-              {onToggleSave ? (
-                <motion.button
-                  type="button"
-                  className={`pd-icon-btn pd-fav-btn pd-title-fav${isSaved ? ' is-saved' : ''}`}
-                  onClick={() => onToggleSave(activeProduct)}
-                  aria-label={
-                    isSaved
-                      ? `Hapus ${activeProduct.name} dari produk disimpan`
-                      : `Simpan ${activeProduct.name}`
-                  }
-                  aria-pressed={isSaved}
-                  whileTap={{ scale: 0.9 }}
-                  transition={quick}
-                >
-                  <Heart
-                    size={19}
-                    strokeWidth={1.75}
-                    fill={isSaved ? 'currentColor' : 'none'}
-                    aria-hidden="true"
-                  />
-                </motion.button>
-              ) : null}
-            </div>
-
-            <div className="pd-meta-row">
-              <span className="pd-unit-chip">
-                <Package size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>{activeProduct.unit}</span>
-              </span>
-              <span className="pd-unit-chip">
-                <Store size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>
-                  {branch.name} · {branch.hours}
-                </span>
-              </span>
-            </div>
-
-            {isPromo || effectiveIsTebus || activeProduct.grosir ? (
-              <div className="pd-promo-callout" role="region" aria-label="Promo pada produk ini">
-                <div className="pd-promo-callout-head">
-                  <Tag size={15} strokeWidth={1.75} aria-hidden="true" />
-                  <strong>Promo pada Produk ini</strong>
+                  {effectiveIsTebus ? (
+                    <span className="pd-ribbon-sep">· Tebus Murah Kasir</span>
+                  ) : null}
                 </div>
-                <p className="pd-promo-callout-desc">
-                  {effectiveIsTebus
-                    ? `Tebus Murah spesial ${money(activeProduct.price)} dengan minimal belanja ${money(branch.tebusMin)}.`
-                    : isPromo
-                      ? `Diskon langsung ${pct}% (hemat ${money(saving)} per ${activeProduct.unit}) di ${branch.name}.`
-                      : activeProduct.grosir
-                        ? `Harga hemat pembelian min. ${activeProduct.grosir.qty} pcs menjadi ${money(activeProduct.grosir.price)}/pcs.`
-                        : ''}
-                </p>
-              </div>
-            ) : null}
-
-            <div className="pd-shipping-card" role="region" aria-label="Informasi pengiriman">
-              <Truck size={16} strokeWidth={1.75} aria-hidden="true" />
-              <div className="pd-shipping-copy">
-                <strong>Pengiriman</strong>
-                <p className="tabular-num">
-                  Pengiriman Instan 30–60 menit · Gratis ongkir min. belanja{' '}
-                  {money(branch.freeShip)}
-                </p>
-              </div>
+              </section>
             </div>
 
-            <BentoGrid className="pdp-assurance-bento" ariaLabel="Informasi jaminan produk">
-              <BentoTile tone={effectiveSoldOut ? 'promo' : 'fresh'} className="pdp-assurance-tile">
-                <span className="pdp-assurance-head">
-                  {effectiveSoldOut ? (
-                    <XCircle size={12} strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 size={12} strokeWidth={1.75} aria-hidden="true" />
-                  )}
-                  <span>Stok gerai</span>
-                </span>
-                <strong
-                  className={`pdp-assurance-val tabular-num ${effectiveSoldOut ? 'pdp-assurance-val--promo' : 'pdp-assurance-val--fresh'}`}
-                >
-                  {effectiveSoldOut
-                    ? 'Stok habis'
-                    : remote !== null && remote.stockQty > 0
-                      ? `${remote.stockQty} tersedia`
-                      : 'Tersedia di gerai'}
-                </strong>
-              </BentoTile>
+            <div className="pd-detail-col">
+              <section className="pd-info-card" aria-labelledby="pd-product-name">
+                <div className="pd-price-block">
+                  <div className="pd-price-row">
+                    <strong className={`pd-price tabular${isPromo ? ' is-promo' : ''}`}>
+                      {money(activeProduct.price)}
+                    </strong>
+                    {isPromo ? (
+                      <s className="pd-price-base tabular">{money(activeProduct.base)}</s>
+                    ) : null}
+                  </div>
+                  {isPromo ? (
+                    <span className="pd-saving-badge tabular">Hemat {money(saving)}</span>
+                  ) : null}
+                </div>
 
-              <BentoTile tone="subtle" className="pdp-assurance-tile">
-                <span className="pdp-assurance-head">
-                  <Clock size={12} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Estimasi siap</span>
-                </span>
-                <strong className="pdp-assurance-val tabular-num">Estimasi 30–60 menit</strong>
-              </BentoTile>
+                <div className="pd-title-row">
+                  <h2 id="pd-product-name" className="pd-title">
+                    {activeProduct.name}
+                  </h2>
+                  {onToggleSave ? (
+                    <motion.button
+                      type="button"
+                      className={`pd-icon-btn pd-fav-btn pd-title-fav${isSaved ? ' is-saved' : ''}`}
+                      onClick={() => onToggleSave(activeProduct)}
+                      aria-label={
+                        isSaved
+                          ? `Hapus ${activeProduct.name} dari produk disimpan`
+                          : `Simpan ${activeProduct.name}`
+                      }
+                      aria-pressed={isSaved}
+                      whileTap={{ scale: 0.9 }}
+                      transition={quick}
+                    >
+                      <Heart
+                        size={19}
+                        strokeWidth={1.75}
+                        fill={isSaved ? 'currentColor' : 'none'}
+                        aria-hidden="true"
+                      />
+                    </motion.button>
+                  ) : null}
+                </div>
 
-              <BentoTile tone="brand" className="pdp-assurance-tile">
-                <span className="pdp-assurance-head">
-                  <Coins size={12} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Bonus member</span>
-                </span>
-                <strong className="pdp-assurance-val pdp-assurance-val--brand tabular-num">
-                  +{activeProduct.points.toLocaleString('id-ID')} Fresh Poin
-                </strong>
-              </BentoTile>
-            </BentoGrid>
+                <div className="pd-meta-row">
+                  <span className="pd-unit-chip">
+                    <Package size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{activeProduct.unit}</span>
+                  </span>
+                  <span className="pd-unit-chip">
+                    <Store size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>
+                      {branch.name} · {branch.hours}
+                    </span>
+                  </span>
+                  <span className={`pd-stock-pill tabular-num${effectiveSoldOut ? ' is-out' : ''}`}>
+                    {effectiveSoldOut ? (
+                      <XCircle size={13} strokeWidth={1.75} aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                    <span>
+                      {effectiveSoldOut
+                        ? 'Stok habis'
+                        : remote !== null && remote.stockQty > 0
+                          ? `${remote.stockQty} tersedia`
+                          : 'Tersedia di gerai'}
+                    </span>
+                  </span>
+                  <span className="pd-points-chip tabular-num">
+                    <Coins size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>+{activeProduct.points.toLocaleString('id-ID')} Fresh Poin</span>
+                  </span>
+                </div>
 
-            {activeProduct.grosir ? (
-              <div className="pd-grosir-note">
-                <strong>Harga hemat pembelian banyak</strong>
-                <span className="tabular">
-                  Beli min. {activeProduct.grosir.qty} pcs · {money(activeProduct.grosir.price)}/pcs
-                </span>
-              </div>
-            ) : null}
+                {isPromo || effectiveIsTebus || activeProduct.grosir ? (
+                  <div
+                    className="pd-promo-callout"
+                    role="region"
+                    aria-label="Promo dan harga grosir produk ini"
+                  >
+                    <div className="pd-promo-callout-head">
+                      <Tag size={15} strokeWidth={1.75} aria-hidden="true" />
+                      <strong>
+                        {effectiveIsTebus
+                          ? 'Tebus Murah Spesial'
+                          : isPromo
+                            ? 'Promo & Harga Hemat'
+                            : 'Harga Hemat Pembelian Banyak'}
+                      </strong>
+                    </div>
+                    <p className="pd-promo-callout-desc">
+                      {effectiveIsTebus
+                        ? `Tebus Murah spesial ${money(activeProduct.price)} dengan minimal belanja ${money(branch.tebusMin)}.`
+                        : isPromo
+                          ? `Diskon langsung ${pct}% (hemat ${money(saving)} per ${activeProduct.unit}) di ${branch.name}.`
+                          : activeProduct.grosir
+                            ? `Beli min. ${activeProduct.grosir.qty} pcs menjadi ${money(activeProduct.grosir.price)}/pcs.`
+                            : ''}
+                    </p>
+                    {(effectiveIsTebus || isPromo) && activeProduct.grosir ? (
+                      <p className="pd-promo-grosir-line tabular-num">
+                        Harga grosir: min. {activeProduct.grosir.qty} pcs ·{' '}
+                        {money(activeProduct.grosir.price)}/pcs
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
 
-            {cartQty > 0 ? (
-              <p className="pd-in-cart tabular">
-                Saat ini ada <strong>{cartQty}</strong> unit di keranjang Anda.
-              </p>
-            ) : null}
-          </section>
+                <div className="pd-shipping-card" role="region" aria-label="Informasi pengiriman">
+                  <Truck size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <div className="pd-shipping-copy">
+                    <strong>Pengiriman Instan 30–60 menit</strong>
+                    <p className="tabular-num">
+                      Gratis ongkir min. belanja {money(branch.freeShip)} · Tersedia juga Ambil di
+                      Toko
+                    </p>
+                  </div>
+                </div>
 
-          <section className="pd-desc-card" aria-labelledby="pd-desc-title">
-            <h3 id="pd-desc-title">Deskripsi produk</h3>
-            <p className="pd-desc-text">{fullDescription}</p>
+                {cartQty > 0 ? (
+                  <p className="pd-in-cart tabular">
+                    Saat ini ada <strong>{cartQty}</strong> unit di keranjang Anda.
+                  </p>
+                ) : null}
+              </section>
 
-            <dl className="pd-spec-list">
-              <div>
-                <dt>Kategori</dt>
-                <dd>{activeProduct.cat}</dd>
-              </div>
-              <div>
-                <dt>Merek</dt>
-                <dd>{activeProduct.brand}</dd>
-              </div>
-              <div>
-                <dt>Satuan kemasan</dt>
-                <dd>{activeProduct.unit}</dd>
-              </div>
-              <div>
-                <dt>Kode produk</dt>
-                <dd className="tabular-num">{activeProduct.sku}</dd>
-              </div>
-            </dl>
+              <section className="pd-desc-card" aria-labelledby="pd-desc-title">
+                <h3 id="pd-desc-title">Deskripsi produk</h3>
+                <p className="pd-desc-text">{fullDescription}</p>
 
-            <div className="pd-guarantee">
-              <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span>
-                Jaminan mutu Fresh Swalayan: produk diperiksa tanggal kedaluwarsa dan kondisi
-                kemasannya sebelum diserahkan kepada Anda.
-              </span>
+                <dl className="pd-spec-list">
+                  <div>
+                    <dt>Kategori</dt>
+                    <dd>{activeProduct.cat}</dd>
+                  </div>
+                  <div>
+                    <dt>Merek</dt>
+                    <dd>{activeProduct.brand}</dd>
+                  </div>
+                  <div>
+                    <dt>Satuan kemasan</dt>
+                    <dd>{activeProduct.unit}</dd>
+                  </div>
+                  <div>
+                    <dt>Kode produk</dt>
+                    <dd className="tabular-num">{activeProduct.sku}</dd>
+                  </div>
+                </dl>
+
+                <div className="pd-guarantee">
+                  <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    Jaminan mutu Fresh Swalayan: produk diperiksa tanggal kedaluwarsa dan kondisi
+                    kemasannya sebelum diserahkan kepada Anda.
+                  </span>
+                </div>
+              </section>
             </div>
-          </section>
+          </div>
 
           {relatedProducts.length > 0 && onSelectProduct ? (
             <section className="pd-related-card" aria-labelledby="pd-related-title">
@@ -524,8 +554,8 @@ export default function ProductDetailScreen({
               <div className="pd-stepper" role="group" aria-label={`Jumlah ${activeProduct.name}`}>
                 <motion.button
                   type="button"
-                  onClick={() => setDraftQty((current) => Math.max(1, current - 1))}
-                  disabled={effectiveSoldOut || draftQty <= 1}
+                  onClick={() => setDraftQty((current) => Math.max(minStepperQty, current - 1))}
+                  disabled={effectiveSoldOut || draftQty <= minStepperQty}
                   aria-label="Kurangi jumlah"
                   whileTap={tap}
                   transition={quick}
@@ -555,9 +585,16 @@ export default function ProductDetailScreen({
               >
                 {effectiveSoldOut ? (
                   <span>Stok Habis</span>
+                ) : cartQty > 0 && qtyDelta === 0 ? (
+                  <>
+                    <span>Lihat Keranjang ({cartQty})</span>
+                    <span className="pd-add-total tabular">{money(lineTotal)}</span>
+                  </>
                 ) : (
                   <>
-                    <span>Tambah ke Keranjang</span>
+                    <span>
+                      {cartQty > 0 ? `Tambah +${qtyDelta} ke Keranjang` : 'Tambah ke Keranjang'}
+                    </span>
                     <span className="pd-add-total tabular">{money(lineTotal)}</span>
                   </>
                 )}
