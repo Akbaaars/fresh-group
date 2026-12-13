@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bookmark, CalendarDays, ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
+import { Bookmark, CalendarDays, ChevronDown, ChevronUp, Minus, Plus, Trash2 } from 'lucide-react';
 import type { Product, RoutineList } from '../data/seed';
 import { ROUTINE_CADENCES } from '../data/seed';
 import { money } from '../lib/format';
@@ -8,10 +8,18 @@ interface RoutineListCardProps {
   list: RoutineList;
   products: readonly Product[];
   onAddMany: (items: Array<{ id: string; qty: number }>) => void;
+  onUpdateRoutineItem?: (itemId: string, qty: number) => void;
+  onDeleteRoutineItem?: (itemId: string) => void;
   onToast?: (message: string) => void;
 }
 
-export default function RoutineListCard({ list, products, onAddMany }: RoutineListCardProps) {
+export default function RoutineListCard({
+  list,
+  products,
+  onAddMany,
+  onUpdateRoutineItem,
+  onDeleteRoutineItem,
+}: RoutineListCardProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Record<string, boolean>>(() =>
     list.items.reduce<Record<string, boolean>>((state, item) => {
@@ -73,11 +81,16 @@ export default function RoutineListCard({ list, products, onAddMany }: RoutineLi
   const toggleItem = (productId: string) =>
     setSelected((current) => ({ ...current, [productId]: !current[productId] }));
 
-  const changeQty = (productId: string, delta: number) =>
+  const changeQty = (productId: string, delta: number, routineItemId?: string) => {
+    const nextQty = Math.min(99, Math.max(1, (quantities[productId] ?? 1) + delta));
     setQuantities((current) => ({
       ...current,
-      [productId]: Math.min(99, Math.max(1, (current[productId] ?? 1) + delta)),
+      [productId]: nextQty,
     }));
+    if (routineItemId && onUpdateRoutineItem) {
+      onUpdateRoutineItem(routineItemId, nextQty);
+    }
+  };
 
   const addAll = () => {
     if (entries.length === 0) return;
@@ -182,7 +195,7 @@ export default function RoutineListCard({ list, products, onAddMany }: RoutineLi
                       <button
                         type="button"
                         disabled={qty <= 1}
-                        onClick={() => changeQty(entry.productId, -1)}
+                        onClick={() => changeQty(entry.productId, -1, entry.id)}
                         aria-label={`Kurangi ${entry.product.name}`}
                       >
                         <Minus size={13} aria-hidden="true" />
@@ -190,11 +203,21 @@ export default function RoutineListCard({ list, products, onAddMany }: RoutineLi
                       <span className="tabular">{qty}</span>
                       <button
                         type="button"
-                        onClick={() => changeQty(entry.productId, 1)}
+                        onClick={() => changeQty(entry.productId, 1, entry.id)}
                         aria-label={`Tambah ${entry.product.name}`}
                       >
                         <Plus size={13} aria-hidden="true" />
                       </button>
+                      {entry.id && onDeleteRoutineItem ? (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteRoutineItem(entry.id!)}
+                          aria-label={`Hapus ${entry.product.name} dari daftar rutin`}
+                          title="Hapus dari daftar rutin"
+                        >
+                          <Trash2 size={13} aria-hidden="true" />
+                        </button>
+                      ) : null}
                     </div>
                   ) : null}
                 </li>

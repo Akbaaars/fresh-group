@@ -214,6 +214,7 @@ export interface HqTebusMurahItem {
 export interface HqMasterProduct {
   id: string;
   sku: string;
+  barcode: string | null;
   name: string;
   category: string;
   unit: string;
@@ -1643,6 +1644,7 @@ export class HqService {
     const result = await this.db.query<{
       id: string;
       sku: string;
+      barcode: string | null;
       name: string;
       category: string;
       unit: string;
@@ -1653,7 +1655,7 @@ export class HqService {
       min_base_price: string | null;
       min_promo_price: string | null;
     }>(
-      `SELECT p.id, p.sku, p.name, p.category, p.unit, p.description, p.image_url,
+      `SELECT p.id, p.sku, p.barcode, p.name, p.category, p.unit, p.description, p.image_url,
               p.is_tebus_murah, p.tebus_murah_min_spend,
               MIN(bi.base_price)::text AS min_base_price,
               MIN(bi.promo_price)::text AS min_promo_price
@@ -1666,6 +1668,7 @@ export class HqService {
       products: result.rows.map((r) => ({
         id: r.id,
         sku: r.sku,
+        barcode: r.barcode,
         name: r.name,
         category: r.category,
         unit: r.unit,
@@ -1685,16 +1688,18 @@ export class HqService {
     id?: string,
   ): Promise<{ product: HqMasterProduct }> {
     const productId = await this.db.withTransaction(async (tx) => {
+      const hasBarcode = input.barcode !== undefined;
       const sql = id
         ? `UPDATE products
            SET sku = $2, name = $3, category = $4, unit = $5, description = $6,
-               image_url = $7, is_tebus_murah = $8, tebus_murah_min_spend = $9
+               image_url = $7, is_tebus_murah = $8, tebus_murah_min_spend = $9,
+               barcode = CASE WHEN $10::boolean THEN $11 ELSE barcode END
            WHERE id = $1
            RETURNING id`
         : `INSERT INTO products (
-             sku, name, category, unit, description, image_url, is_tebus_murah, tebus_murah_min_spend
+             sku, name, category, unit, description, image_url, is_tebus_murah, tebus_murah_min_spend, barcode
            )
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            ON CONFLICT (sku) DO UPDATE SET
              name = EXCLUDED.name,
              category = EXCLUDED.category,
@@ -1702,7 +1707,8 @@ export class HqService {
              description = EXCLUDED.description,
              image_url = EXCLUDED.image_url,
              is_tebus_murah = EXCLUDED.is_tebus_murah,
-             tebus_murah_min_spend = EXCLUDED.tebus_murah_min_spend
+             tebus_murah_min_spend = EXCLUDED.tebus_murah_min_spend,
+             barcode = COALESCE(EXCLUDED.barcode, products.barcode)
            RETURNING id`;
 
       const params = id
@@ -1716,6 +1722,8 @@ export class HqService {
             input.image_url,
             input.is_tebus_murah,
             input.is_tebus_murah ? (input.tebus_murah_min_spend ?? 50000) : null,
+            hasBarcode,
+            input.barcode ?? null,
           ]
         : [
             input.sku,
@@ -1726,6 +1734,7 @@ export class HqService {
             input.image_url,
             input.is_tebus_murah,
             input.is_tebus_murah ? (input.tebus_murah_min_spend ?? 50000) : null,
+            input.barcode ?? null,
           ];
 
       const res = await tx.query<{ id: string }>(sql, params);
@@ -1737,7 +1746,8 @@ export class HqService {
         });
       }
 
-      if (input.base_price !== undefined) {
+      const shouldSyncAllBranchPrices = !id || input.apply_price_to_all_branches;
+      if (shouldSyncAllBranchPrices && input.base_price !== undefined) {
         await tx.query(
           `INSERT INTO branch_inventories (branch_id, product_id, base_price, promo_price, stock_qty, is_available)
            SELECT b.id, $1, $2, $3, 20, TRUE FROM branches b WHERE b.is_active = TRUE
@@ -1747,7 +1757,7 @@ export class HqService {
              updated_at = NOW()`,
           [savedId, input.base_price, input.promo_price ?? null],
         );
-      } else if (input.promo_price !== undefined) {
+      } else if (shouldSyncAllBranchPrices && input.promo_price !== undefined) {
         await tx.query(
           `UPDATE branch_inventories
            SET promo_price = $2, updated_at = NOW()

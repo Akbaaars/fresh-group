@@ -56,6 +56,7 @@ export const ROUTINE_CADENCES = [
 export type RoutineCadence = (typeof ROUTINE_CADENCES)[number]['id'];
 
 export interface RoutineItem {
+  id?: string;
   productId: string;
   qty: number;
 }

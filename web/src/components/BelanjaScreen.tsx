@@ -63,6 +63,8 @@ interface BelanjaScreenProps {
   onSelectProduct?: (product: Product) => void;
   onAddMany: (items: Array<{ id: string; qty: number }>) => void;
   onCreateList: (list: RoutineList) => void;
+  onUpdateRoutineItem?: (itemId: string, qty: number) => void;
+  onDeleteRoutineItem?: (itemId: string) => void;
   onOpenCart?: () => void;
   onLogin: () => void;
   onToast: (message: string) => void;
@@ -90,6 +92,8 @@ export default function BelanjaScreen({
   onSelectProduct,
   onAddMany,
   onCreateList,
+  onUpdateRoutineItem,
+  onDeleteRoutineItem,
   onOpenCart,
   onLogin,
   onToast,
@@ -429,6 +433,8 @@ export default function BelanjaScreen({
                       list={list}
                       products={products}
                       onAddMany={handleBulkAddWithReminder}
+                      onUpdateRoutineItem={onUpdateRoutineItem}
+                      onDeleteRoutineItem={onDeleteRoutineItem}
                       onToast={onToast}
                     />
                   ))}

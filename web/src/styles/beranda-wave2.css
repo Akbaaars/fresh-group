@@ -339,36 +339,42 @@
   .fhome-main .fstage-live-title--harga-super,
   .fhome-main .fstage-live-title--brand-pilihan {
     background-image: linear-gradient(
-      115deg,
+      110deg,
       #ffffff 0%,
-      #ffffff 40%,
-      #ffd48a 50%,
-      #ffffff 60%,
+      #ffffff 32%,
+      #ffe5a8 46%,
+      #ffffff 52%,
+      #ffd48a 58%,
+      #ffffff 72%,
       #ffffff 100%
     );
-    background-size: 240% 100%;
+    background-size: 260% 100%;
     background-position: 130% 0;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: fstageHeadingSheen 4.4s var(--ease-standard) infinite;
+    filter: drop-shadow(0 2px 10px rgba(255, 212, 138, 0.28));
+    animation: fstageHeadingSheen 2.9s var(--ease-standard) infinite;
   }
 
   .fhome-main .fstage-live-title--segar-hari-ini {
     background-image: linear-gradient(
-      115deg,
-      var(--text-primary) 0%,
-      var(--text-primary) 40%,
-      var(--fresh-600) 50%,
-      var(--text-primary) 60%,
-      var(--text-primary) 100%
+      110deg,
+      #1b4f11 0%,
+      #1b4f11 32%,
+      #59c136 47%,
+      #e6f5dd 51%,
+      #2e7d1e 57%,
+      #1b4f11 72%,
+      #1b4f11 100%
     );
-    background-size: 240% 100%;
+    background-size: 260% 100%;
     background-position: 130% 0;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: fstageHeadingSheen 4.8s var(--ease-standard) infinite;
+    filter: drop-shadow(0 1px 6px rgba(46, 125, 30, 0.22));
+    animation: fstageHeadingSheen 3.1s var(--ease-standard) infinite;
   }
 }
 
@@ -887,7 +893,114 @@
   }
 }
 
-/* ---------- 6. Brand Kit Slot, Branch Lock & Category Art ---------- */
+/* ---------- 6. Brand Kit Slot, Compact Header, 3D Categories & Shimmer Cart ---------- */
+.fhome-main .fstage-particles-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.fhome-main .fstage-particles-canvas canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none;
+}
+
+/* Compact header refinement */
+.fhome-main .fstage-topbar.fstage-topbar--compact {
+  padding: 4px 0 3px;
+  min-height: 44px;
+  gap: 8px;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-pin {
+  padding-top: 1px;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-eyebrow {
+  font-size: 10.5px;
+  line-height: 1.15;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-name {
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.fhome-main .fstage-topbar--compact .fstage-loc-address {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.fhome-main .fstage-search-row.fstage-search-row--compact {
+  padding: 2px 0 6px;
+  gap: 6px;
+}
+
+.fhome-main .fstage-search-row--compact .fstage-search-box {
+  height: 38px;
+}
+
+.fhome-main .fstage-search-row--compact .fstage-icon-btn.fstage-icon-btn--box {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+}
+
+/* Infinite Embla Banner Carousel */
+.fhome-banner-embla {
+  overflow: hidden;
+  width: 100%;
+}
+
+.fhome-banner-embla-track {
+  display: flex;
+  touch-action: pan-y pinch-zoom;
+  margin-left: -10px;
+}
+
+.fhome-banner-embla-item {
+  flex: 0 0 86%;
+  min-width: 0;
+  padding-left: 10px;
+}
+
+.fhome-banner-peek-slide.fhome-banner-peek-slide--embla {
+  display: block;
+  width: 100%;
+  flex: none;
+  aspect-ratio: 21 / 9;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--stone-100);
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .fhome-banner-embla {
+    max-width: var(--container-max, 1200px);
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
+  .fhome-banner-embla-item {
+    flex: 0 0 66%;
+  }
+}
+
+/* Align Harga super hari ini cleanly inside container (no negative viewport bleed) */
+.fhome-main .p-rail.fhome-shelf-rail {
+  margin-inline: 0;
+  padding: 2px 2px 6px;
+}
+
 .fhome-main .fstage-brand-slot {
   display: none;
   align-items: center;
@@ -923,42 +1036,103 @@
   }
 }
 
-.fhome-main .fstage-loc-lock {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--radius-xs);
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  flex: none;
-}
-
 .fhome-main .fcat-ico-box.fcat-ico-box--art {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 0;
-  border: 0;
-  background: transparent;
+  border: 1px solid var(--fresh-200, #d4ecc8);
+  border-radius: 13px;
+  background: #f4fbf0;
+  box-shadow:
+    0 4px 10px rgba(27, 79, 17, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  overflow: visible;
+  overflow: hidden;
+  transition:
+    transform 180ms var(--ease-standard),
+    box-shadow 180ms var(--ease-standard);
 }
 
-.fhome-main .fcat-art-svg {
-  width: 44px;
-  height: 44px;
+.fhome-main .fcat-spot-card:hover .fcat-ico-box--art,
+.fhome-main .fcat-compact-card:hover .fcat-ico-box--art,
+.fhome-main .fcat-desktop-card:hover .fcat-ico-box--art {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow:
+    0 8px 16px rgba(27, 79, 17, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.fhome-main .fcat-art-svg,
+.fhome-main .fcat-3d-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
+}
+
+/* Shimmering rotating metallic border on Floating Cart FAB */
+@property --cart-ring-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes cartBorderShimmer {
+  0% {
+    --cart-ring-angle: 0deg;
+  }
+  100% {
+    --cart-ring-angle: 360deg;
+  }
+}
+
+.floating-cart-fab.float-cart.float-cart--shimmer {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(145deg, #328821 0%, #246617 100%) padding-box,
+    conic-gradient(
+        from var(--cart-ring-angle),
+        rgba(255, 255, 255, 0.22) 0deg,
+        rgba(255, 255, 255, 0.22) 225deg,
+        rgba(255, 212, 138, 0.95) 268deg,
+        #ffffff 302deg,
+        rgba(154, 230, 120, 0.88) 334deg,
+        rgba(255, 255, 255, 0.22) 360deg
+      )
+      border-box;
+  box-shadow:
+    0 8px 20px rgba(27, 79, 17, 0.32),
+    0 0 0 1px rgba(255, 255, 255, 0.18);
+  animation: cartBorderShimmer 3s linear infinite;
+}
+
+.floating-cart-fab.float-cart.float-cart--shimmer:hover {
+  background:
+    linear-gradient(145deg, #379424 0%, #266d18 100%) padding-box,
+    conic-gradient(
+        from var(--cart-ring-angle),
+        rgba(255, 255, 255, 0.3) 0deg,
+        rgba(255, 255, 255, 0.3) 220deg,
+        rgba(255, 212, 138, 1) 268deg,
+        #ffffff 302deg,
+        rgba(154, 230, 120, 0.95) 334deg,
+        rgba(255, 255, 255, 0.3) 360deg
+      )
+      border-box;
 }
 
 /* ---------- Reduced Motion Safety ---------- */
 @media (prefers-reduced-motion: reduce) {
   .fhome-main .fstage-particles {
     display: none;
+  }
+
+  .floating-cart-fab.float-cart.float-cart--shimmer {
+    animation: none;
   }
 
   .fhome-main .fstage-live-title--harga-super,

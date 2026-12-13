@@ -81,7 +81,7 @@ export default function FloatingActions({
         <motion.button
           ref={registerCartTarget}
           type="button"
-          className={`floating-cart-fab float-cart${hasBottomBar ? ' is-above-ticker' : ''}`}
+          className={`floating-cart-fab float-cart float-cart--shimmer${hasBottomBar ? ' is-above-ticker' : ''}`}
           onClick={onCheckout}
           aria-label={
             cartCount > 0 ? `Buka keranjang belanja, ${cartCount} barang` : 'Buka keranjang belanja'

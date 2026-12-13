@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Bell, ChevronDown, Heart, Lock, ScanLine, Search } from 'lucide-react';
+import { ArrowLeft, Bell, ChevronDown, Heart, Search } from 'lucide-react';
+import { AlfagiftScanIcon } from './AlfagiftScanIcon';
 import { getBranchDisplayDistance, getBranchOperationalStatus } from '../core/branch-logic';
 import type { Branch } from '../data/seed';
 import type { Coordinates } from '../lib/geo';
@@ -192,11 +193,7 @@ export default function AppHeader({
                 <span className="branch-name">{branch.name}</span>
                 <span className="branch-switch-pill">
                   <span>{isBranchLocked ? 'Terkunci' : 'Ganti'}</span>
-                  {isBranchLocked ? (
-                    <Lock size={12} strokeWidth={1.75} aria-hidden="true" />
-                  ) : (
-                    <ChevronDown size={12} strokeWidth={1.75} aria-hidden="true" />
-                  )}
+                  <ChevronDown size={12} strokeWidth={1.75} aria-hidden="true" />
                 </span>
               </span>
               <span className="branch-sub">
@@ -276,7 +273,7 @@ export default function AppHeader({
               whileTap={tap}
               transition={quick}
             >
-              <ScanLine size={18} strokeWidth={1.75} aria-hidden="true" />
+              <AlfagiftScanIcon size={19} />
             </motion.button>
             <motion.button
               className="head-act head-search-act"

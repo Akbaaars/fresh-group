@@ -1271,6 +1271,7 @@ export interface ApiHqVoucher {
 export interface ApiHqMasterProduct {
   id: string;
   sku: string;
+  barcode?: string | null;
   name: string;
   category: string;
   unit: string;
@@ -1567,6 +1568,7 @@ export function upsertHqProduct(
   token: string,
   payload: {
     sku: string;
+    barcode?: string | null;
     name: string;
     category: string;
     unit: string;
@@ -1576,6 +1578,7 @@ export function upsertHqProduct(
     tebus_murah_min_spend: number | null;
     promo_price?: number | null;
     base_price?: number;
+    apply_price_to_all_branches?: boolean;
   },
   id?: string,
 ): Promise<{ product: ApiHqMasterProduct }> {

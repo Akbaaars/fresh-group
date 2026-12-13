@@ -4,18 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2e7d1e" />
-    <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
-    <link rel="alternate icon" type="image/png" href="/favicon.png?v=2" />
-    <link rel="apple-touch-icon" href="/favicon.png?v=2" />
-    <title>Fresh Swalayan: Belanja Harian</title>
+    <meta name="application-name" content="Fresh Group" />
+    <meta name="apple-mobile-web-app-title" content="Fresh Group" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=4" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/favicon.png?v=4" />
+    <title>Fresh Group</title>
     <meta
       name="description"
-      content="Fresh Swalayan: belanja kebutuhan harian lebih hemat dari cabang Jambi, Palembang, dan Tangerang."
+      content="Fresh Group: belanja kebutuhan harian lebih hemat dari cabang Jambi, Palembang, dan Tangerang."
     />
-    <meta property="og:title" content="Fresh Swalayan: Belanja Harian" />
+    <meta property="og:title" content="Fresh Group" />
     <meta
       property="og:description"
-      content="Belanja kebutuhan harian lebih hemat dari cabang Jambi, Palembang, dan Tangerang."
+      content="Fresh Group: belanja kebutuhan harian lebih hemat dari cabang Jambi, Palembang, dan Tangerang."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,9 +24,109 @@
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
+    <style>
+      @keyframes fgInitShimmer {
+        0% {
+          background-position: 200% 0;
+        }
+        100% {
+          background-position: -200% 0;
+        }
+      }
+      .fg-init-shell {
+        min-height: 100dvh;
+        background: #fafaf9;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      }
+      .fg-init-top {
+        background: linear-gradient(180deg, #1b4f11 0%, #2e7d1e 100%);
+        padding: 14px 16px 16px;
+      }
+      .fg-init-wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      .fg-init-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+        color: #fff;
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+      .fg-init-sk {
+        display: block;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #ecebe8 25%, #f5f5f4 50%, #ecebe8 75%);
+        background-size: 200% 100%;
+        animation: fgInitShimmer 1.4s ease-in-out infinite;
+      }
+      .fg-init-sk-search {
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.22);
+        animation: none;
+      }
+      .fg-init-body {
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .fg-init-cats {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .fg-init-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (min-width: 900px) {
+        .fg-init-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fg-init-sk {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="fg-init-shell" role="status" aria-label="Memuat Fresh Group">
+        <div class="fg-init-top">
+          <div class="fg-init-wrap">
+            <div class="fg-init-brand">
+              <img src="/images/logo-fresh.jpg" alt="" width="28" height="28" style="border-radius: 7px; object-fit: cover" />
+              <span>Fresh Group</span>
+            </div>
+            <span class="fg-init-sk fg-init-sk-search"></span>
+          </div>
+        </div>
+        <div class="fg-init-wrap fg-init-body">
+          <span class="fg-init-sk" style="height: 140px; border-radius: 12px"></span>
+          <div class="fg-init-cats">
+            <span class="fg-init-sk" style="height: 54px; border-radius: 12px"></span>
+            <span class="fg-init-sk" style="height: 54px; border-radius: 12px"></span>
+            <span class="fg-init-sk" style="height: 54px; border-radius: 12px"></span>
+            <span class="fg-init-sk" style="height: 54px; border-radius: 12px"></span>
+            <span class="fg-init-sk" style="height: 54px; border-radius: 12px"></span>
+          </div>
+          <div class="fg-init-grid">
+            <span class="fg-init-sk" style="height: 210px; border-radius: 12px"></span>
+            <span class="fg-init-sk" style="height: 210px; border-radius: 12px"></span>
+            <span class="fg-init-sk" style="height: 210px; border-radius: 12px"></span>
+            <span class="fg-init-sk" style="height: 210px; border-radius: 12px"></span>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

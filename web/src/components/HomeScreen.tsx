@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
+import Autoplay from 'embla-carousel-autoplay';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
@@ -6,9 +8,7 @@ import {
   ChevronRight,
   Clock,
   Heart,
-  Lock,
   MapPin,
-  ScanBarcode,
   Search,
   ShieldCheck,
   Truck,
@@ -30,10 +30,12 @@ import type { SessionMember } from '../lib/session';
 import { useMemberStore } from '../state/MemberStore';
 import type { SavedAddress } from '../features/user-settings/schema';
 import type { Fulfillment, Screen } from '../types';
+import AlfagiftScanIcon from './AlfagiftScanIcon';
 import BrandLogo from './BrandLogo';
 import CategoryBadgeArt from './CategoryBadgeArt';
 import ProductCard from './ProductCard';
 import type { PromoTab } from './PromoScreen';
+import StageSnowParticles, { type StageSnowVariant } from './StageSnowParticles';
 import StaggeredProductGrid from './StaggeredProductGrid';
 import '../styles/beranda-wave2.css';
 
@@ -42,174 +44,6 @@ interface OfficialCategory {
   label: string;
   subtitle: string;
   spotlight?: boolean;
-}
-
-interface StageParticleSpec {
-  id: string;
-  left: string;
-  top: string;
-  size: string;
-  duration: string;
-  delay: string;
-  drift: string;
-  alpha: number;
-}
-
-type CssVarStyle = CSSProperties & Record<`--${string}`, string | number>;
-
-const STAGE_PARTICLES: readonly StageParticleSpec[] = [
-  {
-    id: 'p-01',
-    left: '6%',
-    top: '8%',
-    size: '5px',
-    duration: '6.2s',
-    delay: '-0.8s',
-    drift: '12px',
-    alpha: 0.72,
-  },
-  {
-    id: 'p-02',
-    left: '14%',
-    top: '26%',
-    size: '7px',
-    duration: '7.4s',
-    delay: '-2.1s',
-    drift: '-10px',
-    alpha: 0.62,
-  },
-  {
-    id: 'p-03',
-    left: '22%',
-    top: '12%',
-    size: '4px',
-    duration: '5.8s',
-    delay: '-3.5s',
-    drift: '14px',
-    alpha: 0.78,
-  },
-  {
-    id: 'p-04',
-    left: '31%',
-    top: '34%',
-    size: '6px',
-    duration: '6.8s',
-    delay: '-1.4s',
-    drift: '-8px',
-    alpha: 0.56,
-  },
-  {
-    id: 'p-05',
-    left: '39%',
-    top: '10%',
-    size: '5px',
-    duration: '7.1s',
-    delay: '-4.2s',
-    drift: '10px',
-    alpha: 0.7,
-  },
-  {
-    id: 'p-06',
-    left: '47%',
-    top: '28%',
-    size: '8px',
-    duration: '8.0s',
-    delay: '-2.7s',
-    drift: '-12px',
-    alpha: 0.52,
-  },
-  {
-    id: 'p-07',
-    left: '54%',
-    top: '14%',
-    size: '4px',
-    duration: '5.5s',
-    delay: '-0.4s',
-    drift: '11px',
-    alpha: 0.8,
-  },
-  {
-    id: 'p-08',
-    left: '62%',
-    top: '36%',
-    size: '6px',
-    duration: '6.6s',
-    delay: '-3.1s',
-    drift: '-9px',
-    alpha: 0.64,
-  },
-  {
-    id: 'p-09',
-    left: '69%',
-    top: '9%',
-    size: '5px',
-    duration: '7.2s',
-    delay: '-1.9s',
-    drift: '13px',
-    alpha: 0.74,
-  },
-  {
-    id: 'p-10',
-    left: '76%',
-    top: '24%',
-    size: '7px',
-    duration: '6.4s',
-    delay: '-4.8s',
-    drift: '-11px',
-    alpha: 0.6,
-  },
-  {
-    id: 'p-11',
-    left: '83%',
-    top: '16%',
-    size: '4px',
-    duration: '5.9s',
-    delay: '-2.3s',
-    drift: '9px',
-    alpha: 0.76,
-  },
-  {
-    id: 'p-12',
-    left: '89%',
-    top: '32%',
-    size: '6px',
-    duration: '7.6s',
-    delay: '-0.9s',
-    drift: '-10px',
-    alpha: 0.58,
-  },
-  {
-    id: 'p-13',
-    left: '94%',
-    top: '11%',
-    size: '5px',
-    duration: '6.1s',
-    delay: '-3.8s',
-    drift: '8px',
-    alpha: 0.7,
-  },
-  {
-    id: 'p-14',
-    left: '27%',
-    top: '20%',
-    size: '5px',
-    duration: '6.9s',
-    delay: '-5.1s',
-    drift: '12px',
-    alpha: 0.66,
-  },
-];
-
-function buildParticleStyle(particle: StageParticleSpec): CssVarStyle {
-  return {
-    '--p-left': particle.left,
-    '--p-top': particle.top,
-    '--p-size': particle.size,
-    '--p-dur': particle.duration,
-    '--p-delay': particle.delay,
-    '--p-drift': particle.drift,
-    '--p-alpha': particle.alpha,
-  };
 }
 
 const DESKTOP_NAV: ReadonlyArray<{ id: Screen; label: string }> = [
@@ -535,8 +369,23 @@ export default function HomeScreen({
   const stickySearchWrapRef = useRef<HTMLDivElement | null>(null);
   const stickyTabsWrapRef = useRef<HTMLDivElement | null>(null);
   const activeStickyBtnRef = useRef<HTMLButtonElement | null>(null);
-  const bannerTrackRef = useRef<HTMLDivElement | null>(null);
-  const bannerAutoStopRef = useRef(false);
+  const autoplayPlugin = useMemo(
+    () =>
+      Autoplay({
+        delay: 2800,
+        stopOnInteraction: false,
+        stopOnMouseEnter: true,
+      }),
+    [],
+  );
+  const [emblaRef, emblaApi] = useEmblaCarousel(
+    {
+      loop: true,
+      align: 'start',
+      duration: 28,
+    },
+    prefersReducedMotion ? [] : [autoplayPlugin],
+  );
 
   const theme = HOME_STAGE_THEMES[activeStage];
   const branchStatus = getBranchOperationalStatus(branch);
@@ -546,8 +395,12 @@ export default function HomeScreen({
     [cart, cartCount],
   );
   const isBranchLocked = activeCartCount > 0;
-  const particleVariant =
-    activeStage === 'harga-super' || activeStage === 'brand-pilihan' ? 'glint' : 'dew';
+  const particleVariant: StageSnowVariant =
+    activeStage === 'harga-super' || activeStage === 'brand-pilihan'
+      ? 'gold'
+      : activeStage === 'segar-hari-ini'
+        ? 'dew'
+        : 'snow';
   const pointsDisplay = member ? store.pointsBalance.toLocaleString('id-ID') : '0';
   const missionDisplay = `${member ? store.missions.completedStamps : 0}/${store.missions.totalStamps}`;
 
@@ -608,23 +461,20 @@ export default function HomeScreen({
     };
   }, []);
 
-  /* Auto-scroll carousel 3000ms — otomatis berhenti saat disentuh */
+  /* Sync dot indicator with infinite Embla carousel */
   useEffect(() => {
-    if (prefersReducedMotion || bannerSlides.length <= 1) return;
-    const timer = window.setInterval(() => {
-      if (bannerAutoStopRef.current) return;
-      setActiveBannerIdx((current) => {
-        const next = (current + 1) % bannerSlides.length;
-        const track = bannerTrackRef.current;
-        const slideEl = track?.children[next] as HTMLElement | undefined;
-        if (track && slideEl) {
-          track.scrollTo({ left: slideEl.offsetLeft, behavior: 'smooth' });
-        }
-        return next;
-      });
-    }, 3000);
-    return () => window.clearInterval(timer);
-  }, [prefersReducedMotion, bannerSlides.length]);
+    if (!emblaApi) return;
+    const syncSelected = () => {
+      setActiveBannerIdx(emblaApi.selectedScrollSnap());
+    };
+    syncSelected();
+    emblaApi.on('select', syncSelected);
+    emblaApi.on('reInit', syncSelected);
+    return () => {
+      emblaApi.off('select', syncSelected);
+      emblaApi.off('reInit', syncSelected);
+    };
+  }, [emblaApi]);
 
   useEffect(() => {
     let raf = 0;
@@ -824,38 +674,9 @@ export default function HomeScreen({
     openPromoSection('special');
   };
 
-  const stopBannerAuto = () => {
-    bannerAutoStopRef.current = true;
-  };
-
   const jumpToBanner = (index: number) => {
-    bannerAutoStopRef.current = true;
     setActiveBannerIdx(index);
-    const track = bannerTrackRef.current;
-    const slideEl = track?.children[index] as HTMLElement | undefined;
-    if (track && slideEl) {
-      track.scrollTo({
-        left: slideEl.offsetLeft,
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      });
-    }
-  };
-
-  const handleBannerScroll = () => {
-    const track = bannerTrackRef.current;
-    if (!track) return;
-    let closestIdx = 0;
-    let smallestDiff = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < track.children.length; i += 1) {
-      const el = track.children[i] as HTMLElement | undefined;
-      if (!el) continue;
-      const diff = Math.abs(el.offsetLeft - track.scrollLeft);
-      if (diff < smallestDiff) {
-        smallestDiff = diff;
-        closestIdx = i;
-      }
-    }
-    setActiveBannerIdx((current) => (current === closestIdx ? current : closestIdx));
+    emblaApi?.scrollTo(index, prefersReducedMotion);
   };
 
   const renderSearchBar = (ariaLabel: string, variant: 'top' | 'sticky') => (
@@ -1006,15 +827,7 @@ export default function HomeScreen({
           </AnimatePresence>
         </div>
 
-        <div className={`fstage-particles fstage-particles--${particleVariant}`} aria-hidden="true">
-          {STAGE_PARTICLES.map((particle) => (
-            <span
-              key={particle.id}
-              className="fstage-particle"
-              style={buildParticleStyle(particle)}
-            />
-          ))}
-        </div>
+        <StageSnowParticles variant={particleVariant} reducedMotion={prefersReducedMotion} />
 
         <div className="app-container fstage-unified-inner">
           {/* Baris 1: Brand Desktop, Gerai & Notifikasi (Padat 3 baris) */}
@@ -1051,16 +864,7 @@ export default function HomeScreen({
                       ? primaryAddress.label
                       : branch.name}
                   </span>
-                  {isBranchLocked ? (
-                    <span
-                      className="fstage-loc-lock"
-                      title="Cabang terkunci selama keranjang berisi"
-                      aria-hidden="true"
-                    >
-                      <Lock size={11} strokeWidth={1.75} />
-                    </span>
-                  ) : null}
-                  <ChevronDown size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <span className="fstage-loc-address">
                   {shoppingMethodConfirmed && fulfillment === 'delivery' && primaryAddress
@@ -1119,7 +923,7 @@ export default function HomeScreen({
               whileTap={tap}
               transition={quick}
             >
-              <ScanBarcode size={19} strokeWidth={1.75} aria-hidden="true" />
+              <AlfagiftScanIcon size={20} />
             </motion.button>
 
             <motion.button
@@ -1380,9 +1184,6 @@ export default function HomeScreen({
               }
             >
               <div className={`fstage-live-heading-wrap fstage-live-heading-wrap--${activeStage}`}>
-                {theme.stageEyebrow ? (
-                  <span className="fstage-live-eyebrow">{theme.stageEyebrow}</span>
-                ) : null}
                 <h2 className={`fstage-live-title fstage-live-title--${activeStage}`}>
                   {theme.stageHeading}
                 </h2>
@@ -1428,37 +1229,37 @@ export default function HomeScreen({
         ) : null}
       </section>
 
-      {/* Carousel 4 Banner Promo Utama (21:9 Center-Peek + Auto-scroll 3000ms) */}
+      {/* Carousel Banner Promo Utama (Infinite Loop Embla + Autoplay) */}
       <section className="fhome-banner-section" aria-label="Promo unggulan Fresh Swalayan">
         <div
-          ref={bannerTrackRef}
-          className="fhome-banner-peek no-scrollbar"
-          onScroll={handleBannerScroll}
-          onTouchStart={stopBannerAuto}
-          onPointerDown={stopBannerAuto}
+          ref={emblaRef}
+          className="fhome-banner-embla"
           aria-roledescription="carousel"
           aria-label="Banner promo Fresh Swalayan"
         >
-          {bannerSlides.map((slide, idx) => (
-            <button
-              key={slide.id}
-              type="button"
-              className="fhome-banner-peek-slide"
-              onClick={() => triggerBannerAction(slide.actionType)}
-              aria-label={slide.title}
-            >
-              <img
-                src={slide.imageSrc}
-                alt={slide.title}
-                width={1080}
-                height={463}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                fetchPriority={idx === 0 ? 'high' : undefined}
-                decoding="async"
-                className="fhome-banner-peek-img"
-              />
-            </button>
-          ))}
+          <div className="fhome-banner-embla-track">
+            {bannerSlides.map((slide, idx) => (
+              <div key={slide.id} className="fhome-banner-embla-item">
+                <button
+                  type="button"
+                  className="fhome-banner-peek-slide fhome-banner-peek-slide--embla"
+                  onClick={() => triggerBannerAction(slide.actionType)}
+                  aria-label={slide.title}
+                >
+                  <img
+                    src={slide.imageSrc}
+                    alt={slide.title}
+                    width={1080}
+                    height={463}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={idx === 0 ? 'high' : undefined}
+                    decoding="async"
+                    className="fhome-banner-peek-img"
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="app-container">

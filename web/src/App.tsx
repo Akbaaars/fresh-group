@@ -35,6 +35,7 @@ import {
   createAddress,
   createRoutineItem,
   deleteAddress,
+  deleteRoutineItem,
   fetchAddresses,
   fetchAvailableVouchers,
   fetchBranchCatalog,
@@ -52,6 +53,7 @@ import {
   setUnauthorizedHandler,
   updateAddress,
   updateMe,
+  updateRoutineItem,
 } from './lib/api';
 import { branchApiId, branchFromApi, productFromApi, resolveBranchById } from './lib/mapping';
 import { clearBranchPref, readBranchPref, saveBranchPref } from './lib/branchPref';
@@ -67,12 +69,14 @@ import {
   navigatePath,
   parseAppRoute,
   pathForAccountSheet,
+  pathForUtilitySheet,
   pathForView,
   productPathFor,
   productSlugOf,
   sanitizeInternalPath,
   usePathname,
   type AccountSubSheet,
+  type UtilitySubSheet,
 } from './lib/router';
 import {
   clearLegacyAccountCaches,
@@ -189,10 +193,45 @@ const FOCUS_SHEETS: ReadonlySet<Sheet> = new Set<Sheet>([
 
 function ScreenFallback() {
   return (
-    <main className="app-main screen-loading" role="status" aria-label="Menyiapkan tampilan">
-      <div className="app-container" aria-hidden="true">
-        <span className="boot-skeleton boot-skeleton--title" />
-        <span className="boot-skeleton" />
+    <main
+      className="app-main screen-loading fboot-shell"
+      role="status"
+      aria-label="Memuat Fresh Group"
+    >
+      <div className="fboot-top">
+        <div className="app-container fboot-top-inner">
+          <div className="fboot-brand-row">
+            <img
+              src="/images/logo-fresh.jpg"
+              alt=""
+              width={28}
+              height={28}
+              className="fboot-mark"
+              aria-hidden="true"
+            />
+            <span className="fboot-brand-name">Fresh Group</span>
+          </div>
+          <span className="fboot-sk fboot-sk--search" aria-hidden="true" />
+        </div>
+      </div>
+      <div className="app-container fboot-body" aria-hidden="true">
+        <span className="fboot-sk fboot-sk--banner" />
+        <div className="fboot-cats">
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <span key={idx} className="fboot-sk fboot-sk--cat" />
+          ))}
+        </div>
+        <span className="fboot-sk fboot-sk--heading" />
+        <div className="fboot-grid">
+          {[0, 1, 2, 3].map((idx) => (
+            <div key={idx} className="fboot-card">
+              <span className="fboot-sk fboot-sk--media" />
+              <span className="fboot-sk fboot-sk--line" />
+              <span className="fboot-sk fboot-sk--line-short" />
+              <span className="fboot-sk fboot-sk--btn" />
+            </div>
+          ))}
+        </div>
       </div>
     </main>
   );
@@ -204,8 +243,9 @@ function SheetFallback() {
       <div className="sheet-scrim" aria-hidden="true" />
       <div className="sheet-panel sheet-panel-loading" aria-hidden="true">
         <span className="sheet-grab" />
-        <span className="boot-skeleton boot-skeleton--title" />
-        <span className="boot-skeleton" />
+        <span className="fboot-sk fboot-sk--heading" />
+        <span className="fboot-sk fboot-sk--line" />
+        <span className="fboot-sk fboot-sk--line-short" />
       </div>
     </div>
   );
@@ -274,6 +314,7 @@ function CustomerApp({
   const screen: Screen = parsedRoute.kind === 'protected' ? parsedRoute.screen : 'home';
   const routeProductSlug = parsedRoute.kind === 'protected' ? parsedRoute.productSlug : undefined;
   const routeAccountSheet = parsedRoute.kind === 'protected' ? parsedRoute.accountSheet : undefined;
+  const routeUtilitySheet = parsedRoute.kind === 'protected' ? parsedRoute.utilitySheet : undefined;
 
   useEffect(() => {
     if (parsedRoute.kind === 'protected' && parsedRoute.role !== expectedRole) {
@@ -300,7 +341,7 @@ function CustomerApp({
   const [routineLists, setRoutineLists] = useState<RoutineList[]>([]);
   const [returnTo, setReturnTo] = useState<Screen>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
-  const activeSheet: Sheet = sheet ?? routeAccountSheet ?? null;
+  const activeSheet: Sheet = sheet ?? routeUtilitySheet ?? routeAccountSheet ?? null;
   const [branchesState, setBranchesState] = useState<{
     key: string;
     branches: Branch[];
@@ -601,10 +642,10 @@ function CustomerApp({
         if (!active) return;
         const favItems = items
           .filter((item) => item.is_favorite)
-          .map((item) => ({ productId: item.product_id, qty: item.default_qty }));
+          .map((item) => ({ id: item.id, productId: item.product_id, qty: item.default_qty }));
         const routineItems = items
           .filter((item) => !item.is_favorite)
-          .map((item) => ({ productId: item.product_id, qty: item.default_qty }));
+          .map((item) => ({ id: item.id, productId: item.product_id, qty: item.default_qty }));
         const lists: RoutineList[] = [];
         if (favItems.length > 0) {
           lists.push({
@@ -1446,12 +1487,50 @@ function CustomerApp({
     setSheet(null);
     if (routeAccountSheet) {
       navigatePath('/akun', { replace: true });
+    } else if (routeUtilitySheet) {
+      navigatePath(pathForView(role, returnTo), { replace: true });
     }
   };
 
   const openAccountSheet = (target: AccountSubSheet) => {
     setSheet(null);
     navigatePath(pathForAccountSheet(target));
+  };
+
+  const openUtilitySheet = (target: UtilitySubSheet) => {
+    setSheet(null);
+    if (screen !== 'product') setReturnTo(screen);
+    navigatePath(pathForUtilitySheet(target));
+  };
+
+  const handleUpdateRoutineItem = (itemId: string, qty: number) => {
+    setRoutineLists((prev) =>
+      prev.map((list) => ({
+        ...list,
+        items: list.items.map((item) => (item.id === itemId ? { ...item, qty } : item)),
+      })),
+    );
+    void updateRoutineItem(session.token, itemId, { default_qty: qty }).catch((err) => {
+      showToast(apiErrorMessage(err));
+    });
+  };
+
+  const handleDeleteRoutineItem = (itemId: string) => {
+    setRoutineLists((prev) =>
+      prev
+        .map((list) => ({
+          ...list,
+          items: list.items.filter((item) => item.id !== itemId),
+        }))
+        .filter((list) => list.items.length > 0),
+    );
+    void deleteRoutineItem(session.token, itemId)
+      .then(() => {
+        showToast('Item dihapus dari daftar rutin.');
+      })
+      .catch((err) => {
+        showToast(apiErrorMessage(err));
+      });
   };
 
   useDialogInteractions(
@@ -1559,9 +1638,9 @@ function CustomerApp({
                 screen={screen}
                 onOpenSearch={openSearch}
                 onOpenBranch={openBranchPicker}
-                onOpenNotices={() => setSheet('notices')}
-                onOpenScan={() => setSheet('scan')}
-                onOpenFavorites={() => setSheet('favorites')}
+                onOpenNotices={() => openUtilitySheet('notices')}
+                onOpenScan={() => openUtilitySheet('scan')}
+                onOpenFavorites={() => openUtilitySheet('favorites')}
                 onNavigate={navigate}
               />
             ) : null}
@@ -1610,9 +1689,9 @@ function CustomerApp({
                   onSelectProduct={openProduct}
                   onOpenBranch={openBranchPicker}
                   onOpenSearch={openSearch}
-                  onOpenScan={() => setSheet('scan')}
-                  onOpenFavorites={() => setSheet('favorites')}
-                  onOpenNotices={() => setSheet('notices')}
+                  onOpenScan={() => openUtilitySheet('scan')}
+                  onOpenFavorites={() => openUtilitySheet('favorites')}
+                  onOpenNotices={() => openUtilitySheet('notices')}
                   onOpenMember={() => setSheet('member')}
                   onOpenMembership={() => setSheet('membership')}
                   onOpenMissions={() => {
@@ -1681,7 +1760,7 @@ function CustomerApp({
                   onClearRecent={() => setRecentSearches([])}
                   onBack={() => navigate(returnTo)}
                   onOpenCart={openCheckout}
-                  onOpenScan={() => setSheet('scan')}
+                  onOpenScan={() => openUtilitySheet('scan')}
                   onAdd={add}
                   onDec={dec}
                   onToggleSave={toggleSavedProduct}
@@ -1712,6 +1791,8 @@ function CustomerApp({
                   onSelectProduct={openProduct}
                   onAddMany={addMany}
                   onCreateList={addRoutineList}
+                  onUpdateRoutineItem={handleUpdateRoutineItem}
+                  onDeleteRoutineItem={handleDeleteRoutineItem}
                   onOpenCart={openCheckout}
                   onLogin={() => setSheet('login')}
                   onToast={showToast}

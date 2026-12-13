@@ -31,10 +31,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'brand/favicon.svg', 'brand/fresh-mark.svg'],
+      includeAssets: ['favicon.png', 'icon-512.png', 'images/logo-fresh.jpg'],
       manifest: {
-        name: 'Fresh Swalayan: Belanja Harian',
-        short_name: 'Fresh Swalayan',
+        name: 'Fresh Group',
+        short_name: 'Fresh Group',
         description:
           'Belanja kebutuhan harian lebih hemat dari cabang Jambi, Palembang, dan Tangerang.',
         theme_color: '#2E7D1E',
@@ -45,14 +45,14 @@ export default defineConfig({
         scope: '/',
         icons: [
           {
-            src: '/brand/favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
+            src: '/favicon.png',
+            sizes: '192x192',
+            type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/favicon.png',
-            sizes: '192x192',
+            src: '/icon-512.png',
+            sizes: '512x512',
             type: 'image/png',
             purpose: 'any maskable',
           },

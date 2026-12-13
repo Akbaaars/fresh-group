@@ -18,6 +18,8 @@ export type AccountSubSheet =
   | 'settings'
   | 'membership';
 
+export type UtilitySubSheet = 'scan' | 'favorites' | 'notices';
+
 export type ParsedRoute =
   | { kind: 'login' }
   | { kind: 'cms-login' }
@@ -26,7 +28,10 @@ export type ParsedRoute =
       role: Role;
       screen: Screen;
       productSlug?: string;
+      orderId?: string;
+      cmsTab?: string;
       accountSheet?: AccountSubSheet;
+      utilitySheet?: UtilitySubSheet;
     };
 
 export function normalizePathname(raw: string): string {
@@ -96,16 +101,27 @@ export function parseAppRoute(pathname: string): ParsedRoute {
     return { kind: 'cms-login' };
   }
   if (normalized === '/cms' || normalized.startsWith('/cms/')) {
-    return { kind: 'protected', role: 'hq', screen: 'home' };
+    const tab = normalized.slice('/cms'.length).replace(/^\/+/, '').split('/', 1)[0];
+    return { kind: 'protected', role: 'hq', screen: 'home', cmsTab: tab || undefined };
   }
   if (normalized === '/admin' || normalized.startsWith('/admin/')) {
     return { kind: 'protected', role: 'admin', screen: 'home' };
   }
   if (normalized === '/hq' || normalized.startsWith('/hq/')) {
-    return { kind: 'protected', role: 'hq', screen: 'home' };
+    const tab = normalized.slice('/hq'.length).replace(/^\/+/, '').split('/', 1)[0];
+    return { kind: 'protected', role: 'hq', screen: 'home', cmsTab: tab || undefined };
   }
   if (normalized === '/kurir' || normalized.startsWith('/kurir/')) {
     return { kind: 'protected', role: 'courier', screen: 'home' };
+  }
+  if (normalized === '/scan') {
+    return { kind: 'protected', role: 'customer', screen: 'home', utilitySheet: 'scan' };
+  }
+  if (normalized === '/favorit') {
+    return { kind: 'protected', role: 'customer', screen: 'home', utilitySheet: 'favorites' };
+  }
+  if (normalized === '/notifikasi') {
+    return { kind: 'protected', role: 'customer', screen: 'home', utilitySheet: 'notices' };
   }
   if (normalized === '/belanja') {
     return { kind: 'protected', role: 'customer', screen: 'belanja' };
@@ -115,6 +131,16 @@ export function parseAppRoute(pathname: string): ParsedRoute {
   }
   if (normalized === '/pesanan') {
     return { kind: 'protected', role: 'customer', screen: 'orders' };
+  }
+  if (normalized.startsWith('/pesanan/')) {
+    const rawId = normalized.slice('/pesanan/'.length).split('/', 1)[0] ?? '';
+    const orderId = rawId.trim();
+    return {
+      kind: 'protected',
+      role: 'customer',
+      screen: 'orders',
+      orderId: orderId || undefined,
+    };
   }
   if (normalized === '/akun') {
     return { kind: 'protected', role: 'customer', screen: 'account' };
@@ -165,6 +191,25 @@ export function parseAppRoute(pathname: string): ParsedRoute {
     return { kind: 'protected', role: 'customer', screen: 'belanja' };
   }
   return { kind: 'protected', role: 'customer', screen: 'home' };
+}
+
+export function pathForUtilitySheet(sheet: UtilitySubSheet): string {
+  switch (sheet) {
+    case 'scan':
+      return '/scan';
+    case 'favorites':
+      return '/favorit';
+    case 'notices':
+      return '/notifikasi';
+  }
+}
+
+export function pathForOrderDetail(orderId: string): string {
+  return `/pesanan/${encodeURIComponent(orderId)}`;
+}
+
+export function pathForCmsTab(tab: string): string {
+  return `/cms/${encodeURIComponent(tab)}`;
 }
 
 export function pathForAccountSheet(sheet: AccountSubSheet): string {

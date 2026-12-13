@@ -6,7 +6,6 @@ import {
   Clock3,
   Flame,
   LayoutGrid,
-  ScanBarcode,
   Search,
   Sparkles,
   X,
@@ -16,6 +15,7 @@ import { PRODUCT_CATEGORIES } from '../data/product-catalog';
 import { CATEGORY_ASSETS } from '../lib/assets';
 import { discountPercent } from '../lib/format';
 import { quick, tap } from '../lib/motion';
+import { AlfagiftScanIcon } from './AlfagiftScanIcon';
 import StaggeredProductGrid from './StaggeredProductGrid';
 
 const RECENT_STORAGE_KEY = 'fresh-group.recent-searches.v1';
@@ -208,7 +208,7 @@ export default function SearchScreen({
                 aria-label="Pindai barcode produk"
                 title="Pindai barcode produk"
               >
-                <ScanBarcode size={20} strokeWidth={1.75} aria-hidden="true" />
+                <AlfagiftScanIcon size={20} />
               </button>
             ) : null}
           </div>

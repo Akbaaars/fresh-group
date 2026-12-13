@@ -55,6 +55,7 @@ import {
   fetchHqPromotions,
   fetchHqRevenueCsv,
   fetchHqSettings,
+  deleteHqTebusMurah,
   fetchHqTebusMurah,
   fetchHqVouchers,
   updateHqBranchInventory,
@@ -78,6 +79,7 @@ import {
   type ApiHqVoucher,
 } from '../lib/api';
 import { normalizeProductImageUrl } from '../lib/mapping';
+import { getCurrentPathname, navigatePath, parseAppRoute, pathForCmsTab } from '../lib/router';
 import type { Session } from '../lib/session';
 import BrandLogo from './BrandLogo';
 import './cms/cms.css';
@@ -164,8 +166,24 @@ function toIsoEnd(dateStr: string): string {
 }
 
 export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
-  const [view, setView] = useState<CmsView>('overview');
+  const [view, setView] = useState<CmsView>(() => {
+    const parsed = parseAppRoute(getCurrentPathname());
+    const tab = parsed.kind === 'protected' ? parsed.cmsTab : undefined;
+    const validViews: readonly CmsView[] = [
+      'overview',
+      'branches',
+      'orders',
+      'products',
+      'vouchers',
+      'staff',
+    ];
+    return tab && validViews.includes(tab as CmsView) ? (tab as CmsView) : 'overview';
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    navigatePath(pathForCmsTab(view), { replace: true });
+  }, [view]);
   const [search, setSearch] = useState('');
   const [chartRange, setChartRange] = useState<ChartRange>('daily');
 
@@ -785,7 +803,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
       onToast('Judul banner wajib diisi minimal 2 karakter.');
       return;
     }
-    const imageToSave = bannerImageUrl.trim() || '/images/banner-fresh.jpg';
+    const imageToSave = bannerImageUrl.trim() || '/assets/banners/banner-fresh-harga-super.jpg';
     if (!isSafeImageUrl(imageToSave)) {
       onToast('URL atau gambar banner tidak valid. Gunakan gambar PNG/JPG/WebP atau tautan HTTPS.');
       return;
@@ -990,36 +1008,40 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
     );
     setBusyId(`tebus-${product.id}`);
     try {
-      const [prodRes, tebusRes] = await Promise.all([
-        upsertHqProduct(
-          session.token,
-          {
-            sku: product.sku,
-            name: product.name,
-            category: product.category,
-            unit: product.unit,
-            description: product.description,
-            image_url: normalizeProductImageUrl(product.image_url, product.sku),
-            is_tebus_murah: nextActive,
-            tebus_murah_min_spend: nextActive ? minSpend : null,
-          },
-          product.id,
-        ),
-        upsertHqTebusMurah(session.token, {
+      const existingTebus = tebusByProductId.get(product.id);
+      const prodRes = await upsertHqProduct(
+        session.token,
+        {
+          sku: product.sku,
+          name: product.name,
+          category: product.category,
+          unit: product.unit,
+          description: product.description,
+          image_url: normalizeProductImageUrl(product.image_url, product.sku),
+          is_tebus_murah: nextActive,
+          tebus_murah_min_spend: nextActive ? minSpend : null,
+        },
+        product.id,
+      );
+      if (nextActive) {
+        const tebusRes = await upsertHqTebusMurah(session.token, {
           product_id: product.id,
           branch_id: null,
           required_min_spend: minSpend,
-          special_price: tebusByProductId.get(product.id)?.special_price ?? specialPrice,
-          is_active: nextActive,
-        }),
-      ]);
+          special_price: existingTebus?.special_price ?? specialPrice,
+          is_active: true,
+        });
+        setTebusItems((prev) => {
+          const exists = prev.some((item) => item.id === tebusRes.item.id);
+          return exists
+            ? prev.map((item) => (item.id === tebusRes.item.id ? tebusRes.item : item))
+            : [...prev, tebusRes.item];
+        });
+      } else if (existingTebus) {
+        await deleteHqTebusMurah(session.token, existingTebus.id);
+        setTebusItems((prev) => prev.filter((item) => item.id !== existingTebus.id));
+      }
       setProducts((prev) => prev.map((item) => (item.id === product.id ? prodRes.product : item)));
-      setTebusItems((prev) => {
-        const exists = prev.some((item) => item.id === tebusRes.item.id);
-        return exists
-          ? prev.map((item) => (item.id === tebusRes.item.id ? tebusRes.item : item))
-          : [...prev, tebusRes.item];
-      });
       onToast(
         nextActive
           ? `${product.name} aktif di rak Tebus Murah.`
@@ -2544,7 +2566,7 @@ export default function HqScreen({ session, onToast, onExit }: HqScreenProps) {
                             className="cms-input"
                             value={bannerImageUrl}
                             onChange={(e) => setBannerImageUrl(e.target.value)}
-                            placeholder="/images/banner-fresh.jpg atau https://..."
+                            placeholder="/assets/banners/banner-fresh-harga-super.jpg atau https://..."
                           />
                         </label>
                         <label className="cms-form-group">

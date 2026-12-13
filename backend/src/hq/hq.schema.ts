@@ -77,6 +77,13 @@ export type UpdateTebusMurahInput = z.infer<typeof updateTebusMurahSchema>;
 
 export const upsertProductSchema = z.object({
   sku: z.string().trim().min(3).max(64),
+  barcode: z
+    .string()
+    .trim()
+    .max(64)
+    .transform((v) => (v === '' ? null : v))
+    .nullable()
+    .optional(),
   name: z.string().trim().min(2).max(200),
   category: z.string().trim().min(2).max(80),
   unit: z.string().trim().min(1).max(40),
@@ -88,6 +95,7 @@ export const upsertProductSchema = z.object({
   tebus_murah_min_spend: z.coerce.number().min(0).nullable().default(50000),
   promo_price: z.coerce.number().positive().nullable().optional(),
   base_price: z.coerce.number().positive().optional(),
+  apply_price_to_all_branches: z.boolean().default(false),
 });
 
 export type UpsertProductInput = z.infer<typeof upsertProductSchema>;

@@ -3,6 +3,7 @@ import { Edit3, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import {
   apiErrorMessage,
   deleteHqProduct,
+  deleteHqTebusMurah,
   upsertHqProduct,
   upsertHqTebusMurah,
   type ApiHqMasterProduct,
@@ -23,6 +24,7 @@ interface HqProductsPanelProps {
 interface ProductDraft {
   id: string | null;
   sku: string;
+  barcode: string;
   name: string;
   category: string;
   unit: string;
@@ -30,6 +32,7 @@ interface ProductDraft {
   image_url: string;
   base_price: string;
   promo_price: string;
+  apply_price_to_all_branches: boolean;
   is_tebus_murah: boolean;
   tebus_min_spend: string;
   tebus_special_price: string;
@@ -41,6 +44,7 @@ function emptyDraft(): ProductDraft {
   return {
     id: null,
     sku: '',
+    barcode: '',
     name: '',
     category: DEFAULT_CATEGORIES[0] ?? 'Sembako',
     unit: '1 pcs',
@@ -48,6 +52,7 @@ function emptyDraft(): ProductDraft {
     image_url: '/images/product-placeholder.svg',
     base_price: '',
     promo_price: '',
+    apply_price_to_all_branches: false,
     is_tebus_murah: false,
     tebus_min_spend: '50000',
     tebus_special_price: '',
@@ -125,6 +130,7 @@ export default function HqProductsPanel({
     setDraft({
       id: product.id,
       sku: product.sku,
+      barcode: product.barcode ?? '',
       name: product.name,
       category: product.category,
       unit: product.unit,
@@ -132,6 +138,7 @@ export default function HqProductsPanel({
       image_url: product.image_url,
       base_price: product.min_base_price > 0 ? String(product.min_base_price) : '',
       promo_price: product.min_promo_price ? String(product.min_promo_price) : '',
+      apply_price_to_all_branches: false,
       is_tebus_murah: product.is_tebus_murah || Boolean(tebus?.is_active),
       tebus_min_spend: String(tebus?.required_min_spend ?? product.tebus_murah_min_spend ?? 50000),
       tebus_special_price: tebus ? String(tebus.special_price) : '',
@@ -200,6 +207,7 @@ export default function HqProductsPanel({
         token,
         {
           sku,
+          barcode: draft.barcode.trim() || null,
           name,
           category,
           unit,
@@ -209,10 +217,12 @@ export default function HqProductsPanel({
           tebus_murah_min_spend: draft.is_tebus_murah ? Math.max(0, tebusMinSpend) : null,
           base_price: basePrice,
           promo_price: promoPrice,
+          apply_price_to_all_branches: !draft.id || draft.apply_price_to_all_branches,
         },
         draft.id ?? undefined,
       );
 
+      const existingTebus = tebusByProductId.get(saved.product.id);
       if (draft.is_tebus_murah && Number.isFinite(tebusSpecialPrice) && tebusSpecialPrice > 0) {
         await upsertHqTebusMurah(token, {
           product_id: saved.product.id,
@@ -221,11 +231,15 @@ export default function HqProductsPanel({
           special_price: tebusSpecialPrice,
           is_active: true,
         });
+      } else if (!draft.is_tebus_murah && existingTebus) {
+        await deleteHqTebusMurah(token, existingTebus.id);
       }
 
       onToast(
         draft.id
-          ? `Produk ${name} diperbarui dan disinkronkan ke semua cabang.`
+          ? draft.apply_price_to_all_branches
+            ? `Produk ${name} & harga semua cabang diperbarui.`
+            : `Detail produk ${name} diperbarui (harga per cabang dipertahankan).`
           : `Produk ${name} ditambahkan ke katalog semua cabang aktif.`,
       );
       setModalOpen(false);
@@ -503,6 +517,16 @@ export default function HqProductsPanel({
               />
             </label>
 
+            <label className="cms-form-group">
+              <span className="cms-label">Barcode Produk (opsional, untuk Scanner)</span>
+              <input
+                className="cms-input cms-mono"
+                value={draft.barcode}
+                onChange={(e) => setDraft((p) => ({ ...p, barcode: e.target.value }))}
+                placeholder="Contoh: 8991234567890"
+              />
+            </label>
+
             <div className="cms-grid-2">
               <label className="cms-form-group">
                 <span className="cms-label">Kategori</span>
@@ -532,6 +556,24 @@ export default function HqProductsPanel({
                 />
               </label>
             </div>
+
+            {draft.id ? (
+              <label
+                className="cms-checkbox-row"
+                style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}
+              >
+                <input
+                  type="checkbox"
+                  checked={draft.apply_price_to_all_branches}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, apply_price_to_all_branches: e.target.checked }))
+                  }
+                />
+                <span className="cms-muted-text">
+                  Terapkan perubahan harga dasar/promo ini ke semua cabang aktif
+                </span>
+              </label>
+            ) : null}
 
             <div className="cms-grid-2">
               <label className="cms-form-group">
