@@ -12,6 +12,7 @@ import {
   Settings,
   ShieldCheck,
   Store,
+  X,
 } from 'lucide-react';
 import { smooth } from '../lib/motion';
 import { type SessionMember } from '../lib/session';
@@ -94,6 +95,7 @@ export default function AccountScreen({
   const store = useMemberStore();
   const [openInfo, setOpenInfo] = useState<InfoPanelKey>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -104,6 +106,15 @@ export default function AccountScreen({
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!logoutConfirmOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLogoutConfirmOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [logoutConfirmOpen]);
 
   const rawPhone = store.user.phone.trim();
   const phoneDisplay = rawPhone && rawPhone !== '-' && rawPhone !== '.' ? rawPhone : '';
@@ -623,19 +634,85 @@ export default function AccountScreen({
               </div>
             </section>
 
-            {/* Grup Sesi: tombol Keluar rata tengah #D7192D */}
+            {/* Grup Sesi: tombol Keluar 1 kartu penuh tanpa wrapper kotak ganda */}
             {member ? (
               <section className="facc-menu-group" aria-label="Sesi akun">
-                <div className="facc-menu-shell">
-                  <button type="button" className="facc-logout-row" onClick={onLogout}>
-                    Keluar
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="facc-logout-card"
+                  onClick={() => setLogoutConfirmOpen(true)}
+                >
+                  Keluar
+                </button>
               </section>
             ) : null}
           </div>
         </div>
       </section>
+
+      <AnimatePresence>
+        {logoutConfirmOpen ? (
+          <div
+            className="fg-confirm-modal-layer"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
+          >
+            <motion.button
+              type="button"
+              className="fg-confirm-modal-scrim"
+              aria-label="Tutup konfirmasi keluar"
+              onClick={() => setLogoutConfirmOpen(false)}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+            />
+            <motion.div
+              className="fg-confirm-modal-card"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              transition={{ duration: 0.18 }}
+            >
+              <div className="fg-confirm-modal-head">
+                <h2 id="logout-confirm-title">Keluar dari akun?</h2>
+                <button
+                  type="button"
+                  className="fg-confirm-modal-close"
+                  onClick={() => setLogoutConfirmOpen(false)}
+                  aria-label="Tutup"
+                >
+                  <X size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
+              <p className="fg-confirm-modal-copy">
+                Anda perlu masuk kembali menggunakan nomor WhatsApp dan kata sandi untuk mengakses
+                pesanan serta Fresh Poin Anda.
+              </p>
+              <div className="fg-confirm-modal-actions">
+                <button
+                  type="button"
+                  className="fg-confirm-btn-danger"
+                  onClick={() => {
+                    setLogoutConfirmOpen(false);
+                    onLogout();
+                  }}
+                >
+                  Ya, Keluar
+                </button>
+                <button
+                  type="button"
+                  className="fg-confirm-btn-cancel"
+                  onClick={() => setLogoutConfirmOpen(false)}
+                >
+                  Batal
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        ) : null}
+      </AnimatePresence>
     </main>
   );
 }

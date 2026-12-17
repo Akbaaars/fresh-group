@@ -356,7 +356,11 @@ export class OrdersService {
           message: 'Anda tidak memiliki akses pada pesanan ini.',
         });
       }
-      if (order.order_status !== 'pending' && order.order_status !== 'confirmed') {
+      if (
+        order.order_status !== 'pending' &&
+        order.order_status !== 'confirmed' &&
+        order.order_status !== 'received'
+      ) {
         throw new ConflictException({
           error: 'ORDER_CANNOT_BE_CANCELLED',
           message: 'Pesanan yang sudah diproses atau selesai tidak dapat dibatalkan.',

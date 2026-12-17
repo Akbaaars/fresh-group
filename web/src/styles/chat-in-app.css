@@ -1,0 +1,549 @@
+/* ==========================================================================
+   Chat In-App — Daftar Chat (/chat) & Ruang Obrolan (/chat/:threadId)
+   Palet Fresh Group Clean Commerce (#2E7D1E, #FAFAF9, #F5F5F4, #1C1917)
+   ========================================================================== */
+
+.fchat-page {
+  min-height: 100dvh;
+  background: #fafaf9;
+  display: flex;
+  flex-direction: column;
+}
+
+.fchat-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border-hairline, #e7e5e4);
+}
+
+.fchat-toolbar-inner {
+  max-width: 780px;
+  margin: 0 auto;
+  min-height: 56px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fchat-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: #1c1917;
+  cursor: pointer;
+}
+
+.fchat-back-btn:hover {
+  background: #f5f5f4;
+}
+
+.fchat-toolbar-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.fchat-toolbar-copy h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1c1917;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fchat-toolbar-copy p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #57534e;
+  line-height: 1.25;
+}
+
+.fchat-container {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 14px 14px 32px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fchat-start-card {
+  background: #ffffff;
+  border: 1px solid var(--border-hairline, #e7e5e4);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fchat-start-copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c1917;
+}
+
+.fchat-start-copy span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #57534e;
+}
+
+.fchat-start-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 0;
+  background: #2e7d1e;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fchat-start-btn:hover {
+  background: #236216;
+}
+
+.fchat-thread-list {
+  display: grid;
+  gap: 8px;
+}
+
+.fchat-thread-card {
+  width: 100%;
+  text-align: left;
+  background: #ffffff;
+  border: 1px solid var(--border-hairline, #e7e5e4);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.fchat-thread-card:hover {
+  background: #fafaf9;
+  border-color: #d6d3d1;
+}
+
+.fchat-thread-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #f2faee;
+  color: #2e7d1e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fchat-thread-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.fchat-thread-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fchat-thread-top strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c1917;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fchat-thread-time {
+  font-size: 11.5px;
+  color: #78716c;
+  white-space: nowrap;
+}
+
+.fchat-thread-bottom {
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fchat-thread-preview {
+  margin: 0;
+  font-size: 12.5px;
+  color: #57534e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fchat-unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #d7192d;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.fchat-empty {
+  background: #ffffff;
+  border: 1px solid var(--border-hairline, #e7e5e4);
+  border-radius: 14px;
+  padding: 28px 20px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.fchat-empty img {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+}
+
+.fchat-empty h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1c1917;
+}
+
+.fchat-empty p {
+  margin: 0;
+  font-size: 13px;
+  color: #57534e;
+  max-width: 320px;
+  line-height: 1.5;
+}
+
+/* Ruang Obrolan */
+.fchat-room-body {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 16px;
+  gap: 10px;
+}
+
+.fchat-order-context {
+  background: #ffffff;
+  border: 1px solid #cfe4cb;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fchat-order-context-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fchat-order-context-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #f2faee;
+  color: #2e7d1e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fchat-order-context-copy strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1c1917;
+}
+
+.fchat-order-context-copy span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #57534e;
+}
+
+.fchat-order-status-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f2faee;
+  color: #205c14;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fchat-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+
+.fchat-bubble-row {
+  display: flex;
+  flex-direction: column;
+  max-width: 82%;
+}
+
+.fchat-bubble-row.is-me {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.fchat-bubble-row.is-them {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.fchat-bubble {
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.fchat-bubble-row.is-me .fchat-bubble {
+  background: #2e7d1e;
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.fchat-bubble-row.is-them .fchat-bubble {
+  background: #f5f5f4;
+  color: #1c1917;
+  border: 1px solid #e7e5e4;
+  border-bottom-left-radius: 4px;
+}
+
+.fchat-bubble-time {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: #78716c;
+}
+
+.fchat-composer-wrap {
+  position: sticky;
+  bottom: 0;
+  z-index: 25;
+  background: #ffffff;
+  border-top: 1px solid var(--border-hairline, #e7e5e4);
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+.fchat-composer-inner {
+  max-width: 780px;
+  margin: 0 auto;
+  display: grid;
+  gap: 8px;
+}
+
+.fchat-quick-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.fchat-quick-chip {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #d6d3d1;
+  background: #fafaf9;
+  color: #1c1917;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fchat-quick-chip:hover {
+  background: #f2faee;
+  border-color: #2e7d1e;
+  color: #205c14;
+}
+
+.fchat-input-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fchat-input {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #d6d3d1;
+  background: #fafaf9;
+  color: #1c1917;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.fchat-input:focus {
+  outline: none;
+  border-color: #2e7d1e;
+  background: #ffffff;
+}
+
+.fchat-send-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 0;
+  background: #2e7d1e;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.fchat-send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Header Beranda Chat Button alignment next to Bell */
+.fstage-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Admin Chat Panel */
+.cms-chat-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 14px;
+  min-height: 520px;
+}
+
+@media (max-width: 899px) {
+  .cms-chat-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cms-chat-list-pane,
+.cms-chat-room-pane {
+  background: #ffffff;
+  border: 1px solid #e7e5e4;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cms-chat-pane-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid #e7e5e4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cms-chat-pane-head strong {
+  font-size: 14px;
+  color: #1c1917;
+}
+
+.cms-chat-thread-btn {
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid #f5f5f4;
+  background: #ffffff;
+  cursor: pointer;
+  display: grid;
+  gap: 4px;
+}
+
+.cms-chat-thread-btn:hover {
+  background: #fafaf9;
+}
+
+.cms-chat-thread-btn.is-active {
+  background: #f2faee;
+}
+
+.cms-chat-messages-scroll {
+  flex: 1;
+  min-height: 320px;
+  max-height: 440px;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fafaf9;
+}
+
+.cms-chat-reply-bar {
+  padding: 10px 12px;
+  border-top: 1px solid #e7e5e4;
+  background: #ffffff;
+  display: flex;
+  gap: 8px;
+}

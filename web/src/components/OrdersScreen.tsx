@@ -70,9 +70,14 @@ interface OrdersScreenProps {
   cancellations?: Record<string, OrderCancellationRecord>;
   reviews?: Record<string, OrderReviewRecord>;
   statusOverrides?: Record<string, CourierStatusOverride>;
-  onCancelOrder?: (orderId: string, reason: string, note: string) => void;
+  onCancelOrder?: (
+    orderId: string,
+    reason: string,
+    note: string,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
   onSubmitReview?: (orderId: string, rating: number, comment: string) => void;
   onReorderItems?: (items: Array<{ id: string; qty: number }>) => void;
+  onOpenStoreChat?: (branchId: string, orderId?: string) => void;
   onToast?: (message: string) => void;
   onLogin: () => void;
   onShop: () => void;
@@ -90,9 +95,10 @@ export default function OrdersScreen({
   cancellations = {},
   reviews = {},
   statusOverrides = {},
-  onCancelOrder = () => undefined,
+  onCancelOrder = async () => ({ ok: true }),
   onSubmitReview = () => undefined,
   onReorderItems = () => undefined,
+  onOpenStoreChat,
   onToast = () => undefined,
   onLogin,
   onShop,
@@ -631,9 +637,31 @@ export default function OrdersScreen({
               customerWhatsapp={customerWhatsapp ?? session?.member.phoneMasked ?? '-'}
               cancellation={cancellations[selectedOrder.id]}
               review={reviews[selectedOrder.id]}
-              onCancelOrder={onCancelOrder}
+              onCancelOrder={async (orderId, reason, note) => {
+                const res = await onCancelOrder(orderId, reason, note);
+                if (res.ok) {
+                  setOrders((current) =>
+                    current.map((item) =>
+                      item.id === orderId
+                        ? {
+                            ...item,
+                            order_status: 'cancelled',
+                            cancellation_reason: reason,
+                            cancellation_note: note || null,
+                            cancelled_at: new Date().toISOString(),
+                          }
+                        : item,
+                    ),
+                  );
+                  setSelectedOrder(null);
+                  setStatusFilter('cancelled');
+                  setReloadKey((k) => k + 1);
+                }
+                return res;
+              }}
               onSubmitReview={onSubmitReview}
               onReorderItems={onReorderItems}
+              onOpenStoreChat={onOpenStoreChat}
               onToast={onToast}
               onClose={() => setSelectedOrder(null)}
             />

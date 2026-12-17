@@ -9,9 +9,11 @@ import {
   Lock,
   LogOut,
   Menu,
+  MessageCircle,
   Power,
   RefreshCw,
   Search,
+  Send,
   Truck,
   X,
 } from 'lucide-react';
@@ -20,21 +22,27 @@ import {
   apiErrorMessage,
   assignAdminOrderCourier,
   fetchAdminBranchStatus,
+  fetchAdminChatMessages,
+  fetchAdminChats,
   fetchAdminCouriers,
   fetchAdminDailyCsv,
   fetchAdminInventory,
   fetchAdminOrders,
+  sendAdminChatMessage,
   updateAdminBranchStatus,
   updateAdminInventory,
   updateAdminOrderStatus,
   type ApiAdminCourier,
   type ApiAdminInventoryItem,
   type ApiAdminOrder,
+  type ApiChatMessage,
+  type ApiChatThread,
 } from '../lib/api';
 import type { Session } from '../lib/session';
 import BrandLogo from './BrandLogo';
 import './cms/cms.css';
 import '../styles/ops-wave4.css';
+import '../styles/chat-in-app.css';
 import {
   downloadCsvFile,
   formatDateTimeId,
@@ -51,7 +59,7 @@ interface AdminScreenProps {
   onExit?: () => void;
 }
 
-type AdminView = 'overview' | 'orders' | 'inventory';
+type AdminView = 'overview' | 'orders' | 'inventory' | 'chats';
 type OrderStatusFilter = 'all' | 'pending' | 'preparing' | 'delivering' | 'completed' | 'cancelled';
 type StockFilter = 'all' | 'available' | 'out';
 
@@ -88,6 +96,84 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const [chatThreads, setChatThreads] = useState<ApiChatThread[]>([]);
+  const [chatUnreadTotal, setChatUnreadTotal] = useState(0);
+  const [activeChatThreadId, setActiveChatThreadId] = useState<string | null>(null);
+  const [activeChatMessages, setActiveChatMessages] = useState<ApiChatMessage[]>([]);
+  const [chatDraft, setChatDraft] = useState('');
+  const [chatSending, setChatSending] = useState(false);
+  const [chatLoading, setChatLoading] = useState(false);
+
+  const loadAdminChats = useCallback(async () => {
+    try {
+      const res = await fetchAdminChats(session.token);
+      setChatThreads(res.threads);
+      setChatUnreadTotal(res.totalUnread);
+    } catch {
+      // Abaikan sementara jika endpoint belum siap
+    }
+  }, [session.token]);
+
+  useEffect(() => {
+    let active = true;
+    const poll = () => {
+      void fetchAdminChats(session.token)
+        .then((res) => {
+          if (!active) return;
+          setChatThreads(res.threads);
+          setChatUnreadTotal(res.totalUnread);
+        })
+        .catch(() => undefined);
+    };
+    poll();
+    const timer = window.setInterval(poll, 10000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [session.token]);
+
+  useEffect(() => {
+    if (view !== 'chats' || !activeChatThreadId) return;
+    let active = true;
+    const pollRoom = (silent: boolean) => {
+      void fetchAdminChatMessages(session.token, activeChatThreadId)
+        .then((res) => {
+          if (!active) return;
+          setActiveChatMessages(res.messages);
+          setChatLoading(false);
+          void loadAdminChats();
+        })
+        .catch((err) => {
+          if (!active) return;
+          setChatLoading(false);
+          if (!silent) onToast(apiErrorMessage(err));
+        });
+    };
+    pollRoom(false);
+    const timer = window.setInterval(() => pollRoom(true), 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [view, activeChatThreadId, session.token, loadAdminChats, onToast]);
+
+  const handleSendAdminReply = async () => {
+    const clean = chatDraft.trim();
+    if (!activeChatThreadId || !clean || chatSending) return;
+    setChatSending(true);
+    try {
+      const res = await sendAdminChatMessage(session.token, activeChatThreadId, clean);
+      setActiveChatMessages((current) => [...current, res.message]);
+      setChatDraft('');
+      void loadAdminChats();
+    } catch (err) {
+      onToast(apiErrorMessage(err));
+    } finally {
+      setChatSending(false);
+    }
+  };
   const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -361,6 +447,7 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
     { id: 'overview', label: 'Ringkasan Cabang', icon: LayoutDashboard },
     { id: 'orders', label: 'Antrean Pesanan', icon: ClipboardList, badge: activeOrders.length },
     { id: 'inventory', label: 'Stok Rak Lokal', icon: Boxes, badge: outOfStockItems.length },
+    { id: 'chats', label: 'Chat Pelanggan', icon: MessageCircle, badge: chatUnreadTotal },
   ];
 
   const pageMeta: Record<AdminView, { title: string; subtitle: string }> = {
@@ -375,6 +462,10 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
     inventory: {
       title: 'Stok Rak Lokal',
       subtitle: 'Atur jumlah stok dan sakelar ketersediaan SKU khusus gerai ini.',
+    },
+    chats: {
+      title: 'Chat Pelanggan Cabang',
+      subtitle: `Balas pesan masuk dari pelanggan ${branchLabel} secara langsung.`,
     },
   };
 
@@ -901,6 +992,135 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
             </section>
           ) : null}
 
+          {view === 'chats' ? (
+            <section className="cms-chat-layout" aria-label="Obrolan pelanggan cabang">
+              <div className="cms-chat-list-pane">
+                <div className="cms-chat-pane-head">
+                  <strong>Percakapan Masuk ({chatThreads.length})</strong>
+                  <button
+                    type="button"
+                    className="cms-icon-btn"
+                    onClick={() => void loadAdminChats()}
+                    aria-label="Muat ulang daftar chat"
+                  >
+                    <RefreshCw size={15} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+                {chatThreads.length === 0 ? (
+                  <div className="cms-empty">Belum ada pesan pelanggan untuk cabang ini.</div>
+                ) : (
+                  <div>
+                    {chatThreads.map((thread) => (
+                      <button
+                        key={thread.id}
+                        type="button"
+                        className={`cms-chat-thread-btn${activeChatThreadId === thread.id ? ' is-active' : ''}`}
+                        onClick={() => setActiveChatThreadId(thread.id)}
+                      >
+                        <div className="fchat-thread-top">
+                          <strong>{thread.customerName}</strong>
+                          {thread.unreadCount > 0 ? (
+                            <span className="fchat-unread-badge tabular-num">
+                              {thread.unreadCount}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="cms-cell-sub">{thread.customerPhone}</span>
+                        {thread.orderContext ? (
+                          <span className="cms-mono" style={{ fontSize: 11, color: '#2e7d1e' }}>
+                            {thread.orderContext.orderNumber}
+                          </span>
+                        ) : null}
+                        <p className="fchat-thread-preview">
+                          {thread.lastMessageBody ?? 'Belum ada pesan'}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="cms-chat-room-pane">
+                {(() => {
+                  const selectedThread = chatThreads.find((t) => t.id === activeChatThreadId);
+                  if (!selectedThread) {
+                    return (
+                      <div className="cms-empty" style={{ margin: 'auto' }}>
+                        Pilih percakapan pelanggan di sebelah kiri untuk membaca dan membalas pesan.
+                      </div>
+                    );
+                  }
+                  return (
+                    <>
+                      <div className="cms-chat-pane-head">
+                        <div>
+                          <strong>{selectedThread.customerName}</strong>
+                          <div className="cms-cell-sub">
+                            {selectedThread.customerPhone}
+                            {selectedThread.orderContext
+                              ? ` · ${selectedThread.orderContext.orderNumber}`
+                              : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="cms-chat-messages-scroll">
+                        {chatLoading && activeChatMessages.length === 0 ? (
+                          <p className="fchat-thread-preview">Memuat pesan...</p>
+                        ) : activeChatMessages.length === 0 ? (
+                          <p className="fchat-thread-preview">Belum ada pesan di obrolan ini.</p>
+                        ) : (
+                          activeChatMessages.map((msg) => {
+                            const isAdmin = msg.senderRole === 'branch_admin';
+                            return (
+                              <div
+                                key={msg.id}
+                                className={`fchat-bubble-row ${isAdmin ? 'is-me' : 'is-them'}`}
+                              >
+                                <div className="fchat-bubble">{msg.body}</div>
+                                <span className="fchat-bubble-time tabular-num">
+                                  {isAdmin ? 'Admin Gerai' : selectedThread.customerName} ·{' '}
+                                  {new Date(msg.createdAt).toLocaleTimeString('id-ID', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </span>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                      <form
+                        className="cms-chat-reply-bar"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void handleSendAdminReply();
+                        }}
+                      >
+                        <input
+                          type="text"
+                          className="fchat-input"
+                          value={chatDraft}
+                          onChange={(event) => setChatDraft(event.target.value)}
+                          placeholder="Tulis balasan untuk pelanggan..."
+                          aria-label="Tulis balasan untuk pelanggan"
+                          disabled={chatSending}
+                        />
+                        <button
+                          type="submit"
+                          className="fchat-send-btn"
+                          disabled={chatSending || !chatDraft.trim()}
+                          aria-label="Kirim balasan"
+                        >
+                          <Send size={17} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </form>
+                    </>
+                  );
+                })()}
+              </div>
+            </section>
+          ) : null}
+
           {view === 'inventory' ? (
             <section className="cms-section cms-card">
               <div className="cms-head-row">
@@ -1018,6 +1238,135 @@ export default function AdminScreen({ session, branch, onToast, onExit }: AdminS
                   </table>
                 </div>
               )}
+            </section>
+          ) : null}
+
+          {view === 'chats' ? (
+            <section className="cms-chat-layout" aria-label="Obrolan pelanggan cabang">
+              <div className="cms-chat-list-pane">
+                <div className="cms-chat-pane-head">
+                  <strong>Percakapan Masuk ({chatThreads.length})</strong>
+                  <button
+                    type="button"
+                    className="cms-icon-btn"
+                    onClick={() => void loadAdminChats()}
+                    aria-label="Muat ulang daftar chat"
+                  >
+                    <RefreshCw size={15} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+                {chatThreads.length === 0 ? (
+                  <div className="cms-empty">Belum ada pesan pelanggan untuk cabang ini.</div>
+                ) : (
+                  <div>
+                    {chatThreads.map((thread) => (
+                      <button
+                        key={thread.id}
+                        type="button"
+                        className={`cms-chat-thread-btn${activeChatThreadId === thread.id ? ' is-active' : ''}`}
+                        onClick={() => setActiveChatThreadId(thread.id)}
+                      >
+                        <div className="fchat-thread-top">
+                          <strong>{thread.customerName}</strong>
+                          {thread.unreadCount > 0 ? (
+                            <span className="fchat-unread-badge tabular-num">
+                              {thread.unreadCount}
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="cms-cell-sub">{thread.customerPhone}</span>
+                        {thread.orderContext ? (
+                          <span className="cms-mono" style={{ fontSize: 11, color: '#2e7d1e' }}>
+                            {thread.orderContext.orderNumber}
+                          </span>
+                        ) : null}
+                        <p className="fchat-thread-preview">
+                          {thread.lastMessageBody ?? 'Belum ada pesan'}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="cms-chat-room-pane">
+                {(() => {
+                  const selectedThread = chatThreads.find((t) => t.id === activeChatThreadId);
+                  if (!selectedThread) {
+                    return (
+                      <div className="cms-empty" style={{ margin: 'auto' }}>
+                        Pilih percakapan pelanggan di sebelah kiri untuk membaca dan membalas pesan.
+                      </div>
+                    );
+                  }
+                  return (
+                    <>
+                      <div className="cms-chat-pane-head">
+                        <div>
+                          <strong>{selectedThread.customerName}</strong>
+                          <div className="cms-cell-sub">
+                            {selectedThread.customerPhone}
+                            {selectedThread.orderContext
+                              ? ` · ${selectedThread.orderContext.orderNumber}`
+                              : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="cms-chat-messages-scroll">
+                        {chatLoading && activeChatMessages.length === 0 ? (
+                          <p className="fchat-thread-preview">Memuat pesan...</p>
+                        ) : activeChatMessages.length === 0 ? (
+                          <p className="fchat-thread-preview">Belum ada pesan di obrolan ini.</p>
+                        ) : (
+                          activeChatMessages.map((msg) => {
+                            const isAdmin = msg.senderRole === 'branch_admin';
+                            return (
+                              <div
+                                key={msg.id}
+                                className={`fchat-bubble-row ${isAdmin ? 'is-me' : 'is-them'}`}
+                              >
+                                <div className="fchat-bubble">{msg.body}</div>
+                                <span className="fchat-bubble-time tabular-num">
+                                  {isAdmin ? 'Admin Gerai' : selectedThread.customerName} ·{' '}
+                                  {new Date(msg.createdAt).toLocaleTimeString('id-ID', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </span>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                      <form
+                        className="cms-chat-reply-bar"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void handleSendAdminReply();
+                        }}
+                      >
+                        <input
+                          type="text"
+                          className="fchat-input"
+                          value={chatDraft}
+                          onChange={(event) => setChatDraft(event.target.value)}
+                          placeholder="Tulis balasan untuk pelanggan..."
+                          aria-label="Tulis balasan untuk pelanggan"
+                          disabled={chatSending}
+                        />
+                        <button
+                          type="submit"
+                          className="fchat-send-btn"
+                          disabled={chatSending || !chatDraft.trim()}
+                          aria-label="Kirim balasan"
+                        >
+                          <Send size={17} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </form>
+                    </>
+                  );
+                })()}
+              </div>
             </section>
           ) : null}
         </div>

@@ -9,6 +9,7 @@ import {
   Clock,
   Heart,
   MapPin,
+  MessageCircle,
   Search,
   ShieldCheck,
   Truck,
@@ -297,6 +298,8 @@ interface HomeScreenProps {
   onOpenScan?: () => void;
   onOpenFavorites?: () => void;
   onOpenNotices?: () => void;
+  unreadChatCount?: number;
+  onOpenChat?: () => void;
   onOpenMember: () => void;
   onOpenMembership?: () => void;
   onOpenMissions?: () => void;
@@ -335,6 +338,8 @@ export default function HomeScreen({
   onOpenScan,
   onOpenFavorites,
   onOpenNotices,
+  unreadChatCount = 0,
+  onOpenChat,
   onOpenMember,
   onOpenMembership,
   onOpenMissions,
@@ -724,25 +729,46 @@ export default function HomeScreen({
         >
           <div className="fstage-sticky-inner">
             {renderSearchBar('Cari produk cepat di cabang aktif', 'sticky')}
-            <motion.button
-              type="button"
-              className="fstage-sticky-bell"
-              onClick={onOpenNotices}
-              aria-label={
-                unreadNoticeCount > 0
-                  ? `Notifikasi, ${unreadNoticeCount} belum dibaca`
-                  : 'Notifikasi'
-              }
-              whileTap={tap}
-              transition={quick}
-            >
-              <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
-              {unreadNoticeCount > 0 ? (
-                <span className="fstage-icon-badge fstage-icon-badge--promo tabular-num">
-                  {unreadNoticeCount > 9 ? '9+' : unreadNoticeCount}
-                </span>
+            <div className="fstage-top-actions">
+              {onOpenChat ? (
+                <motion.button
+                  type="button"
+                  className="fstage-sticky-bell"
+                  onClick={onOpenChat}
+                  aria-label={
+                    unreadChatCount > 0 ? `Chat toko, ${unreadChatCount} belum dibaca` : 'Chat toko'
+                  }
+                  whileTap={tap}
+                  transition={quick}
+                >
+                  <MessageCircle size={20} strokeWidth={1.75} aria-hidden="true" />
+                  {unreadChatCount > 0 ? (
+                    <span className="fstage-icon-badge fstage-icon-badge--promo tabular-num">
+                      {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                    </span>
+                  ) : null}
+                </motion.button>
               ) : null}
-            </motion.button>
+              <motion.button
+                type="button"
+                className="fstage-sticky-bell"
+                onClick={onOpenNotices}
+                aria-label={
+                  unreadNoticeCount > 0
+                    ? `Notifikasi, ${unreadNoticeCount} belum dibaca`
+                    : 'Notifikasi'
+                }
+                whileTap={tap}
+                transition={quick}
+              >
+                <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
+                {unreadNoticeCount > 0 ? (
+                  <span className="fstage-icon-badge fstage-icon-badge--promo tabular-num">
+                    {unreadNoticeCount > 9 ? '9+' : unreadNoticeCount}
+                  </span>
+                ) : null}
+              </motion.button>
+            </div>
           </div>
         </div>
 
@@ -891,21 +917,43 @@ export default function HomeScreen({
               ))}
             </nav>
 
-            <motion.button
-              type="button"
-              className={`fstage-icon-btn fstage-bell-btn${theme.isLightStage ? ' fstage-icon-btn--on-light' : ''}`}
-              onClick={onOpenNotices}
-              aria-label="Notifikasi"
-              whileTap={tap}
-              transition={quick}
-            >
-              <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
-              {unreadNoticeCount > 0 ? (
-                <span className={`fstage-icon-badge ${headerBadgeTone} tabular-num`}>
-                  {unreadNoticeCount > 9 ? '9+' : unreadNoticeCount}
-                </span>
+            <div className="fstage-top-actions">
+              {onOpenChat ? (
+                <motion.button
+                  type="button"
+                  className={`fstage-icon-btn fstage-bell-btn${theme.isLightStage ? ' fstage-icon-btn--on-light' : ''}`}
+                  onClick={onOpenChat}
+                  aria-label={
+                    unreadChatCount > 0 ? `Chat toko, ${unreadChatCount} belum dibaca` : 'Chat toko'
+                  }
+                  whileTap={tap}
+                  transition={quick}
+                >
+                  <MessageCircle size={20} strokeWidth={1.75} aria-hidden="true" />
+                  {unreadChatCount > 0 ? (
+                    <span className={`fstage-icon-badge ${headerBadgeTone} tabular-num`}>
+                      {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                    </span>
+                  ) : null}
+                </motion.button>
               ) : null}
-            </motion.button>
+
+              <motion.button
+                type="button"
+                className={`fstage-icon-btn fstage-bell-btn${theme.isLightStage ? ' fstage-icon-btn--on-light' : ''}`}
+                onClick={onOpenNotices}
+                aria-label="Notifikasi"
+                whileTap={tap}
+                transition={quick}
+              >
+                <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
+                {unreadNoticeCount > 0 ? (
+                  <span className={`fstage-icon-badge ${headerBadgeTone} tabular-num`}>
+                    {unreadNoticeCount > 9 ? '9+' : unreadNoticeCount}
+                  </span>
+                ) : null}
+              </motion.button>
+            </div>
           </header>
 
           {/* Baris 2: Kotak Pencarian 40px radius 8px + 2 Tombol Kotak 40x40px */}

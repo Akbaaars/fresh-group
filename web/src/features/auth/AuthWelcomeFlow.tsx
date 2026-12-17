@@ -139,23 +139,29 @@ function isValidPhoneNumber(raw: string): boolean {
   return Boolean(normalizeIndonesianPhone(raw.trim()));
 }
 
-const registerSchema = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(2, 'Nama lengkap minimal 2 karakter')
-    .max(80, 'Nama lengkap maksimal 80 karakter'),
-  phoneNumber: z
-    .string()
-    .trim()
-    .refine((value) => Boolean(normalizeIndonesianPhone(value)), {
-      message: 'Masukkan nomor WhatsApp yang valid',
-    }),
-  password: z
-    .string()
-    .min(6, 'Kata sandi minimal 6 karakter')
-    .max(128, 'Kata sandi maksimal 128 karakter'),
-});
+const registerSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, 'Nama lengkap minimal 2 karakter')
+      .max(80, 'Nama lengkap maksimal 80 karakter'),
+    phoneNumber: z
+      .string()
+      .trim()
+      .refine((value) => Boolean(normalizeIndonesianPhone(value)), {
+        message: 'Masukkan nomor WhatsApp yang valid',
+      }),
+    password: z
+      .string()
+      .min(6, 'Kata sandi minimal 6 karakter')
+      .max(128, 'Kata sandi maksimal 128 karakter'),
+    confirmPassword: z.string().min(1, 'Konfirmasi kata sandi wajib diisi'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Konfirmasi kata sandi tidak cocok',
+  });
 
 export default function AuthWelcomeFlow({
   notice,
@@ -211,7 +217,9 @@ export default function AuthWelcomeFlow({
   const [regFullName, setRegFullName] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
   const [regErrors, setRegErrors] = useState<Record<string, string>>({});
   const [regServerError, setRegServerError] = useState<string | null>(null);
   const [regBusy, setRegBusy] = useState(false);
@@ -402,6 +410,7 @@ export default function AuthWelcomeFlow({
       fullName: regFullName,
       phoneNumber: regPhone,
       password: regPassword,
+      confirmPassword: regConfirmPassword,
     });
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
@@ -1032,6 +1041,53 @@ export default function AuthWelcomeFlow({
                       {regErrors.password ? (
                         <p className="af-err" role="alert">
                           {regErrors.password}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    <div className="af-field">
+                      <div className="af-field-head">
+                        <label htmlFor="auth-reg-confirm-password">Konfirmasi kata sandi</label>
+                      </div>
+                      <div
+                        className={`password-field authw-password-box${regErrors.confirmPassword ? ' is-invalid' : ''}`}
+                      >
+                        <input
+                          id="auth-reg-confirm-password"
+                          className="af-input password-input"
+                          type={showRegConfirmPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          placeholder="Ulangi kata sandi Anda"
+                          value={regConfirmPassword}
+                          onChange={(event) => {
+                            setRegConfirmPassword(event.target.value);
+                            setRegErrors((prev) => ({ ...prev, confirmPassword: '' }));
+                            setRegServerError(null);
+                          }}
+                          aria-invalid={Boolean(regErrors.confirmPassword)}
+                          disabled={regBusy}
+                        />
+                        <button
+                          type="button"
+                          className="password-toggle"
+                          onClick={() => setShowRegConfirmPassword((prev) => !prev)}
+                          aria-label={
+                            showRegConfirmPassword
+                              ? 'Sembunyikan konfirmasi kata sandi'
+                              : 'Tampilkan konfirmasi kata sandi'
+                          }
+                          disabled={regBusy}
+                        >
+                          {showRegConfirmPassword ? (
+                            <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+                          ) : (
+                            <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                      {regErrors.confirmPassword ? (
+                        <p className="af-err" role="alert">
+                          {regErrors.confirmPassword}
                         </p>
                       ) : null}
                     </div>

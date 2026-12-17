@@ -806,20 +806,14 @@ export function cancelOrder(
   orderId: string,
   payload: { reason: string; note?: string },
 ): Promise<{
-  order_id: string;
-  order_status: string;
-  cancellation_reason: string;
-  cancellation_note: string | null;
-  cancelled_at: string;
-  points_balance: number;
+  order: ApiOrder;
+  member_points_balance: number;
+  idempotent_replay: boolean;
 }> {
   return request<{
-    order_id: string;
-    order_status: string;
-    cancellation_reason: string;
-    cancellation_note: string | null;
-    cancelled_at: string;
-    points_balance: number;
+    order: ApiOrder;
+    member_points_balance: number;
+    idempotent_replay: boolean;
   }>(`/orders/${encodeURIComponent(orderId)}/cancel`, {
     method: 'POST',
     token,
@@ -1069,6 +1063,116 @@ export function updateAdminInventory(
 
 export function fetchAdminCouriers(token: string): Promise<{ couriers: ApiAdminCourier[] }> {
   return request<{ couriers: ApiAdminCourier[] }>('/admin/couriers', { token });
+}
+
+/* ==========================================================================
+ * Chat In-App (/v1/chats & /v1/admin/chats)
+ * ========================================================================== */
+
+export interface ApiChatOrderContext {
+  id: string;
+  orderNumber: string;
+  orderStatus: string;
+  grandTotal: number;
+}
+
+export interface ApiChatThread {
+  id: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  branchId: string;
+  branchName: string;
+  branchHours: string;
+  orderId: string | null;
+  orderContext: ApiChatOrderContext | null;
+  lastMessageBody: string | null;
+  lastMessageRole: 'customer' | 'branch_admin' | null;
+  lastMessageAt: string;
+  unreadCount: number;
+  createdAt: string;
+}
+
+export interface ApiChatMessage {
+  id: string;
+  threadId: string;
+  senderRole: 'customer' | 'branch_admin';
+  senderId: string;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export function fetchCustomerChats(
+  token: string,
+): Promise<{ threads: ApiChatThread[]; totalUnread: number }> {
+  return request<{ threads: ApiChatThread[]; totalUnread: number }>('/chats', { token });
+}
+
+export function openCustomerChat(
+  token: string,
+  payload: { branchId: string; orderId?: string | null },
+): Promise<{ thread: ApiChatThread }> {
+  return request<{ thread: ApiChatThread }>('/chats', {
+    method: 'POST',
+    token,
+    body: payload.orderId
+      ? { branchId: payload.branchId, orderId: payload.orderId }
+      : { branchId: payload.branchId },
+  });
+}
+
+export function fetchCustomerChatMessages(
+  token: string,
+  threadId: string,
+): Promise<{ thread: ApiChatThread; messages: ApiChatMessage[] }> {
+  return request<{ thread: ApiChatThread; messages: ApiChatMessage[] }>(
+    `/chats/${encodeURIComponent(threadId)}/messages`,
+    { token },
+  );
+}
+
+export function sendCustomerChatMessage(
+  token: string,
+  threadId: string,
+  body: string,
+): Promise<{ message: ApiChatMessage }> {
+  return request<{ message: ApiChatMessage }>(`/chats/${encodeURIComponent(threadId)}/messages`, {
+    method: 'POST',
+    token,
+    body: { body },
+  });
+}
+
+export function fetchAdminChats(
+  token: string,
+): Promise<{ threads: ApiChatThread[]; totalUnread: number }> {
+  return request<{ threads: ApiChatThread[]; totalUnread: number }>('/admin/chats', { token });
+}
+
+export function fetchAdminChatMessages(
+  token: string,
+  threadId: string,
+): Promise<{ thread: ApiChatThread; messages: ApiChatMessage[] }> {
+  return request<{ thread: ApiChatThread; messages: ApiChatMessage[] }>(
+    `/admin/chats/${encodeURIComponent(threadId)}/messages`,
+    { token },
+  );
+}
+
+export function sendAdminChatMessage(
+  token: string,
+  threadId: string,
+  body: string,
+): Promise<{ message: ApiChatMessage }> {
+  return request<{ message: ApiChatMessage }>(
+    `/admin/chats/${encodeURIComponent(threadId)}/messages`,
+    {
+      method: 'POST',
+      token,
+      body: { body },
+    },
+  );
 }
 
 export function assignAdminOrderCourier(

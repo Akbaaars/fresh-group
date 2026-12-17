@@ -1185,3 +1185,34 @@
     bottom: 86px;
   }
 }
+
+/* Audit Fase 6 (C-02 & C-03): Mobile touch targets >= 44x44px & bottom scroll clearance */
+@media (max-width: 899px) {
+  .fhome-main .fstage-bell-btn,
+  .fhome-main .fstage-icon-btn.fstage-icon-btn--box,
+  .fhome-main .fstage-sticky-bell {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .fhome-main .fstage-search-box,
+  .fhome-main .fstage-search-box--sticky {
+    min-height: 44px;
+  }
+
+  .fhome-main .fwallet-top,
+  .fhome-main .fsec-more,
+  .fhome-main .fpromo-all-btn {
+    min-height: 44px;
+  }
+
+  .fhome-main .pcard-save,
+  .fhome-main .fcard-save {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .fhome-main {
+    padding-bottom: calc(var(--bottom-nav-h, 58px) + 128px + env(safe-area-inset-bottom, 0px));
+  }
+}

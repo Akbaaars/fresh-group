@@ -50,6 +50,7 @@ export default function MissionPage({
   });
 
   const [countdownSec, setCountdownSec] = useState<number>(() => secondsUntilMidnightWib());
+  const [claiming, setClaiming] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -66,12 +67,21 @@ export default function MissionPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const handleClaim = () => {
-    if (!canClaim) return;
-    store.claimMissionReward();
-    onToast?.(
-      `Hadiah misi berhasil diklaim. +${store.missions.rewardPointsBonus.toLocaleString('id-ID')} Fresh Poin masuk ke akun Anda.`,
-    );
+  const handleClaim = async () => {
+    if (!canClaim || claiming) return;
+    setClaiming(true);
+    try {
+      const result = await store.claimMissionReward();
+      if (result.ok) {
+        onToast?.(
+          `Hadiah misi berhasil diklaim. +${result.pointsBonus.toLocaleString('id-ID')} Fresh Poin masuk ke akun Anda.`,
+        );
+      } else {
+        onToast?.(result.error);
+      }
+    } finally {
+      setClaiming(false);
+    }
   };
 
   const remainingStamps = Math.max(0, store.missions.totalStamps - store.missions.completedStamps);
@@ -241,12 +251,17 @@ export default function MissionPage({
                   <motion.button
                     type="button"
                     className="btn-primary btn-block"
-                    onClick={handleClaim}
+                    onClick={() => void handleClaim()}
+                    disabled={claiming}
                     whileTap={tap}
                     transition={quick}
                   >
                     <Gift size={15} strokeWidth={1.75} aria-hidden="true" />
-                    <span>Klaim Hadiah +{store.missions.rewardPointsBonus} Poin</span>
+                    <span>
+                      {claiming
+                        ? 'Memproses klaim...'
+                        : `Klaim Hadiah +${store.missions.rewardPointsBonus} Poin`}
+                    </span>
                   </motion.button>
                 ) : (
                   <motion.button

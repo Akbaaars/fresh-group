@@ -23,6 +23,9 @@ export interface MemberStoreUser {
   joinedAt: string;
 }
 
+export type ClaimMissionResult =
+  { ok: true; pointsBonus: number } | { ok: false; alreadyClaimed?: boolean; error: string };
+
 export interface MemberStoreValue {
   isAuthenticated: boolean;
   loading: boolean;
@@ -35,7 +38,7 @@ export interface MemberStoreValue {
   ordersCount: number;
   missions: MemberMissionSummary;
   storeReceiptsCount: number;
-  claimMissionReward: () => void;
+  claimMissionReward: () => Promise<ClaimMissionResult>;
 }
 
 const EMPTY_USER: MemberStoreUser = {
@@ -77,7 +80,10 @@ const EMPTY_STORE_VALUE: MemberStoreValue = {
     rewardPointsBonus: 500,
   },
   storeReceiptsCount: 0,
-  claimMissionReward: () => undefined,
+  claimMissionReward: async () => ({
+    ok: false,
+    error: 'Sesi member belum aktif.',
+  }),
 };
 
 const MemberStoreContext = createContext<MemberStoreValue>(EMPTY_STORE_VALUE);
@@ -138,7 +144,8 @@ interface MemberStoreProviderProps {
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
-  onClaimMissionApi?: () => Promise<void> | void;
+  missionRewardClaimed?: boolean;
+  onClaimMissionApi?: () => Promise<ClaimMissionResult>;
   children: ReactNode;
 }
 
@@ -150,14 +157,22 @@ export function MemberStoreProvider({
   loading = false,
   error = null,
   onRetry,
+  missionRewardClaimed = false,
   onClaimMissionApi,
   children,
 }: MemberStoreProviderProps) {
-  const [rewardClaimed, setRewardClaimed] = useState(false);
+  const [localRewardClaimed, setLocalRewardClaimed] = useState(false);
+  const rewardClaimed = missionRewardClaimed || localRewardClaimed;
 
-  const claimMissionReward = useCallback(() => {
-    setRewardClaimed(true);
-    void onClaimMissionApi?.();
+  const claimMissionReward = useCallback(async (): Promise<ClaimMissionResult> => {
+    if (!onClaimMissionApi) {
+      return { ok: false, error: 'Layanan klaim misi belum tersedia.' };
+    }
+    const result = await onClaimMissionApi();
+    if (result.ok || result.alreadyClaimed) {
+      setLocalRewardClaimed(true);
+    }
+    return result;
   }, [onClaimMissionApi]);
 
   const value = useMemo<MemberStoreValue>(() => {

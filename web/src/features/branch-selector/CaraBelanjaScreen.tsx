@@ -21,7 +21,6 @@ import {
   OFFICIAL_CITIES,
   sortBranchesByDistance,
 } from '../../core/branch-logic';
-import { money } from '../../lib/format';
 import {
   citiesOfBranches,
   detectCurrentCoordinates,
@@ -94,6 +93,24 @@ export default function CaraBelanjaScreen({
   const [city, setCity] = useState<string>(ALL_CITIES_CHIP);
   const [query, setQuery] = useState('');
   const [benefitOpen, setBenefitOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locationHint, setLocationHint] = useState<string | null>(null);
+
+  const handleDetectLocation = async () => {
+    if (locating) return;
+    setLocating(true);
+    setLocationHint(null);
+    try {
+      const coords = await detectCurrentCoordinates();
+      onUserCoordsChange(coords);
+      setCity(ALL_CITIES_CHIP);
+      setLocationHint('Daftar gerai diurutkan dari lokasi terdekat Anda.');
+    } catch {
+      setLocationHint('Izin lokasi tidak aktif. Pilih kota atau cari gerai secara manual.');
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const cityTabs = useMemo(() => {
     const branchCities = citiesOfBranches(branches);
@@ -420,8 +437,32 @@ export default function CaraBelanjaScreen({
 
               <div className="cb-list-head">
                 <h2>Gerai Fresh di sekitar Anda</h2>
-                <span className="cb-open-count tabular-num">{openVisibleCount} gerai buka</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="cb-maps-link"
+                    onClick={() => void handleDetectLocation()}
+                    disabled={locating}
+                    aria-label="Gunakan lokasi terdekat"
+                  >
+                    <MapPin size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{locating ? 'Mencari...' : 'Lokasi terdekat'}</span>
+                  </button>
+                  <span className="cb-open-count tabular-num">{openVisibleCount} gerai buka</span>
+                </div>
               </div>
+              {locationHint ? (
+                <p
+                  role="status"
+                  style={{
+                    fontSize: '0.78rem',
+                    color: 'var(--ink-2)',
+                    margin: '-4px 0 8px',
+                  }}
+                >
+                  {locationHint}
+                </p>
+              ) : null}
 
               <div
                 className="cb-city-chips no-scrollbar"
@@ -516,8 +557,7 @@ export default function CaraBelanjaScreen({
                             </span>
                             <span className="cb-branch-bottom-row">
                               <span className="cb-branch-ship-note">
-                                Gratis ongkir mulai{' '}
-                                <span className="tabular-num">{money(item.freeShip)}</span>
+                                Siap diambil langsung di kasir gerai
                               </span>
                               <a
                                 className="cb-maps-link"
@@ -545,7 +585,7 @@ export default function CaraBelanjaScreen({
                             {selected ? (
                               <>
                                 <Check size={13} strokeWidth={2.1} aria-hidden="true" />
-                                <span>Pilih</span>
+                                <span>Terpilih</span>
                               </>
                             ) : (
                               <span>Pilih</span>

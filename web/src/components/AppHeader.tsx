@@ -26,6 +26,7 @@ const TITLE: Record<Screen, string> = {
   account: 'Akun',
   checkout: 'Checkout',
   product: 'Detail Produk',
+  chat: 'Chat Toko',
 };
 
 interface HeaderSearchProps {

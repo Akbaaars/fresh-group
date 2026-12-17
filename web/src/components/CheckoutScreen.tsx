@@ -84,7 +84,7 @@ const PAYMENT_STEPS: Record<Payment, readonly string[]> = {
     'Konfirmasi nominal transaksi sesuai Total Tagihan untuk menyelesaikan pembayaran.',
   ],
   va: [
-    'Pilih tombol BAYAR untuk mendapatkan nomor Virtual Account BCA / Mandiri.',
+    'Pilih tombol Buat pesanan sekarang untuk mendapatkan nomor Virtual Account BCA / Mandiri.',
     'Salin nomor Virtual Account dan buka menu Transfer Virtual Account di m-banking Anda.',
     'Pembayaran terverifikasi otomatis begitu transfer selesai dilakukan.',
   ],
@@ -127,14 +127,14 @@ function isWeekendWibNow(now: Date = new Date()): boolean {
 const PAYMENTS: Array<{ id: Payment; label: string; hint: string; Icon: typeof QrCode }> = [
   {
     id: 'qris',
-    label: 'QRIS (Simulasi PoC)',
-    hint: 'Simulasi pembayaran QRIS untuk uji alur pesanan (belum terhubung payment gateway)',
+    label: 'QRIS',
+    hint: 'Pindai QRIS melalui m-banking atau e-wallet, lalu konfirmasi pembayaran',
     Icon: QrCode,
   },
   {
     id: 'va',
-    label: 'Virtual Account (Simulasi PoC)',
-    hint: 'Simulasi transfer nomor VA untuk uji alur pesanan (belum terhubung payment gateway)',
+    label: 'Virtual Account',
+    hint: 'Transfer ke nomor Virtual Account BCA / Mandiri sesuai total tagihan',
     Icon: CreditCard,
   },
   {
@@ -503,7 +503,7 @@ export default function CheckoutScreen({
     </div>
   );
 
-  const basePointsEarned = Math.floor(total / 100);
+  const basePointsEarned = Math.floor(total / 1000);
   const weekendBonusPoints = total >= 50000 && isWeekendWibNow() ? basePointsEarned : 0;
   const totalPointsEarned = basePointsEarned + weekendBonusPoints;
 
@@ -1033,8 +1033,8 @@ export default function CheckoutScreen({
                   </svg>
                 </div>
                 <p className="fco-qris-hint">
-                  Mode simulasi PoC: gunakan tombol konfirmasi di bawah untuk menyelesaikan uji
-                  pembayaran.
+                  Konfirmasi pembayaran secara manual melalui tombol di bawah setelah transfer
+                  selesai dilakukan.
                 </p>
               </div>
             ) : (
@@ -1261,7 +1261,7 @@ export default function CheckoutScreen({
                     <strong>Tebus Murah!</strong>
                     <p className="tabular-num">
                       {tebusUnlocked
-                        ? `Kamu berhak tebus produk spesial mulai Rp 5.000`
+                        ? `Anda berhak menebus produk spesial mulai Rp 5.000`
                         : `Tambah ${money(tebusRemaining)} lagi untuk buka Tebus Murah`}
                     </p>
                     {!tebusUnlocked && tebusMinSpend > 0 && regularSubtotal > 0 ? (
@@ -2172,7 +2172,7 @@ export default function CheckoutScreen({
                 whileTap={tap}
                 transition={quick}
               >
-                {submitting ? 'Memproses…' : 'BAYAR'}
+                {submitting ? 'Memproses…' : 'Buat pesanan sekarang'}
               </motion.button>
             </div>
           </div>

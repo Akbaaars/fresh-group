@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { z } from 'zod';
-import { apiErrorMessage, loginWithPassword } from '../../lib/api';
+import { ApiError, apiErrorMessage, loginWithPassword } from '../../lib/api';
 import { LOGIN_PATH, navigatePath } from '../../lib/router';
 import { memberFromProfile, type Session } from '../../lib/session';
 import { BrandLogo } from '../BrandLogo';
@@ -89,7 +89,11 @@ export default function CmsLoginScreen({ notice, onSuccess }: CmsLoginScreenProp
         member,
       });
     } catch (cause) {
-      setError(apiErrorMessage(cause));
+      if (cause instanceof ApiError && cause.status === 401) {
+        setError('ID staf, nomor WhatsApp, atau kata sandi salah');
+      } else {
+        setError(apiErrorMessage(cause));
+      }
       setBusy(false);
     }
   };

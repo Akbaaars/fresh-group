@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
@@ -26,7 +27,6 @@ import type { ApiOrder } from '../../lib/api';
 import { money } from '../../lib/format';
 import { quick, spring, tap } from '../../lib/motion';
 import {
-  buildBranchWhatsAppUrl,
   CANCEL_REASONS,
   cancelOrderSchema,
   formatOrderDateTime,
@@ -46,9 +46,14 @@ interface OnlineOrderDetailSheetProps {
   customerWhatsapp: string;
   cancellation?: OrderCancellationRecord;
   review?: OrderReviewRecord;
-  onCancelOrder: (orderId: string, reason: string, note: string) => void;
+  onCancelOrder: (
+    orderId: string,
+    reason: string,
+    note: string,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
   onSubmitReview: (orderId: string, rating: number, comment: string) => void;
   onReorderItems: (items: Array<{ id: string; qty: number }>) => void;
+  onOpenStoreChat?: (branchId: string, orderId?: string) => void;
   onToast: (message: string) => void;
   onClose: () => void;
 }
@@ -88,6 +93,7 @@ export default function OnlineOrderDetailSheet({
   onCancelOrder,
   onSubmitReview,
   onReorderItems,
+  onOpenStoreChat,
   onToast,
   onClose,
 }: OnlineOrderDetailSheetProps) {
@@ -95,6 +101,7 @@ export default function OnlineOrderDetailSheet({
   const [cancelReason, setCancelReason] = useState<string>(CANCEL_REASONS[0]);
   const [cancelNote, setCancelNote] = useState('');
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const [rating, setRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -159,7 +166,6 @@ export default function OnlineOrderDetailSheet({
   const branchAddress =
     resolvedBranch?.address ??
     (isPickup ? 'Alamat gerai tersedia saat pengambilan di toko.' : 'Alamat pengantaran pelanggan');
-  const waUrl = buildBranchWhatsAppUrl(resolvedBranch?.whatsapp, order.order_number);
   const currentStep = stepIndexOf(effectiveStatus);
 
   const steps = [
@@ -183,8 +189,9 @@ export default function OnlineOrderDetailSheet({
     },
   ];
 
-  const handleConfirmCancel = (event: FormEvent) => {
+  const handleConfirmCancel = async (event: FormEvent) => {
     event.preventDefault();
+    if (cancelling) return;
     const parsed = cancelOrderSchema.safeParse({
       reason: cancelReason,
       note: cancelNote,
@@ -194,9 +201,18 @@ export default function OnlineOrderDetailSheet({
       return;
     }
     setCancelError(null);
-    onCancelOrder(order.id, parsed.data.reason, parsed.data.note);
-    setSubModal(null);
-    onToast(`Pesanan ${order.order_number} dibatalkan.`);
+    setCancelling(true);
+    try {
+      const res = await onCancelOrder(order.id, parsed.data.reason, parsed.data.note);
+      if (res.ok) {
+        setSubModal(null);
+        onToast(`Pesanan ${order.order_number} berhasil dibatalkan.`);
+      } else {
+        setCancelError(res.error);
+      }
+    } finally {
+      setCancelling(false);
+    }
   };
 
   const handleConfirmReview = (event: FormEvent) => {
@@ -280,7 +296,7 @@ export default function OnlineOrderDetailSheet({
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          <form className="feature-form" onSubmit={handleConfirmCancel} noValidate>
+          <form className="feature-form" onSubmit={(e) => void handleConfirmCancel(e)} noValidate>
             <div className="feature-field">
               <span className="field-label">Pilih Alasan Pembatalan</span>
               <div className="feature-radio-list" role="radiogroup" aria-label="Alasan pembatalan">
@@ -327,10 +343,11 @@ export default function OnlineOrderDetailSheet({
               <motion.button
                 className="feature-btn-danger"
                 type="submit"
+                disabled={cancelling}
                 whileTap={tap}
                 transition={quick}
               >
-                Ya, Batalkan Pesanan
+                {cancelling ? 'Membatalkan...' : 'Ya, Batalkan Pesanan'}
               </motion.button>
             </div>
           </form>
@@ -431,375 +448,376 @@ export default function OnlineOrderDetailSheet({
     ) : null;
 
   return (
-    <DraggableBottomSheet
-      onClose={onClose}
-      ariaLabelledBy="online-order-detail-title"
-      panelClassName="feature-sheet-panel"
-      dismissible={!subModal}
-      subOverlay={subOverlayContent}
-    >
-      <div className="sheet-head">
-        <div>
-          <span className="feature-eyebrow">Detail Pesanan Aplikasi</span>
-          <div className="ford-detail-title-row">
-            <SheetTitle asChild>
-              <h2 className="tabular-num" id="online-order-detail-title">
-                {order.order_number}
-              </h2>
-            </SheetTitle>
-            <button
-              type="button"
-              className="ford-copy-order-btn"
-              onClick={() => void handleCopyOrderNumber()}
-              aria-label={`Salin nomor pesanan ${order.order_number}`}
-            >
-              {copiedOrderNo ? (
+    <>
+      <DraggableBottomSheet
+        onClose={onClose}
+        ariaLabelledBy="online-order-detail-title"
+        panelClassName="feature-sheet-panel"
+        dismissible={!subModal}
+      >
+        <div className="sheet-head">
+          <div>
+            <span className="feature-eyebrow">Detail Pesanan Aplikasi</span>
+            <div className="ford-detail-title-row">
+              <SheetTitle asChild>
+                <h2 className="tabular-num" id="online-order-detail-title">
+                  {order.order_number}
+                </h2>
+              </SheetTitle>
+              <button
+                type="button"
+                className="ford-copy-order-btn"
+                onClick={() => void handleCopyOrderNumber()}
+                aria-label={`Salin nomor pesanan ${order.order_number}`}
+              >
+                {copiedOrderNo ? (
+                  <>
+                    <Check size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Tersalin</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Salin</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <SheetDescription asChild>
+              <p className="tabular">
+                {formatOrderDateTime(order.created_at)} · {branchLabel}
+              </p>
+            </SheetDescription>
+          </div>
+          <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="sheet-body feature-sheet-body">
+          <div className="feature-order-badges">
+            <span className="feature-service-badge">
+              {isPickup ? (
                 <>
-                  <Check size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Tersalin</span>
+                  <Store size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Ambil di Toko</span>
                 </>
               ) : (
                 <>
-                  <Copy size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Salin</span>
+                  <Truck size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Pesan Antar</span>
                 </>
               )}
-            </button>
+            </span>
+            <span className={`order-status is-${effectiveStatus}`}>
+              {isCancelled
+                ? 'Pesanan Dibatalkan'
+                : (steps[currentStep]?.title ?? 'Status Diperbarui')}
+            </span>
           </div>
-          <SheetDescription asChild>
-            <p className="tabular">
-              {formatOrderDateTime(order.created_at)} · {branchLabel}
-            </p>
-          </SheetDescription>
-        </div>
-        <button className="icon-btn" type="button" onClick={onClose} aria-label="Tutup">
-          <X size={18} aria-hidden="true" />
-        </button>
-      </div>
 
-      <div className="sheet-body feature-sheet-body">
-        <div className="feature-order-badges">
-          <span className="feature-service-badge">
-            {isPickup ? (
-              <>
-                <Store size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>Ambil di Toko</span>
-              </>
-            ) : (
-              <>
-                <Truck size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>Pesan Antar</span>
-              </>
-            )}
-          </span>
-          <span className={`order-status is-${effectiveStatus}`}>
-            {isCancelled
-              ? 'Pesanan Dibatalkan'
-              : (steps[currentStep]?.title ?? 'Status Diperbarui')}
-          </span>
-        </div>
+          {isCancelled ? (
+            <section className="feature-order-cancelled" aria-label="Status pembatalan pesanan">
+              <AlertTriangle size={18} strokeWidth={1.75} aria-hidden="true" />
+              <div>
+                <strong>Pesanan Dibatalkan</strong>
+                <p>
+                  {resolvedCancellation
+                    ? `Alasan: ${resolvedCancellation.reason}${resolvedCancellation.note ? ` (${resolvedCancellation.note})` : ''}`
+                    : 'Pesanan ini telah dibatalkan dan tidak dilanjutkan ke pengemasan.'}
+                </p>
+                {resolvedCancellation ? (
+                  <small>Dibatalkan pada {resolvedCancellation.cancelledAt}</small>
+                ) : null}
+              </div>
+            </section>
+          ) : (
+            <section className="feature-order-card" aria-label="Pelacakan status pesanan">
+              <h3 className="feature-order-sec-title">Status Pesanan</h3>
+              <ol className="feature-stepper">
+                {steps.map((step, index) => {
+                  const done = index < currentStep || (currentStep === 3 && index === 3);
+                  const active = index === currentStep && currentStep < 3;
+                  return (
+                    <li
+                      key={step.title}
+                      className={`feature-step${done ? ' is-done' : ''}${active ? ' is-active' : ''}`}
+                    >
+                      <span className="feature-step-dot" aria-hidden="true">
+                        {done ? (
+                          <Check size={12} strokeWidth={2.25} />
+                        ) : active ? (
+                          <span className="feature-step-active-core" />
+                        ) : (
+                          index + 1
+                        )}
+                      </span>
+                      <div className="feature-step-copy">
+                        <strong>{step.title}</strong>
+                        <p>{step.description}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
 
-        {isCancelled ? (
-          <section className="feature-order-cancelled" aria-label="Status pembatalan pesanan">
-            <AlertTriangle size={18} strokeWidth={1.75} aria-hidden="true" />
-            <div>
-              <strong>Pesanan Dibatalkan</strong>
-              <p>
-                {resolvedCancellation
-                  ? `Alasan: ${resolvedCancellation.reason}${resolvedCancellation.note ? ` (${resolvedCancellation.note})` : ''}`
-                  : 'Pesanan ini telah dibatalkan dan tidak dilanjutkan ke pengemasan.'}
-              </p>
-              {resolvedCancellation ? (
-                <small>Dibatalkan pada {resolvedCancellation.cancelledAt}</small>
-              ) : null}
+          <div className="feature-wa-banner" role="note">
+            <Clock3 size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              Pantau pembaruan status pesanan secara langsung di halaman Pesanan aplikasi Fresh
+              Swalayan.
+            </span>
+          </div>
+
+          <section className="feature-order-card" aria-label="Rincian pengiriman atau pengambilan">
+            <h3 className="feature-order-sec-title">
+              {isPickup ? 'Lokasi Pengambilan di Toko' : 'Rincian Pengiriman'}
+            </h3>
+            <div className="feature-order-info-list">
+              <div className="feature-order-info-row">
+                <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
+                <div>
+                  <strong>{isPickup ? branchLabel : 'Alamat Tujuan Pengantaran'}</strong>
+                  <p>
+                    {isPickup
+                      ? branchAddress
+                      : (order.delivery_address ?? 'Alamat utama member terdaftar')}
+                  </p>
+                </div>
+              </div>
+              <div className="feature-order-info-row">
+                <Clock3 size={15} strokeWidth={1.75} aria-hidden="true" />
+                <div>
+                  <strong>
+                    {isPickup ? 'Jam Operasional Pengambilan' : 'Waktu Pengantaran'}
+                    {!isPickup && order.delivery_schedule_type === 'custom' ? (
+                      <span className="courier-custom-badge order-custom-inline">Waktu Custom</span>
+                    ) : null}
+                  </strong>
+                  <p className="tabular">
+                    {!isPickup &&
+                    order.delivery_schedule_type === 'custom' &&
+                    order.delivery_custom_time
+                      ? order.delivery_custom_time
+                      : order.delivery_slot}
+                  </p>
+                  {order.note ? <small>Catatan pesanan: {order.note}</small> : null}
+                </div>
+              </div>
             </div>
           </section>
-        ) : (
-          <section className="feature-order-card" aria-label="Pelacakan status pesanan">
-            <h3 className="feature-order-sec-title">Status Pesanan</h3>
-            <ol className="feature-stepper">
-              {steps.map((step, index) => {
-                const done = index < currentStep || (currentStep === 3 && index === 3);
-                const active = index === currentStep && currentStep < 3;
+
+          {isSafePodUrl(order.delivery_proof_url) ? (
+            <section
+              className="feature-order-card feature-order-pod"
+              aria-label="Bukti pengantaran kurir"
+            >
+              <h3 className="feature-order-sec-title">Bukti Pengantaran Kurir</h3>
+              <img
+                src={order.delivery_proof_url}
+                alt="Foto bukti pengantaran pesanan"
+                className="feature-order-pod-img"
+                width={320}
+                height={200}
+                loading="lazy"
+                decoding="async"
+              />
+            </section>
+          ) : null}
+
+          <section className="feature-order-card" aria-label="Daftar barang dipesan">
+            <h3 className="feature-order-sec-title">
+              Daftar Barang ({order.items.reduce((sum, item) => sum + item.qty, 0)} item)
+            </h3>
+            <div className="feature-order-items">
+              {order.items.map((item) => {
+                const catalogMatch = resolveCatalogProduct(item.product_id, products, item.name);
                 return (
-                  <li
-                    key={step.title}
-                    className={`feature-step${done ? ' is-done' : ''}${active ? ' is-active' : ''}`}
-                  >
-                    <span className="feature-step-dot" aria-hidden="true">
-                      {done ? (
-                        <Check size={12} strokeWidth={2.25} />
-                      ) : active ? (
-                        <span className="feature-step-active-core" />
-                      ) : (
-                        index + 1
-                      )}
-                    </span>
-                    <div className="feature-step-copy">
-                      <strong>{step.title}</strong>
-                      <p>{step.description}</p>
+                  <article key={`${item.product_id}-${item.name}`} className="feature-order-item">
+                    {catalogMatch ? (
+                      <img
+                        src={catalogMatch.img}
+                        alt={item.name}
+                        width={48}
+                        height={48}
+                        decoding="async"
+                      />
+                    ) : (
+                      <span className="feature-order-item-fallback" aria-hidden="true">
+                        <Package size={18} strokeWidth={1.75} />
+                      </span>
+                    )}
+                    <div className="feature-order-item-copy">
+                      <strong>{item.name}</strong>
+                      <span className="tabular">
+                        x{item.qty} · {money(item.unit_price)}
+                      </span>
+                      {item.notes ? <small>Catatan: {item.notes}</small> : null}
                     </div>
-                  </li>
+                    <strong className="feature-order-item-sub tabular">
+                      {money(item.unit_price * item.qty)}
+                    </strong>
+                  </article>
                 );
               })}
-            </ol>
+            </div>
           </section>
-        )}
 
-        <div className="feature-wa-banner" role="note">
-          <Clock3 size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span>
-            Pantau pembaruan status pesanan secara langsung di halaman Pesanan aplikasi Fresh
-            Swalayan.
-          </span>
+          <section className="feature-order-card" aria-label="Rincian pembayaran dan poin">
+            <h3 className="feature-order-sec-title">Rincian Pembayaran &amp; Poin</h3>
+            <dl className="feature-order-summary">
+              <div>
+                <dt>Metode Pembayaran</dt>
+                <dd>{PAYMENT_LABELS[order.payment_method] ?? order.payment_method}</dd>
+              </div>
+              <div>
+                <dt>Total Harga Barang</dt>
+                <dd className="tabular">{money(order.subtotal)}</dd>
+              </div>
+              <div>
+                <dt>Ongkos Kirim</dt>
+                <dd className="tabular">
+                  {order.shipping_fee === 0 ? 'Gratis' : money(order.shipping_fee)}
+                </dd>
+              </div>
+              <div>
+                <dt>Diskon Voucher</dt>
+                <dd className="tabular">
+                  {order.discount_amount > 0 ? `−${money(order.discount_amount)}` : '-'}
+                </dd>
+              </div>
+              <div>
+                <dt>Potongan Fresh Poin</dt>
+                <dd className="tabular">
+                  {order.points_redeemed > 0 ? `−${money(order.points_redeemed)}` : '-'}
+                </dd>
+              </div>
+              <div className="is-total">
+                <dt>Total Pembayaran</dt>
+                <dd className="tabular">{money(order.grand_total)}</dd>
+              </div>
+              <div className="is-points">
+                <dt>
+                  <Coins size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    {effectiveStatus === 'completed'
+                      ? 'Perolehan Fresh Poin'
+                      : 'Estimasi Fresh Poin'}
+                  </span>
+                </dt>
+                <dd className="tabular">
+                  +{order.points_earned.toLocaleString('id-ID')} Fresh Poin
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          {resolvedReview ? (
+            <section className="feature-review-saved" aria-label="Ulasan Anda">
+              <div
+                className="feature-review-stars"
+                aria-label={`${resolvedReview.rating} dari 5 bintang`}
+              >
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <Star
+                    key={value}
+                    size={15}
+                    strokeWidth={1.75}
+                    className={value <= resolvedReview.rating ? 'is-filled' : ''}
+                    aria-hidden="true"
+                  />
+                ))}
+                <strong>Ulasan Anda ({resolvedReview.rating}/5)</strong>
+              </div>
+              <p>{resolvedReview.comment}</p>
+              <small>Dikirim pada {resolvedReview.submittedAt}</small>
+            </section>
+          ) : null}
+
+          {contactNotice ? (
+            <div className="feature-inline-success" role="status">
+              <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span>{contactNotice}</span>
+            </div>
+          ) : null}
+
+          {reorderNotice ? (
+            <div className="feature-inline-error" role="status">
+              {reorderNotice}
+            </div>
+          ) : null}
         </div>
 
-        <section className="feature-order-card" aria-label="Rincian pengiriman atau pengambilan">
-          <h3 className="feature-order-sec-title">
-            {isPickup ? 'Lokasi Pengambilan di Toko' : 'Rincian Pengiriman'}
-          </h3>
-          <div className="feature-order-info-list">
-            <div className="feature-order-info-row">
-              <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
-              <div>
-                <strong>{isPickup ? branchLabel : 'Alamat Tujuan Pengantaran'}</strong>
-                <p>
-                  {isPickup
-                    ? branchAddress
-                    : (order.delivery_address ?? 'Alamat utama member terdaftar')}
-                </p>
-              </div>
-            </div>
-            <div className="feature-order-info-row">
-              <Clock3 size={15} strokeWidth={1.75} aria-hidden="true" />
-              <div>
-                <strong>
-                  {isPickup ? 'Jam Operasional Pengambilan' : 'Waktu Pengantaran'}
-                  {!isPickup && order.delivery_schedule_type === 'custom' ? (
-                    <span className="courier-custom-badge order-custom-inline">Waktu Custom</span>
-                  ) : null}
-                </strong>
-                <p className="tabular">
-                  {!isPickup &&
-                  order.delivery_schedule_type === 'custom' &&
-                  order.delivery_custom_time
-                    ? order.delivery_custom_time
-                    : order.delivery_slot}
-                </p>
-                {order.note ? <small>Catatan pesanan: {order.note}</small> : null}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {isSafePodUrl(order.delivery_proof_url) ? (
-          <section
-            className="feature-order-card feature-order-pod"
-            aria-label="Bukti pengantaran kurir"
-          >
-            <h3 className="feature-order-sec-title">Bukti Pengantaran Kurir</h3>
-            <img
-              src={order.delivery_proof_url}
-              alt="Foto bukti pengantaran pesanan"
-              className="feature-order-pod-img"
-              width={320}
-              height={200}
-              loading="lazy"
-              decoding="async"
-            />
-          </section>
-        ) : null}
-
-        <section className="feature-order-card" aria-label="Daftar barang dipesan">
-          <h3 className="feature-order-sec-title">
-            Daftar Barang ({order.items.reduce((sum, item) => sum + item.qty, 0)} item)
-          </h3>
-          <div className="feature-order-items">
-            {order.items.map((item) => {
-              const catalogMatch = resolveCatalogProduct(item.product_id, products, item.name);
-              return (
-                <article key={`${item.product_id}-${item.name}`} className="feature-order-item">
-                  {catalogMatch ? (
-                    <img
-                      src={catalogMatch.img}
-                      alt={item.name}
-                      width={48}
-                      height={48}
-                      decoding="async"
-                    />
-                  ) : (
-                    <span className="feature-order-item-fallback" aria-hidden="true">
-                      <Package size={18} strokeWidth={1.75} />
-                    </span>
-                  )}
-                  <div className="feature-order-item-copy">
-                    <strong>{item.name}</strong>
-                    <span className="tabular">
-                      x{item.qty} · {money(item.unit_price)}
-                    </span>
-                    {item.notes ? <small>Catatan: {item.notes}</small> : null}
-                  </div>
-                  <strong className="feature-order-item-sub tabular">
-                    {money(item.unit_price * item.qty)}
-                  </strong>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="feature-order-card" aria-label="Rincian pembayaran dan poin">
-          <h3 className="feature-order-sec-title">Rincian Pembayaran &amp; Poin</h3>
-          <dl className="feature-order-summary">
-            <div>
-              <dt>Metode Pembayaran</dt>
-              <dd>{PAYMENT_LABELS[order.payment_method] ?? order.payment_method}</dd>
-            </div>
-            <div>
-              <dt>Total Harga Barang</dt>
-              <dd className="tabular">{money(order.subtotal)}</dd>
-            </div>
-            <div>
-              <dt>Ongkos Kirim</dt>
-              <dd className="tabular">
-                {order.shipping_fee === 0 ? 'Gratis' : money(order.shipping_fee)}
-              </dd>
-            </div>
-            <div>
-              <dt>Diskon Voucher</dt>
-              <dd className="tabular">
-                {order.discount_amount > 0 ? `−${money(order.discount_amount)}` : '-'}
-              </dd>
-            </div>
-            <div>
-              <dt>Potongan Fresh Poin</dt>
-              <dd className="tabular">
-                {order.points_redeemed > 0 ? `−${money(order.points_redeemed)}` : '-'}
-              </dd>
-            </div>
-            <div className="is-total">
-              <dt>Total Pembayaran</dt>
-              <dd className="tabular">{money(order.grand_total)}</dd>
-            </div>
-            <div className="is-points">
-              <dt>
-                <Coins size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>
-                  {effectiveStatus === 'completed' ? 'Perolehan Fresh Poin' : 'Estimasi Fresh Poin'}
-                </span>
-              </dt>
-              <dd className="tabular">+{order.points_earned.toLocaleString('id-ID')} Fresh Poin</dd>
-            </div>
-          </dl>
-        </section>
-
-        {resolvedReview ? (
-          <section className="feature-review-saved" aria-label="Ulasan Anda">
-            <div
-              className="feature-review-stars"
-              aria-label={`${resolvedReview.rating} dari 5 bintang`}
-            >
-              {[1, 2, 3, 4, 5].map((value) => (
-                <Star
-                  key={value}
-                  size={15}
-                  strokeWidth={1.75}
-                  className={value <= resolvedReview.rating ? 'is-filled' : ''}
-                  aria-hidden="true"
-                />
-              ))}
-              <strong>Ulasan Anda ({resolvedReview.rating}/5)</strong>
-            </div>
-            <p>{resolvedReview.comment}</p>
-            <small>Dikirim pada {resolvedReview.submittedAt}</small>
-          </section>
-        ) : null}
-
-        {contactNotice ? (
-          <div className="feature-inline-success" role="status">
-            <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
-            <span>{contactNotice}</span>
-          </div>
-        ) : null}
-
-        {reorderNotice ? (
-          <div className="feature-inline-error" role="status">
-            {reorderNotice}
-          </div>
-        ) : null}
-      </div>
-
-      <footer className="feature-sheet-footer">
-        {!isCancelled && effectiveStatus !== 'completed' ? (
-          <div className="feature-order-actions feature-order-actions--active">
-            {waUrl ? (
-              <a
-                className="feature-btn-secondary"
-                href={waUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Hubungi Toko</span>
-              </a>
-            ) : (
+        <footer className="feature-sheet-footer">
+          {!isCancelled && effectiveStatus !== 'completed' ? (
+            <div className="feature-order-actions feature-order-actions--active">
               <button
                 className="feature-btn-secondary"
                 type="button"
                 onClick={() => {
-                  const message = `Nomor WhatsApp resmi ${branchLabel} belum tersedia saat ini. Anda dapat menghubungi layanan pelanggan saat jam buka ${resolvedBranch?.hours ?? '08.00–21.00'}.`;
-                  setContactNotice(message);
-                  onToast(`Nomor WhatsApp ${branchLabel} belum tersedia.`);
+                  if (onOpenStoreChat) {
+                    onClose();
+                    onOpenStoreChat(resolvedBranch?.id ?? order.branch_id, order.id);
+                  } else {
+                    const message = `Chat gerai ${branchLabel} belum tersedia saat ini.`;
+                    setContactNotice(message);
+                    onToast(message);
+                  }
                 }}
               >
                 <MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />
                 <span>Hubungi Toko</span>
               </button>
-            )}
 
-            {canCancel ? (
-              <button
-                className="feature-btn-danger"
-                type="button"
-                onClick={() => {
-                  setCancelError(null);
-                  setSubModal('cancel');
-                }}
-              >
-                <X size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Batalkan Pesanan</span>
-              </button>
-            ) : null}
-          </div>
-        ) : (
-          <div className="feature-order-actions feature-order-actions--done">
-            {canReview && !resolvedReview ? (
-              <button
-                className="feature-btn-secondary"
-                type="button"
-                onClick={() => {
-                  setReviewError(null);
-                  setSubModal('review');
-                }}
-              >
-                <Star size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>Beri Ulasan</span>
-              </button>
-            ) : null}
+              {canCancel ? (
+                <button
+                  className="feature-btn-danger"
+                  type="button"
+                  onClick={() => {
+                    setCancelError(null);
+                    setSubModal('cancel');
+                  }}
+                >
+                  <X size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Batalkan Pesanan</span>
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="feature-order-actions feature-order-actions--done">
+              {canReview && !resolvedReview ? (
+                <button
+                  className="feature-btn-secondary"
+                  type="button"
+                  onClick={() => {
+                    setReviewError(null);
+                    setSubModal('review');
+                  }}
+                >
+                  <Star size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Beri Ulasan</span>
+                </button>
+              ) : null}
 
-            <motion.button
-              className="btn-primary feature-order-reorder"
-              type="button"
-              onClick={handleReorder}
-              whileTap={tap}
-              transition={quick}
-            >
-              <RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>Beli Lagi</span>
-            </motion.button>
-          </div>
-        )}
-      </footer>
-    </DraggableBottomSheet>
+              <motion.button
+                className="btn-primary feature-order-reorder"
+                type="button"
+                onClick={handleReorder}
+                whileTap={tap}
+                transition={quick}
+              >
+                <RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>Beli Lagi</span>
+              </motion.button>
+            </div>
+          )}
+        </footer>
+      </DraggableBottomSheet>
+      {subOverlayContent && typeof document !== 'undefined'
+        ? createPortal(subOverlayContent, document.body)
+        : null}
+    </>
   );
 }

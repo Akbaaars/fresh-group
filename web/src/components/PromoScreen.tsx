@@ -259,9 +259,7 @@ export default function PromoScreen({
               </span>
               <div className="promo-compact-text">
                 <strong>Harga Spesial {branch.name}</strong>
-                <p className="tabular-num">
-                  {promoProducts.length} produk sedang diskon · Ketuk untuk S&K
-                </p>
+                <p className="tabular-num">{promoProducts.length} produk diskon · Lihat S&amp;K</p>
               </div>
             </div>
             <div className="promo-compact-right">
@@ -273,42 +271,44 @@ export default function PromoScreen({
           </button>
 
           {promotions.length > 0 ? (
-            <div className="fvch-list promo-vouchers-list">
-              {promotions.map((promo) => (
-                <article className="fvch-ticket" key={promo.id}>
-                  <div className="fvch-stub fvch-stub--store">
-                    <span className="fvch-stub-kicker">
-                      {promo.discount_type === 'free_shipping'
-                        ? 'Ongkir'
-                        : promo.discount_type === 'percentage'
-                          ? 'Diskon'
-                          : 'Promo'}
-                    </span>
-                    <strong className="fvch-stub-val tabular-num">
-                      {promo.discount_type === 'free_shipping'
-                        ? 'Gratis'
-                        : promo.discount_type === 'percentage'
-                          ? `${promo.discount_value}%`
-                          : money(promo.discount_value)}
-                    </strong>
-                  </div>
-                  <div className="fvch-ticket-body">
-                    <div className="fvch-ticket-top">
-                      <div className="fvch-ticket-badges">
-                        <span className="fvch-code-chip mono">{promo.code}</span>
-                        <span className="fvch-branch-tag">
-                          {promo.branch_id ? branch.name : 'Semua Cabang'}
-                        </span>
-                      </div>
-                      <h3>{promo.title}</h3>
-                      <span className="fvch-ticket-meta tabular-num">
-                        {promo.description}
-                        {promo.min_purchase > 0 ? ` · Min. ${money(promo.min_purchase)}` : ''}
+            <div
+              className="promo-strip-row no-scrollbar"
+              role="region"
+              aria-label="Program promo aktif"
+            >
+              {promotions.map((promo) => {
+                const badgeLabel =
+                  promo.discount_type === 'free_shipping'
+                    ? 'Gratis ongkir'
+                    : promo.branch_id
+                      ? 'Promo cabang'
+                      : 'Promo gerai';
+                const valueLabel =
+                  promo.discount_type === 'free_shipping'
+                    ? 'Gratis'
+                    : promo.discount_type === 'percentage'
+                      ? `${promo.discount_value}%`
+                      : money(promo.discount_value);
+                return (
+                  <article className="promo-strip-card" key={promo.id}>
+                    <div className="promo-strip-head">
+                      <span className="promo-strip-badge">{badgeLabel}</span>
+                      <span className="promo-strip-scope">
+                        {promo.branch_id ? branch.name : 'Semua Cabang'}
                       </span>
                     </div>
-                  </div>
-                </article>
-              ))}
+                    <div className="promo-strip-body">
+                      <strong className="promo-strip-title">{promo.title}</strong>
+                      <span className="promo-strip-val tabular-num">{valueLabel}</span>
+                    </div>
+                    <p className="promo-strip-meta tabular-num">
+                      {promo.min_purchase > 0
+                        ? `Min. belanja ${money(promo.min_purchase)}`
+                        : promo.description}
+                    </p>
+                  </article>
+                );
+              })}
             </div>
           ) : null}
 

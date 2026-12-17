@@ -258,7 +258,7 @@ export default function BelanjaScreen({
                         transition={quick}
                       >
                         <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                        <span>Tambah Semua</span>
+                        <span>Tambah semua</span>
                       </motion.button>
                     ) : null}
                   </div>

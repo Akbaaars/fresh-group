@@ -16,7 +16,8 @@ export type AccountSubSheet =
   | 'member'
   | 'help'
   | 'settings'
-  | 'membership';
+  | 'membership'
+  | 'stores';
 
 export type UtilitySubSheet = 'scan' | 'favorites' | 'notices';
 
@@ -29,6 +30,7 @@ export type ParsedRoute =
       screen: Screen;
       productSlug?: string;
       orderId?: string;
+      chatThreadId?: string;
       cmsTab?: string;
       accountSheet?: AccountSubSheet;
       utilitySheet?: UtilitySubSheet;
@@ -155,6 +157,7 @@ export function parseAppRoute(pathname: string): ParsedRoute {
     '/akun/bantuan': 'help',
     '/akun/pengaturan': 'settings',
     '/akun/tier': 'membership',
+    '/akun/gerai': 'stores',
   };
   const matchedAccountSheet = accountSubMap[normalized];
   if (matchedAccountSheet) {
@@ -163,6 +166,19 @@ export function parseAppRoute(pathname: string): ParsedRoute {
       role: 'customer',
       screen: 'account',
       accountSheet: matchedAccountSheet,
+    };
+  }
+  if (normalized === '/chat') {
+    return { kind: 'protected', role: 'customer', screen: 'chat' };
+  }
+  if (normalized.startsWith('/chat/')) {
+    const rawId = normalized.slice('/chat/'.length).split('/', 1)[0] ?? '';
+    const threadId = rawId.trim();
+    return {
+      kind: 'protected',
+      role: 'customer',
+      screen: 'chat',
+      chatThreadId: threadId || undefined,
     };
   }
   if (normalized === '/search') {
@@ -208,6 +224,10 @@ export function pathForOrderDetail(orderId: string): string {
   return `/pesanan/${encodeURIComponent(orderId)}`;
 }
 
+export function pathForChatThread(threadId?: string | null): string {
+  return threadId ? `/chat/${encodeURIComponent(threadId)}` : '/chat';
+}
+
 export function pathForCmsTab(tab: string): string {
   return `/cms/${encodeURIComponent(tab)}`;
 }
@@ -232,7 +252,34 @@ export function pathForAccountSheet(sheet: AccountSubSheet): string {
       return '/akun/pengaturan';
     case 'membership':
       return '/akun/tier';
+    case 'stores':
+      return '/akun/gerai';
   }
+}
+
+export function isKnownCustomerPath(pathname: string): boolean {
+  const normalized = normalizePathname(pathname);
+  if (normalized === HOME_PATH) return true;
+  if (
+    normalized === '/belanja' ||
+    normalized === '/promo' ||
+    normalized === '/pesanan' ||
+    normalized.startsWith('/pesanan/') ||
+    normalized === '/akun' ||
+    normalized === '/search' ||
+    normalized === '/cart' ||
+    normalized === '/checkout' ||
+    normalized === '/scan' ||
+    normalized === '/favorit' ||
+    normalized === '/notifikasi' ||
+    normalized === '/chat' ||
+    normalized.startsWith('/chat/') ||
+    normalized.startsWith('/product/')
+  ) {
+    return true;
+  }
+  const parsed = parseAppRoute(normalized);
+  return parsed.kind === 'protected' && parsed.role === 'customer' && Boolean(parsed.accountSheet);
 }
 
 export function pathForView(role: Role, screen: Screen): string {
@@ -254,6 +301,8 @@ export function pathForView(role: Role, screen: Screen): string {
       return '/search';
     case 'checkout':
       return '/checkout';
+    case 'chat':
+      return '/chat';
     case 'product':
       return '/belanja';
     default:

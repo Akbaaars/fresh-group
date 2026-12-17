@@ -20,7 +20,7 @@ export default function BranchSwitchConflictDialog({
   onConfirm,
   onCancel,
 }: BranchSwitchConflictDialogProps) {
-  const { removedItems, adjustedItems, priceChangedItems } = validation;
+  const { removedItems, adjustedItems, priceChangedItems, hasConflicts } = validation;
 
   return (
     <div className="sheet-layer feature-conflict-layer">
@@ -52,10 +52,23 @@ export default function BranchSwitchConflictDialog({
               <AlertTriangle size={18} strokeWidth={1.75} />
             </span>
             <div>
-              <h2 id="branch-conflict-title">Penyesuaian Keranjang Belanja</h2>
+              <h2 id="branch-conflict-title">
+                {hasConflicts ? 'Penyesuaian Keranjang Belanja' : 'Konfirmasi Pindah Gerai'}
+              </h2>
               <p id="branch-conflict-desc">
-                Pindah dari <strong>{currentBranch.name}</strong> ke{' '}
-                <strong>{targetBranch.name}</strong> memengaruhi sebagian produk di keranjang Anda.
+                {hasConflicts ? (
+                  <>
+                    Pindah dari <strong>{currentBranch.name}</strong> ke{' '}
+                    <strong>{targetBranch.name}</strong> memengaruhi sebagian produk di keranjang
+                    Anda.
+                  </>
+                ) : (
+                  <>
+                    Keranjang Anda sedang berisi produk dari <strong>{currentBranch.name}</strong>.
+                    Pindah ke <strong>{targetBranch.name}</strong> akan menyesuaikan promo, stok,
+                    dan ongkos kirim mengikuti gerai baru.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -147,7 +160,7 @@ export default function BranchSwitchConflictDialog({
             whileTap={tap}
             transition={quick}
           >
-            Pindah &amp; Sesuaikan Keranjang
+            {hasConflicts ? 'Pindah & Sesuaikan Keranjang' : `Pindah ke ${targetBranch.name}`}
           </motion.button>
           <motion.button
             type="button"

@@ -1,5 +1,5 @@
 export type Screen =
-  'home' | 'search' | 'belanja' | 'promo' | 'orders' | 'account' | 'checkout' | 'product';
+  'home' | 'search' | 'belanja' | 'promo' | 'orders' | 'account' | 'checkout' | 'product' | 'chat';
 
 export type Fulfillment = 'delivery' | 'pickup';
 

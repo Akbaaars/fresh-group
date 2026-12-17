@@ -8,7 +8,7 @@ import BottomNav from './components/BottomNav';
 import FloatingActions from './components/FloatingActions';
 import type { CourierStatusOverride } from './components/CourierScreen';
 import type { PromoTab } from './components/PromoScreen';
-import { MemberStoreProvider } from './state/MemberStore';
+import { MemberStoreProvider, type ClaimMissionResult } from './state/MemberStore';
 import {
   getCoordinatesForCity,
   sortBranchesByDistance,
@@ -40,6 +40,7 @@ import {
   fetchAvailableVouchers,
   fetchBranchCatalog,
   fetchBranches,
+  fetchCustomerChats,
   fetchMe,
   fetchOrders,
   fetchPoints,
@@ -47,6 +48,7 @@ import {
   fetchReceipts,
   fetchRoutineItems,
   fetchVouchers,
+  openCustomerChat,
   redeemPoints,
   reviewOrder,
   setPrimaryAddress,
@@ -65,10 +67,12 @@ import {
   LOGIN_PATH,
   getCurrentPathname,
   isCmsPath,
+  isKnownCustomerPath,
   isPublicPath,
   navigatePath,
   parseAppRoute,
   pathForAccountSheet,
+  pathForChatThread,
   pathForUtilitySheet,
   pathForView,
   productPathFor,
@@ -121,6 +125,7 @@ const AccountScreen = lazy(() => import('./components/AccountScreen'));
 const AdminScreen = lazy(() => import('./components/AdminScreen'));
 const BelanjaScreen = lazy(() => import('./components/BelanjaScreen'));
 const CheckoutScreen = lazy(() => import('./components/CheckoutScreen'));
+const ChatScreen = lazy(() => import('./components/ChatScreen'));
 const CourierScreen = lazy(() => import('./components/CourierScreen'));
 const DemoHeader = lazy(() => import('./components/DemoHeader'));
 const HomeScreen = lazy(() => import('./components/HomeScreen'));
@@ -314,6 +319,7 @@ function CustomerApp({
   const screen: Screen = parsedRoute.kind === 'protected' ? parsedRoute.screen : 'home';
   const routeProductSlug = parsedRoute.kind === 'protected' ? parsedRoute.productSlug : undefined;
   const routeAccountSheet = parsedRoute.kind === 'protected' ? parsedRoute.accountSheet : undefined;
+  const routeChatThreadId = parsedRoute.kind === 'protected' ? parsedRoute.chatThreadId : undefined;
   const routeUtilitySheet = parsedRoute.kind === 'protected' ? parsedRoute.utilitySheet : undefined;
 
   useEffect(() => {
@@ -527,6 +533,10 @@ function CustomerApp({
 
   // Sinkronkan seluruh data milik akun (profil, tier, poin, voucher, alamat, pesanan, struk) dari PostgreSQL.
   useEffect(() => {
+    if (role !== 'customer') {
+      return;
+    }
+
     let active = true;
 
     const handleUnauthorized = (cause: unknown) => {
@@ -1163,26 +1173,34 @@ function CustomerApp({
     setAddressFormState(null);
   };
 
-  const handleCancelOrder = (orderId: string, reason: string, note: string) => {
-    const record: OrderCancellationRecord = {
-      orderId,
-      reason,
-      note,
-      cancelledAt: formatIndoDate(new Date()),
-    };
-    setOrderCancellations((current) => ({ ...current, [orderId]: record }));
-    void cancelOrder(session.token, orderId, { reason, note })
-      .then((res) => {
+  const handleCancelOrder = async (
+    orderId: string,
+    reason: string,
+    note: string,
+  ): Promise<{ ok: true } | { ok: false; error: string }> => {
+    try {
+      const res = await cancelOrder(session.token, orderId, { reason, note });
+      const record: OrderCancellationRecord = {
+        orderId,
+        reason,
+        note,
+        cancelledAt: formatIndoDate(new Date()),
+      };
+      setOrderCancellations((current) => ({ ...current, [orderId]: record }));
+      if (typeof res.member_points_balance === 'number') {
         onSession({
           ...sessionRef.current,
           member: {
             ...sessionRef.current.member,
-            points: res.points_balance,
+            points: res.member_points_balance,
           },
         });
-        setAccountSyncTick((tick) => tick + 1);
-      })
-      .catch(() => undefined);
+      }
+      setAccountSyncTick((tick) => tick + 1);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: apiErrorMessage(error) };
+    }
   };
 
   const handleSubmitOrderReview = (orderId: string, rating: number, comment: string) => {
@@ -1200,7 +1218,43 @@ function CustomerApp({
       .catch(() => undefined);
   };
 
-  const handleClaimMissionApi = useCallback(async () => {
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  useEffect(() => {
+    if (role !== 'customer') return;
+    let active = true;
+    const syncUnread = () => {
+      void fetchCustomerChats(session.token)
+        .then((res) => {
+          if (active) setUnreadChatCount(res.totalUnread);
+        })
+        .catch(() => undefined);
+    };
+    syncUnread();
+    const timer = window.setInterval(syncUnread, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [role, session.token]);
+
+  const handleOpenStoreChat = useCallback(
+    async (targetBranchId: string, orderId?: string) => {
+      try {
+        const res = await openCustomerChat(session.token, {
+          branchId: targetBranchId,
+          orderId: orderId ?? null,
+        });
+        setSheet(null);
+        navigatePath(pathForChatThread(res.thread.id));
+      } catch (error) {
+        showErrorToast(apiErrorMessage(error));
+      }
+    },
+    [session.token],
+  );
+
+  const handleClaimMissionApi = useCallback(async (): Promise<ClaimMissionResult> => {
     try {
       const res = await claimMission(session.token, { mission_id: 'stamp-4-bonus-500' });
       const createdMutation = pointMutationFromApi(res.mutation);
@@ -1212,8 +1266,19 @@ function CustomerApp({
           points: res.points_balance,
         },
       });
-    } catch {
-      // Handled gracefully if already claimed
+      return { ok: true, pointsBonus: 500 };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        return {
+          ok: false,
+          alreadyClaimed: true,
+          error: 'Hadiah misi bulan ini sudah pernah diklaim sebelumnya.',
+        };
+      }
+      return {
+        ok: false,
+        error: apiErrorMessage(error),
+      };
     }
   }, [session.token, onSession]);
 
@@ -1422,15 +1487,13 @@ function CustomerApp({
         stock,
         allBranchProducts,
       );
-      if (validation.hasConflicts) {
-        setPendingBranchSwitch({
-          targetBranch: next,
-          fulfillment: nextFulfillment,
-          validation,
-          toastMsg,
-        });
-        return;
-      }
+      setPendingBranchSwitch({
+        targetBranch: next,
+        fulfillment: nextFulfillment,
+        validation,
+        toastMsg,
+      });
+      return;
     }
     finalizeShoppingMethod(next, nextFulfillment, toastMsg);
   };
@@ -1550,7 +1613,7 @@ function CustomerApp({
       }
       if (activeSheet === 'address' && returnToSettingsAfterAddress) {
         setReturnToSettingsAfterAddress(false);
-        setSheet('settings');
+        openAccountSheet('settings');
         return;
       }
       closeSheet();
@@ -1600,6 +1663,15 @@ function CustomerApp({
     return null;
   }
 
+  const missionRewardClaimed = pointMutations.some(
+    (m) =>
+      m.type === 'earn' &&
+      (m.title.toLowerCase().includes('misi') ||
+        m.title.toLowerCase().includes('stempel') ||
+        m.description.toLowerCase().includes('misi') ||
+        m.amount === 500),
+  );
+
   return (
     <MemberStoreProvider
       member={effectiveMember}
@@ -1608,6 +1680,7 @@ function CustomerApp({
       loading={accountLoading}
       error={accountError}
       onRetry={retryAccountSync}
+      missionRewardClaimed={missionRewardClaimed}
       onClaimMissionApi={handleClaimMissionApi}
       vouchers={walletVouchers
         .filter((voucher) => voucher.status === 'active')
@@ -1678,6 +1751,8 @@ function CustomerApp({
                   savedIds={savedIdSet}
                   savedCount={savedCount}
                   unreadNoticeCount={unreadNoticeCount}
+                  unreadChatCount={unreadChatCount}
+                  onOpenChat={() => navigatePath(pathForChatThread())}
                   searchQuery={searchQuery}
                   member={effectiveMember}
                   loading={catalogLoading || storefrontRefreshing}
@@ -1852,11 +1927,24 @@ function CustomerApp({
                   onCancelOrder={handleCancelOrder}
                   onSubmitReview={handleSubmitOrderReview}
                   onReorderItems={addMany}
+                  onOpenStoreChat={(branchId, orderId) => {
+                    void handleOpenStoreChat(branchId, orderId);
+                  }}
                   onToast={showToast}
                   onLogin={() => setSheet('login')}
                   onShop={() => navigate('belanja')}
                   onOpenMember={() => setSheet('member')}
                   initialTab={ordersEntryTab}
+                />
+              ) : screen === 'chat' ? (
+                <ChatScreen
+                  token={session.token}
+                  activeBranch={branch}
+                  threadId={routeChatThreadId}
+                  onSelectThread={(nextThreadId) => navigatePath(pathForChatThread(nextThreadId))}
+                  onBackToList={() => navigatePath(pathForChatThread())}
+                  onBackToHome={() => navigate('home')}
+                  onUnreadChange={setUnreadChatCount}
                 />
               ) : screen === 'checkout' ? (
                 <CheckoutScreen
@@ -1910,7 +1998,7 @@ function CustomerApp({
                   }}
                   onOpenSettings={() => openAccountSheet('settings')}
                   onOpenBranch={openBranchPicker}
-                  onOpenNearbyStores={() => setSheet('stores')}
+                  onOpenNearbyStores={() => openAccountSheet('stores')}
                   onOpenProfile={() => openAccountSheet('profile')}
                   onOpenMembership={() => openAccountSheet('membership')}
                   onOpenMissions={(tab = 'claim') => {
@@ -1938,6 +2026,7 @@ function CustomerApp({
             {screen !== 'checkout' &&
             screen !== 'product' &&
             screen !== 'search' &&
+            screen !== 'chat' &&
             !FOCUS_SHEETS.has(activeSheet)
               ? (() => {
                   const runningOrder = recentOrders.find((order) => {
@@ -2170,7 +2259,7 @@ function CustomerApp({
                 addressCount={addresses.length}
                 onOpenAddressList={() => {
                   setReturnToSettingsAfterAddress(true);
-                  setSheet('address');
+                  openAccountSheet('address');
                 }}
                 onChangePassword={handleChangePassword}
                 onLogout={() => {
@@ -2191,7 +2280,7 @@ function CustomerApp({
                 onClose={() => {
                   if (returnToSettingsAfterAddress) {
                     setReturnToSettingsAfterAddress(false);
-                    setSheet('settings');
+                    openAccountSheet('settings');
                     return;
                   }
                   closeSheet();
@@ -2299,6 +2388,9 @@ function CustomerApp({
                 onCancelOrder={handleCancelOrder}
                 onSubmitReview={handleSubmitOrderReview}
                 onReorderItems={addMany}
+                onOpenStoreChat={(branchId, orderId) => {
+                  void handleOpenStoreChat(branchId, orderId);
+                }}
                 onToast={showToast}
                 onClose={() => setSheet(null)}
               />
@@ -2364,6 +2456,7 @@ export default function App() {
       }
       if (isPublicPath(getCurrentPathname())) {
         const safeTarget = sanitizeInternalPath(redirectAfterLogin);
+        const customerTarget = isKnownCustomerPath(safeTarget) ? safeTarget : HOME_PATH;
         const destination =
           next.member.role === 'branch_admin'
             ? '/admin'
@@ -2371,7 +2464,7 @@ export default function App() {
               ? '/hq'
               : next.member.role === 'courier'
                 ? '/kurir'
-                : safeTarget;
+                : customerTarget;
         navigatePath(destination, { replace: true });
       }
     },
