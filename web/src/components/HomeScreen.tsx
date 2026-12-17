@@ -929,7 +929,7 @@ export default function HomeScreen({
                   whileTap={tap}
                   transition={quick}
                 >
-                  <MessageCircle size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <MessageCircle size={22} strokeWidth={1.75} aria-hidden="true" />
                   {unreadChatCount > 0 ? (
                     <span className={`fstage-icon-badge ${headerBadgeTone} tabular-num`}>
                       {unreadChatCount > 9 ? '9+' : unreadChatCount}
@@ -946,7 +946,7 @@ export default function HomeScreen({
                 whileTap={tap}
                 transition={quick}
               >
-                <Bell size={20} strokeWidth={1.75} aria-hidden="true" />
+                <Bell size={22} strokeWidth={1.75} aria-hidden="true" />
                 {unreadNoticeCount > 0 ? (
                   <span className={`fstage-icon-badge ${headerBadgeTone} tabular-num`}>
                     {unreadNoticeCount > 9 ? '9+' : unreadNoticeCount}

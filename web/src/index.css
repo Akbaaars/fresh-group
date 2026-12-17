@@ -18925,16 +18925,17 @@ textarea:focus-visible {
   color: var(--fresh-700);
 }
 
-/* 13.5 7 Kategori Resmi (align-items: flex-start + ikon seragam 44x44px) */
+/* 13.5 7 Kategori Resmi (align-items: stretch + tinggi seragam + ikon 44x44px) */
 .fhome-main .fcat-spot-grid,
 .fhome-main .fcat-compact-grid,
 .fhome-main .fcat-desktop-grid {
-  align-items: flex-start;
+  align-items: stretch;
 }
 
 .fhome-main .fcat-spot-card,
 .fhome-main .fcat-compact-card,
 .fhome-main .fcat-desktop-card {
+  height: 100%;
   border-radius: 10px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-canvas);
@@ -19915,11 +19916,11 @@ textarea:focus-visible {
   box-shadow: var(--elev-float);
   right: 16px;
   bottom: calc(var(--nav-h) + 12px);
-  z-index: var(--z-float);
+  z-index: calc(var(--z-float, 40) + 10);
 }
 
 .floating-cart-fab.float-cart.is-above-ticker {
-  bottom: calc(var(--nav-h) + 60px);
+  bottom: calc(var(--nav-h) + 78px);
 }
 
 /* Ruang gulir bawah cukup (pb-36 / pb-40) agar kartu terakhir & Lihat semua tidak tertutup */
@@ -19959,7 +19960,7 @@ textarea:focus-visible {
   }
 
   .floating-cart-fab.float-cart.is-above-ticker {
-    bottom: 66px;
+    bottom: 84px;
   }
 
   .fhome-main,
@@ -20132,17 +20133,44 @@ textarea:focus-visible {
   height: 40px;
   min-width: 40px;
   min-height: 40px;
+  padding: 0;
+  margin: 0;
   border-radius: 10px;
   border: 0;
   background: transparent;
   color: var(--bg-canvas);
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
+  line-height: 1;
 }
 
 .fhome-main .fstage-bell-btn.fstage-icon-btn--on-light {
   color: #0f2942;
+}
+
+.fhome-main .fstage-icon-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.fhome-main .fstage-icon-badge--promo {
+  background: #d7192d;
+  color: #ffffff;
 }
 
 .fhome-main .fstage-icon-badge--gold {
@@ -20744,9 +20772,10 @@ textarea:focus-visible {
   color: var(--fresh-700);
 }
 
-/* Koordinasi FAB Keranjang 10px di atas bilah Pesanan Aktif / Pita Promo */
+/* Koordinasi FAB Keranjang utuh & bersih di atas bilah Pesanan Aktif / Pita Promo */
 .floating-cart-fab.float-cart.is-above-ticker {
-  bottom: calc(var(--nav-h) + 58px);
+  bottom: calc(var(--nav-h) + 78px);
+  z-index: calc(var(--z-float, 40) + 10);
 }
 
 /* 14.10 Bedah-Titik Bug ProductCard (Anti-Clip Descender + Anti-Lubang Putih Harga) */

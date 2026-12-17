@@ -2084,6 +2084,7 @@ function CustomerApp({
             {screen !== 'product' &&
             screen !== 'search' &&
             screen !== 'checkout' &&
+            screen !== 'chat' &&
             !FOCUS_SHEETS.has(activeSheet) ? (
               <BottomNav screen={screen} onNavigate={navigate} />
             ) : null}

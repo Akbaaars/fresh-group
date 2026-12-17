@@ -464,9 +464,9 @@
 
 /* Header Beranda Chat Button alignment next to Bell */
 .fstage-top-actions {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 

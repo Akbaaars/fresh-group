@@ -1176,23 +1176,34 @@
 }
 
 /* E2E QA Polish: Floating Cart FAB clearance above sticky promo strip */
-.floating-cart-fab.is-above-ticker {
-  bottom: calc(var(--bottom-nav-h, 58px) + 74px + env(safe-area-inset-bottom, 0px));
+.floating-cart-fab.float-cart.is-above-ticker {
+  bottom: calc(var(--nav-h, 58px) + 78px + env(safe-area-inset-bottom, 0px));
+  z-index: calc(var(--z-float, 40) + 10);
 }
 
 @media (min-width: 900px) {
-  .floating-cart-fab.is-above-ticker {
-    bottom: 86px;
+  .floating-cart-fab.float-cart.is-above-ticker {
+    bottom: 84px;
   }
 }
 
-/* Audit Fase 6 (C-02 & C-03): Mobile touch targets >= 44x44px & bottom scroll clearance */
+/* Audit Fase 6 (C-02 & C-03): Mobile touch targets & bottom scroll clearance */
 @media (max-width: 899px) {
-  .fhome-main .fstage-bell-btn,
-  .fhome-main .fstage-icon-btn.fstage-icon-btn--box,
-  .fhome-main .fstage-sticky-bell {
+  .fhome-main .fstage-icon-btn.fstage-icon-btn--box {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .fhome-main .fstage-bell-btn,
+  .fhome-main .fstage-sticky-bell {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .fhome-main .fstage-search-box,
