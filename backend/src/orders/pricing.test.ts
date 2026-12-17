@@ -212,3 +212,56 @@ test('bonus 2x Fresh Poin akhir pekan berlaku untuk grand total minimal Rp 50.00
   assert.equal(weekendBelowThreshold.weekendBonusPoints, 0);
   assert.equal(weekendBelowThreshold.pointsEarned, 17);
 });
+
+test('Tebus Murah menolak lebih dari 1 barang atau qty lebih dari 1 per transaksi', () => {
+  assert.throws(
+    () =>
+      calculateOrderTotals(
+        input({
+          items: [
+            item({ productId: 'beras', qty: 1, unitPrice: 67900 }),
+            item({
+              productId: 'tebus-1',
+              qty: 2,
+              unitPrice: 12000,
+              isTebusMurah: true,
+              tebusMurahMinSpend: 50000,
+            }),
+          ],
+        }),
+      ),
+    (error: unknown) =>
+      error instanceof OrderRuleError &&
+      error.code === 'TEBUS_MURAH_MAX_LIMIT' &&
+      error.message === 'Promo Tebus Murah hanya berlaku maksimal 1 barang per transaksi',
+  );
+
+  assert.throws(
+    () =>
+      calculateOrderTotals(
+        input({
+          items: [
+            item({ productId: 'beras', qty: 1, unitPrice: 67900 }),
+            item({
+              productId: 'tebus-1',
+              qty: 1,
+              unitPrice: 12000,
+              isTebusMurah: true,
+              tebusMurahMinSpend: 50000,
+            }),
+            item({
+              productId: 'tebus-2',
+              qty: 1,
+              unitPrice: 10000,
+              isTebusMurah: true,
+              tebusMurahMinSpend: 50000,
+            }),
+          ],
+        }),
+      ),
+    (error: unknown) =>
+      error instanceof OrderRuleError &&
+      error.code === 'TEBUS_MURAH_MAX_LIMIT' &&
+      error.message === 'Promo Tebus Murah hanya berlaku maksimal 1 barang per transaksi',
+  );
+});

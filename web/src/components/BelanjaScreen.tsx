@@ -243,13 +243,15 @@ export default function BelanjaScreen({
 
               <div className="routine-block">
                 <div className="routine-head">
-                  <div>
-                    <h2>Produk rutin Anda</h2>
+                  <div className="routine-head-copy">
+                    <div className="routine-title-row">
+                      <h2>Produk rutin Anda</h2>
+                      <span className="routine-count tabular">{frequentList.length} produk</span>
+                    </div>
                     <p>Produk favorit dan belanja rutin tersimpan dari akun Anda.</p>
                   </div>
-                  <div className="routine-head-actions">
-                    <span className="routine-count">{frequentList.length} produk</span>
-                    {frequentList.length > 0 ? (
+                  {frequentList.length > 0 ? (
+                    <div className="routine-head-actions">
                       <motion.button
                         type="button"
                         className="btn-add-all-routine"
@@ -260,8 +262,8 @@ export default function BelanjaScreen({
                         <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
                         <span>Tambah semua</span>
                       </motion.button>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
 
                 {frequentList.length === 0 ? (

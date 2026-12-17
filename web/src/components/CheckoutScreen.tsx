@@ -1261,8 +1261,8 @@ export default function CheckoutScreen({
                     <strong>Tebus Murah!</strong>
                     <p className="tabular-num">
                       {tebusUnlocked
-                        ? `Anda berhak menebus produk spesial mulai Rp 5.000`
-                        : `Tambah ${money(tebusRemaining)} lagi untuk buka Tebus Murah`}
+                        ? 'Syarat terpenuhi · Maks. 1 barang per transaksi'
+                        : `Tambah ${money(tebusRemaining)} lagi untuk buka Tebus Murah · Maks. 1 barang per transaksi`}
                     </p>
                     {!tebusUnlocked && tebusMinSpend > 0 && regularSubtotal > 0 ? (
                       <div className="fco-tebus-progress" aria-hidden="true">
@@ -1307,6 +1307,7 @@ export default function CheckoutScreen({
               <div className="fco-item-list">
                 {cartEntries.map(({ product, qty, isAvailableItem, isChecked }) => {
                   const isDiscounted = product.price < product.base;
+                  const isTebusItem = tebusIds.has(product.id);
                   const noteValue = itemNotes[product.id] ?? '';
                   const showItemNoteInput = Boolean(openNoteIds[product.id] || noteValue);
 
@@ -1351,7 +1352,11 @@ export default function CheckoutScreen({
                           ) : null}
                         </div>
 
-                        {isDiscounted ? (
+                        {isTebusItem ? (
+                          <span className="fco-tebus-item-badge">Tebus Murah · Maks. 1</span>
+                        ) : null}
+
+                        {isDiscounted && !isTebusItem ? (
                           <div className="fco-price-changed-warn" role="status">
                             <span>Harga produk telah berubah ke harga promo gerai</span>
                           </div>
@@ -1373,7 +1378,14 @@ export default function CheckoutScreen({
                             ) : null}
                           </div>
 
-                          {isAvailableItem && onAdd && onDec ? (
+                          {isAvailableItem && isTebusItem ? (
+                            <span
+                              className="fco-tebus-qty-locked tabular-num"
+                              aria-label="Kuantitas Tebus Murah dikunci 1 barang"
+                            >
+                              1 pcs · Maks. 1
+                            </span>
+                          ) : isAvailableItem && onAdd && onDec ? (
                             <div
                               className="fco-stepper"
                               role="group"
@@ -1497,8 +1509,8 @@ export default function CheckoutScreen({
                     <h2>Tebus Murah Spesial</h2>
                     <p className="tabular-num">
                       {tebusUnlocked
-                        ? 'Syarat belanja terpenuhi · Pilih produk tebus murah di bawah'
-                        : `Tambah belanja reguler ${money(tebusRemaining)} lagi untuk membuka Tebus Murah`}
+                        ? 'Syarat belanja terpenuhi · Maks. 1 barang per transaksi'
+                        : `Tambah belanja reguler ${money(tebusRemaining)} lagi untuk membuka Tebus Murah · Maks. 1 barang per transaksi`}
                     </p>
                   </div>
                 </div>
@@ -1508,64 +1520,75 @@ export default function CheckoutScreen({
               </div>
 
               <div className="fco-offers-grid3">
-                {tebusProducts.slice(0, 3).map((tebusItem) => {
-                  const qty = cart[tebusItem.id] ?? 0;
-                  const pct = discountPercent(tebusItem);
-                  return (
-                    <article key={tebusItem.id} className="fco-offer-mini-card">
-                      <div className="fco-offer-mini-media">
-                        <img
-                          src={tebusItem.img}
-                          alt={tebusItem.name}
-                          width={84}
-                          height={84}
-                          decoding="async"
-                        />
-                        {pct > 0 ? (
-                          <span className="fco-offer-disc-pill tabular-num">-{pct}%</span>
-                        ) : null}
-                      </div>
-                      <strong className="fco-offer-mini-name">{tebusItem.name}</strong>
-                      <div className="fco-offer-mini-prices">
-                        <strong className="tabular-num">{money(tebusItem.price)}</strong>
-                        <s className="tabular-num">{money(tebusItem.base)}</s>
-                      </div>
-                      {qty > 0 && onAdd && onDec ? (
-                        <div className="fco-tebus-stepper">
-                          <button
-                            type="button"
-                            onClick={() => onDec(tebusItem.id)}
-                            aria-label={`Kurangi ${tebusItem.name}`}
-                          >
-                            <Minus size={11} strokeWidth={1.75} aria-hidden="true" />
-                          </button>
-                          <span className="tabular-num">{qty}</span>
-                          <button
-                            type="button"
-                            onClick={() => onAdd(tebusItem.id)}
-                            aria-label={`Tambah ${tebusItem.name}`}
-                          >
-                            <Plus size={11} strokeWidth={1.75} aria-hidden="true" />
-                          </button>
+                {(() => {
+                  const selectedTebusId =
+                    tebusProducts.find((item) => (cart[item.id] ?? 0) > 0)?.id ?? null;
+                  return tebusProducts.slice(0, 3).map((tebusItem) => {
+                    const isSelected = selectedTebusId === tebusItem.id;
+                    const hasOtherSelected = selectedTebusId !== null && !isSelected;
+                    const pct = discountPercent(tebusItem);
+                    return (
+                      <article key={tebusItem.id} className="fco-offer-mini-card">
+                        <div className="fco-offer-mini-media">
+                          <img
+                            src={tebusItem.img}
+                            alt={tebusItem.name}
+                            width={84}
+                            height={84}
+                            decoding="async"
+                          />
+                          {pct > 0 ? (
+                            <span className="fco-offer-disc-pill tabular-num">-{pct}%</span>
+                          ) : null}
                         </div>
-                      ) : tebusUnlocked && onAdd ? (
-                        <button
-                          type="button"
-                          className="fco-offer-add-btn"
-                          onClick={() => onAdd(tebusItem.id)}
-                        >
-                          <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
-                          <span>Tebus</span>
-                        </button>
-                      ) : (
-                        <button type="button" className="fco-offer-add-btn is-locked" disabled>
-                          <Lock size={11} strokeWidth={1.75} aria-hidden="true" />
-                          <span>Min. {money(tebusMinSpend)}</span>
-                        </button>
-                      )}
-                    </article>
-                  );
-                })}
+                        <strong className="fco-offer-mini-name">{tebusItem.name}</strong>
+                        <div className="fco-offer-mini-prices">
+                          <strong className="tabular-num">{money(tebusItem.price)}</strong>
+                          <s className="tabular-num">{money(tebusItem.base)}</s>
+                        </div>
+                        {!tebusUnlocked ? (
+                          <button type="button" className="fco-offer-add-btn is-locked" disabled>
+                            <Lock size={11} strokeWidth={1.75} aria-hidden="true" />
+                            <span>+ Tebus</span>
+                          </button>
+                        ) : isSelected && onDec ? (
+                          <div className="fco-tebus-selected-bar">
+                            <span className="fco-tebus-selected-pill tabular-num">
+                              Terpilih (1/1)
+                            </span>
+                            <button
+                              type="button"
+                              className="fco-tebus-remove-btn"
+                              onClick={() =>
+                                onRemoveItem ? onRemoveItem(tebusItem.id) : onDec(tebusItem.id)
+                              }
+                              aria-label={`Hapus ${tebusItem.name} dari Tebus Murah`}
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        ) : hasOtherSelected && onAdd ? (
+                          <button
+                            type="button"
+                            className="fco-offer-add-btn fco-offer-swap-btn"
+                            onClick={() => onAdd(tebusItem.id)}
+                          >
+                            <span>Ganti</span>
+                          </button>
+                        ) : onAdd ? (
+                          <button
+                            type="button"
+                            className="fco-offer-add-btn"
+                            onClick={() => onAdd(tebusItem.id)}
+                          >
+                            <Plus size={12} strokeWidth={1.75} aria-hidden="true" />
+                            <span>Tebus</span>
+                          </button>
+                        ) : null}
+                      </article>
+                    );
+                  });
+                })()}
               </div>
             </section>
 

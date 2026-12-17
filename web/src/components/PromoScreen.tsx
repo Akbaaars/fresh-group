@@ -435,7 +435,8 @@ export default function PromoScreen({
                 <span>Syarat belanja Tebus Murah</span>
                 <strong className="tabular-num">{money(branch.tebusMin)}</strong>
                 <p>
-                  Subtotal keranjang <span className="tabular-num">{money(subtotal)}</span>
+                  Subtotal reguler <span className="tabular-num">{money(subtotal)}</span> · Maks. 1
+                  barang per transaksi
                 </p>
               </div>
               <span className={`tebus-state tabular-num${unlocked ? ' is-open' : ''}`}>
@@ -532,27 +533,93 @@ export default function PromoScreen({
 
                     {isExpanded ? (
                       <div className="tebus-tier-body">
-                        <StaggeredProductGrid
-                          gridKey={`${branch.id}:promo:tebus:${tier.minSpend}`}
-                          className="p-grid promo-grid"
-                          products={tier.items}
-                          cart={cart}
-                          availability={availability}
-                          savedIds={savedIds}
-                          onAdd={onAdd}
-                          onDec={onDec}
-                          onSelectProduct={onSelectProduct}
-                          onToggleSave={onToggleSave}
-                          actionLabel="+ Tebus"
-                          locked={!tierUnlocked}
-                          onLockedClick={() =>
-                            onToast(
-                              `Tambah belanja ${money(tierRemaining)} lagi untuk membuka Tebus Murah ${tier.label}.`,
-                            )
-                          }
-                          skeletonCount={3}
-                          loading={loading}
-                        />
+                        <div className="p-grid promo-grid">
+                          {(() => {
+                            const selectedTebusId =
+                              tebusProducts.find((item) => (cart[item.id] ?? 0) > 0)?.id ?? null;
+                            return tier.items.map((item) => {
+                              const isOut = availability[item.id] === false;
+                              const isSelected = selectedTebusId === item.id;
+                              const hasOtherSelected = selectedTebusId !== null && !isSelected;
+                              const pct = discountPercent(item);
+                              return (
+                                <article key={item.id} className="p-card tebus-promo-card">
+                                  <div className="p-card-top">
+                                    <div className="p-media">
+                                      <img
+                                        src={item.img}
+                                        alt={item.name}
+                                        width={160}
+                                        height={160}
+                                        decoding="async"
+                                      />
+                                      {pct > 0 ? (
+                                        <span className="p-badge-disc tabular-num">-{pct}%</span>
+                                      ) : null}
+                                    </div>
+                                    <h3 className="p-name">{item.name}</h3>
+                                  </div>
+                                  <div className="p-card-bottom">
+                                    <div className="p-price">
+                                      <strong className="tabular-num">{money(item.price)}</strong>
+                                      {item.price < item.base ? (
+                                        <s className="tabular-num">{money(item.base)}</s>
+                                      ) : null}
+                                    </div>
+                                    {isOut ? (
+                                      <button
+                                        type="button"
+                                        className="btn-add is-soldout-btn"
+                                        disabled
+                                      >
+                                        Stok habis
+                                      </button>
+                                    ) : !tierUnlocked ? (
+                                      <button
+                                        type="button"
+                                        className="btn-add tebus-card-locked-btn"
+                                        disabled
+                                        aria-label={`Tebus ${item.name}, butuh tambahan belanja ${money(tierRemaining)}`}
+                                      >
+                                        + Tebus
+                                      </button>
+                                    ) : isSelected ? (
+                                      <div className="fco-tebus-selected-bar">
+                                        <span className="fco-tebus-selected-pill tabular-num">
+                                          Terpilih (1/1)
+                                        </span>
+                                        <button
+                                          type="button"
+                                          className="fco-tebus-remove-btn"
+                                          onClick={() => onDec(item.id)}
+                                          aria-label={`Hapus ${item.name} dari Tebus Murah`}
+                                        >
+                                          Hapus
+                                        </button>
+                                      </div>
+                                    ) : hasOtherSelected ? (
+                                      <button
+                                        type="button"
+                                        className="btn-add fco-offer-swap-btn"
+                                        onClick={() => onAdd(item.id)}
+                                      >
+                                        Ganti
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="btn-add"
+                                        onClick={() => onAdd(item.id)}
+                                      >
+                                        + Tebus
+                                      </button>
+                                    )}
+                                  </div>
+                                </article>
+                              );
+                            });
+                          })()}
+                        </div>
                       </div>
                     ) : null}
                   </article>

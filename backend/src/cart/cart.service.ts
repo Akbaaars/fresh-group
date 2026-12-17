@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user.js';
 import { DATABASE, type Database, type Queryable } from '../database/database.types.js';
+import { formatRupiah } from '../orders/pricing.js';
 import type { CartItemInput } from './cart.schema.js';
 
 interface CartRow {
@@ -8,6 +9,22 @@ interface CartRow {
   qty: number;
   branch_id: string | null;
   updated_at: Date | string;
+}
+
+interface ProductCartMetaRow {
+  id: string;
+  is_tebus_murah: boolean;
+  tebus_murah_min_spend: string | number | null;
+}
+
+interface BranchPriceRow {
+  product_id: string;
+  unit_price: string | number;
+}
+
+interface TebusRuleRow {
+  product_id: string;
+  required_min_spend: string | number;
 }
 
 export interface CartItemResponse {
@@ -55,16 +72,85 @@ export class CartService {
       }
 
       if (productIds.length > 0) {
-        const foundResult = await tx.query<{ id: string }>(
-          'SELECT id FROM products WHERE id = ANY($1::uuid[])',
+        const foundResult = await tx.query<ProductCartMetaRow>(
+          `SELECT id, is_tebus_murah, tebus_murah_min_spend
+           FROM products
+           WHERE id = ANY($1::uuid[])`,
           [productIds],
         );
-        const knownIds = new Set(foundResult.rows.map((row) => row.id));
-        const missingIds = productIds.filter((id) => !knownIds.has(id));
+        const productById = new Map(foundResult.rows.map((row) => [row.id, row]));
+        const missingIds = productIds.filter((id) => !productById.has(id));
         if (missingIds.length > 0) {
           throw new BadRequestException({
             error: 'PRODUCT_NOT_FOUND',
             message: `Produk ${missingIds.join(', ')} tidak ditemukan. Muat ulang katalog untuk melihat produk terbaru.`,
+          });
+        }
+
+        const branchPriceByProduct = new Map<string, number>();
+        const tebusOverrideMinSpend = new Map<string, number>();
+
+        if (branchId) {
+          const invResult = await tx.query<BranchPriceRow>(
+            `SELECT product_id, COALESCE(promo_price, base_price) AS unit_price
+             FROM branch_inventories
+             WHERE branch_id = $1 AND product_id = ANY($2::uuid[])`,
+            [branchId, productIds],
+          );
+          for (const row of invResult.rows) {
+            branchPriceByProduct.set(row.product_id, Number(row.unit_price));
+          }
+
+          const tebusResult = await tx.query<TebusRuleRow>(
+            `SELECT product_id, required_min_spend
+             FROM tebus_murah_items
+             WHERE is_active = TRUE
+               AND (branch_id = $1 OR branch_id IS NULL)
+               AND product_id = ANY($2::uuid[])
+             ORDER BY branch_id NULLS LAST`,
+            [branchId, productIds],
+          );
+          for (const row of tebusResult.rows) {
+            if (!tebusOverrideMinSpend.has(row.product_id)) {
+              tebusOverrideMinSpend.set(row.product_id, Number(row.required_min_spend));
+            }
+          }
+        }
+
+        let tebusProductCount = 0;
+        let tebusTotalQty = 0;
+        let tebusThreshold = 0;
+        let regularSubtotal = 0;
+
+        for (const item of items) {
+          const meta = productById.get(item.product_id);
+          if (!meta) continue;
+          const overrideMin = tebusOverrideMinSpend.get(item.product_id);
+          const isTebus = overrideMin !== undefined || meta.is_tebus_murah;
+          if (isTebus) {
+            tebusProductCount += 1;
+            tebusTotalQty += item.qty;
+            const minSpend =
+              overrideMin ??
+              (meta.tebus_murah_min_spend !== null ? Number(meta.tebus_murah_min_spend) : 0);
+            tebusThreshold = Math.max(tebusThreshold, minSpend);
+          } else {
+            const unitPrice = branchPriceByProduct.get(item.product_id) ?? 0;
+            regularSubtotal += unitPrice * item.qty;
+          }
+        }
+
+        if (tebusProductCount > 1 || tebusTotalQty > 1) {
+          throw new BadRequestException({
+            error: 'TEBUS_MURAH_MAX_LIMIT',
+            message: 'Promo Tebus Murah hanya berlaku maksimal 1 barang per transaksi',
+          });
+        }
+
+        if (tebusProductCount > 0 && regularSubtotal < tebusThreshold) {
+          throw new BadRequestException({
+            error: 'TEBUS_MURAH_MIN_SPEND',
+            message: `Tebus Murah butuh belanja non-Tebus minimal ${formatRupiah(tebusThreshold)}.`,
           });
         }
       }

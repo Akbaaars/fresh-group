@@ -197,3 +197,48 @@ test('GET setelah pembersih mengembalikan updated_at null', async () => {
 
   assert.deepEqual(await service.get(MEMBER), { items: [], updated_at: null });
 });
+
+test('PUT keranjang menolak Tebus Murah lebih dari 1 barang atau qty > 1 dan wajib penuhi syarat minimal', async () => {
+  const branchId = SEED_IDS.branches.oneMayang;
+
+  await expectHttpError(
+    service.replace(
+      MEMBER,
+      items([SEED_IDS.products.beras, 1], [SEED_IDS.products.tebusMinyak, 2]),
+      branchId,
+    ),
+    400,
+    'TEBUS_MURAH_MAX_LIMIT',
+  );
+
+  await expectHttpError(
+    service.replace(
+      MEMBER,
+      items(
+        [SEED_IDS.products.beras, 1],
+        [SEED_IDS.products.tebusMinyak, 1],
+        [SEED_IDS.products.tebusGula, 1],
+      ),
+      branchId,
+    ),
+    400,
+    'TEBUS_MURAH_MAX_LIMIT',
+  );
+
+  await expectHttpError(
+    service.replace(
+      MEMBER,
+      items([SEED_IDS.products.apel, 1], [SEED_IDS.products.tebusMinyak, 1]),
+      branchId,
+    ),
+    400,
+    'TEBUS_MURAH_MIN_SPEND',
+  );
+
+  const valid = await service.replace(
+    MEMBER,
+    items([SEED_IDS.products.beras, 1], [SEED_IDS.products.tebusMinyak, 1]),
+    branchId,
+  );
+  assert.equal(valid.items.length, 2);
+});

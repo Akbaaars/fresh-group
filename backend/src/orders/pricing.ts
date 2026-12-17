@@ -1,4 +1,4 @@
-export type OrderRuleCode = 'TEBUS_MURAH_MIN_SPEND' | 'VOUCHER_MIN_SPEND';
+export type OrderRuleCode = 'TEBUS_MURAH_MIN_SPEND' | 'TEBUS_MURAH_MAX_LIMIT' | 'VOUCHER_MIN_SPEND';
 
 export class OrderRuleError extends Error {
   constructor(
@@ -78,6 +78,8 @@ export function calculateOrderTotals(input: PricingInput): OrderTotals {
   let regularSubtotal = 0;
   let tebusMurahSubtotal = 0;
   let tebusThreshold = 0;
+  let tebusProductCount = 0;
+  let tebusTotalQty = 0;
 
   for (const item of items) {
     if (item.qty <= 0) {
@@ -86,11 +88,20 @@ export function calculateOrderTotals(input: PricingInput): OrderTotals {
 
     const lineTotal = item.unitPrice * item.qty;
     if (item.isTebusMurah) {
+      tebusProductCount += 1;
+      tebusTotalQty += item.qty;
       tebusMurahSubtotal += lineTotal;
       tebusThreshold = Math.max(tebusThreshold, item.tebusMurahMinSpend ?? 0);
     } else {
       regularSubtotal += lineTotal;
     }
+  }
+
+  if (tebusProductCount > 1 || tebusTotalQty > 1) {
+    throw new OrderRuleError(
+      'TEBUS_MURAH_MAX_LIMIT',
+      'Promo Tebus Murah hanya berlaku maksimal 1 barang per transaksi',
+    );
   }
 
   if (tebusMurahSubtotal > 0 && regularSubtotal < tebusThreshold) {

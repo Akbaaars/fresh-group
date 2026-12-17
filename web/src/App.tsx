@@ -907,6 +907,41 @@ function CustomerApp({
     return selectedBranch?.tebusMin ?? branches[0]?.tebusMin ?? 50000;
   }, [branchTebusProducts, selectedBranch, branches]);
 
+  const tebusProductMap = useMemo(
+    () => new Map(branchTebusProducts.map((item) => [item.id, item])),
+    [branchTebusProducts],
+  );
+
+  const computeRegularSubtotal = (cartMap: Record<string, number>) =>
+    branchProducts.reduce((sum, item) => sum + (cartMap[item.id] ?? 0) * item.price, 0);
+
+  const pruneInvalidTebus = (
+    cartMap: Record<string, number>,
+  ): { nextCart: Record<string, number>; removedAny: boolean } => {
+    if (tebusProductMap.size === 0 || branchProducts.length === 0) {
+      return { nextCart: cartMap, removedAny: false };
+    }
+    const tebusIdsInCart = Object.keys(cartMap).filter(
+      (itemId) => (cartMap[itemId] ?? 0) > 0 && tebusProductMap.has(itemId),
+    );
+    if (tebusIdsInCart.length === 0) {
+      return { nextCart: cartMap, removedAny: false };
+    }
+    const regSubtotal = computeRegularSubtotal(cartMap);
+    const defaultMin = selectedBranch?.tebusMin ?? 50000;
+    const nextCart = { ...cartMap };
+    let removedAny = false;
+    for (const tebusId of tebusIdsInCart) {
+      const tebusItem = tebusProductMap.get(tebusId);
+      const minSpend = tebusItem?.tebusMinSpend ?? defaultMin;
+      if (regSubtotal < minSpend) {
+        delete nextCart[tebusId];
+        removedAny = true;
+      }
+    }
+    return { nextCart, removedAny };
+  };
+
   const add = (id: string) => {
     const matched = allBranchProducts.find((item) => item.id === id);
     if (!shoppingMethodConfirmed && screen !== 'checkout') {
@@ -915,6 +950,44 @@ function CustomerApp({
       setSheet('branch');
       return;
     }
+
+    const tebusProduct = tebusProductMap.get(id);
+    if (tebusProduct) {
+      const requiredMin = tebusProduct.tebusMinSpend ?? selectedBranch?.tebusMin ?? 50000;
+      const regSubtotal = computeRegularSubtotal(cart);
+      if (regSubtotal < requiredMin) {
+        const lack = Math.max(0, requiredMin - regSubtotal);
+        showToast(
+          `Tambah belanja reguler Rp ${lack.toLocaleString('id-ID')} lagi untuk membuka Tebus Murah`,
+        );
+        return;
+      }
+      if ((cart[id] ?? 0) >= 1) {
+        showToast('Promo Tebus Murah hanya berlaku maksimal 1 barang per transaksi');
+        return;
+      }
+      setUncheckedIds((current) => {
+        if (!current[id]) return current;
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
+      setCart((current) => {
+        const next = { ...current };
+        for (const existingTebusId of tebusProductMap.keys()) {
+          if (existingTebusId !== id) {
+            delete next[existingTebusId];
+          }
+        }
+        next[id] = 1;
+        return next;
+      });
+      if (screen !== 'checkout') {
+        launchFly(id, matched?.img);
+      }
+      return;
+    }
+
     const isFirstOfProduct = (cart[id] ?? 0) === 0;
     if (isFirstOfProduct && screen !== 'checkout') {
       launchFly(id, matched?.img);
@@ -931,17 +1004,20 @@ function CustomerApp({
     }));
   };
 
-  const dec = (id: string) =>
-    setCart((current) => {
-      const next = { ...current };
-      const qty = (next[id] ?? 0) - 1;
-      if (qty <= 0) {
-        delete next[id];
-      } else {
-        next[id] = qty;
-      }
-      return next;
-    });
+  const dec = (id: string) => {
+    const next = { ...cart };
+    const qty = (next[id] ?? 0) - 1;
+    if (qty <= 0) {
+      delete next[id];
+    } else {
+      next[id] = qty;
+    }
+    const pruned = pruneInvalidTebus(next);
+    setCart(pruned.nextCart);
+    if (pruned.removedAny) {
+      showToast('Produk Tebus Murah dilepas karena total belanja di bawah syarat minimal');
+    }
+  };
 
   const addMany = (items: Array<{ id: string; qty: number }>) => {
     const validItems = items.filter((item) => item.qty > 0);
@@ -998,17 +1074,19 @@ function CustomerApp({
     });
 
   const removeCartItem = (id: string) => {
-    setCart((current) => {
-      const next = { ...current };
-      delete next[id];
-      return next;
-    });
+    const next = { ...cart };
+    delete next[id];
+    const pruned = pruneInvalidTebus(next);
+    setCart(pruned.nextCart);
     setUncheckedIds((current) => {
       if (!current[id]) return current;
-      const next = { ...current };
-      delete next[id];
-      return next;
+      const updated = { ...current };
+      delete updated[id];
+      return updated;
     });
+    if (pruned.removedAny) {
+      showToast('Produk Tebus Murah dilepas karena total belanja di bawah syarat minimal');
+    }
   };
 
   const addRoutineList = (list: RoutineList) => {
